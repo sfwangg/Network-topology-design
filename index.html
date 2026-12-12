@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.23</title>
+<title>網路架構速繪 v1.0.24</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -89,7 +89,9 @@ textarea.in{min-height:72px;resize:vertical}
 .device-details>summary::marker{color:var(--accent)}
 .device-details>summary:hover{background:var(--hover)}
 .device-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
-.rack-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.rack-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;column-gap:8px}
+.rack-side{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:12px}
+.rack-side .tb{flex:1;justify-content:center;min-height:36px;padding:0 6px;font-size:14px}
 .ift{display:grid;gap:4px}
 .ifr{display:grid;grid-template-columns:8px 86px minmax(0,1fr) 62px 30px;gap:4px;align-items:center}
 .ifr .in{padding:7px 6px}
@@ -183,7 +185,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.23</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.24</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -1011,7 +1013,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.23';
+const APP_VER='1.0.24';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1031,7 +1033,7 @@ function pinPanel(p){const [st,col]=PIN_ST[p.status]||PIN_ST.open;
  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="pinlist">← 回討論紀錄</button><button class="btn sm warn" data-a="del">刪除討論點</button></div>`}
 function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.target===o.id).sort((a,b)=>a.num-b.num);let body='';
  if(k==='node'){const m=modelBy(o.type,o.model);const r=roleOf(o);const ifs=o.ifs.filter(i=>i.ip||i.vlan);const nl=Math.max(4,...ifs.map(i=>i.n.length));
-  const placement=[o.location&&'位置 '+o.location,o.rackId&&'機櫃編號 '+o.rackId,o.rackUnit&&'機櫃層位 '+o.rackUnit].filter(Boolean).join(' · ');
+  const placement=[o.location&&'位置 '+o.location,o.rackId&&'機櫃編號 '+o.rackId,o.rackUnit&&'機櫃層位 '+o.rackUnit,o.rackSide&&'擺放位置 '+o.rackSide].filter(Boolean).join(' · ');
   body=`<h2>${esc(o.name)}</h2><div class="hint">${esc(TYPES[o.type].label)}${m?' · '+esc(m.n):''}${o.sn?' · S/N '+esc(o.sn):''}${o.ver?' · 版本 '+esc(o.ver):''}${r?' · '+esc(groupOf(o).name+' '+r.label):''}</div>
   ${placement?`<div class="hint" style="overflow-wrap:anywhere">${esc(placement)}</div>`:''}
   ${ifs.length?`<h3>介面</h3><div class="ro">${ifs.map(i=>esc(i.n.padEnd(nl+2,' ')+(i.ip||'—')+(i.vlan?'  '+i.vlan:''))).join('\n')}</div>`:''}
@@ -1057,6 +1059,12 @@ function nodePanel(n){
    <label class="f"><span>位置</span><input class="in" data-f="location" value="${esc(n.location)}" placeholder="例：3F 機房"></label>
    <label class="f"><span>機櫃編號</span><input class="in mono" data-f="rackId" value="${esc(n.rackId)}" placeholder="A-01"></label>
    <label class="f"><span>機櫃層位</span><input class="in mono" data-f="rackUnit" value="${esc(n.rackUnit)}" placeholder="U12–U13"></label>
+   <div class="f rack-side">
+    <span id="rackSideLabel">擺放位置</span>
+    <div class="seg" role="group" aria-labelledby="rackSideLabel" title="再按一次已選的項目即可清除">
+     ${['前','後','前+後'].map(side=>`<button type="button" class="tb" data-a="rackSide" value="${side}" aria-pressed="${n.rackSide===side}">${side}</button>`).join('')}
+    </div>
+   </div>
   </div>
  </details>`;
  if(n.type==='l3'||n.type==='sw'){
@@ -1217,6 +1225,10 @@ insp.addEventListener('click',e=>{
   case 'pinlist':S.sel.clear();renderWorld();renderInsp();break;
   case 'addpin':{pushUndo();const p=addPinFor(o);S.sel=new Set([p.id]);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40);break}
   case 'ifmode':pushUndo();if(b.dataset.m!=='none')D().ifModeLast=b.dataset.m;D().ifMode=b.dataset.m;changed();break;
+  case 'rackSide':{
+   pushUndo();o.rackSide=o.rackSide===b.value?'':b.value;
+   $$('[data-a="rackSide"]',insp).forEach(btn=>btn.setAttribute('aria-pressed',btn.value===o.rackSide));
+   changed(false);break}
   case 'goto':{const id=b.dataset.id;S.sel=new Set([id]);const t=byId(id);const n=kindOf(t)==='link'?nodeBy(t.a):t;if(n&&n.x!=null){const r=cv.getBoundingClientRect();S.view.x=r.width/2-n.x*S.view.k;S.view.y=r.height/2-n.y*S.view.k}renderWorld();renderInsp();break}
   case 'inkc':S.inkColor=b.dataset.c;LS.set('nds:ink',S.inkColor);setTool('pen');renderInsp();break;
   case 'hlc':S.hlColor=b.dataset.c;LS.set('nds:hl',S.hlColor);setTool('hl');renderInsp();break;
