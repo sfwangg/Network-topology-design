@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.0.20（2026-12-13）
+- 所有設備新增「版本」欄位（在序號 S/N 下方），會顯示在圖上設備名稱下方（與 S/N 同一行）、右側摘要、PNG／SVG／PowerPoint 匯出及 PPT 設備表
+- 快速輸入可用 `FW1 ver R81.20 Take 89` 填版本
+- 匯入設定檔時自動帶入版本：Palo Alto（PAN-OS）、FortiGate（FortiOS）、Aruba CX（ArubaOS-CX）；Check Point 的 log 若含 `show version all` 會讀 Gaia 版本與 Take
+
 ## v1.0.19（2026-12-13）
 - 連線「線材」新增「其他」：畫成洋紅色點虛線，可另填線材名稱（例如 DAC、AOC、Console、無線橋接），名稱會顯示在線上標籤、圖例與 PPT 表格
 - 快速輸入的 `#` 標籤寫 DAC、AOC、Twinax、Console、Serial、無線 會自動設成「其他」並帶入名稱，例如 `SW1 - SW2 #10G DAC`
