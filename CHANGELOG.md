@@ -1,5 +1,18 @@
 # 變更記錄
 
+## v1.0.12（2026-12-13）
+- 左側元件列「匯入」分成兩個按鈕：**匯入設備**、**匯入 LLDP／CDP**
+- 新增「匯入 LLDP／CDP」：貼上或選檔各設備的鄰居表，自動建立設備並畫出實體連線，兩端標上埠號
+  - 支援 Aruba CX `show lldp neighbor-info`、Aruba OS-S、Cisco `show cdp/lldp neighbors`（含 detail）、H3C／HPE Comware、Juniper
+  - 依提示字元判斷是哪一台的輸出，多台可串在同一個檔案；沒有提示字元時可手動指定本機
+  - 兩邊都看得到的同一條線只畫一次；已存在的連線不重複
+  - 略過伺服器網卡本身送出的 LLDP（同一埠還有主機的鄰居資料時）
+  - 圖上沒有的鄰居自動新增，依埠號／能力判斷類型（FortiGate、Server、AP、Router、Switch）
+  - 連線依設定檔標上 LAG 編號；VSX 的 ISL 成員線併入 ISL，mgmt 對 mgmt 標成 Keepalive
+- 「匯入設備」新增 Aruba CX（`show running-config`）：介面、LAG（MC-LAG）、SVI 與 active-gateway、靜態路由；VSX 兩台依 system-mac 自動成對並畫 ISL；VSF 成員數記在備註
+- 新增 Aruba VSX 群組類型（Primary／Secondary）
+- 「整理」改為依設備類型分層：防火牆在上、核心、接入、伺服器往下
+
 ## v1.0.11（2026-12-13）
 - 「匯入設備」支援 FortiGate 設定備份檔（`.conf`／`show full-configuration`）
   - 主機名稱；型號與 FortiOS 版本取自檔頭（如 FGT3HD → 300D、FG6H1E → 601E）
