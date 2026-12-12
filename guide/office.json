@@ -1,0 +1,477 @@
+{
+ "v": 2,
+ "id": "dakj37hql",
+ "name": "辦公室網路",
+ "nodes": [
+  {
+   "id": "nakj4ku8i",
+   "name": "Internet",
+   "type": "internet",
+   "model": "",
+   "x": 0,
+   "y": 132,
+   "ifs": [],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "nakj5i3mo",
+   "name": "FW1",
+   "type": "cp",
+   "model": "cpgaia",
+   "x": 0,
+   "y": 382,
+   "ifs": [
+    {
+     "n": "Mgmt",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Sync",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth2",
+     "ip": "10.10.10.1/30",
+     "vlan": ""
+    },
+    {
+     "n": "eth3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth6",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "nakj7r297",
+   "name": "Core",
+   "type": "l3",
+   "model": "sw24",
+   "x": 0,
+   "y": 632,
+   "ifs": [
+    {
+     "n": "Gi1/0/1",
+     "ip": "10.10.10.2/30",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/6",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/7",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/8",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/9",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/10",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/11",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/12",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/13",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/14",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/15",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/16",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/17",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/18",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/19",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/20",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/21",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/22",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/23",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/24",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/4",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "nakj9hufj",
+   "name": "SW1",
+   "type": "sw",
+   "model": "sw24",
+   "x": 0,
+   "y": 882,
+   "ifs": [
+    {
+     "n": "Gi1/0/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/6",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/7",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/8",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/9",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/10",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/11",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/12",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/13",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/14",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/15",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/16",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/17",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/18",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/19",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/20",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/21",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/22",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/23",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/24",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/4",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "nakjb24so",
+   "name": "AP1",
+   "type": "ap",
+   "model": "ap",
+   "x": 396,
+   "y": 876,
+   "ifs": [
+    {
+     "n": "eth0",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  }
+ ],
+ "links": [
+  {
+   "id": "lakj657i1",
+   "a": "nakj4ku8i",
+   "b": "nakj5i3mo",
+   "ai": "",
+   "bi": "eth1",
+   "kind": "eth",
+   "label": "",
+   "twin": null,
+   "media": "",
+   "speed": ""
+  },
+  {
+   "id": "lakj8ug6f",
+   "a": "nakj5i3mo",
+   "b": "nakj7r297",
+   "ai": "eth2",
+   "bi": "Gi1/0/1",
+   "kind": "eth",
+   "label": "",
+   "twin": null,
+   "media": "fiber",
+   "speed": "1G"
+  },
+  {
+   "id": "lakja3xqr",
+   "a": "nakj7r297",
+   "b": "nakj9hufj",
+   "ai": "Gi1/0/2",
+   "bi": "Gi1/0/1",
+   "kind": "eth",
+   "label": "",
+   "twin": null,
+   "media": "",
+   "speed": ""
+  },
+  {
+   "id": "lakjcnme0",
+   "a": "nakj9hufj",
+   "b": "nakjb24so",
+   "ai": "Gi1/0/2",
+   "bi": "eth0",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  }
+ ],
+ "zones": [],
+ "notes": [],
+ "ink": [],
+ "groups": [],
+ "disc": {
+  "topic": "",
+  "date": "",
+  "people": "",
+  "summary": "",
+  "pins": [
+   {
+    "id": "pakjenfwz",
+    "num": 1,
+    "text": "確認會議室的 Wi-Fi 涵蓋範圍，並標出 AP1 的安裝位置。",
+    "status": "todo",
+    "owner": "小林",
+    "ts": 1797079049850,
+    "target": "nakjb24so",
+    "ox": 0,
+    "oy": 1
+   }
+  ],
+  "ink": []
+ },
+ "ifMode": "filled",
+ "rtShow": true,
+ "updated": 1797079049932,
+ "templates": []
+}

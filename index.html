@@ -33,7 +33,7 @@ button{font:inherit;color:inherit}
 #top{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));background:var(--chrome);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 #top::-webkit-scrollbar{display:none}
 .ver{font-size:12px;font-weight:600;color:var(--mute)}
-.brand{font-weight:750;font-size:16px;letter-spacing:-.01em;white-space:nowrap;padding-right:4px}
+.brand{flex:none;font-weight:750;font-size:16px;letter-spacing:-.01em;white-space:nowrap;padding-right:4px}
 #docName{flex:none;font:600 16px/1.2 inherit;font-family:inherit;border:1px solid transparent;background:transparent;color:var(--ink);padding:8px 8px;border-radius:8px;width:clamp(150px,16vw,240px)}
 #docName:hover,#docName:focus{border-color:var(--line);background:var(--card);outline:none}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;flex:none}
@@ -144,9 +144,16 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
 .inkc{display:flex;gap:6px;align-items:center}
 .inkc button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .inkc button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--chrome) inset}
-@media (max-width:1299px){.tb .lbl{display:none}.brand{display:none}}
-@media (max-width:1099px){.tb .lbl{display:none}}
-@media (max-width:899px){#top{flex-wrap:wrap;row-gap:6px;overflow-x:visible}#top .sp{display:none}}
+#guideLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:0 12px;text-decoration:none;color:var(--accent);border-color:currentColor}
+#guideLink svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+#guideLink:hover{background:var(--hover)}
+#guideLink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:1839px){#top .tb{padding:0 6px;gap:4px}#docName{width:160px}}
+@media (max-width:1599px){.brand,#penModeB .lbl,#themeB .lbl{display:none}}
+@media (max-width:1399px){.tb .lbl{display:none}}
+@media (min-width:1200px){#exportB .lbl,#projB .lbl{display:inline}}
+@media (max-width:640px){#guideLink{padding:0 9px}#guideLink svg{display:none}}
+@media (max-width:1159px){#top{flex-wrap:wrap;row-gap:6px;overflow-x:visible}#top .sp{display:none}}
 @media (max-width:1099px){#app.disc #stage{grid-column:1/-1}#modeBadge{top:56px}#insp{position:fixed;right:0;top:var(--toph,64px);bottom:var(--both,62px);z-index:10;box-shadow:-12px 0 32px rgba(0,0,0,.18)}#app{grid-template-columns:auto minmax(0,1fr)}}
 @media (max-width:640px){.pg .caret{right:50%;top:2px;transform:translateX(50%);border-left-color:transparent;border-bottom-color:var(--mute)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}#pal{grid-row:3;grid-column:1;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 12px}#pal .ph{display:none}.pi{min-width:64px;touch-action:pan-x}.pi svg{width:34px;height:34px}#stage{grid-column:1;grid-row:2}#cmd{grid-row:4}#insp{top:auto;height:58%;bottom:var(--both,120px);width:100%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}.brand{display:none}#cmd .btn.help{display:none}}
 </style>
@@ -211,6 +218,7 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
+    <a class="btn" id="guideLink" href="guide/index.html" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
