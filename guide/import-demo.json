@@ -1,0 +1,124 @@
+{
+ "v": 2,
+ "id": "dkmqzmj0f",
+ "name": "匯入練習",
+ "nodes": [
+  {
+   "id": "nkmr0cfea",
+   "name": "Core-A",
+   "type": "l3",
+   "model": "",
+   "x": -228,
+   "y": 276,
+   "ifs": [
+    {
+     "n": "1/1/1",
+     "ip": "",
+     "vlan": "Access-1 · access 10"
+    },
+    {
+     "n": "1/1/2",
+     "ip": "",
+     "vlan": "Access-2 · access 20"
+    },
+    {
+     "n": "vlan10",
+     "ip": "192.0.2.1/24",
+     "vlan": "VLAN 10"
+    },
+    {
+     "n": "vlan20",
+     "ip": "198.51.100.1/24",
+     "vlan": "VLAN 20"
+    }
+   ],
+   "routes": [
+    {
+     "dst": "0.0.0.0/0",
+     "gw": "192.0.2.254",
+     "ifn": "vlan10",
+     "note": ""
+    }
+   ],
+   "note": "ArubaOS-CX PL.10.13.1000",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "nkmr134n8",
+   "name": "Access-1",
+   "type": "sw",
+   "model": "",
+   "x": -180,
+   "y": 48,
+   "ifs": [
+    {
+     "n": "1/1/24",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "nkmr2rbdp",
+   "name": "Access-2",
+   "type": "sw",
+   "model": "",
+   "x": -180,
+   "y": 528,
+   "ifs": [
+    {
+     "n": "1/1/24",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  }
+ ],
+ "links": [
+  {
+   "id": "lkmr31k5f",
+   "a": "nkmr0cfea",
+   "b": "nkmr134n8",
+   "ai": "1/1/1",
+   "bi": "1/1/24",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  },
+  {
+   "id": "lkmr4qg6u",
+   "a": "nkmr0cfea",
+   "b": "nkmr2rbdp",
+   "ai": "1/1/2",
+   "bi": "1/1/24",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  }
+ ],
+ "zones": [],
+ "notes": [],
+ "ink": [],
+ "groups": [],
+ "disc": {
+  "topic": "",
+  "date": "",
+  "people": "",
+  "summary": "",
+  "pins": [],
+  "ink": []
+ },
+ "ifMode": "filled",
+ "rtShow": true,
+ "updated": 1797093497597,
+ "templates": []
+}

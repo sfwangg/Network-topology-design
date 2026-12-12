@@ -1,0 +1,4 @@
+Core-A# show lldp neighbor-info
+LOCAL-PORT  PORT-ID    SYS-NAME
+1/1/1       1/1/24     Access-1
+1/1/2       1/1/24     Access-2

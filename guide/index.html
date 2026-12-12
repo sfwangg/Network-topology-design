@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.0｜網路架構速繪</title>
-<meta name="description" content="用圖解學會網路架構速繪。從建立辦公室網路、連線、設定 IP 到會議標註、匯出與還原，附 JSON 練習檔。">
+<title>使用說明 v1.0.15｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.0.15 圖文教學。從空白圖或設備設定檔開始，練習使用 LLDP、CDP、交換器堆疊、HA、討論標註與 JSON 備份。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css">
 <script src="guide.js" defer></script>
@@ -20,12 +20,13 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.0</span></h1>
-      <p>從一張空白畫布開始，畫出辦公室網路，<br>再把會議待辦標在對應的設備上。</p>
+      <h1>使用說明 <span>v1.0.15</span></h1>
+      <p>從空白畫布畫出辦公室網路，或用設備設定檔<br>和 LLDP／CDP 鄰居表自動建立連線。</p>
       <div class="actions">
         <a href="hq-branch.json" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
         <a href="office.json" download="辦公室網路.json">↓ 辦公室網路練習 JSON</a>
       </div>
+      <a class="import-link" href="#import">用範例檔練習匯入設備與連線 ↓</a>
     </div>
     <svg class="map" viewBox="0 0 424 174" role="img" aria-label="範例架構由 Internet 接到 FW1 防火牆，再經過 Core、SW1 連到 AP1 無線基地台">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -63,7 +64,10 @@
     <a href="#meeting">04　記錄討論與待辦</a>
     <a href="#save">05　匯出、備份與還原</a>
     <a href="#advanced">06　進階繪圖與 HA</a>
-    <a href="#faq">07　常見問題與快捷鍵</a>
+    <a href="#stack">07　交換器堆疊與 MHO</a>
+    <a href="#import">08　匯入設備設定檔</a>
+    <a href="#neighbors">09　匯入 LLDP／CDP</a>
+    <a href="#faq">10　常見問題與快捷鍵</a>
     <a class="up" href="#top">↑　回頁首</a>
   </nav>
   <main>
@@ -81,13 +85,14 @@
           <p class="note"><b>想先看教學完成圖？</b><br><a href="office.json" download="辦公室網路.json">下載「辦公室網路」JSON</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案。這張圖已包含 AP1、IP 與一筆待辦，可直接跳到<a href="#meeting">討論模式</a>。</p>
         </div>
         <figure class="">
-  <a class="shot" href="images/new.png" target="_blank" rel="noopener" style="--x:1004;--y:0;--w:462;--h:400" title="另開分頁查看完整截圖">
-    <img src="images/new.png" alt="圖面選單的匯入 JSON 下方提供總部＋分點與辦公室網路兩個下載連結。" width="1507" height="942">
+  <a class="shot" href="images/new.png" target="_blank" rel="noopener" style="--x:1004;--y:0;--w:462;--h:445" title="另開分頁查看完整截圖">
+    <img src="images/new.png" alt="圖面選單的匯入 JSON 下方提供總部＋分點、辦公室網路與設備匯入完成圖。" width="1507" height="942">
   </a>
   <figcaption><b>圖 1</b> 在「圖面」選單下載範例，再選「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
       <h3>用一行文字畫出骨架</h3>
+      <p>若畫面底部沒有輸入欄，點畫布後按 <kbd>/</kbd>，或在「顯示」勾選「底部快速輸入列」。<a href="#display">查看開關位置</a></p>
       <p>將下方指令貼到畫面底部的「快速輸入」，保留短橫線兩側的空格，按「加入」或 <kbd>Enter</kbd>。接著按「全覽」，讓整張圖顯示在畫布內。</p>
       <div class="command"><code>Internet - FW1 - Core - SW1</code><button type="button" id="copy" hidden>複製指令</button></div>
       <p>從上往下依序是網際網路（Internet）、防火牆（FW1）、核心交換器（Core）和接入交換器（SW1）。點畫布空白處，側欄應顯示 <strong>4 台設備、3 條連線</strong>。</p>
@@ -194,7 +199,7 @@
       <h3>在副本中建立雙機備援</h3>
       <p>選「圖面」→「複製目前這張」，在副本中選 FW1。找到圖 4 的「HA 架構」，保留 High Availability，點「建立 HA 第二台」，再按「全覽」。</p>
       <figure class="cluster">
-  <a class="shot" href="images/ha.png" target="_blank" rel="noopener" style="--x:175;--y:87;--w:632;--h:533" title="另開分頁查看完整截圖">
+  <a class="shot" href="images/ha.png" target="_blank" rel="noopener" style="--x:192;--y:87;--w:750;--h:558" title="另開分頁查看完整截圖">
     <img src="images/ha.png" alt="FW1 叢集的 FWA 和 FWB 以紫色 Sync 連線相接，分別標有 Active 與 Standby。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 8</b> Check Point 的 ClusterXL 範例。FWA 為主機，FWB 為備機。 <span aria-hidden="true">↗</span></figcaption>
@@ -203,14 +208,135 @@
       <h3>補上路由、區域與說明</h3>
       <ul>
         <li>選設備，往下捲到「路由表」，按「＋新增路由」，依序填目的網段、下一跳和介面。也可以選「貼上 show route…」，貼上文字後按「解析加入」並核對結果。</li>
-        <li>用「區域」拖出範圍，在側欄命名。用「文字」點空白處加便條。想調整設備排列時按「整理」，只想把整張圖放進畫面時按「全覽」。</li>
+        <li>用「區域」拖出範圍，在側欄命名。用「文字」點空白處加便條。</li>
+        <li>「整理」會依設備類型和表格大小重排，並調整區域框。若想保留手動排列，按「全覽」即可縮放到看見所有設備、介面表和路由表。</li>
       </ul>
       <h3>用指令建立分點 VPN</h3>
       <p>另開空白圖，將下面兩段一起貼到快速輸入列並按「加入」。分號隔開兩個動作，<code>ha</code> 建立備援組，<code>~</code> 畫出 VPN 通道，<code>#</code> 後方是線上的標籤。</p>
       <div class="command"><code>HQ-FW:cp6200 ha; Branch:fg60f ~ HQ-FW #IPsec</code></div>
     </section>
+    <section id="stack">
+      <h2><span>07</span>交換器堆疊與 MHO</h2>
+      <div class="pair">
+        <div>
+          <h3>將三台交換器組成一組</h3>
+          <p>在空白圖面放一台「L3 Core」或「L2 Switch」。選取設備，在側欄的「堆疊（Stack）」選「3 台」，再按「建立堆疊」。台數包含原本的設備。</p>
+          <p>也可以在另一張空白圖面直接輸入下列指令，按「加入」後選「全覽」。</p>
+          <div class="command"><code>Core:l3 stack3</code></div>
+          <p>支援 2 到 8 台。第 2 台和第 3 台的介面會依序標為 <code>Gi2/0/x</code>、<code>Gi3/0/x</code>。點任一成員可「＋增加一台」、「選取整組」或「解除堆疊」。</p>
+          <p>已有數台同型交換器時，用「選取」按住 <kbd>Shift</kbd> 逐台點選，再按「建立堆疊」。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/stack.png" target="_blank" rel="noopener" style="--x:413;--y:114;--w:384;--h:684" title="另開分頁查看完整截圖">
+            <img src="images/stack.png" alt="Core-1、Core-2、Core-3 由上而下排列在同一個堆疊框內。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 9</b> 依序為 Active、Standby、Member。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <h3>加入 Check Point Maestro 與管理伺服器</h3>
+      <p>展開設備列的「其他」，選 MHO（Maestro Orchestrator）或 SMS（Security Management Server），再點畫布放置。MHO 有 140、170、175 三種型號。要畫雙機備援，可在 MHO 屬性按「建立 HA 第二台」。</p>
+      <p>在空白圖面輸入下列指令，會建立兩台 MHO-170 和一台 SMS。兩台 MHO 之間會自動畫出 Sync 線，SMS 的連線可依實際架構補上。</p>
+      <div class="command"><code>MHO:mho170 ha; SMS:sms</code></div>
+      <figure>
+          <a class="shot" href="images/mho.png" target="_blank" rel="noopener" style="--x:94;--y:252;--w:1029;--h:470" title="另開分頁查看完整截圖">
+            <img src="images/mho.png" alt="一台 SMS 和兩台以 Sync 線連接的 MHO-170。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 10</b> 雙 MHO 備援與獨立的 SMS 管理伺服器。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+    </section>
+    <section id="import">
+      <h2><span>08</span>匯入設備設定檔</h2>
+      <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
+      <div class="downloads">
+        <a href="core-a.txt" download>↓ ① 設備設定檔 TXT</a>
+        <a href="neighbors.txt" download>↓ ② 鄰居表 TXT</a>
+        <a href="import-demo.json" download="匯入練習.json">↓ 完成圖 JSON</a>
+      </div>
+      <div class="pair">
+        <div>
+          <h3>先選對匯入位置</h3>
+          <p>選「圖面」→「＋ 新增空白架構圖」，切到「繪圖」。在設備列「端點」下方點「匯入」，展開兩個選項。手機請向左滑動底部設備列，找到「匯入」。</p>
+          <p>若要直接看完成圖，請用上方的「圖面」→「匯入 JSON」載入完成圖。想自己操作，請從空白圖開始，依序使用兩份 TXT。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/import-menu.png" target="_blank" rel="noopener" style="--x:6;--y:664;--w:304;--h:204" title="另開分頁查看完整截圖">
+            <img src="images/import-menu.png" alt="設備列底部的匯入按鈕展開後，可選匯入設備或匯入 LLDP／CDP。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 11</b> 兩種匯入共用一個入口。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <h3>讀取 Core-A 的設定</h3>
+      <ol>
+        <li>選「匯入設備」→「選擇檔案（可多選）」，開啟 <a href="core-a.txt" download>core-a.txt</a>。也可以複製檔案全文，貼到文字框後按「解析貼上的文字」。</li>
+        <li>確認「找到 1 台設備」，名稱為 <b>Core-A</b>、廠牌為 Aruba CX，列出 <b>4 個介面、1 筆路由</b>。同批檔案有重複名稱時，請確認勾選的是要匯入的設備。</li>
+        <li>按「匯入到圖面」。這時畫布上只有一台設備。保留這張圖，接著<a href="#neighbors">匯入鄰居表</a>。</li>
+      </ol>
+      <figure>
+          <a class="shot" href="images/config.png" target="_blank" rel="noopener" style="--x:376;--y:541;--w:755;--h:276" title="另開分頁查看完整截圖">
+            <img src="images/config.png" alt="設定解析結果為勾選的 Core-A、4 個介面和 1 筆路由，下方有匯入到圖面按鈕。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 12</b> 先確認解析結果，再按「匯入到圖面」。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      <h3>使用自己的設定檔</h3>
+      <p>同一批設備可多選檔案。若要讓工具自動配對，請一次選取兩台成員的檔案，保留「自動組成 HA」勾選，並核對預覽中的配對名稱。</p>
+      <dl class="vendors">
+        <dt>Check Point</dt><dd>Gaia clish 的 <code>show configuration</code> 文字。包含 <code>cphaprob -a if</code> 時可讀取 VIP 與 Sync，依 VIP 配對 ClusterXL。Maestro gclish 的多個成員段落會合併為一台 Security Group。</dd>
+        <dt>Palo Alto</dt><dd><code>running-config.xml</code> 可讀取介面、Zone 與靜態路由。HA 配對會比對群組和對端 IP。</dd>
+        <dt>FortiGate</dt><dd>設定備份 <code>.conf</code> 或 <code>show full-configuration</code> 文字。可讀取 VLAN、Zone、路由與心跳介面，依 HA 群組名稱和 ID 配對。</dd>
+        <dt>Aruba CX</dt><dd><code>show running-config</code> 文字，請保留開頭的 <code>!Version ArubaOS-CX</code>。VSX 依 system-mac 成對並畫出 ISL，VSF 的成員數會記在備註。</dd>
+      </dl>
+      <p class="note">匯入現有圖面前，建議先複製圖面。若勾選「寫入目前選取的…」，設定會寫入選取的設備。分享前請檢查圖上的名稱、IP、路由與備註。</p>
+    </section>
+    <section id="neighbors">
+      <h2><span>09</span>匯入 LLDP／CDP 鄰居表</h2>
+      <p>鄰居表記錄每個連接埠接到哪一台設備。沿用上一節的 Core-A，讓工具自動補上兩台接入交換器。</p>
+      <ol>
+        <li>展開設備列「匯入」，選「匯入 LLDP／CDP」，開啟 <a href="neighbors.txt" download>neighbors.txt</a>，或貼上全文後按「解析貼上的文字」。</li>
+        <li>確認預覽有 <b>2 筆鄰居、2 條連線</b>，既有設備是 Core-A，預計新增 Access-1、Access-2。若清單又要新增 Core-A，先核對本機名稱。</li>
+        <li>保留「建立圖上還沒有的設備」和「匯入後自動整理排版」，按「畫上連線」。點畫布空白處，確認側欄顯示 <b>3 台設備、2 條連線</b>。</li>
+      </ol>
+      <figure>
+          <a class="shot" href="images/neighbors.png" target="_blank" rel="noopener" style="--x:376;--y:472;--w:755;--h:337" title="另開分頁查看完整截圖">
+            <img src="images/neighbors.png" alt="鄰居預覽列出 Core-A 與兩台新增的交換器，勾選建立設備和自動整理排版。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 13</b> 核對既有與新增設備，避免把同一台設備畫兩次。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      <div class="pair">
+        <div>
+          <h3>檢查兩端埠號</h3>
+          <p>在「選取」模式點線段，對照兩端的介面。</p>
+          <ul>
+            <li>Core-A 的 <code>1/1/1</code> 接到 Access-1 的 <code>1/1/24</code>。</li>
+            <li>Core-A 的 <code>1/1/2</code> 接到 Access-2 的 <code>1/1/24</code>。</li>
+          </ul>
+          <p>若要比對完整結果，可下載<a href="import-demo.json" download="匯入練習.json">匯入練習完成圖 JSON</a>，再用「圖面」→「匯入 JSON」開啟。</p>
+          <h3>讀不到本機名稱？</h3>
+          <p>保留鄰居表開頭的提示字元，例如 <code>Core-A#</code>。若沒有提示字元，請在「本機設備名稱」輸入圖上的名稱。多台來源無法區分時，請逐台匯入。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/connections.png" target="_blank" rel="noopener" style="--x:330;--y:94;--w:556;--h:772" title="另開分頁查看完整截圖">
+            <img src="images/connections.png" alt="Core-A 的 1/1/1 與 1/1/2 各連到一台接入交換器。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 14</b> 兩條實體連線都會標出兩端埠號。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <p>可讀取 Aruba CX、Aruba OS-S、Cisco、H3C／HPE Comware 和 Juniper 的鄰居表。保留表頭和欄位間距。若兩端都列出相同連線，工具會合併重複紀錄。</p>
+    </section>
     <section id="faq">
-      <h2><span>07</span>常見問題與快捷鍵</h2>
+      <h2><span>10</span>常見問題與快捷鍵</h2>
+      <div class="pair" id="display">
+        <div>
+          <h3>底部快速輸入列和語法說明不見了？</h3>
+          <p>點眼睛圖示「顯示」，在「介面」勾選「底部快速輸入列」。隱藏時，右側的「快速輸入語法」也會收起，瀏覽器會記住這個設定。</p>
+          <p>使用鍵盤時，先點畫布再按 <kbd>/</kbd>，就會重新顯示並聚焦輸入列。若只想看教學，可直接點「顯示」選單內的「使用說明」。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/display.png" target="_blank" rel="noopener" style="--x:518;--y:0;--w:459;--h:536" title="另開分頁查看完整截圖">
+            <img src="images/display.png" alt="顯示選單下方有底部快速輸入列的勾選框和使用說明連結。" width="1507" height="942" loading="lazy">
+          </a>
+          <figcaption><b>圖 15</b> 取消勾選時，畫布會延伸到底部。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
       <h3>看不到設備、側欄或工具名稱？</h3>
       <p>先按四角框圖示「全覽」。小螢幕會收起部分文字與側欄，點右上角分欄圖示即可開關側欄。資料夾是「圖面」，向下箭頭是「匯出」，眼睛是「顯示」。</p>
       <h3>為什麼設備拖不動？</h3>
@@ -226,7 +352,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>網路架構速繪 v1.0 · S.F.Wang <a href="#top">回頁首 ↑</a></footer>
+    <footer>網路架構速繪 v1.0.15 · S.F.Wang <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

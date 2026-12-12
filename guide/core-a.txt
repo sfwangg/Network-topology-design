@@ -1,0 +1,15 @@
+!Version ArubaOS-CX PL.10.13.1000
+hostname Core-A
+interface 1/1/1
+    description Access-1
+    no routing
+    vlan access 10
+interface 1/1/2
+    description Access-2
+    no routing
+    vlan access 20
+interface vlan 10
+    ip address 192.0.2.1/24
+interface vlan 20
+    ip address 198.51.100.1/24
+ip route 0.0.0.0/0 192.0.2.254

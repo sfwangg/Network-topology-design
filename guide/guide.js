@@ -1,10 +1,13 @@
-const copy = document.querySelector('#copy');
-if (navigator.clipboard?.writeText) {
+for (const command of document.querySelectorAll('.command code')) {
+  if (!navigator.clipboard?.writeText) break;
+  const copy = command.nextElementSibling || document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = '複製指令';
+  command.after(copy);
   copy.hidden = false;
   copy.setAttribute('aria-live', 'polite');
   let timer;
   copy.addEventListener('click', async () => {
-    const command = copy.previousElementSibling;
     try {
       await navigator.clipboard.writeText(command.textContent);
       copy.textContent = '已複製';

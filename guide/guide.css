@@ -23,6 +23,12 @@ h1 span{display:inline-block;letter-spacing:0;font-size:15px;color:#e4f5ff;borde
 .actions{gap:12px;flex-wrap:wrap}
 .actions a{color:white;border:1px solid #aacbe3;border-radius:8px;font-size:15px;padding:8px 16px}
 .actions a:first-child,.actions a:hover{background:#fff;color:#0b4274;border-color:#fff}
+.import-link{display:inline-block;margin-top:14px;color:#e2f3ff;font-size:15px}
+.import-link:hover{color:white}
+.downloads{display:flex;flex-wrap:wrap;gap:10px}
+.downloads a{display:inline-flex;align-items:center;min-height:44px;padding:7px 12px;border:1px solid #a7c3da;border-radius:8px;text-decoration:none;font-size:15px;font-weight:600}
+.downloads a:hover{background:#edf6ff}
+.vendors{grid-template-columns:8em 1fr}
 .layout{display:grid;grid-template-columns:225px minmax(0,1fr);gap:clamp(30px,6vw,80px);padding-top:46px}
 nav{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 46px);overflow:auto;font-size:15px}
 nav strong{display:block;margin:0 0 12px 16px;font-size:14px;color:var(--muted);letter-spacing:.08em}
@@ -72,6 +78,10 @@ footer{font-size:14px;padding:24px 0 48px;color:var(--muted)}
  .map{margin-right:0}
 }
 @media(max-width:720px){
+ .vendors{display:block}
+ .vendors dt{padding-bottom:0}
+ .vendors dd{border-top:0;padding-top:4px}
+ .downloads a{width:100%}
  .bar{min-height:58px}
  .brand{font-size:16px;gap:6px}
  .brand img{width:26px;height:26px}
@@ -95,7 +105,7 @@ footer{font-size:14px;padding:24px 0 48px;color:var(--muted)}
  body{font-size:11pt;color:#111}
  .wrap{width:100%}
  .layout{display:block;padding:0}
- header,nav,.map,.actions,button,footer a,figcaption span{display:none}
+ header,nav,.map,.actions,.import-link,.downloads,button,footer a,figcaption span{display:none}
  .hero,.command{background:none;padding:0}
  .banner{padding:0 0 12pt}
  .banner p,.hero,h1 span,.command code{color:black}
