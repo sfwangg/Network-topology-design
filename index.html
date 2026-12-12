@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.8</title>
+<title>網路架構速繪 v1.0.9</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -171,7 +171,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.8</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.9</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -895,24 +895,59 @@ const narrow=()=>matchMedia('(max-width:1099px)').matches;
 function showPanel(on){S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
 $('#panelB').onclick=()=>showPanel(!S.panel);
 
-function fit(){const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+200,n.y+110])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
+function fit(){const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
  const r=cv.getBoundingClientRect();if(!pts.length){S.view={x:r.width/2,y:r.height/3,k:1};applyView();return}
  const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
  const k=clamp(Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)),.2,1.4);S.view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-(y1-y0)*k)/2-y0*k};applyView()}
 
 function autoLayout(){
  const d=D();if(!d.nodes.length)return;
+ /* 1. 記住每台設備原本在哪個區域框裡（取面積最小的那個） */
+ const zoneOf=new Map();
+ for(const n of d.nodes){let best=null;for(const z of d.zones){if(n.x>=z.x&&n.x<=z.x+z.w&&n.y>=z.y&&n.y<=z.y+z.h&&(!best||z.w*z.h<best.w*best.h))best=z}zoneOf.set(n.id,best)}
+ /* 2. HA / 堆疊視為一個單位 */
  const unitOf=new Map();const units=[];
- for(const n of d.nodes){if(unitOf.has(n.id))continue;const g=groupOf(n);const ms=g?g.members.map(nodeBy).filter(Boolean):[n];const u={ms,w:g&&g.vendor==='stack'?1:ms.length};units.push(u);ms.forEach(m=>unitOf.set(m.id,u))}
+ for(const n of d.nodes){if(unitOf.has(n.id))continue;const g=groupOf(n);const ms=g?g.members.map(nodeBy).filter(Boolean):[n];const u={ms,st:!!(g&&g.vendor==='stack'),g,ox:ms.reduce((s,m)=>s+m.x,0)/ms.length,oy:ms.reduce((s,m)=>s+m.y,0)/ms.length,z:zoneOf.get(ms[0].id)};units.push(u);ms.forEach(m=>unitOf.set(m.id,u))}
  const adj=new Map(units.map(u=>[u,new Set()]));
  for(const l of d.links){if(l.kind==='ha'||l.kind==='stack')continue;const a=unitOf.get(l.a),b=unitOf.get(l.b);if(a&&b&&a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
- const rank=u=>{const t=u.ms[0].type;return ['internet','wan','cloud'].includes(t)?0:1};
+ /* 3. 分層：外部（Internet/WAN/Cloud）在最上層，其餘依連線往下 */
+ const rank=u=>['internet','wan','cloud'].includes(u.ms[0].type)?0:1;
  const layer=new Map();const layers=[];
  const bfs=roots=>{const q=[...roots];roots.forEach(r=>layer.set(r,0));while(q.length){const u=q.shift();const L=layer.get(u);(layers[L]=layers[L]||[]).push(u);for(const v of adj.get(u))if(!layer.has(v)){layer.set(v,L+1);q.push(v)}}};
- let roots=units.filter(u=>rank(u)===0);if(!roots.length)roots=[[...units].sort((a,b)=>adj.get(b).size-adj.get(a).size)[0]];bfs(roots);
- while(units.some(u=>!layer.has(u))){const r=units.filter(u=>!layer.has(u)).sort((a,b)=>adj.get(b).size-adj.get(a).size)[0];bfs([r])}
- const COL=340,ROW=250;
- layers.forEach((arr,L)=>{if(!arr)return;const total=arr.reduce((s,u)=>s+u.w,0);let x=-(total*COL)/2+COL/2;for(const u of arr){const st=groupOf(u.ms[0])&&groupOf(u.ms[0]).vendor==='stack';u.ms.forEach((m,i)=>{m.x=snap(st?x:x+i*COL);m.y=snap(L*ROW+(st?i*140:0))});x+=(st?1:u.w)*COL}});
+ let roots=units.filter(u=>rank(u)===0);if(!roots.length)roots=[[...units].sort((a,b)=>a.oy-b.oy||adj.get(b).size-adj.get(a).size)[0]];bfs(roots);
+ while(units.some(u=>!layer.has(u))){const r=units.filter(u=>!layer.has(u)).sort((a,b)=>a.oy-b.oy)[0];bfs([r])}
+ /* 4. 每個單位先排好內部相對位置，再量出含介面表、路由表、VIP 的實際佔用範圍 */
+ const PAIR=340;
+ for(const u of units){u.ms.forEach((m,i)=>{m.x=u.st?0:i*PAIR;m.y=u.st?i*140:0})}
+ for(const u of units){let l=Infinity,r=-Infinity,t=Infinity,bt=-Infinity;
+  for(const m of u.ms){const ib=ifGeom(m,usedIfs(m.id)),rg=rtGeom(m),nw=Math.max(50,tw(m.name,FN_NAME)/2+8);
+   l=Math.min(l,m.x-nw,ib?m.x+ib.x:Infinity,rg?m.x+rg.x:Infinity);r=Math.max(r,m.x+nw,ib?m.x+ib.x+ib.W:-Infinity,rg?m.x+rg.x+rg.W:-Infinity);
+   t=Math.min(t,m.y-50);bt=Math.max(bt,m.y+nodeBottom(m),ib?m.y+ib.y+ib.H:-Infinity)}
+  if(u.g&&!u.st){const nv=Object.values(u.g.vips||{}).filter(Boolean).length;t-=30+nv*14}
+  u.l=l;u.r=r;u.t=t;u.b=bt;u.w=r-l}
+ /* 5. 通用排列：逐層往下，每個項目盡量放在上一層相連項目的正下方，不重疊 */
+ const GAP=70,VGAP=110;
+ const mk=(us,ext)=>({us,l:ext.l,r:ext.r,t:ext.t,b:ext.b,ox:us.reduce((s,u)=>s+u.ox,0)/us.length,move(dx,dy){this.us.forEach(u=>u.ms.forEach(m=>{m.x+=dx;m.y+=dy}));this.l+=dx;this.r+=dx;this.t+=dy;this.b+=dy;if(this.zr){this.zr.x+=dx;this.zr.y+=dy}}});
+ const nb=(items)=>{const io=new Map();items.forEach(it=>it.us.forEach(u=>io.set(u,it)));items.forEach(it=>{it.nb=new Set();it.us.forEach(u=>adj.get(u).forEach(v=>{const o=io.get(v);if(o&&o!==it)it.nb.add(o)}))})};
+ const rows=items=>{nb(items);const byL=[];items.forEach(it=>(byL[it.lay]=byL[it.lay]||[]).push(it));const oxm=items.reduce((s,i)=>s+i.ox,0)/items.length;let y=0;const done=new Set(),placed=[];
+  for(const arr of byL){if(!arr)continue;
+   arr.forEach(it=>{const ps=[...it.nb].filter(o=>done.has(o));it.want=ps.length?ps.reduce((s,o)=>s+(o.l+o.r)/2,0)/ps.length:it.ox-oxm});
+   arr.sort((a,b)=>a.want-b.want||a.ox-b.ox);
+   const L=[];let prev=-Infinity;arr.forEach((it,i)=>{const w=it.r-it.l;const x=Math.max(it.want-w/2,prev+(i?GAP:0));L.push(x);prev=x+w});
+   const sh=arr.reduce((s,it,i)=>s+(it.want-(L[i]+(it.r-it.l)/2)),0)/arr.length;
+   let lt=Infinity;arr.forEach((it,i)=>{const xl=L[i]+sh,xr=xl+(it.r-it.l);let yt=y;for(const q of placed)if(q.l<xr+GAP/2&&q.r>xl-GAP/2)yt=Math.max(yt,q.b+VGAP);it.move(xl-it.l,yt-it.t);placed.push({l:it.l,r:it.r,b:it.b});lt=Math.min(lt,it.t);done.add(it)});
+   y=lt+150}};
+ /* 6. 同一個區域框的設備先在框內排好，整個框再當成一個項目參與外層排列 */
+ const ext=u=>({l:u.l,r:u.r,t:u.t,b:u.b});
+ const outer=[];const ZP=28;
+ for(const z of d.zones){const us=units.filter(u=>u.z===z);if(!us.length)continue;const m0=Math.min(...us.map(u=>layer.get(u)));
+  const inner=us.map(u=>{const it=mk([u],ext(u));it.lay=layer.get(u)-m0;return it});rows(inner);
+  const e={l:Math.min(...inner.map(i=>i.l))-ZP,r:Math.max(...inner.map(i=>i.r))+ZP,t:Math.min(...inner.map(i=>i.t))-ZP-8,b:Math.max(...inner.map(i=>i.b))+ZP};
+  const blk=mk(us,e);blk.lay=m0;blk.zr={x:e.l,y:e.t};blk.z=z;outer.push(blk)}
+ units.filter(u=>!u.z).forEach(u=>{const it=mk([u],ext(u));it.lay=layer.get(u);outer.push(it)});
+ rows(outer);
+ for(const it of outer)if(it.z){const z=it.z;z.x=snap(it.l);z.y=snap(it.t);z.w=snap(it.r-it.l);z.h=snap(it.b-it.t)}
+ for(const n of d.nodes){n.x=snap(n.x);n.y=snap(n.y)}
 }
 
 /* ---------- inspector ---------- */
@@ -928,7 +963,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.8';
+const APP_VER='1.0.9';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
