@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.2</title>
+<title>網路架構速繪 v1.0.3</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -116,6 +116,8 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
 #pop{position:fixed;z-index:20;min-width:240px;max-width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:10px}
 .mi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:9px;background:transparent;cursor:pointer;text-align:left;font-size:15px;color:var(--ink)}
 .mi:hover{background:var(--hover)}
+a.mi{color:var(--accent);text-decoration:none}
+a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .mi small{color:var(--mute);font-size:12px;white-space:nowrap}
 .mi.cur{background:var(--hover);font-weight:650}
 .sep{height:1px;background:var(--line);margin:6px 0}
@@ -160,7 +162,7 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.2</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.3</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -894,7 +896,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.2';
+const APP_VER='1.0.3';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1229,6 +1231,9 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="copy"><span>複製目前這張</span></button>
  <button class="mi" data-p="json"><span>匯出 JSON</span><small>帶到其他裝置</small></button>
  <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
+ <div class="sep"></div>
+ <a class="mi" href="guide/hq-branch.json" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
+ <a class="mi" href="guide/office.json" download="辦公室網路.json"><span>↓ 辦公室網路</span><small>下載練習 JSON</small></a>
  <div class="sep"></div>
  ${docs.map(x=>`<button class="mi${x.id===D().id?' cur':''}" data-p="open" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><small>${fmtT(x.updated)}</small></button>`).join('')}
  <div class="sep"></div>

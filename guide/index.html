@@ -22,7 +22,10 @@
     <div>
       <h1>使用說明 <span>v1.0</span></h1>
       <p>從一張空白畫布開始，畫出辦公室網路，<br>再把會議待辦標在對應的設備上。</p>
-      <div class="actions"><a href="#start">從第一步開始 ↓</a><a href="office.json" download="辦公室網路.json">下載練習檔 (.json)</a></div>
+      <div class="actions">
+        <a href="hq-branch.json" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
+        <a href="office.json" download="辦公室網路.json">↓ 辦公室網路練習 JSON</a>
+      </div>
     </div>
     <svg class="map" viewBox="0 0 424 174" role="img" aria-label="範例架構由 Internet 接到 FW1 防火牆，再經過 Core、SW1 連到 AP1 無線基地台">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -66,7 +69,8 @@
   <main>
     <section id="start">
       <h2><span>01</span>建立第一張圖</h2>
-      <p>在<a href="../index.html" target="_blank" rel="noopener">繪圖工具</a>中選「繪圖」。第一次開啟會看到「總部＋分點」範例，之後會回到上次的圖面。以下用「辦公室網路」練習，點任一張截圖可另開分頁看完整畫面。</p>
+      <p>在<a href="../index.html" target="_blank" rel="noopener">繪圖工具</a>中選「繪圖」。第一次開啟會看到「總部＋分點」範例，之後會回到上次的圖面。點任一張截圖可另開分頁看完整畫面。</p>
+      <p class="note"><b>想找回首頁範例？</b> 選「圖面」→「開啟範例圖」即可建立副本。若要存檔或帶到其他裝置，請<a href="hq-branch.json" download="總部＋分點.json">下載「總部＋分點」JSON</a>，再選「圖面」→「匯入 JSON」。原圖有 9 台設備、12 條連線和 1 組 HA，包含 DMZ 和分點 VPN。</p>
       <div class="pair">
         <div>
           <h3>先開一張空白圖</h3>
@@ -74,13 +78,13 @@
             <li>點上方資料夾圖示「圖面」，選「＋ 新增空白架構圖」。原圖仍在清單中。</li>
             <li>點左上角的「未命名架構圖」，改名為「辦公室網路」。</li>
           </ol>
-          <p class="note"><b>想先看完成圖？</b><br><a href="office.json" download="辦公室網路.json">下載 JSON 練習檔</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案。這張圖已包含 AP1、IP 與一筆待辦，可直接跳到<a href="#meeting">討論模式</a>。</p>
+          <p class="note"><b>想先看教學完成圖？</b><br><a href="office.json" download="辦公室網路.json">下載「辦公室網路」JSON</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案。這張圖已包含 AP1、IP 與一筆待辦，可直接跳到<a href="#meeting">討論模式</a>。</p>
         </div>
         <figure class="">
-  <a class="shot" href="images/new.png" target="_blank" rel="noopener" style="--x:1004;--y:0;--w:462;--h:442" title="另開分頁查看完整截圖">
-    <img src="images/new.png" alt="圖面選單的第一項是新增空白架構圖，第四項是匯入 JSON。" width="1507" height="942" >
+  <a class="shot" href="images/new.png" target="_blank" rel="noopener" style="--x:1004;--y:0;--w:462;--h:400" title="另開分頁查看完整截圖">
+    <img src="images/new.png" alt="圖面選單的匯入 JSON 下方提供總部＋分點與辦公室網路兩個下載連結。" width="1507" height="942">
   </a>
-  <figcaption><b>圖 1</b> 用「圖面」新增圖面或匯入檔案。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 1</b> 在「圖面」選單下載範例，再選「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
       <h3>用一行文字畫出骨架</h3>

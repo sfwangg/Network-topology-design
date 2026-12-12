@@ -1,0 +1,799 @@
+{
+ "v": 2,
+ "id": "d6mklt3p5",
+ "name": "範例：總部＋分點（可刪除）",
+ "nodes": [
+  {
+   "id": "n6mkmz6j8",
+   "name": "Internet",
+   "type": "internet",
+   "model": "",
+   "x": 0,
+   "y": -260,
+   "ifs": [],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "n6mknera5",
+   "name": "HQ-FW-A",
+   "type": "cp",
+   "model": "cp6200",
+   "x": -140,
+   "y": 0,
+   "ifs": [
+    {
+     "n": "Mgmt",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Sync",
+     "ip": "192.168.255.1/30",
+     "vlan": ""
+    },
+    {
+     "n": "eth1",
+     "ip": "203.0.113.2/29",
+     "vlan": "External"
+    },
+    {
+     "n": "eth2",
+     "ip": "10.10.0.2/24",
+     "vlan": "Internal"
+    },
+    {
+     "n": "eth3",
+     "ip": "172.16.10.2/24",
+     "vlan": "DMZ"
+    },
+    {
+     "n": "eth4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth6",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [
+    {
+     "dst": "0.0.0.0/0",
+     "gw": "203.0.113.6",
+     "ifn": "eth1",
+     "note": ""
+    },
+    {
+     "dst": "10.20.0.0/16",
+     "gw": "10.10.0.254",
+     "ifn": "eth2",
+     "note": ""
+    }
+   ],
+   "note": "",
+   "issue": false,
+   "group": "g6mko3lua",
+   "sn": "CP0000123456"
+  },
+  {
+   "id": "n6mkpd2mp",
+   "name": "HQ-FW-B",
+   "type": "cp",
+   "model": "cp6200",
+   "x": 200,
+   "y": 0,
+   "sn": "",
+   "ifs": [
+    {
+     "n": "Mgmt",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Sync",
+     "ip": "192.168.255.2/30",
+     "vlan": ""
+    },
+    {
+     "n": "eth1",
+     "ip": "203.0.113.3/29",
+     "vlan": "External"
+    },
+    {
+     "n": "eth2",
+     "ip": "10.10.0.3/24",
+     "vlan": "Internal"
+    },
+    {
+     "n": "eth3",
+     "ip": "172.16.10.3/24",
+     "vlan": "DMZ"
+    },
+    {
+     "n": "eth4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth6",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [
+    {
+     "dst": "0.0.0.0/0",
+     "gw": "203.0.113.6",
+     "ifn": "eth1",
+     "note": ""
+    },
+    {
+     "dst": "10.20.0.0/16",
+     "gw": "10.10.0.254",
+     "ifn": "eth2",
+     "note": ""
+    }
+   ],
+   "note": "",
+   "issue": false,
+   "group": "g6mko3lua",
+   "rtShow": false
+  },
+  {
+   "id": "n6mkri236",
+   "name": "Core-SW",
+   "type": "l3",
+   "model": "sw48",
+   "x": 0,
+   "y": 280,
+   "ifs": [
+    {
+     "n": "Gi1/0/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/6",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/7",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/8",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/9",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/10",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/11",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/12",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/13",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/14",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/15",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/16",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/17",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/18",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/19",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/20",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/21",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/22",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/23",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/24",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/25",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/26",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/27",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/28",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/29",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/30",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/31",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/32",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/33",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/34",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/35",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/36",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/37",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/38",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/39",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/40",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/41",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/42",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/43",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/44",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/45",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/46",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/47",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/48",
+     "ip": "10.10.0.254/24",
+     "vlan": "Vlan10"
+    },
+    {
+     "n": "Te1/1/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Te1/1/4",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "n6mkwousv",
+   "name": "DMZ-SW",
+   "type": "sw",
+   "model": "sw8",
+   "x": -560,
+   "y": 240,
+   "ifs": [
+    {
+     "n": "port1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port6",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port7",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "port8",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "n6mkz6gfp",
+   "name": "Web-SRV",
+   "type": "server",
+   "model": "srv",
+   "x": -560,
+   "y": 470,
+   "ifs": [
+    {
+     "n": "eth0",
+     "ip": "172.16.10.20/24",
+     "vlan": ""
+    },
+    {
+     "n": "eth1",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "n6ml1v686",
+   "name": "Users",
+   "type": "users",
+   "model": "",
+   "x": 0,
+   "y": 520,
+   "ifs": [],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  },
+  {
+   "id": "n6ml3bhe7",
+   "name": "Branch-FGT",
+   "type": "fg",
+   "model": "fg60f",
+   "x": 700,
+   "y": 250,
+   "ifs": [
+    {
+     "n": "wan1",
+     "ip": "198.51.100.10/30",
+     "vlan": ""
+    },
+    {
+     "n": "wan2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "dmz",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "internal1",
+     "ip": "192.168.50.1/24",
+     "vlan": "LAN"
+    },
+    {
+     "n": "internal2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "internal3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "internal4",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "internal5",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "a",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "b",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [
+    {
+     "dst": "0.0.0.0/0",
+     "gw": "198.51.100.9",
+     "ifn": "wan1",
+     "note": ""
+    },
+    {
+     "dst": "10.10.0.0/16",
+     "gw": "",
+     "ifn": "HQ-VPN",
+     "note": ""
+    }
+   ],
+   "note": "客戶反映：VPN 每天下午偶發斷線，待確認 Phase 2 proxy-id 與 NAT-T",
+   "issue": true,
+   "group": null
+  },
+  {
+   "id": "n6ml6lkap",
+   "name": "Branch-LAN",
+   "type": "users",
+   "model": "",
+   "x": 700,
+   "y": 520,
+   "ifs": [],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  }
+ ],
+ "links": [
+  {
+   "id": "l6mkqwgpc",
+   "a": "n6mknera5",
+   "b": "n6mkpd2mp",
+   "ai": "Sync",
+   "bi": "Sync",
+   "kind": "ha",
+   "label": "Sync",
+   "twin": null
+  },
+  {
+   "id": "l6mksgw9a",
+   "a": "n6mknera5",
+   "b": "n6mkmz6j8",
+   "ai": "eth1",
+   "bi": "",
+   "kind": "eth",
+   "label": "",
+   "twin": "l6mkt6gei"
+  },
+  {
+   "id": "l6mkt6gei",
+   "a": "n6mkpd2mp",
+   "b": "n6mkmz6j8",
+   "ai": "eth1",
+   "bi": "",
+   "kind": "eth",
+   "label": "",
+   "twin": "l6mksgw9a"
+  },
+  {
+   "id": "l6mku6h99",
+   "a": "n6mknera5",
+   "b": "n6mkri236",
+   "ai": "eth2",
+   "bi": "Gi1/0/1",
+   "kind": "eth",
+   "label": "",
+   "twin": "l6mkvw8ze",
+   "media": "fiber",
+   "speed": "10G"
+  },
+  {
+   "id": "l6mkvw8ze",
+   "a": "n6mkpd2mp",
+   "b": "n6mkri236",
+   "ai": "eth2",
+   "bi": "Gi1/0/2",
+   "kind": "eth",
+   "label": "",
+   "twin": "l6mku6h99",
+   "media": "fiber",
+   "speed": "10G"
+  },
+  {
+   "id": "l6mkx2zr3",
+   "a": "n6mknera5",
+   "b": "n6mkwousv",
+   "ai": "eth3",
+   "bi": "port1",
+   "kind": "eth",
+   "label": "",
+   "twin": "l6mky68fg"
+  },
+  {
+   "id": "l6mky68fg",
+   "a": "n6mkpd2mp",
+   "b": "n6mkwousv",
+   "ai": "eth3",
+   "bi": "port2",
+   "kind": "eth",
+   "label": "",
+   "twin": "l6mkx2zr3"
+  },
+  {
+   "id": "l6ml0gqm7",
+   "a": "n6mkwousv",
+   "b": "n6mkz6gfp",
+   "ai": "port8",
+   "bi": "eth0",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  },
+  {
+   "id": "l6ml2bzdr",
+   "a": "n6mkri236",
+   "b": "n6ml1v686",
+   "ai": "Gi1/0/3",
+   "bi": "",
+   "kind": "eth",
+   "label": "VLAN 20 / 10.20.0.0/16",
+   "twin": null
+  },
+  {
+   "id": "l6ml40kcu",
+   "a": "n6ml3bhe7",
+   "b": "n6mkmz6j8",
+   "ai": "wan1",
+   "bi": "",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  },
+  {
+   "id": "l6ml5xlcf",
+   "a": "n6ml3bhe7",
+   "b": "n6mknera5",
+   "ai": "",
+   "bi": "",
+   "kind": "vpn",
+   "label": "IPsec S2S",
+   "twin": null
+  },
+  {
+   "id": "l6ml7rycq",
+   "a": "n6ml3bhe7",
+   "b": "n6ml6lkap",
+   "ai": "internal1",
+   "bi": "",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  }
+ ],
+ "zones": [
+  {
+   "id": "z6ml8krzm",
+   "name": "DMZ 172.16.10.0/24",
+   "x": -700,
+   "y": 160,
+   "w": 300,
+   "h": 420,
+   "color": "amber"
+  },
+  {
+   "id": "z6ml9uwsj",
+   "name": "分點",
+   "x": 560,
+   "y": 140,
+   "w": 300,
+   "h": 500,
+   "color": "green"
+  }
+ ],
+ "notes": [
+  {
+   "id": "t6mla9ai0",
+   "x": -460,
+   "y": -300,
+   "text": "範例資料：可用左上「圖面」新增空白圖。\n底部輸入列可以直接打指令畫圖。"
+  }
+ ],
+ "ink": [],
+ "groups": [
+  {
+   "id": "g6mko3lua",
+   "name": "HQ-FW",
+   "vendor": "cp",
+   "mode": "ha",
+   "members": [
+    "n6mknera5",
+    "n6mkpd2mp"
+   ],
+   "mirror": true,
+   "sync": false,
+   "swap": false,
+   "vips": {
+    "eth1": "203.0.113.1/29",
+    "eth2": "10.10.0.1/24",
+    "eth3": "172.16.10.1/24"
+   }
+  }
+ ],
+ "disc": {
+  "topic": "",
+  "date": "",
+  "people": "",
+  "summary": "",
+  "pins": [],
+  "ink": []
+ },
+ "ifMode": "filled",
+ "rtShow": true,
+ "updated": 1,
+ "templates": []
+}

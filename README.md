@@ -1,6 +1,13 @@
-# 網路架構速繪 v1.0.2
+# 網路架構速繪 v1.0.3
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0](https://sfwangg.github.io/Network-topology-design/guide/) · [下載辦公室網路練習檔](https://sfwangg.github.io/Network-topology-design/guide/office.json)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0](https://sfwangg.github.io/Network-topology-design/guide/)
+
+### 下載範例圖（JSON）
+
+- [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
+- [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　使用說明的練習圖，含 5 台設備、4 條連線和 1 筆討論待辦。
+
+也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」即可開啟。
 
 第一次使用可從右下角「使用說明」開啟教學。選「圖面」→「＋ 新增空白架構圖」，在底部輸入 `Internet - FW1 - Core - SW1`，再按「加入」即可建立第一張圖。也可以從「圖面」→「匯入 JSON」載入練習檔。
 
