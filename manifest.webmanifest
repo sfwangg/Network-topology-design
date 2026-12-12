@@ -1,0 +1,1 @@
+{"name": "網路架構速繪", "short_name": "網路速繪", "display": "standalone", "start_url": "./", "background_color": "#ffffff", "theme_color": "#f3f4f6", "icons": [{"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}

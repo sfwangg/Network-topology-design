@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="網路速繪">
+<meta name="theme-color" content="#f3f4f6">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>html,body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>網路架構速繪</title>
+<meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work tool, used live in front of a customer
+   IDEA an engineer's whiteboard sketch that stays tidy: vendor-coloured firewalls, plain ink everything else
+   PICTURE the topology canvas itself, edge to edge
+   COLOUR white ground, near-black ink, prussian blue accent; vendor colours only on firewall tiles; violet for HA, teal for VPN
+   TYPE system UI (PingFang TC on iPad), monospace for IPs
+   LAYOUT top tools, left device shelf, canvas, docked inspector on landscape iPad, overlay drawer on portrait/phone, command bar at bottom */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--chrome);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei","Segoe UI",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit}
+#app{height:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
+#top{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));background:var(--chrome);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#top::-webkit-scrollbar{display:none}
+.brand{font-weight:750;font-size:16px;letter-spacing:-.01em;white-space:nowrap;padding-right:4px}
+#docName{flex:none;font:600 16px/1.2 inherit;font-family:inherit;border:1px solid transparent;background:transparent;color:var(--ink);padding:8px 8px;border-radius:8px;width:clamp(150px,16vw,240px)}
+#docName:hover,#docName:focus{border-color:var(--line);background:var(--card);outline:none}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;flex:none}
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:42px;min-width:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;flex:none;touch-action:manipulation}
+.tb svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb:hover{background:var(--hover)}
+.tb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.tb.plain{border:1px solid var(--line);background:var(--card)}
+.tb.plain[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tb:disabled{opacity:.35}
+.tb .lbl{font-size:14px}
+.sp{flex:1 1 0;min-width:4px}
+#pal{grid-row:2;grid-column:1;width:calc(84px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));border-right:1px solid var(--line);overflow-y:auto;background:var(--chrome);display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}
+.pi{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:10px;border:1px solid transparent;cursor:grab;touch-action:pan-y}
+.pi:hover{background:var(--hover)}
+.pi.armed{border-color:var(--accent);background:var(--hover)}
+.pi svg{width:40px;height:40px}
+[hidden]{display:none!important}
+.pi span{font-size:12px;line-height:1.15;text-align:center;color:var(--ink)}
+.pg{position:relative}
+.pg .caret{position:absolute;right:4px;top:50%;width:0;height:0;border:5px solid transparent;border-left-color:var(--mute);transform:translateY(-50%)}
+.pg.open{background:var(--hover);border-color:var(--line)}
+#fly{position:fixed;z-index:22;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px 10px}
+#fly .fh{font-size:12px;color:var(--mute);font-weight:650;padding:0 2px 4px}
+#fly .fr{display:flex;gap:4px}
+#fly .pi{width:84px;touch-action:none}
+.ph{font-size:11px;color:var(--mute);padding:8px 4px 2px;text-align:center}
+#stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--bg);touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#cv.panning{cursor:grabbing}
+#insp{grid-row:2;grid-column:3;width:min(380px,100vw);border-left:1px solid var(--line);background:var(--chrome);overflow-y:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 24px 16px;-webkit-overflow-scrolling:touch}
+#insp.closed{display:none}
+#cmd{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--chrome)}
+#cmdIn{flex:1;font:16px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#cmdIn:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap;touch-action:manipulation}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.warn{color:var(--bad)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px;font-weight:550}
+h2{font-size:18px;margin:2px 0 10px;letter-spacing:-.01em}
+h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:650}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.f>span{font-size:13px;color:var(--mute)}
+.in,.sel{font:16px/1.25 inherit;font-family:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.in.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.in.bad{border-color:var(--bad);color:var(--bad)}
+.in:focus,.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
+textarea.in{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ift{display:grid;gap:4px}
+.ifr{display:grid;grid-template-columns:8px 86px minmax(0,1fr) 62px 30px;gap:4px;align-items:center}
+.ifr .in{padding:7px 6px}
+.ifr.vip{grid-template-columns:8px 86px minmax(0,1fr) 62px 30px}
+.ifr .vl{font-size:12px;color:var(--ha);text-align:right;font-weight:650}
+.dot{width:8px;height:8px;border-radius:50%;background:transparent}
+.dot.on{background:var(--accent)}
+.x{width:30px;height:36px;border:0;background:transparent;color:var(--mute);border-radius:8px;cursor:pointer;font-size:18px;line-height:1}
+.x:hover{background:var(--hover);color:var(--bad)}
+.ifh{display:grid;grid-template-columns:8px 86px minmax(0,1fr) 62px 30px;gap:4px;font-size:12px;color:var(--mute);padding:0 0 2px}
+.rtr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.1fr) 70px 30px;gap:4px;align-items:center}
+.rtr .in{padding:7px 6px}
+.rth{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.1fr) 70px 30px;gap:4px;font-size:12px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+.card{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;margin:8px 0}
+.card.ha{border-color:var(--ha)}
+.hint{font-size:13px;color:var(--mute);line-height:1.5}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--hover);color:var(--mute);font-weight:600}
+.issue-list{display:grid;gap:6px}
+.issue-list button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:14px;color:var(--ink)}
+.issue-list b{color:var(--bad)}
+.swatches{display:flex;gap:8px}
+.sw{width:36px;height:36px;border-radius:10px;border:2px solid transparent;cursor:pointer}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--hover);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.syn{display:grid;gap:6px;font-size:14px}
+.syn div{display:grid;gap:2px}
+#pop{position:fixed;z-index:20;min-width:240px;max-width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:10px}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:9px;background:transparent;cursor:pointer;text-align:left;font-size:15px;color:var(--ink)}
+.mi:hover{background:var(--hover)}
+.mi small{color:var(--mute);font-size:12px;white-space:nowrap}
+.mi.cur{background:var(--hover);font-weight:650}
+.sep{height:1px;background:var(--line);margin:6px 0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:calc(100vw - 32px);text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+#zoomCtl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#zoomCtl button{min-width:44px;height:44px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}
+#zoomCtl button:hover{background:var(--hover)}
+#zPct{font-size:14px!important;font-variant-numeric:tabular-nums;min-width:64px!important}
+#legend{position:absolute;left:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08);max-width:calc(100% - 200px)}
+#legend button{border:0;background:transparent;font:inherit;font-weight:650;color:var(--ink);cursor:pointer;padding:6px 2px;min-height:32px}
+#legend .lg{display:grid;grid-template-columns:44px auto;gap:2px 8px;align-items:center;padding:2px 0 4px}
+#legend svg{width:44px;height:14px}
+#modeBadge{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:13px;font-weight:650;color:#fff;background:var(--disc);border-radius:99px;padding:6px 14px;pointer-events:none;white-space:nowrap}
+#app.disc #pal{display:none}
+#app.disc #stage{grid-column:1/3;box-shadow:inset 0 0 0 3px var(--disc)}
+#modeSeg .tb{font-weight:650;padding:0 14px}
+#modeSeg .tb[data-mode=disc][aria-pressed=true]{background:var(--disc);color:#fff}
+.pinrow{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start;text-align:left;width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--ink);font:inherit;margin-bottom:6px}
+.pinrow:hover{background:var(--hover)}
+.pinno{width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.pinrow small{display:block;color:var(--mute);font-size:12px}
+.ro{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre}
+#penBadge{position:absolute;left:12px;top:12px;font-size:12px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;pointer-events:none}
+#ghost{position:fixed;z-index:25;pointer-events:none;opacity:.85;width:56px;height:56px;transform:translate(-50%,-50%)}
+.inkc{display:flex;gap:6px;align-items:center}
+.inkc button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.inkc button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--chrome) inset}
+@media (max-width:1299px){.tb.plain .lbl{display:none}.brand{display:none}}
+@media (max-width:1099px){.tb .lbl{display:none}}
+@media (max-width:1099px){#app.disc #stage{grid-column:1/-1}#modeBadge{top:56px}#insp{position:fixed;right:0;top:var(--toph,64px);bottom:var(--both,62px);z-index:10;box-shadow:-12px 0 32px rgba(0,0,0,.18)}#app{grid-template-columns:auto minmax(0,1fr)}}
+@media (max-width:640px){.pg .caret{right:50%;top:2px;transform:translateX(50%);border-left-color:transparent;border-bottom-color:var(--mute)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}#pal{grid-row:3;grid-column:1;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 12px}#pal .ph{display:none}.pi{min-width:64px;touch-action:pan-x}.pi svg{width:34px;height:34px}#stage{grid-column:1;grid-row:2}#cmd{grid-row:4}#insp{top:auto;height:58%;bottom:var(--both,120px);width:100%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}.brand{display:none}#cmd .btn.help{display:none}}
+</style>
+
+<div id="app">
+  <header id="top">
+    <div class="brand">網路速繪</div>
+    <input id="docName" aria-label="圖面名稱" spellcheck="false">
+    <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
+    <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
+      <button class="tb" data-tool="select" title="查看 / 選取 (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="lbl">查看</span></button>
+      <button class="tb" data-tool="pin" title="討論點 (N)：點設備或任意位置加上編號筆記"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><path d="M10 9.5h4M12 7.5v4"/></svg><span class="lbl">討論點</span></button>
+      <button class="tb" data-tool="pen" title="標註筆 (P)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="lbl">標註筆</span></button>
+      <button class="tb" data-tool="hl" title="螢光筆 (H)"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h6l1-2"/><path d="M8 14l8-10 4 3-8 10z"/></svg><span class="lbl">螢光筆</span></button>
+      <button class="tb" data-tool="erase" title="擦除標註 (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/></svg><span class="lbl">擦除</span></button>
+    </div>
+    <div class="seg" id="drawTools" role="toolbar" aria-label="工具">
+      <button class="tb" data-tool="select" title="選取 / 移動 (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="lbl">選取</span></button>
+      <button class="tb" data-tool="link" title="連線 (L)"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7 16L17 8"/></svg><span class="lbl">連線</span></button>
+      <button class="tb" data-tool="pen" title="手寫標註 (P)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="lbl">手寫</span></button>
+      <button class="tb" data-tool="erase" title="橡皮擦 (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/></svg><span class="lbl">擦除</span></button>
+      <button class="tb" data-tool="zone" title="網段 / 區域框 (Z)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2.5"/></svg><span class="lbl">區域</span></button>
+      <button class="tb" data-tool="text" title="文字便條 (T)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span class="lbl">文字</span></button>
+    </div>
+    <div class="seg">
+      <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button class="tb" id="redoB" title="重做 (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+    </div>
+    <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
+    <button class="tb plain" id="viewB" title="顯示 / 隱藏 IP 表與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
+    <button class="tb plain" id="themeB" title="切換淺色 / 深色 / 跟隨系統"><svg viewBox="0 0 24 24"></svg><span class="lbl">外觀</span></button>
+    <div class="sp"></div>
+    <button class="tb plain" id="layoutB" title="自動整理排版"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="lbl">整理</span></button>
+    <button class="tb plain" id="fitB" title="全覽"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">全覽</span></button>
+    <button class="tb plain" id="exportB" title="匯出"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">匯出</span></button>
+    <button class="tb plain" id="projB" title="圖面清單"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="lbl">圖面</span></button>
+    <button class="tb plain" id="panelB" title="顯示 / 隱藏側欄" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </header>
+
+  <nav id="pal" aria-label="設備"></nav>
+
+  <main id="stage">
+    <svg id="cv" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--grid)"/></pattern>
+      </defs>
+      <style id="svgcss"></style>
+      <rect id="gridbg" x="-50000" y="-50000" width="100000" height="100000" fill="url(#grid)"/>
+      <g id="world"></g>
+      <g id="over"></g>
+    </svg>
+    <div id="penBadge" hidden></div>
+    <div id="modeBadge" hidden>討論模式：架構已鎖定，只記筆記</div>
+    <div id="legend"><button id="lgB" aria-expanded="true">圖例</button><div class="lg" id="lgBody"></div></div>
+    <div id="zoomCtl"><button id="zOut" aria-label="縮小">−</button><button id="zPct" title="回到 100%">100%</button><button id="zIn" aria-label="放大">+</button></div>
+  </main>
+
+  <aside id="insp" aria-label="屬性"></aside>
+
+  <footer id="cmd">
+    <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
+    <button class="btn pri" id="cmdGo">加入</button>
+    <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
+  </footer>
+</div>
+<div id="pop" hidden></div>
+<div id="fly" hidden></div>
+<div id="toast" role="status"></div>
+<svg id="ghost" hidden viewBox="-30 -30 60 60"></svg>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let _u=Math.floor(Math.random()*1e6);
+const uid=p=>p+(++_u).toString(36)+Math.random().toString(36).slice(2,6);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const F_UI='-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei","Segoe UI",sans-serif';
+const F_MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+const mctx=document.createElement('canvas').getContext('2d');
+const tw=(t,f)=>{mctx.font=f;return mctx.measureText(String(t)).width};
+const FN_NAME='650 13px '+F_UI, FN_SM='11.5px '+F_UI, FN_MONO='11.5px '+F_MONO;
+
+/* ---------- theme ---------- */
+const PAL={
+ light:{bg:'#ffffff',chrome:'#f3f4f6',card:'#ffffff',line:'#d6dae1',ink:'#10131a',mute:'#5a6170',hover:'#e8ebf0',accent:'#0b4f8a','accent-ink':'#ffffff',grid:'#d5dbe4',fiber:'#d97706',disc:'#2563eb',ha:'#6a3fd6',vpn:'#0a7d72',bad:'#c1121f',ok:'#13804b',sel:'#0b6bcb',note:'#fff3bf',noteink:'#3b3000',stby:'#e7e9ee',stbyink:'#4a5160'},
+ dark:{bg:'#0f1217',chrome:'#161a21',card:'#1b2029',line:'#2c3340',ink:'#e9ecf1',mute:'#9aa3b3',hover:'#242a35',accent:'#5ba3ea','accent-ink':'#06121f',grid:'#262d39',fiber:'#f59e0b',disc:'#4f8ff7',ha:'#a98cff',vpn:'#3cc8b6',bad:'#ff5d63',ok:'#3fd081',sel:'#5ba3ea',note:'#3b3420',noteink:'#f6e6a6',stby:'#2a303b',stbyink:'#c3cad6'}
+};
+const root=document.documentElement;
+let themePref='auto';try{themePref=localStorage.getItem('nds:theme')||'auto'}catch(e){}
+const isDark=()=>{if(themePref==='dark')return true;if(themePref==='light')return false;const t=root.dataset.theme;if(t==='dark')return true;if(t==='light')return false;try{return matchMedia('(prefers-color-scheme: dark)').matches}catch(e){return false}};
+function applyTheme(){const p=isDark()?PAL.dark:PAL.light;for(const k in p)root.style.setProperty('--'+k,p[k]);root.style.colorScheme=isDark()?'dark':'light'}
+applyTheme();
+new MutationObserver(applyTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
+
+const SVGCSS=`
+text{font-family:${F_UI};fill:var(--ink)}
+.halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.nm{font-size:13px;font-weight:650;text-anchor:middle}
+.md{font-size:11.5px;fill:var(--mute);text-anchor:middle}
+.tile{fill:var(--card);stroke-width:2}
+.glyph{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib{fill:var(--card);stroke:var(--line)}
+.th{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.in{font-size:11.5px;fill:var(--mute)}
+.ip{font-size:11.5px;font-family:${F_MONO};fill:var(--ink)}
+.ip.bad{fill:var(--bad)}
+.ip.empty{fill:var(--mute);opacity:.5}
+.rt{font-size:11px;font-family:${F_MONO};fill:var(--ink)}
+.rth{font-size:11px;fill:var(--mute);font-weight:650}
+.lk{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.lk.vpn{stroke:var(--vpn);stroke-width:2.6;stroke-dasharray:10 6}
+.lk.fiber{stroke:var(--fiber);stroke-width:2.8}
+.ml.fiber{fill:var(--fiber);font-weight:700}
+.mlb.vpn{stroke:var(--vpn);stroke-width:1.5}
+.mlb.fiber{stroke:var(--fiber);stroke-width:1.5}
+.lock{fill:none;stroke:var(--vpn);stroke-width:1.6}
+.lockb{fill:var(--vpn)}
+.sn{font-size:11px;font-family:${F_MONO};fill:var(--mute);text-anchor:middle}
+.lgt{font-size:12px}
+.pinb{stroke:var(--bg);stroke-width:2.5}
+.pint{fill:#fff;font-size:12px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.pinc{fill:var(--card);stroke-width:1.5}
+.pinct{font-size:12px}
+.pinsel{fill:none;stroke:var(--sel);stroke-width:2;stroke-dasharray:4 3}
+.lk.dash{stroke:var(--mute);stroke-dasharray:3 5}
+.lk.ha{stroke:var(--ha);stroke-width:5.5}
+.lk.ha2{stroke:var(--bg);stroke-width:1.6}
+.lk.warn{stroke:var(--bad)}
+.link.sel .lk:not(.ha2){stroke:var(--sel)}
+.lhit{fill:none;stroke:transparent;stroke-width:22}
+.el{font-size:11px;font-family:${F_MONO};fill:var(--mute);text-anchor:middle;dominant-baseline:central}
+.mlb{fill:var(--card);stroke:var(--line)}
+.ml{font-size:11.5px;text-anchor:middle;dominant-baseline:central}
+.ml.vpn{fill:var(--vpn);font-weight:650}
+.ml.ha{fill:var(--ha);font-weight:650}
+.wtri{fill:var(--bad)}
+.selring{fill:none;stroke:var(--sel);stroke-width:2;stroke-dasharray:5 4}
+.hov .tile{filter:brightness(1.06)}
+.hov .selring2{stroke:var(--sel);stroke-width:2;fill:none;opacity:.5}
+.handle{fill:var(--sel);stroke:var(--bg);stroke-width:2.5}
+.hhit{fill:transparent}
+.ibad{fill:var(--bad)}
+.ibadt{fill:#fff;font-size:12px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.issue .tile{stroke:var(--bad)!important}
+.role{font-size:10.5px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.rb.act{fill:var(--ok)}
+.rt.act{fill:#fff}
+.rb.stb{fill:var(--stby)}
+.rl.stb{fill:var(--stbyink)}
+.rl.act{fill:#fff}
+.haf{fill:var(--ha);fill-opacity:.05;stroke:var(--ha);stroke-width:1.5;stroke-dasharray:7 5}
+.hal{font-size:12px;font-weight:700;fill:var(--ha)}
+.hav{font-size:11px;font-family:${F_MONO};fill:var(--ha)}
+.zb{stroke-width:1.5}
+.zt{font-size:13px;font-weight:700}
+.zr{fill:var(--card);stroke:var(--sel);stroke-width:2}
+.zone.sel .zb{stroke-dasharray:6 4}
+.nb{fill:var(--note);stroke:none}
+.nt{font-size:13px;fill:var(--noteink)}
+.note.sel .nb{stroke:var(--sel);stroke-width:2}
+.mq{fill:var(--sel);fill-opacity:.08;stroke:var(--sel);stroke-dasharray:4 3}
+.pv{stroke:var(--sel);stroke-width:2;stroke-dasharray:6 4;fill:none}
+`;
+$('#svgcss').textContent=SVGCSS;
+
+/* ---------- device catalogue ---------- */
+const rng=(p,a,b,s='')=>Array.from({length:b-a+1},(_,i)=>p+(a+i)+s);
+const TYPES={
+ cp:{label:'Check Point',short:'CP',color:'#d4006f',fw:true,prefix:'CP-FW'},
+ pa:{label:'Palo Alto',short:'PA',color:'#e8501f',fw:true,prefix:'PA-FW'},
+ fg:{label:'FortiGate',short:'FG',color:'#c8221a',fw:true,prefix:'FGT'},
+ fw:{label:'其他防火牆',short:'FW',color:'#8a5a12',fw:true,prefix:'FW'},
+ router:{label:'Router',color:'#0b7a75',prefix:'R'},
+ l3:{label:'L3 Core',color:'#0b4f8a',prefix:'Core-SW'},
+ sw:{label:'L2 Switch',color:'#3d6fa3',prefix:'SW'},
+ internet:{label:'Internet',color:'#2f7fd1',prefix:'Internet'},
+ wan:{label:'MPLS/WAN',color:'#2f7fd1',prefix:'MPLS'},
+ cloud:{label:'雲端/VPC',color:'#4b8fd8',prefix:'Cloud'},
+ server:{label:'Server',color:'#4b5565',prefix:'SRV'},
+ users:{label:'使用者',color:'#5f6b7c',prefix:'Users'},
+ ap:{label:'Wi-Fi AP',color:'#0e8a5f',prefix:'AP'},
+ lb:{label:'負載平衡',color:'#9a6400',prefix:'LB'},
+ mgmt:{label:'管理主機',color:'#5b4bb7',prefix:'MGMT'}
+};
+const SWM=[{k:'sw24',n:'24 埠 + 4 上行',ifs:[...rng('Gi1/0/',1,24),...rng('Te1/1/',1,4)]},{k:'sw48',n:'48 埠 + 4 上行',ifs:[...rng('Gi1/0/',1,48),...rng('Te1/1/',1,4)]},{k:'sw8',n:'8 埠',ifs:rng('port',1,8)}];
+const MODELS={
+ cp:[{k:'cpgaia',n:'Gaia 通用',ifs:['Mgmt','Sync',...rng('eth',1,6)]},{k:'cpspark',n:'Quantum Spark 1500/1600',ifs:['WAN','DMZ',...rng('LAN',1,8)]},{k:'cp3600',n:'Quantum 3600 / 3800',ifs:['Mgmt','Sync',...rng('eth',1,4)]},{k:'cp6200',n:'Quantum 6200',ifs:['Mgmt','Sync',...rng('eth',1,6)]},{k:'cp6600',n:'Quantum 6600 / 6700 / 6900',ifs:['Mgmt','Sync',...rng('eth',1,8),...rng('eth1-0',1,4)]},{k:'cp7000',n:'Quantum 7000 / 16000',ifs:['Mgmt','Sync',...rng('eth',1,8),...rng('eth1-0',1,4),...rng('eth2-0',1,4)]},{k:'cpcg',n:'CloudGuard Network',ifs:rng('eth',0,3)}],
+ pa:[{k:'pagen',n:'PAN-OS 通用',ifs:['MGT',...rng('ethernet1/',1,8)]},{k:'pa440',n:'PA-440 / PA-450',ifs:['MGT',...rng('ethernet1/',1,8)]},{k:'pa3220',n:'PA-3220 / 3250 / 3260',ifs:['MGT','HA1-A','HA1-B',...rng('ethernet1/',1,20)]},{k:'pavm',n:'VM-Series',ifs:['MGT',...rng('ethernet1/',1,8)]}],
+ fg:[{k:'fggen',n:'FortiOS 通用',ifs:rng('port',1,10)},{k:'fg40f',n:'FortiGate 40F',ifs:['wan','lan1','lan2','lan3','a']},{k:'fg60f',n:'FortiGate 60F / 61F',ifs:['wan1','wan2','dmz',...rng('internal',1,5),'a','b']},{k:'fg100f',n:'FortiGate 100F / 101F',ifs:['mgmt','ha1','ha2','wan1','wan2','dmz',...rng('port',1,16),'x1','x2']},{k:'fgvm',n:'FortiGate-VM',ifs:rng('port',1,8)}],
+ fw:[{k:'fwgen',n:'通用防火牆',ifs:['mgmt',...rng('eth',1,6)]}],
+ router:[{k:'rt4',n:'通用 4 埠',ifs:rng('Gi0/0/',0,3)},{k:'isr4331',n:'Cisco ISR 4331',ifs:rng('Gi0/0/',0,2)}],
+ l3:SWM, sw:SWM,
+ server:[{k:'srv',n:'伺服器',ifs:['eth0','eth1']}],
+ lb:[{k:'lb',n:'通用 LB',ifs:['mgmt','1.1','1.2','1.3','1.4']}],
+ mgmt:[{k:'mgmt',n:'管理主機',ifs:['eth0']}],
+ ap:[{k:'ap',n:'AP',ifs:['eth0']}],
+ internet:[],wan:[],cloud:[],users:[]
+};
+const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',server:'srv',lb:'lb',mgmt:'mgmt',ap:'ap'};
+let TPL=[]; // custom templates {k,type,n,ifs}
+function modelsOf(type){return [...(MODELS[type]||[]),...TPL.filter(t=>t.type===type)]}
+function modelBy(type,k){return modelsOf(type).find(m=>m.k===k)}
+
+function glyph(type){
+ const t=TYPES[type]||TYPES.server, c=t.color;
+ if(t.fw){
+  return `<rect x="-28" y="-28" width="56" height="56" rx="11" fill="${c}"/>`+
+   `<g stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"><path d="M-17 -17h34v20h-34z M-17 -7h34 M-7 -17v10 M9 -17v10 M1 -7v10 M-12 -7v10 M14 -7v10"/></g>`+
+   `<text x="0" y="16" text-anchor="middle" dominant-baseline="central" style="fill:#fff;font-size:13px;font-weight:800;letter-spacing:.04em">${t.short}</text>`;
+ }
+ let g='';
+ switch(type){
+  case 'router':g=`<circle cx="0" cy="0" r="15"/><path d="M-5 -5l-6 -6m0 0h5m-5 0v5M5 5l6 6m0 0h-5m5 0v-5M5 -5l6 -6m0 0h-5m5 0v5M-5 5l-6 6m0 0h5m-5 0v-5"/>`;break;
+  case 'l3':g=`<rect x="-17" y="-6" width="34" height="20" rx="3"/><path d="M-10 1h18l-4 -3M10 8h-18l4 3"/><text x="0" y="-15" text-anchor="middle" dominant-baseline="central" style="fill:${c};font-size:11px;font-weight:800;stroke:none">L3</text>`;break;
+  case 'sw':g=`<rect x="-17" y="-10" width="34" height="20" rx="3"/><path d="M-10 -3h18l-4 -3M10 4h-18l4 3"/>`;break;
+  case 'internet':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z"/><path d="M-6 3h12M0 -3v12" opacity=".0"/>`;break;
+  case 'wan':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z" stroke-dasharray="4 3"/>`;break;
+  case 'cloud':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z"/><path d="M-5 4h10"/>`;break;
+  case 'server':g=`<rect x="-12" y="-16" width="24" height="9" rx="2"/><rect x="-12" y="-4" width="24" height="9" rx="2"/><rect x="-12" y="8" width="24" height="9" rx="2"/><path d="M-7 -11.5h1M-7 .5h1M-7 12.5h1"/>`;break;
+  case 'users':g=`<circle cx="0" cy="-7" r="6"/><path d="M-13 15a13 11 0 0 1 26 0"/>`;break;
+  case 'ap':g=`<circle cx="0" cy="9" r="2.5"/><path d="M-7 3a10 10 0 0 1 14 0M-12 -3a17 17 0 0 1 24 0M-17 -9a24 24 0 0 1 34 0"/>`;break;
+  case 'lb':g=`<circle cx="0" cy="0" r="15"/><path d="M-10 0h7M-3 0l9 -7m0 0h-4m4 0v4M-3 0l9 7m0 0h-4m4 0v-4"/>`;break;
+  case 'mgmt':g=`<rect x="-15" y="-13" width="30" height="20" rx="2"/><path d="M-6 13h12M0 7v6"/>`;break;
+ }
+ return `<rect class="tile" x="-28" y="-28" width="56" height="56" rx="11" stroke="${c}"/><g class="glyph" stroke="${c}">${g}</g>`;
+}
+
+/* ---------- IP helpers ---------- */
+function ip2n(s){const p=String(s).split('.');if(p.length!==4)return null;let n=0;for(const x of p){if(!/^\d{1,3}$/.test(x))return null;const v=+x;if(v>255)return null;n=n*256+v}return n}
+const n2ip=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+function mask2len(m){const n=ip2n(m);if(n===null)return null;let len=0,z=false;for(let i=31;i>=0;i--){if((n>>>i)&1){if(z)return null;len++}else z=true}return len}
+function parseIP(s){
+ s=String(s||'').trim();if(!s)return null;
+ const m=s.match(/^(\d+\.\d+\.\d+\.\d+)\s*(?:\/\s*(\d{1,2})|\/\s*(\d+\.\d+\.\d+\.\d+)|\s+(\d+\.\d+\.\d+\.\d+))?$/);
+ if(!m)return{bad:true};const a=ip2n(m[1]);if(a===null)return{bad:true};
+ let len=null;if(m[2]!=null)len=+m[2];else if(m[3]||m[4]){len=mask2len(m[3]||m[4]);if(len===null)return{bad:true}}
+ if(len!=null&&len>32)return{bad:true};
+ return{ip:a,len,text:n2ip(a)+(len!=null?'/'+len:'')};
+}
+const maskOf=len=>len===0?0:(0xFFFFFFFF<<(32-len))>>>0;
+function netKey(p){if(!p||p.bad||p.len==null)return null;return ((p.ip&maskOf(p.len))>>>0)+'/'+p.len}
+function inNet(ipn,p){if(!p||p.bad||p.len==null)return false;const m=maskOf(p.len);return ((ipn&m)>>>0)===((p.ip&m)>>>0)}
+const len2mask=l=>n2ip(maskOf(l));
+
+/* ---------- state ---------- */
+const S={doc:null,sel:new Set(),tool:'select',armed:null,view:{x:0,y:0,k:1},penMode:false,penManual:false,penSeen:false,inkColor:'red',undo:[],redo:[],panel:true,hover:null,pendingLink:null};
+const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',rtShow:true,updated:Date.now()});
+const D=()=>S.doc;
+const byId=id=>{const d=D();return d.nodes.find(x=>x.id===id)||d.links.find(x=>x.id===id)||d.zones.find(x=>x.id===id)||d.notes.find(x=>x.id===id)||d.groups.find(x=>x.id===id)||d.ink.find(x=>x.id===id)||(d.disc&&(d.disc.pins.find(x=>x.id===id)||d.disc.ink.find(x=>x.id===id)))};
+const kindOf=o=>!o?null:('num' in o)?'pin':('pts' in o)?(o.dl?'dink':'ink'):('members' in o)?'group':('a' in o&&'b' in o)?'link':('w' in o&&'h' in o)?'zone':('text' in o)?'note':'node';
+const nodeBy=id=>D().nodes.find(n=>n.id===id);
+const groupOf=n=>n&&n.group?D().groups.find(g=>g.id===n.group):null;
+const peerOf=n=>{const g=groupOf(n);if(!g)return null;return nodeBy(g.members.find(m=>m!==n.id))};
+
+function pushUndo(){S.undo.push(JSON.stringify(S.doc));if(S.undo.length>120)S.undo.shift();S.redo=[];updUndo()}
+function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));S.doc=JSON.parse(S.undo.pop());S.sel.clear();changed(true)}
+function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));S.doc=JSON.parse(S.redo.pop());S.sel.clear();changed(true)}
+function updUndo(){$('#undoB').disabled=!S.undo.length;$('#redoB').disabled=!S.redo.length}
+function changed(insp=true){D().updated=Date.now();renderWorld();if(insp)renderInsp();scheduleSave();updUndo()}
+
+/* ---------- node / link ops ---------- */
+function nextName(type){const p=(TYPES[type]||{}).prefix||'Node';const names=new Set(D().nodes.map(n=>n.name.toLowerCase()));if(['internet','users'].includes(type)&&!names.has(p.toLowerCase()))return p;for(let i=1;;i++){const c=p+i;if(!names.has(c.toLowerCase()))return c}}
+function mkIfs(type,mk){const m=mk&&modelBy(type,mk);return m?m.ifs.map(n=>({n,ip:'',vlan:''})):[]}
+function addNode(type,x,y,o={}){
+ const model=o.model!==undefined?o.model:(DEFMODEL[type]||'');
+ const n={id:uid('n'),name:o.name||nextName(type),type,model,x:Math.round(x),y:Math.round(y),ifs:mkIfs(type,model),routes:[],note:'',issue:false,group:null};
+ D().nodes.push(n);return n;
+}
+function usedIfs(id,exceptLink){const s=new Set();for(const l of D().links){if(l.id===exceptLink)continue;if(l.a===id&&l.ai)s.add(l.ai);if(l.b===id&&l.bi)s.add(l.bi)}return s}
+const RESV=/^(mgmt|mgt|sync|ha\d?|ha\d-[ab]|hsci|a|b)$/i;
+function nextIfName(n){const last=n.ifs[n.ifs.length-1];if(!last)return 'eth1';const m=last.n.match(/^(.*?)(\d+)$/);return m?m[1]+(+m[2]+1):last.n+'-2'}
+function ensureIf(n,name){if(!name)return null;let f=n.ifs.find(i=>i.n.toLowerCase()===name.toLowerCase());if(!f){f={n:name,ip:'',vlan:''};n.ifs.push(f)}return f}
+function autoIf(n,peer,exceptLink){
+ if(!n.ifs.length)return '';
+ const used=usedIfs(n.id,exceptLink);
+ const free=n.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n));
+ const wanSide=peer&&['internet','wan','cloud'].includes(peer.type);
+ let f=wanSide?free.find(i=>/wan|ext|untrust/i.test(i.n))||free[0]:free.find(i=>!/^wan/i.test(i.n))||free[0];
+ if(f)return f.n;
+ if(['internet','wan','cloud','users'].includes(n.type))return '';
+ const nn=nextIfName(n);n.ifs.push({n:nn,ip:'',vlan:''});return nn;
+}
+function linkExists(a,b,ai){return D().links.some(l=>((l.a===a&&l.b===b)||(l.a===b&&l.b===a))&&(!ai||(l.a===a?l.ai:l.bi)===ai))}
+function addLink(aId,bId,kind='eth',o={}){
+ const a=nodeBy(aId),b=nodeBy(bId);if(!a||!b||a===b)return null;
+ const l={id:uid('l'),a:aId,b:bId,ai:'',bi:'',kind,label:o.label||'',twin:null};
+ D().links.push(l);
+ l.ai=o.ai?ensureIf(a,o.ai).n:(kind==='vpn'?'':autoIf(a,b,l.id));
+ l.bi=o.bi?ensureIf(b,o.bi).n:(kind==='vpn'?'':autoIf(b,a,l.id));
+ if(kind!=='ha'&&kind!=='vpn'&&!o.noMirror)mirrorLink(l);
+ return l;
+}
+function mirrorLink(l){
+ for(const side of ['a','b']){
+  const n=nodeBy(l[side]),other=nodeBy(l[side==='a'?'b':'a']);const g=groupOf(n);
+  if(!g||!g.mirror||g.members.includes(other.id))continue;
+  const p=peerOf(n);if(!p)continue;
+  const ifn=l[side+'i'];
+  if(linkExists(p.id,other.id,ifn||undefined)&&ifn)continue;
+  const t={id:uid('l'),a:side==='a'?p.id:other.id,b:side==='a'?other.id:p.id,ai:'',bi:'',kind:l.kind,label:l.label,twin:l.id};
+  D().links.push(t);
+  if(side==='a'){t.ai=ifn?ensureIf(p,ifn).n:autoIf(p,other,t.id);t.bi=autoIf(other,p,t.id)}
+  else{t.bi=ifn?ensureIf(p,ifn).n:autoIf(p,other,t.id);t.ai=autoIf(other,p,t.id)}
+  l.twin=t.id;return;
+ }
+}
+function removeLink(id,withTwin=true){const d=D();const l=d.links.find(x=>x.id===id);if(!l)return;d.links=d.links.filter(x=>x.id!==id);if(withTwin&&l.twin)removeLink(l.twin,false);for(const x of d.links)if(x.twin===id)x.twin=null}
+function removeNode(id){const d=D();const n=nodeBy(id);if(!n)return;if(n.group)dissolve(groupOf(n));for(const l of d.links.filter(l=>l.a===id||l.b===id))removeLink(l.id,false);d.nodes=d.nodes.filter(x=>x.id!==id)}
+function deleteSel(){let ids=[...S.sel];if(S.mode==='disc')ids=ids.filter(id=>['pin','dink'].includes(kindOf(byId(id))));if(!ids.length)return;pushUndo();const d=D();for(const id of ids){const o=byId(id);const k=kindOf(o);if(k==='pin')d.disc.pins=d.disc.pins.filter(x=>x.id!==id);else if(k==='dink')d.disc.ink=d.disc.ink.filter(x=>x.id!==id);else if(k==='node')removeNode(id);else if(k==='link')removeLink(id);else if(k==='zone')d.zones=d.zones.filter(z=>z.id!==id);else if(k==='note')d.notes=d.notes.filter(z=>z.id!==id)}S.sel.clear();changed()}
+
+/* ---------- HA ---------- */
+const HAV={
+ cp:{term:'ClusterXL',modes:[['ha','High Availability'],['ls','Load Sharing']],roles:{ha:['Active','Standby'],ls:['Active','Active']},link:'Sync'},
+ pa:{term:'PAN-OS HA',modes:[['ap','Active/Passive'],['aa','Active/Active']],roles:{ap:['Active','Passive'],aa:['Active-Primary','Active-Secondary']},link:'HA1 / HA2'},
+ fg:{term:'FGCP',modes:[['ap','Active-Passive'],['aa','Active-Active']],roles:{ap:['Primary','Secondary'],aa:['Primary','Secondary']},link:'Heartbeat'},
+ fw:{term:'HA',modes:[['ap','Active/Standby'],['aa','Active/Active']],roles:{ap:['Active','Standby'],aa:['Active','Active']},link:'HA'}
+};
+function roleOf(n){const g=groupOf(n);if(!g)return null;const v=HAV[g.vendor];const r=v.roles[g.mode]||v.roles[v.modes[0][0]];let i=g.members.indexOf(n.id);if(g.swap)i=1-i;return{label:r[i],active:i===0||r[0]===r[1]}}
+function suffixed(name,s){return /[-_ ]?[AaBb12]$/.test(name)?name.replace(/([-_ ]?)[AaBb12]$/,'$1'+s):name+'-'+s}
+function makeHA(n,mode,peerExisting){
+ const v=HAV[n.type];if(!v||n.group)return null;
+ const g={id:uid('g'),name:n.name,vendor:n.type,mode:mode||v.modes[0][0],members:[],mirror:true,sync:n.type!=='cp',swap:false,vips:{}};
+ let p=peerExisting;
+ if(!p){
+  const base=n.name;n.name=suffixed(base,'A');
+  p={id:uid('n'),name:suffixed(base,'B'),type:n.type,model:n.model,x:n.x+340,y:n.y,sn:'',ifs:n.ifs.map(i=>({n:i.n,ip:g.sync?i.ip:'',vlan:i.vlan})),routes:(n.routes||[]).map(r=>({...r})),note:'',issue:false,group:null};
+  D().nodes.push(p);
+  if(n.type==='cp'){for(const i of n.ifs)if(i.ip&&!/^(mgmt|sync)$/i.test(i.n))g.vips[i.n]=''}
+ }else{g.name=n.name.replace(/[-_ ]?[AaBb12]$/,'')||n.name}
+ g.members=[n.id,p.id];n.group=g.id;p.group=g.id;D().groups.push(g);
+ // HA links
+ const pick=(node,re,fallbackName)=>{const f=node.ifs.find(i=>re.test(i.n));if(f)return f.n;const used=usedIfs(node.id);const free=node.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n));const last=free[free.length-1];return last?last.n:ensureIf(node,fallbackName).n};
+ const mk=(re,fb,label,role)=>{const ai=pick(n,re,fb);const bi=p.ifs.find(i=>i.n===ai)?ai:pick(p,re,fb);const l=addLink(n.id,p.id,'ha',{ai,bi,label,noMirror:true});for(const [node,ifn] of [[n,ai],[p,bi]]){const f=ensureIf(node,ifn);if(!f.vlan&&role)f.vlan=role}return l};
+ if(n.type==='cp')mk(/^sync$/i,'Sync','Sync','');
+ else if(n.type==='pa'){mk(/^ha1(-a)?$/i,'HA1','HA1','HA1');mk(/^ha2$|^ha1-b$/i,'HA2','HA2','HA2')}
+ else if(n.type==='fg'){mk(/^ha1$/i,'ha1','Heartbeat','HB');mk(/^ha2$/i,'ha2','Heartbeat','HB')}
+ else mk(/^ha$/i,'ha','HA','HA');
+ // mirror existing links
+ if(!peerExisting)for(const l of D().links.filter(l=>(l.a===n.id||l.b===n.id)&&l.kind!=='ha'&&!l.twin))mirrorLink(l);
+ return g;
+}
+function dissolve(g){if(!g)return;const d=D();for(const l of d.links.filter(l=>l.kind==='ha'&&g.members.includes(l.a)&&g.members.includes(l.b)))removeLink(l.id,false);for(const l of d.links)if(l.twin&&(g.members.includes(l.a)||g.members.includes(l.b))){l.twin=null}for(const m of g.members){const n=nodeBy(m);if(n)n.group=null}d.groups=d.groups.filter(x=>x!==g)}
+
+/* ---------- routes ---------- */
+function parseRouteLine(line,n){
+ const s=line.trim();if(!s||/^(codes|gateway of last resort|routing entry|destination|flags|vr |----|=)/i.test(s))return null;
+ let dst=null,gw='',ifn='';
+ let m=s.match(/(\d+\.\d+\.\d+\.\d+)\s*\/\s*(\d{1,2})/);
+ if(m)dst=m[1]+'/'+m[2];
+ else{m=s.match(/(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)/);if(m&&mask2len(m[2])!==null)dst=m[1]+'/'+mask2len(m[2]);else if(/default/i.test(s))dst='0.0.0.0/0'}
+ if(!dst)return null;
+ const rest=s.replace(m?m[0]:'default','');
+ const g=rest.match(/(?:via|gateway(?:\s+address)?|nexthop(?:\s+gateway(?:\s+address)?)?|next-hop|gw)\s+(\d+\.\d+\.\d+\.\d+)/i)||rest.match(/(\d+\.\d+\.\d+\.\d+)/);
+ if(g)gw=g[1];
+ if(n){const toks=rest.split(/[\s,]+/);for(const t of toks){const f=n.ifs.find(i=>i.n.toLowerCase()===t.toLowerCase());if(f){ifn=f.n;break}}}
+ if(!ifn){const im=rest.match(/(?:dev|interface|on|via\s+\S+,?)\s+([A-Za-z][\w\/.-]*\d)\b/);if(im&&!/^\d/.test(im[1]))ifn=im[1]}
+ if(!gw&&/connected|directly/i.test(s))gw='connected';
+ return{dst,gw,ifn,note:''};
+}
+function routeIssues(n){const out=[];const nets=n.ifs.map(i=>parseIP(i.ip)).filter(p=>p&&!p.bad&&p.len!=null);
+ for(const r of n.routes||[]){if(!r.gw||r.gw==='connected')continue;const g=ip2n(r.gw);if(g===null){out.push({r,msg:'下一跳格式錯誤'});continue}if(nets.length&&!nets.some(p=>inNet(g,p)))out.push({r,msg:'下一跳不在任何介面網段內'})}
+ return out}
+
+/* ---------- checks ---------- */
+function checks(){
+ const d=D(),res=[],seen=new Map();
+ for(const n of d.nodes){const g=groupOf(n);
+  for(const i of n.ifs){if(!i.ip)continue;const p=parseIP(i.ip);if(!p||p.bad){res.push({id:n.id,t:`${n.name} ${i.n}：IP 格式錯誤「${i.ip}」`});continue}
+   if(g&&g.sync&&g.members[1]===n.id)continue;
+   const k=p.ip;if(seen.has(k)){res.push({id:n.id,t:`IP 重複：${n2ip(k)} 同時在 ${seen.get(k)} 與 ${n.name} ${i.n}`})}else seen.set(k,`${n.name} ${i.n}`)}
+  for(const x of routeIssues(n))res.push({id:n.id,t:`${n.name} 路由 ${x.r.dst} → ${x.r.gw}：${x.msg}`});
+  if(n.issue)res.push({id:n.id,t:`${n.name}：${n.note||'標記為問題點'}`,flag:true});
+ }
+ for(const l of d.links){const w=linkWarn(l);if(w)res.push({id:l.id,t:w})}
+ return res;
+}
+function linkWarn(l){
+ if(l.kind==='vpn')return null;const a=nodeBy(l.a),b=nodeBy(l.b);if(!a||!b)return null;
+ const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);if(!ia||!ib)return null;
+ const pa=parseIP(ia.ip),pb=parseIP(ib.ip);
+ if(!pa||!pb||pa.bad||pb.bad||pa.len==null||pb.len==null)return null;
+ if(netKey(pa)!==netKey(pb)||pa.len!==pb.len)return `${a.name} ${l.ai} (${pa.text}) 與 ${b.name} ${l.bi} (${pb.text}) 不在同一網段`;
+ return null;
+}
+
+/* ---------- rendering ---------- */
+const world=$('#world'),over=$('#over'),cv=$('#cv');
+const ZC={blue:'#2f7fd1',green:'#1f9d55',amber:'#d08a00',red:'#d23a3a',purple:'#7a4fd6',gray:'#7a8596'};
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
+function shownIfs(n,used){const m=D().ifMode;if(m==='none')return[];if(m==='all')return n.ifs;return n.ifs.filter(i=>i.ip||i.vlan||used.has(i.n))}
+function renderWorld(){
+ const d=D(),sel=S.sel;let h='';
+ const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
+ for(const z of d.zones){const c=ZC[z.color]||ZC.blue;const s=sel.has(z.id);const tw_=tw(z.name,'700 13px '+F_UI)+20;
+  h+=`<g class="zone${s?' sel':''}" data-k="zone" data-id="${z.id}"><rect class="zb" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="16" fill="${rgba(c,.07)}" stroke="${rgba(c,.55)}" pointer-events="none"/>`+
+  `<g data-h="zmove"><rect x="${z.x+10}" y="${z.y-13}" width="${tw_}" height="26" rx="13" fill="${c}"/><text class="zt" x="${z.x+20}" y="${z.y+1}" dominant-baseline="central" style="fill:#fff">${esc(z.name)}</text></g>`+
+  (s?`<rect class="zr" data-h="zresize" x="${z.x+z.w-11}" y="${z.y+z.h-11}" width="22" height="22" rx="6"/>`:'')+`</g>`}
+ for(const g of d.groups){const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;const v=HAV[g.vendor];
+  const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
+  const ml=(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];
+  h+=`<g class="hagrp" data-k="group" data-id="${g.id}"><rect class="haf" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="18" pointer-events="none"/><text class="hal halo" x="${x0+12}" y="${y0-10}">${esc(v.term+' · '+ml+' · '+g.name)}</text>`;
+  if(g.vendor==='cp'){const vs=Object.entries(g.vips||{}).filter(v=>v[1]);vs.forEach(([k,val],i)=>{h+=`<text class="hav halo" x="${x0+12}" y="${y0-26-(vs.length-1-i)*15}">VIP ${esc(k)}  ${esc(val)}</text>`})}
+  h+=`</g>`}
+ // links
+ let lh='',lab='';
+ for(const G of linkGeoms()){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
+  const s=sel.has(l.id);
+  const dpath=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.media==='fiber'?' fiber':''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
+  if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x1+ux*ea).toFixed(1)}" y="${(y1+uy*ea).toFixed(1)}">${esc(l.ai)}</text>`;
+  if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x2-ux*eb).toFixed(1)}" y="${(y2-uy*eb).toFixed(1)}">${esc(l.bi)}</text>`;
+  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,l.kind==='vpn'?'vpn':G.media==='fiber'?'fiber':l.kind)}</g>`;
+  if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
+ }
+ // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
+ for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
+ h+=lh;
+ for(const n of d.nodes)h+=nodeSVG(n,sel.has(n.id),used.get(n.id));
+ h+=lab;
+ for(const no of d.notes)h+=noteSVG(no,sel.has(no.id));
+ for(const s of d.ink)h+=`<path data-k="ink" data-id="${s.id}" d="${inkPath(unflat(s.pts),s.w)}" fill="${inkCol(s.c)}"/>`;
+ if(discVisible()){for(const s of d.disc.ink)h+=dinkSVG(s);for(const p of d.disc.pins)if(!p.noPos)h+=pinSVG(p,sel.has(p.id))}
+ world.innerHTML=h;
+ renderLegend();
+ applyView();
+}
+const FIBER_RE=/^(te|ten|xe|x\d|fo|for|twe|tw|hu|hun|sfp|eth\d+-0\d)/i;
+function linkMedia(l){if(l.kind!=='eth')return '';if(l.media)return l.media;return (FIBER_RE.test(l.ai||'')||FIBER_RE.test(l.bi||''))?'fiber':'rj45'}
+function midText(l){if(l.kind==='vpn')return l.label||'VPN';const md=linkMedia(l);const sp=l.speed||'';const parts=[];if(md==='fiber')parts.push((sp?sp+' ':'')+'光纖');else if(sp)parts.push(sp);if(l.label)parts.push(l.label);return parts.join(' · ')}
+function pillSVG(t,mx,my,cls){const lock=cls==='vpn';const w=tw(t,FN_SM)+14+(lock?14:0);const x0=mx-w/2;
+ return `<rect class="mlb ${cls}" x="${x0}" y="${my-10}" width="${w}" height="20" rx="10"/>`+(lock?`<path class="lock" d="M${x0+9} ${my-1}v-3a3.5 3.5 0 0 1 7 0v3"/><rect class="lockb" x="${x0+7.5}" y="${my-1.5}" width="10" height="7.5" rx="1.5"/>`:'')+`<text class="ml ${cls}" x="${mx+(lock?7:0)}" y="${my}">${esc(t)}</text>`}
+function legendKinds(){const k=new Set();for(const l of D().links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','vpn','ha','dash'].filter(x=>k.has(x))}
+const LGN={rj45:'RJ45 銅線',fiber:'光纖',vpn:'VPN 通道',ha:'HA / Sync',dash:'邏輯 / 備援'};
+function lgLine(k,x1,y,x2){const c=k==='fiber'?'lk fiber':'lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
+function legendSVG(x,y){const ks=S.legendOn===false?[]:legendKinds();if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
+ ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
+function renderLegend(){const ks=S.legendOn===false?[]:legendKinds();const el=$('#legend');el.hidden=!ks.length;$('#lgBody').innerHTML=ks.map(k=>`<svg viewBox="0 0 44 14">${lgLine(k,2,7,42)}</svg><span>${LGN[k]}</span>`).join('')}
+function groupFrame(g){const ms=g.members.map(nodeBy).filter(Boolean);const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;return{x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,hx:(x1-x0)/2,hy:(y1-y0)/2}}
+function linkGeoms(){const d=D();const out=[];const obs=obstacles();
+ const pairs=new Map();for(const l of d.links){const k=[l.a,l.b].sort().join('|');if(!pairs.has(k))pairs.set(k,[]);pairs.get(k).push(l)}
+ for(const l of d.links){const a=nodeBy(l.a),b=nodeBy(l.b);if(!a||!b)continue;
+  const arr=pairs.get([l.a,l.b].sort().join('|'));const idx=arr.indexOf(l),cnt=arr.length;
+  const ga=l.kind==='vpn'&&groupOf(a)?groupFrame(groupOf(a)):null,gb=l.kind==='vpn'&&groupOf(b)?groupFrame(groupOf(b)):null;
+  const ax=ga?ga.cx:a.x,ay=ga?ga.cy:a.y,bx=gb?gb.cx:b.x,by=gb?gb.cy:b.y;
+  const dx=bx-ax,dy=by-ay;const len=Math.hypot(dx,dy)||1;const ux=dx/len,uy=dy/len;let nx=-uy,ny=ux;if(l.a>l.b){nx=-nx;ny=-ny}
+  const off=(idx-(cnt-1)/2)*16;const trim=f=>f?Math.min(f.hx/Math.max(Math.abs(ux),1e-6),f.hy/Math.max(Math.abs(uy),1e-6)):31/Math.max(Math.abs(ux),Math.abs(uy));
+  const ta=Math.min(trim(ga),len/2-2),tb=Math.min(trim(gb),len/2-2);
+  const x1=ax+nx*off+ux*ta,y1=ay+ny*off+uy*ta,x2=bx+nx*off-ux*tb,y2=by+ny*off-uy*tb;
+  const seg=Math.hypot(x2-x1,y2-y1);const ea=ga?18:Math.min(uy>.45?nodeBottom(a)-12:34,seg*0.42),eb=gb?18:Math.min(-uy>.45?nodeBottom(b)-12:34,seg*0.42);
+  const ml=midText(l);let mx=(x1+x2)/2,my=(y1+y2)/2;
+  if(ml){const w=tw(ml,FN_SM)+14+(l.kind==='vpn'?14:0)+8;for(const tt of [.5,.42,.58,.34,.66,.26,.74,.2,.8]){const cx=x1+(x2-x1)*tt,cy=y1+(y2-y1)*tt;if(!obs.some(o=>cx+w/2>o.x&&cx-w/2<o.x+o.w&&cy+13>o.y&&cy-13<o.y+o.h)){mx=cx;my=cy;break}}obs.push({x:mx-w/2,y:my-12,w,h:24})}
+  out.push({l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,media:linkMedia(l),warn:linkWarn(l)})}
+ return out}
+function obstacles(){const out=[];for(const n of D().nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
+function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;const m=modelBy(n.type,n.model);const sub=m?m.n:'';
+ const nameW=Math.max(tw(n.name,FN_NAME),sub?tw(sub,FN_SM):0);let bx=Math.max(44,nameW/2+10);const gp=peerOf(n);
+ const max=14;const list=rows.slice(0,max);const cw=Math.max(...list.map(i=>tw(i.n,FN_SM)))+10;
+ const vtxt=i=>(i.ip?i.ip:'—')+(i.vlan?'  '+i.vlan:'');const iw=Math.max(...list.map(i=>tw(vtxt(i),FN_MONO)));
+ const W=cw+iw+18,H=list.length*17+(rows.length>max?17:0)+8;if(gp&&gp.x>n.x)bx=-bx-W;
+ return{x:bx,y:-30,W,H,list,more:rows.length-list.length,cw,vtxt}}
+function rtGeom(n){const rts=(n.routes||[]).filter(r=>r.dst);if(!rts.length||!D().rtShow||n.rtShow===false)return null;
+ const max=8,list=rts.slice(0,max);const by=(modelBy(n.type,n.model)?62:46)+(n.sn?16:0)+12;const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
+ const W=Math.max(tw('路由表',FN_SM),...list.map(r=>tw(txt(r),'11px '+F_MONO)))+16,H=18+list.length*15+(rts.length>max?15:0)+4;
+ return{x:-W/2,y:by,W,H,list,more:rts.length-list.length,txt}}
+const PIN_ST={open:['討論中','#2563eb'],todo:['待辦','#c026d3'],done:['已確認','#16a34a']};
+const discVisible=()=>S.mode==='disc'||S.discShow!==false;
+function pinPos(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return{x:t.x+p.ox,y:t.y+p.oy};if(k==='link'){const g=linkGeoms().find(G=>G.l===t);if(g)return{x:g.mx+p.ox,y:g.my+p.oy}}return{x:p.ox,y:p.oy}}
+function pinSVG(p,sel){const {x,y}=pinPos(p);const [,col]=PIN_ST[p.status]||PIN_ST.open;const t=String(p.text||'（尚未填寫）').split('\n')[0];const tt=t.length>24?t.slice(0,23)+'…':t;const w=tw(tt,'12px '+F_UI)+16;
+ return `<g data-k="pin" data-id="${p.id}">`+(sel?`<circle class="pinsel" cx="${x}" cy="${y}" r="17"/>`:'')+`<rect class="pinc" x="${x+16}" y="${y-11}" width="${w}" height="22" rx="6" stroke="${col}"/><text class="pinct" x="${x+24}" y="${y+4}">${esc(tt)}</text><circle class="pinb" cx="${x}" cy="${y}" r="12.5" fill="${col}"/><text class="pint" x="${x}" y="${y+.5}">${p.num}</text></g>`}
+const hlCol='#f5d000';
+function dinkSVG(s){if(s.hl){const pts=unflat(s.pts);const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');return `<path data-k="dink" data-id="${s.id}" d="${d}" fill="none" stroke="${hlCol}" stroke-opacity=".45" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round"/>`}return `<path data-k="dink" data-id="${s.id}" d="${inkPath(unflat(s.pts),s.w)}" fill="${inkCol(s.c)}"/>`}
+function nodeBottom(n){let b=(modelBy(n.type,n.model)?72:56)+(n.sn?16:0);const r=(n.routes||[]).filter(r=>r.dst);if(r.length&&D().rtShow&&n.rtShow!==false){const k=Math.min(r.length,8);b+=12+18+k*15+(r.length>8?15:0)+4}return b+6}
+function nodeSVG(n,s,used){
+ const t=TYPES[n.type]||TYPES.server;const m=modelBy(n.type,n.model);
+ const hv=S.hover===n.id;
+ let h=`<g class="node${s?' sel':''}${n.issue?' issue':''}${hv?' hov':''}" data-k="node" data-id="${n.id}" transform="translate(${n.x} ${n.y})">`;
+ if(s)h+=`<rect class="selring" x="-35" y="-35" width="70" height="70" rx="15"/>`;else if(hv)h+=`<rect class="selring2" x="-35" y="-35" width="70" height="70" rx="15"/>`;
+ h+=glyph(n.type);
+ if(n.issue&&!t.fw)h+=`<rect x="-28" y="-28" width="56" height="56" rx="11" fill="none" stroke="var(--bad)" stroke-width="3"/>`;
+ if(n.issue&&t.fw)h+=`<rect x="-31" y="-31" width="62" height="62" rx="13" fill="none" stroke="var(--bad)" stroke-width="3"/>`;
+ h+=`<text class="nm halo" y="46">${esc(n.name)}</text>`;
+ const sub=m?m.n:'';if(sub)h+=`<text class="md halo" y="62">${esc(sub)}</text>`;
+ if(n.sn)h+=`<text class="sn halo" y="${sub?78:62}">S/N ${esc(n.sn)}</text>`;
+ const r=roleOf(n);
+ if(r){const w=tw(r.label,'700 10.5px '+F_UI)+14;h+=`<rect class="rb ${r.active?'act':'stb'}" x="${-w/2}" y="-45" width="${w}" height="17" rx="8.5"/><text class="role rl ${r.active?'act':'stb'}" y="-36.5">${esc(r.label)}</text>`}
+ if(n.issue)h+=`<circle class="ibad" cx="-28" cy="-28" r="10"/><text class="ibadt" x="-28" y="-27.5">!</text>`;
+ const ib=ifGeom(n,used);
+ if(ib){const {x:bx,W,H,list,more,cw,vtxt}=ib;
+  h+=`<g>`;
+  list.forEach((i,k)=>{const y=-30+4+k*17+12;const p=parseIP(i.ip);const bad=p&&p.bad;
+   h+=`<text class="in th" x="${bx+8}" y="${y}">${esc(i.n)}</text><text class="ip th${bad?' bad':''}${i.ip?'':' empty'}" x="${bx+8+cw}" y="${y}">${esc(vtxt(i))}</text>`});
+ if(more)h+=`<text class="in th" x="${bx+8}" y="${-30+4+list.length*17+12}">+${more} 個介面</text>`;
+  h+=`</g>`}
+ const rg=rtGeom(n);
+ if(rg){const {x,y:by,W,H,list,more,txt}=rg;
+  h+=`<g><text class="rth th" x="${x+8}" y="${by+13}">路由表</text>`;
+  list.forEach((r,k)=>{h+=`<text class="rt th" x="${x+8}" y="${by+29+k*15}">${esc(txt(r))}</text>`});
+  if(more)h+=`<text class="rth" x="${x+8}" y="${by+29+list.length*15}">+${more} 筆</text>`;
+  h+=`</g>`}
+ if(s&&S.mode!=='disc'&&(S.tool==='select'||S.tool==='link'))h+=`<g data-h="handle"><circle class="hhit" cx="38" cy="0" r="18"/><circle class="handle" cx="38" cy="0" r="8"/></g>`;
+ return h+`</g>`;
+}
+function wrapText(t,max,font){const out=[];for(const para of String(t).split('\n')){let line='';for(const ch of para){if(tw(line+ch,font)>max&&line){out.push(line);line=ch}else line+=ch}out.push(line)}return out}
+function noteSVG(no,s){const lines=wrapText(no.text||'（空白便條）',200,'13px '+F_UI).slice(0,14);const w=Math.max(80,Math.min(220,Math.max(...lines.map(l=>tw(l,'13px '+F_UI)))+24)),h=lines.length*18+18;
+ return `<g class="note${s?' sel':''}" data-k="note" data-id="${no.id}" transform="translate(${no.x} ${no.y})"><rect class="nb" width="${w}" height="${h}" rx="6"/>${lines.map((l,i)=>`<text class="nt" x="12" y="${22+i*18}">${esc(l)}</text>`).join('')}</g>`}
+const inkCol=c=>({red:'#e0283a',blue:'#1f6fd6',ink:'var(--ink)',green:'#14935a'}[c]||'#e0283a');
+const unflat=a=>{const o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o};
+function inkPath(pts,size){
+ if(!pts.length)return '';
+ if(pts.length<3){const [x,y,p]=pts[0];const r=Math.max(1,size*(.35+.65*p)/2);return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`}
+ const L=[],R=[];const n=pts.length;
+ for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy)||1;const nx=-dy/l,ny=dx/l;let p=pts[i][2];const taper=Math.min(1,(i+1)/4,(n-i)/4);const w=Math.max(.6,size*(.3+.7*p)*(.55+.45*taper)/2);L.push([pts[i][0]+nx*w,pts[i][1]+ny*w]);R.push([pts[i][0]-nx*w,pts[i][1]-ny*w])}
+ const pts2=[...L,...R.reverse()];
+ let d=`M${pts2[0][0].toFixed(1)} ${pts2[0][1].toFixed(1)}`;
+ for(let i=1;i<pts2.length-1;i++){const [x,y]=pts2[i],[x2,y2]=pts2[i+1];d+=`Q${x.toFixed(1)} ${y.toFixed(1)} ${((x+x2)/2).toFixed(1)} ${((y+y2)/2).toFixed(1)}`}
+ return d+'Z';
+}
+function applyView(){const v=S.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
+
+/* ---------- palette ---------- */
+const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt'],fold:true}];
+let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
+const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
+function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
+ return `<div class="pi pg" data-type="${cur}" data-group="${g.k}" title="點一下展開${g.h}；直接拖曳可放置目前這種"><svg viewBox="-31 -31 62 62">${glyph(cur)}</svg><span>${g.h}</span><i class="caret" aria-hidden="true"></i></div>`}).join('');
+ if(S.armed)$$('.pi').forEach(p=>p.classList.toggle('armed',p.dataset.type===S.armed&&!p.dataset.group||(p.dataset.group&&PALETTE.find(g=>g.k===p.dataset.group).ts.includes(S.armed))))}
+renderPal();
+const fly=$('#fly');let flyG=null;
+function openFly(gk,anchor){const g=PALETTE.find(x=>x.k===gk);if(flyG===gk&&!fly.hidden){closeFly();return}flyG=gk;
+ fly.innerHTML=`<div class="fh">${g.h}</div><div class="fr">${g.ts.map(t=>piHTML(t)).join('')}</div>`;fly.hidden=false;
+ const r=anchor.getBoundingClientRect(),fw=fly.offsetWidth,fh=fly.offsetHeight;const horiz=$('#pal').offsetWidth>$('#pal').offsetHeight;
+ let x,y;if(horiz){x=clamp(r.left+r.width/2-fw/2,8,innerWidth-fw-8);y=r.top-fh-8}else{x=r.right+8;y=clamp(r.top+r.height/2-fh/2,8,innerHeight-fh-8)}
+ fly.style.left=x+'px';fly.style.top=y+'px';$$('.pg').forEach(p=>p.classList.toggle('open',p.dataset.group===gk))}
+function closeFly(){fly.hidden=true;flyG=null;$$('.pg').forEach(p=>p.classList.remove('open'))}
+function arm(t){S.armed=(t&&S.armed!==t)?t:null;$$('.pi').forEach(p=>{const g=p.dataset.group&&PALETTE.find(x=>x.k===p.dataset.group);p.classList.toggle('armed',!!S.armed&&(g?g.ts.includes(S.armed):p.dataset.type===S.armed))});if(S.armed)toast(`點一下畫布放置 ${TYPES[t].label}`)}
+function pickFromFly(t){const g=PALETTE.find(x=>x.ts.includes(t)&&x.fold);if(g){palCur[g.k]=t;LS.set('nds:palcur',JSON.stringify(palCur));renderPal()}}
+{let pd=null;const ghost=$('#ghost');
+ const down=e=>{const pi=e.target.closest('.pi');if(!pi)return;e.preventDefault();pd={t:pi.dataset.type,group:pi.dataset.group||null,inFly:!!pi.closest('#fly'),el:pi,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};try{pi.setPointerCapture(e.pointerId)}catch(_){}};
+ const move=e=>{if(!pd||e.pointerId!==pd.id)return;if(!pd.moved&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8){pd.moved=true;ghost.innerHTML=glyph(pd.t);ghost.hidden=false;if(pd.inFly){fly.style.visibility='hidden'}}if(pd.moved){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}};
+ const end=e=>{if(!pd||e.pointerId!==pd.id)return;ghost.hidden=true;fly.style.visibility='';const {t,moved,group,inFly,el}=pd;pd=null;
+  if(!moved){if(group){openFly(group,el);return}if(inFly){pickFromFly(t);closeFly()}arm(t);return}
+  if(inFly){pickFromFly(t);closeFly()}
+  const r=cv.getBoundingClientRect();if(e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){const w=toWorld(e.clientX,e.clientY);pushUndo();const n=addNode(t,snap(w.x),snap(w.y));S.sel=new Set([n.id]);arm(null);changed()}};
+ for(const el of [$('#pal'),fly]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+ document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!e.target.closest('.pg'))closeFly()});
+}
+
+/* ---------- pointer interaction ---------- */
+const toWorld=(cx,cy)=>{const r=cv.getBoundingClientRect();return{x:(cx-r.left-S.view.x)/S.view.k,y:(cy-r.top-S.view.y)/S.view.k}};
+const snap=v=>Math.round(v/12)*12;
+const touches=new Map();let act=null,pinch=null,lastTap={id:null,t:0};
+function hitInfo(el){if(!el||!el.closest)return{};const h=el.closest('[data-h]');const k=el.closest('[data-k]');return{h:h&&h.dataset.h,k:k&&k.dataset.k,id:k&&k.dataset.id}}
+function setPenMode(on,manual){S.penMode=on;if(manual)S.penManual=true;$('#penModeB').setAttribute('aria-pressed',on);const b=$('#penBadge');b.hidden=!on;b.textContent=on?'Pencil 模式：筆畫圖・手指平移縮放':''}
+cv.addEventListener('pointerdown',e=>{
+ closePop();
+ if(e.pointerType==='pen'&&!S.penSeen){S.penSeen=true;if(!S.penManual&&!S.penMode){setPenMode(true);toast('偵測到 Apple Pencil：筆負責畫與拖曳，手指負責平移縮放')}}
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(e.pointerType==='touch'){
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if(was.type==='move'&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
+  if(touches.size>2)return;
+  if(S.penMode){act={type:'tpan',touch:true,id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:S.view.x,vy:S.view.y,moved:false,target:e.target};return}
+ }
+ startAct(e);
+});
+function startPinch(){const [a,b]=[...touches.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,v:{...S.view}}}
+function startAct(e){
+ const w=toWorld(e.clientX,e.clientY);const hi=hitInfo(e.target);const touch=e.pointerType==='touch';
+ const base={id:e.pointerId,touch,sx:e.clientX,sy:e.clientY,w0:w,moved:false,pt:e.pointerType,shift:e.shiftKey,hi};
+ if(e.pointerType==='pen'&&(e.button===5||(e.buttons&32))){act={...base,type:'erase',layer:S.mode==='disc'?'disc':''};return}
+ if(S.armed){act={...base,type:'place'};return}
+ const tool=S.tool;
+ if(S.mode==='disc'){
+  if(tool==='pen'||tool==='hl'){act={...base,type:'ink',layer:'disc',hl:tool==='hl',pts:[[w.x,w.y,pr(e)]]};drawInkPreview();return}
+  if(tool==='erase'){act={...base,type:'erase',layer:'disc'};eraseAt(w);return}
+  if(tool==='pin'&&hi.k!=='pin'){act={...base,type:'pin'};return}
+  if(hi.k==='pin'){const p=byId(hi.id);S.sel=new Set([p.id]);act={...base,type:'move',tapId:p.id,items:[{o:p,x:p.ox,y:p.oy,kx:'ox',ky:'oy'}]};renderWorld();renderInsp();return}
+  if(hi.k&&hi.k!=='ink'&&hi.k!=='dink'&&(hi.k!=='zone'||hi.h==='zmove')){if(hi.k==='group')S.sel=new Set(byId(hi.id).members);else{S.sel=new Set([hi.id]);const now=Date.now();if(lastTap.id===hi.id&&now-lastTap.t<380)showPanel(true);lastTap={id:hi.id,t:now}}renderWorld();renderInsp();act={...base,type:'pan',vx:S.view.x,vy:S.view.y,tapEmpty:false};return}
+  act={...base,type:'pan',vx:S.view.x,vy:S.view.y,tapEmpty:true};return;
+ }
+ if(tool==='pen'){act={...base,type:'ink',pts:[[w.x,w.y,pr(e)]]};drawInkPreview();return}
+ if(tool==='erase'){act={...base,type:'erase'};eraseAt(w);return}
+ if(tool==='zone'){act={...base,type:'zone'};return}
+ if(tool==='text'){act={...base,type:'text'};return}
+ if(hi.h==='handle'||(tool==='link'&&hi.k==='node')){const nid=hi.id||[...S.sel][0];act={...base,type:'link',from:nid};return}
+ if(hi.h==='zresize'){const z=byId(hi.id);act={...base,type:'zresize',z,ow:z.w,oh:z.h};return}
+ if(tool==='select'&&hi.k&&hi.k!=='ink'&&(hi.k!=='zone'||hi.h==='zmove')){
+  let id=hi.id;if(hi.k==='group'){const g=byId(id);S.sel=new Set(g.members);}
+  else if(e.shiftKey){S.sel.has(id)?S.sel.delete(id):S.sel.add(id)}
+  else if(!S.sel.has(id))S.sel=new Set([id]);
+  const items=[...S.sel].map(byId).filter(o=>o&&['node','note','zone'].includes(kindOf(o)));
+  act={...base,type:'move',tapId:hi.k==='group'?null:id,items:items.map(o=>({o,x:o.x,y:o.y}))};
+  renderWorld();renderInsp();return;
+ }
+ if(tool==='link'&&S.pendingLink&&!hi.k){S.pendingLink=null}
+ const marquee=e.pointerType==='pen'||(e.pointerType==='mouse'&&e.shiftKey)||(touch&&!S.penMode&&false);
+ if(marquee&&tool==='select'){act={...base,type:'marquee'};return}
+ act={...base,type:'pan',vx:S.view.x,vy:S.view.y,tapEmpty:true};
+}
+const pr=e=>e.pointerType==='pen'?(e.pressure||.5):e.pointerType==='touch'?.55:.5;
+cv.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'&&touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&touches.size>=2){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;const r=cv.getBoundingClientRect();const k=clamp(pinch.v.k*d/pinch.d,.15,3);const wx=(pinch.cx-r.left-pinch.v.x)/pinch.v.k,wy=(pinch.cy-r.top-pinch.v.y)/pinch.v.k;S.view={x:cx-r.left-wx*k,y:cy-r.top-wy*k,k};applyView();return}}
+ if(!act||act.id!==e.pointerId){
+  if(e.pointerType==='pen'||e.pointerType==='mouse'){if(e.buttons===0){const hi=hitInfo(e.target);const hv=hi.k==='node'?hi.id:null;if(hv!==S.hover){S.hover=hv;renderWorld()}}}
+  return}
+ const dist=Math.hypot(e.clientX-act.sx,e.clientY-act.sy);
+ if(!act.moved&&dist>(act.pt==='pen'?3:6))act.moved=true;
+ const w=toWorld(e.clientX,e.clientY);
+ switch(act.type){
+  case 'tpan':case 'pan':if(act.moved){S.view.x=act.vx+e.clientX-act.sx;S.view.y=act.vy+e.clientY-act.sy;applyView();cv.classList.add('panning')}break;
+  case 'move':if(!act.moved)break;if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true;
+    for(const it of act.items){if(!it.kx){it.x=it.o.x;it.y=it.o.y}}
+    // moving a zone takes the nodes inside it along
+    const zs=act.items.filter(it=>kindOf(it.o)==='zone');for(const z of zs){for(const n of [...D().nodes,...D().notes]){if(n.x>z.o.x&&n.x<z.o.x+z.o.w&&n.y>z.o.y&&n.y<z.o.y+z.o.h&&!act.items.some(it=>it.o===n))act.items.push({o:n,x:n.x,y:n.y})}}}
+   {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}renderWorld();break;
+  case 'link':{const from=nodeBy(act.from);if(!from)break;const tgt=document.elementFromPoint(e.clientX,e.clientY);const hi=hitInfo(tgt);act.to=hi.k==='node'&&hi.id!==act.from?hi.id:null;const tn=act.to&&nodeBy(act.to);over.innerHTML=`<path class="pv" d="M${from.x} ${from.y}L${tn?tn.x:w.x} ${tn?tn.y:w.y}"/>`+(tn?`<rect class="selring" x="${tn.x-35}" y="${tn.y-35}" width="70" height="70" rx="15"/>`:'');break}
+  case 'marquee':case 'zone':{if(!act.moved)break;const x=Math.min(w.x,act.w0.x),y=Math.min(w.y,act.w0.y);over.innerHTML=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(w.x-act.w0.x)}" height="${Math.abs(w.y-act.w0.y)}" rx="${act.type==='zone'?16:2}"/>`;break}
+  case 'zresize':{if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));renderWorld();break}
+  case 'ink':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs){const p=toWorld(ev.clientX,ev.clientY);const l=act.pts[act.pts.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])*S.view.k>=1.5)act.pts.push([p.x,p.y,pr(ev)])}drawInkPreview();break}
+  case 'erase':eraseAt(w);break;
+ }
+});
+function drawInkPreview(){if(act.hl){over.innerHTML=dinkSVG({id:'',hl:1,w:hlSize(),pts:act.pts.flat()});return}over.innerHTML=`<path d="${inkPath(act.pts,inkSize())}" fill="${inkCol(S.inkColor)}"/>`}
+const hlSize=()=>18/Math.sqrt(S.view.k);
+const inkSize=()=>4.2/Math.sqrt(S.view.k);
+function eraseAt(w){const r=12/S.view.k;const d=D();const disc=act&&act.layer==='disc';const arr=disc?d.disc.ink:d.ink;const before=arr.length;const keep=arr.filter(s=>{for(let i=0;i<s.pts.length;i+=3)if(Math.hypot(s.pts[i]-w.x,s.pts[i+1]-w.y)<r+s.w)return false;return true});if(keep.length!==before){if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true}if(disc)d.disc.ink=keep;else d.ink=keep;renderWorld();scheduleSave();updUndo()}}
+function endPointer(e){
+ if(e.pointerType==='touch'){touches.delete(e.pointerId);if(pinch&&touches.size<2){pinch=null;if(touches.size===1&&!act){const [id,t]=[...touches.entries()][0];act={type:'tpan',touch:true,id,sx:t.x,sy:t.y,vx:S.view.x,vy:S.view.y,moved:true}}}}
+ if(!act||act.id!==e.pointerId)return;
+ const a=act;act=null;cv.classList.remove('panning');over.innerHTML='';
+ const cancelled=e.type==='pointercancel';
+ const w=toWorld(e.clientX,e.clientY);
+ switch(a.type){
+  case 'tpan':if(!a.moved&&!cancelled){if(S.mode==='disc'&&S.tool==='pin'){addPinAt(toWorld(a.sx,a.sy),hitInfo(a.target))}else if(S.armed){pushUndo();const p=toWorld(a.sx,a.sy);const n=addNode(S.armed,snap(p.x),snap(p.y));S.sel=new Set([n.id]);S.armed=null;$$('.pi').forEach(x=>x.classList.remove('armed'));changed()}else tapSelect(a.target)}break;
+  case 'pan':if(!a.moved&&!cancelled&&a.tapEmpty){if(S.tool==='link'&&S.pendingLink){S.pendingLink=null}S.sel.clear();renderWorld();renderInsp()}break;
+  case 'place':if(!cancelled){pushUndo();const n=addNode(S.armed,snap(w.x),snap(w.y));S.sel=new Set([n.id]);arm(null);S.armed=null;$$('.pi').forEach(p=>p.classList.remove('armed'));changed()}break;
+  case 'move':if(a.moved){changed()}else if(!cancelled&&a.tapId){const now=Date.now();if(lastTap.id===a.tapId&&now-lastTap.t<380){openEdit(a.tapId)}lastTap={id:a.tapId,t:now};
+    if(S.tool==='link'){}}
+   break;
+  case 'link':{if(cancelled)break;if(a.to){pushUndo();const l=addLink(a.from,a.to,'eth');if(l)S.sel=new Set([l.id]);changed()}else if(!a.moved){
+    // tap-tap linking in link tool
+    if(S.pendingLink&&S.pendingLink!==a.from){pushUndo();const l=addLink(S.pendingLink,a.from,'eth');S.pendingLink=null;if(l)S.sel=new Set([l.id]);changed()}else{S.pendingLink=a.from;S.sel=new Set([a.from]);renderWorld();renderInsp();toast('再點另一台設備即可連線')}}else renderWorld();break}
+  case 'marquee':{if(!a.moved){S.sel.clear();renderWorld();renderInsp();break}const x0=Math.min(w.x,a.w0.x),x1=Math.max(w.x,a.w0.x),y0=Math.min(w.y,a.w0.y),y1=Math.max(w.y,a.w0.y);const inR=o=>o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1;S.sel=new Set([...D().nodes.filter(inR),...D().notes.filter(inR)].map(o=>o.id));renderWorld();renderInsp();break}
+  case 'zone':{if(cancelled)break;let x=Math.min(w.x,a.w0.x),y=Math.min(w.y,a.w0.y),ww=Math.abs(w.x-a.w0.x),hh=Math.abs(w.y-a.w0.y);if(!a.moved||ww<40){ww=360;hh=240;x=a.w0.x-40;y=a.w0.y-40}pushUndo();const z={id:uid('z'),name:'網段 '+(D().zones.length+1),x:snap(x),y:snap(y),w:Math.max(120,snap(ww)),h:Math.max(80,snap(hh)),color:'blue'};D().zones.push(z);S.sel=new Set([z.id]);setTool('select');changed();break}
+  case 'zresize':if(a.undoPushed){updUndo();changed()}break;
+  case 'text':{if(cancelled)break;pushUndo();const no={id:uid('t'),x:snap(w.x),y:snap(w.y),text:''};D().notes.push(no);S.sel=new Set([no.id]);setTool('select');changed();openEdit(no.id);break}
+  case 'ink':{if(cancelled||!a.pts.length)break;pushUndo();const flat=[];for(const p of a.pts)flat.push(+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(2));if(a.layer==='disc')D().disc.ink.push(a.hl?{id:uid('k'),dl:1,hl:1,c:'hl',w:+hlSize().toFixed(2),pts:flat}:{id:uid('k'),dl:1,c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});else D().ink.push({id:uid('k'),c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});changed(false);break}
+  case 'pin':if(!cancelled)addPinAt(w,a.hi);break;
+  case 'erase':if(a.undoPushed)changed(false);break;
+ }
+}
+cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!act&&S.hover){S.hover=null;renderWorld()}});
+function tapSelect(target){const hi=hitInfo(target);if(S.armed){return}
+ if(hi.k&&hi.k!=='ink'&&(hi.k!=='zone'||hi.h==='zmove')){if(hi.k==='group')S.sel=new Set(byId(hi.id).members);else{S.sel=new Set([hi.id]);const now=Date.now();if(lastTap.id===hi.id&&now-lastTap.t<380)openEdit(hi.id);lastTap={id:hi.id,t:now}}}
+ else S.sel.clear();renderWorld();renderInsp()}
+function zoomAt(cx,cy,k){const r=cv.getBoundingClientRect();k=clamp(k,.15,3);const wx=(cx-r.left-S.view.x)/S.view.k,wy=(cy-r.top-S.view.y)/S.view.k;S.view={x:cx-r.left-wx*k,y:cy-r.top-wy*k,k};applyView()}
+function zoomCenter(f){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,S.view.k*f)}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){S.view.x-=e.deltaY||e.deltaX;applyView();return}const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;const f=Math.exp(-dy*(e.ctrlKey?0.01:0.0015));zoomAt(e.clientX,e.clientY,S.view.k*f)},{passive:false});
+$('#zIn').onclick=()=>zoomCenter(1.25);$('#zOut').onclick=()=>zoomCenter(0.8);$('#zPct').onclick=()=>zoomCenter(1/S.view.k);
+$('#lgB').onclick=()=>{const b=$('#lgBody');b.hidden=!b.hidden;$('#lgB').setAttribute('aria-expanded',!b.hidden)};
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+function openEdit(id){S.sel=new Set([id]);showPanel(true);renderWorld();renderInsp();setTimeout(()=>{const f=$('#insp [data-focus]');if(f){f.focus();f.select&&f.select()}},30)}
+
+/* ---------- tools ---------- */
+function nextPinNum(){return D().disc.pins.reduce((m,p)=>Math.max(m,p.num||0),0)+1}
+function newPin(o){const p={id:uid('p'),num:nextPinNum(),text:'',status:'open',owner:'',ts:Date.now(),target:null,ox:0,oy:0,...o};D().disc.pins.push(p);return p}
+function addPinAt(w,hi){pushUndo();let o={ox:Math.round(w.x),oy:Math.round(w.y)};
+ if(hi&&hi.k==='node'){const n=byId(hi.id);o={target:n.id,ox:Math.round(w.x-n.x),oy:Math.round(w.y-n.y)}}
+ else if(hi&&hi.k==='link'){const l=byId(hi.id);const g=linkGeoms().find(G=>G.l===l);if(g)o={target:l.id,ox:Math.round(w.x-g.mx),oy:Math.round(w.y-g.my)}}
+ const p=newPin(o);S.sel=new Set([p.id]);showPanel(true);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40)}
+function addPinFor(obj,text){const k=kindOf(obj);const used=D().disc.pins.filter(p=>p.target===obj.id&&!p.noPos).length;
+ return newPin({target:obj.id,ox:k==='node'?-44-used*8:22,oy:k==='node'?-58-used*28:-30-used*28,text:text||''})}
+function setMode(m){S.mode=m;LS.set('nds:mode',m);$('#app').classList.toggle('disc',m==='disc');$('#discTools').hidden=m!=='disc';$('#drawTools').hidden=m==='disc';$('#modeBadge').hidden=m!=='disc';
+ $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+ $('#cmdIn').placeholder=m==='disc'?'記討論重點：先點選設備或連線，再輸入並按「記下」，就會標在它旁邊':'快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec';
+ $('#cmdGo').textContent=m==='disc'?'記下':'加入';
+ if(typeof closeFly==='function')closeFly();S.armed=null;S.sel.clear();layoutVars();setTool('select');
+ requestAnimationFrame(()=>{layoutVars();applyView()})}
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註與螢光筆':'繪圖模式：可編輯架構')}}));
+function setTool(t){S.tool=t;S.pendingLink=null;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));cv.style.cursor=t==='pin'?'copy':t==='pen'||t==='hl'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';renderWorld();renderInsp()}
+$$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+$('#undoB').onclick=undo;$('#redoB').onclick=redo;
+$('#penModeB').onclick=()=>{setPenMode(!S.penMode,true);toast(S.penMode?'手指只負責平移與縮放，Pencil 負責畫':'手指也可拖曳與畫線')};
+$('#fitB').onclick=()=>fit();
+const THEME_IC={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>'};
+const THEME_NM={auto:'跟隨系統',light:'淺色',dark:'深色'};
+function updThemeB(){const b=$('#themeB');b.querySelector('svg').innerHTML=THEME_IC[themePref];b.querySelector('.lbl').textContent=THEME_NM[themePref];b.title='外觀：'+THEME_NM[themePref]+'（點一下切換）'}
+$('#themeB').onclick=()=>{themePref={auto:'light',light:'dark',dark:'auto'}[themePref];LS.set('nds:theme',themePref);applyTheme();updThemeB();toast('外觀：'+THEME_NM[themePref])};
+updThemeB();
+$('#layoutB').onclick=()=>{pushUndo();autoLayout();changed();fit()};
+const narrow=()=>matchMedia('(max-width:1099px)').matches;
+function showPanel(on){S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
+$('#panelB').onclick=()=>showPanel(!S.panel);
+
+function fit(){const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+200,n.y+110])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
+ const r=cv.getBoundingClientRect();if(!pts.length){S.view={x:r.width/2,y:r.height/3,k:1};applyView();return}
+ const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
+ const k=clamp(Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)),.2,1.4);S.view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-(y1-y0)*k)/2-y0*k};applyView()}
+
+function autoLayout(){
+ const d=D();if(!d.nodes.length)return;
+ const unitOf=new Map();const units=[];
+ for(const n of d.nodes){if(unitOf.has(n.id))continue;const g=groupOf(n);const ms=g?g.members.map(nodeBy).filter(Boolean):[n];const u={ms,w:ms.length};units.push(u);ms.forEach(m=>unitOf.set(m.id,u))}
+ const adj=new Map(units.map(u=>[u,new Set()]));
+ for(const l of d.links){if(l.kind==='ha')continue;const a=unitOf.get(l.a),b=unitOf.get(l.b);if(a&&b&&a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
+ const rank=u=>{const t=u.ms[0].type;return ['internet','wan','cloud'].includes(t)?0:1};
+ const layer=new Map();const layers=[];
+ const bfs=roots=>{const q=[...roots];roots.forEach(r=>layer.set(r,0));while(q.length){const u=q.shift();const L=layer.get(u);(layers[L]=layers[L]||[]).push(u);for(const v of adj.get(u))if(!layer.has(v)){layer.set(v,L+1);q.push(v)}}};
+ let roots=units.filter(u=>rank(u)===0);if(!roots.length)roots=[[...units].sort((a,b)=>adj.get(b).size-adj.get(a).size)[0]];bfs(roots);
+ while(units.some(u=>!layer.has(u))){const r=units.filter(u=>!layer.has(u)).sort((a,b)=>adj.get(b).size-adj.get(a).size)[0];bfs([r])}
+ const COL=340,ROW=250;
+ layers.forEach((arr,L)=>{if(!arr)return;const total=arr.reduce((s,u)=>s+u.w,0);let x=-(total*COL)/2+COL/2;for(const u of arr){u.ms.forEach((m,i)=>{m.x=snap(x+i*COL);m.y=snap(L*ROW)});x+=u.w*COL}});
+}
+
+/* ---------- inspector ---------- */
+const insp=$('#insp');
+function opt(v,l,cur){return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`}
+function renderInsp(){
+ const ids=[...S.sel];const objs=ids.map(byId).filter(Boolean);
+ if(S.mode==='disc'){const o=objs.length===1?objs[0]:null;const k=kindOf(o);insp.innerHTML=k==='pin'?pinPanel(o):(k==='node'||k==='link')?discObjPanel(o):discPanel();return}
+ if(!objs.length){insp.innerHTML=docPanel();return}
+ if(objs.length>1){insp.innerHTML=multiPanel(objs);return}
+ const o=objs[0],k=kindOf(o);
+ insp.innerHTML=k==='node'?nodePanel(o):k==='link'?linkPanel(o):k==='zone'?zonePanel(o):k==='note'?notePanel(o):docPanel();
+}
+function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
+function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
+function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
+ return `<h2>討論紀錄</h2>
+ <div class="row2"><label class="f"><span>日期</span><input class="in" type="date" data-dm="date" value="${esc(c.date)}"></label><label class="f"><span>主題</span><input class="in" data-dm="topic" value="${esc(c.topic)}" placeholder="例：分點 VPN 斷線檢討"></label></div>
+ <label class="f"><span>參與者</span><input class="in" data-dm="people" value="${esc(c.people)}" placeholder="客戶 IT、我方 SE…"></label>
+ <h3>討論點（${pins.length}）</h3>
+ ${pins.length?pinRows(pins):`<div class="hint">用「討論點」工具點一下設備、連線或任意位置，就會加上編號筆記；也可以先點選設備，再用底下輸入列打字記下。</div>`}
+ <h3>結論 / 下一步</h3><textarea class="in" data-dm="summary" style="min-height:110px" placeholder="這次確認的事項、待辦與負責人…">${esc(c.summary)}</textarea>
+ <h3>標註筆顏色</h3><div class="inkc">${['red','blue','green','ink'].map(k=>`<button data-a="inkc" data-c="${k}" style="background:${inkCol(k)}" aria-pressed="${S.inkColor===k}" aria-label="${k}"></button>`).join('')}</div>
+ <div class="hint" style="margin-top:12px">討論模式下架構是鎖定的，筆跡與螢光筆另存一層，切回繪圖模式不會弄亂架構；不想看到時可從上方「顯示」選單關掉。</div>`}
+function pinPanel(p){const [st,col]=PIN_ST[p.status]||PIN_ST.open;
+ return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="pinno" style="background:${col};width:32px;height:32px;font-size:15px">${p.num}</span><h2 style="margin:0">討論點</h2></div>
+ <div class="hint" style="margin-bottom:8px">對象：<b>${esc(pinTarget(p))}</b> · ${fmtT(p.ts)}</div>
+ <label class="f"><span>內容</span><textarea class="in" data-dp="text" data-focus style="min-height:130px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(p.text)}</textarea></label>
+ <div class="row2"><label class="f"><span>狀態</span><select class="sel" data-dp="status">${Object.entries(PIN_ST).map(([k,v])=>opt(k,v[0],p.status)).join('')}</select></label><label class="f"><span>負責人</span><input class="in" data-dp="owner" value="${esc(p.owner)}" placeholder="客戶 / 我方"></label></div>
+ <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="pinlist">← 回討論紀錄</button><button class="btn sm warn" data-a="del">刪除討論點</button></div>`}
+function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.target===o.id).sort((a,b)=>a.num-b.num);let body='';
+ if(k==='node'){const m=modelBy(o.type,o.model);const r=roleOf(o);const ifs=o.ifs.filter(i=>i.ip||i.vlan);const nl=Math.max(4,...ifs.map(i=>i.n.length));
+  body=`<h2>${esc(o.name)}</h2><div class="hint">${esc(TYPES[o.type].label)}${m?' · '+esc(m.n):''}${o.sn?' · S/N '+esc(o.sn):''}${r?' · '+esc(groupOf(o).name+' '+r.label):''}</div>
+  ${ifs.length?`<h3>介面</h3><div class="ro">${ifs.map(i=>esc(i.n.padEnd(nl+2,' ')+(i.ip||'—')+(i.vlan?'  '+i.vlan:''))).join('\n')}</div>`:''}
+  ${(o.routes||[]).length?`<h3>路由表</h3><div class="ro">${o.routes.map(r=>esc(`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`)).join('\n')}</div>`:''}
+  ${o.note?`<h3>備註</h3><div class="hint" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}`}
+ else{const a=nodeBy(o.a),b=nodeBy(o.b);body=`<h2>連線</h2><div class="hint">${esc(a.name)} ${esc(o.ai||'')} ↔ ${esc(b.name)} ${esc(o.bi||'')}${midText(o)?' · '+esc(midText(o)):''}</div>`}
+ return body+`<div class="acts" style="margin-top:12px"><button class="btn pri sm" data-a="addpin">＋在這裡加討論點</button><button class="btn sm" data-a="pinlist">回討論紀錄</button></div>
+ <h3>這裡的討論點（${pins.length}）</h3>${pins.length?pinRows(pins):'<div class="hint">還沒有。</div>'}
+ <div class="hint" style="margin-top:10px">要修改設備或連線，請切回「繪圖」模式。</div>`}
+function nodePanel(n){
+ const t=TYPES[n.type];const g=groupOf(n);const used=usedIfs(n.id);
+ const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
+ const ms=modelsOf(n.type);
+ let h=`<h2>${esc(t.label)}</h2>
+ <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>序號 S/N</span><input class="in mono" data-f="sn" value="${esc(n.sn||'')}" placeholder="例：CP0000123456" autocapitalize="characters"></label></div>
+ <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
+ <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>`;
+ if(t.fw){
+  const v=HAV[n.type];
+  if(!g){h+=`<div class="card ha"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>HA 架構</b><span class="pill">${v.term}</span></div>
+   <div class="row2" style="margin-top:8px"><select class="sel" data-f="newmode">${v.modes.map(m=>opt(m[0],m[1],'')).join('')}</select><button class="btn" data-a="mkha">建立 HA 第二台</button></div>
+   <div class="hint" style="margin-top:6px">會自動長出另一台、畫上 ${v.link} 連線，並把這台現有的連線同步到另一台。</div></div>`}
+  else{const r=roleOf(n);const p=peerOf(n);
+   h+=`<div class="card ha"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${v.term}：${esc(g.name)}</b><span class="pill">${esc(r.label)}</span></div>
+   <div class="row2" style="margin-top:8px"><label class="f"><span>叢集名稱</span><input class="in" data-g="name" value="${esc(g.name)}"></label><label class="f"><span>模式</span><select class="sel" data-g="mode">${v.modes.map(m=>opt(m[0],m[1],g.mode)).join('')}</select></label></div>
+   <label class="chk"><input type="checkbox" data-g="mirror"${g.mirror?' checked':''}>新連線自動同步到 ${esc(p?p.name:'另一台')}</label>
+   ${n.type!=='cp'?`<label class="chk"><input type="checkbox" data-g="sync"${g.sync?' checked':''}>介面 IP 兩台同步（設定同步）</label>`:`<div class="hint">ClusterXL：每台成員各自的 IP 填在下方介面，叢集 VIP 填在「VIP」欄。</div>`}
+   <div class="acts"><button class="btn sm" data-a="swap">切換主備（模擬 failover）</button><button class="btn sm" data-a="selpeer">選取另一台</button><button class="btn sm warn" data-a="unha">解除 HA</button></div></div>`}
+ }
+ // interfaces
+ const showVip=g&&g.vendor==='cp';
+ h+=`<h3>介面與 IP / Mask <span class="hint">（藍點＝已接線）</span></h3>
+ <div class="ifh"><span></span><span>介面</span><span>IP / Mask</span><span>VLAN/Zone</span><span></span></div><div class="ift">`;
+ n.ifs.forEach((i,ix)=>{const p=parseIP(i.ip);const bad=p&&p.bad;const peer=linkPeer.get(i.n);
+  h+=`<div class="ifr"><span class="dot${used.has(i.n)?' on':''}" title="${esc(peer?'連到 '+peer:'')}"></span><input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱"><input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP"><input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone"><button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button></div>`;
+  if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"><span></span><span></span></div>`;
+ });
+ h+=`</div><div class="acts"><button class="btn sm" data-a="addif">＋新增介面</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
+ <div class="hint" style="margin-top:6px">IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。</div>`;
+ // routes
+ const ri=routeIssues(n);
+ h+=`<h3>路由表</h3><div class="rth"><span>目的網段</span><span>下一跳</span><span>介面</span><span></span></div><div class="ift">`;
+ (n.routes||[]).forEach((r,ix)=>{const bad=ri.some(x=>x.r===r);h+=`<div class="rtr"><input class="in mono" data-rt="${ix}" data-rf="dst" value="${esc(r.dst)}" placeholder="0.0.0.0/0"><input class="in mono${bad?' bad':''}" data-rt="${ix}" data-rf="gw" value="${esc(r.gw)}" placeholder="next-hop"><select class="sel" data-rt="${ix}" data-rf="ifn" style="padding:7px 4px">${opt('','—',r.ifn)}${n.ifs.map(i=>opt(i.n,i.n,r.ifn)).join('')}${r.ifn&&!n.ifs.some(i=>i.n===r.ifn)?opt(r.ifn,r.ifn,r.ifn):''}</select><button class="x" data-a="delrt" data-rt="${ix}" aria-label="刪除路由">×</button></div>`});
+ h+=`</div>${ri.length?`<div class="hint" style="color:var(--bad);margin-top:4px">${ri.map(x=>esc(x.r.dst+'：'+x.msg)).join('<br>')}</div>`:''}
+ <div class="acts"><button class="btn sm" data-a="addrt">＋新增路由</button><button class="btn sm" data-a="pastert">貼上 show route…</button><label class="chk" style="min-height:36px"><input type="checkbox" data-f="rtShow"${n.rtShow!==false?' checked':''}>顯示在圖上</label></div>
+ <div id="rtPaste" hidden><textarea class="in mono" id="rtText" placeholder="直接貼上 show route / ip route / get router info routing-table all 的輸出，或每行：目的網段 下一跳 介面" style="min-height:120px;margin-top:8px"></textarea><div class="acts"><button class="btn sm pri" data-a="parsert">解析加入</button></div></div>`;
+ h+=`<h3>問題 / 備註</h3><label class="chk"><input type="checkbox" data-f="issue"${n.issue?' checked':''}>標記為問題點（紅色）</label>
+ <textarea class="in" data-f="note" placeholder="客戶描述的狀況、待確認事項…">${esc(n.note)}</textarea>
+ <div class="acts" style="margin-top:14px"><button class="btn sm" data-a="dup">複製設備</button><button class="btn sm warn" data-a="del">刪除</button></div>`;
+ return h;
+}
+function linkPanel(l){
+ const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
+ const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${n.ifs.map(i=>opt(i.n,i.n+(i.ip?'  '+i.ip:''),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
+ const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
+ const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
+ if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
+  return `<h2>VPN 連線</h2>${side(a,'ai')}${side(b,'bi')}
+ <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="IPsec S2S"></label>
+ <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
+ <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
+ return `<h2>連線</h2>
+ <div class="card"><b>${esc(a.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(a,l.ai,'ai')}</label>${ia?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="a" value="${esc(ia.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
+ <div class="card"><b>${esc(b.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(b,l.bi,'bi')}</label>${ib?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="b" value="${esc(ib.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
+ ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
+ <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="VLAN 10 / 10.1.1.0/30"></label>
+ <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
+ ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(linkMedia({...l,media:''})==='fiber'?'光纖':'RJ45')+'）'],['rj45','RJ45 銅線'],['fiber','光纖']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label><label class="f"><span>速率</span><select class="sel" data-f="speed">${['','100M','1G','2.5G','10G','25G','40G','100G'].map(x=>opt(x,x||'—',l.speed||'')).join('')}</select></label></div>`:''}
+ ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
+ ${l.twin?`<div class="hint">這條線與 HA 另一台的對應連線同步，刪除時會一起刪除。</div>`:''}
+ <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button><button class="btn sm warn" data-a="del">刪除連線</button></div>`;
+}
+function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(z.name)}"></label>
+ <div class="f"><span>顏色</span><div class="swatches">${Object.entries(ZC).map(([k,c])=>`<button class="sw" data-a="zcolor" data-c="${k}" style="background:${c}" aria-pressed="${z.color===k}" aria-label="${k}"></button>`).join('')}</div></div>
+ <div class="hint">拖曳標籤可移動整個區域（框內設備一起移動），選取後拖右下角可調整大小。</div>
+ <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除區域</button></div>`}
+function notePanel(n){return `<h2>文字便條</h2><textarea class="in" data-f="text" data-focus style="min-height:140px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(n.text)}</textarea><div class="acts"><button class="btn sm warn" data-a="del">刪除便條</button></div>`}
+function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canHA=nodes.length===2&&nodes[0].type===nodes[1].type&&TYPES[nodes[0].type].fw&&!nodes[0].group&&!nodes[1].group;
+ const g=nodes.length===2&&nodes[0].group&&nodes[0].group===nodes[1].group?groupOf(nodes[0]):null;
+ return `<h2>已選取 ${objs.length} 個物件</h2><div class="hint">拖曳任一個即可一起移動。</div>
+ ${canHA?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
+ ${g?`<div class="card ha"><b>${HAV[g.vendor].term}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯 HA 設定與各自的介面。</div></div>`:''}
+ <div class="acts"><button class="btn sm" data-a="alignh">水平對齊</button><button class="btn sm" data-a="alignv">垂直對齊</button><button class="btn sm warn" data-a="del">全部刪除</button></div>`}
+function docPanel(){
+ const d=D();const cs=checks();
+ return `<h2>${esc(d.name)}</h2>
+ <div class="hint">${d.nodes.length} 台設備・${d.links.length} 條連線・${d.groups.length} 組 HA</div>
+ <h3>圖上顯示的介面</h3>
+ <div class="seg" style="width:max-content">${[['filled','有填或有接線'],['all','全部（含空位）'],['none','隱藏']].map(([k,l])=>`<button class="tb" data-a="ifmode" data-m="${k}" aria-pressed="${d.ifMode===k}">${l}</button>`).join('')}</div>
+ <label class="chk"><input type="checkbox" data-d="rtShow"${d.rtShow?' checked':''}>圖上顯示路由表</label>
+ <h3>檢查（${cs.length}）</h3>
+ ${cs.length?`<div class="issue-list">${cs.map(c=>`<button data-a="goto" data-id="${c.id}">${c.flag?'<b>問題</b> ':''}${esc(c.t)}</button>`).join('')}</div>`:`<div class="hint">沒有發現網段不符、IP 重複或路由下一跳錯誤。</div>`}
+ <h3>手寫筆顏色</h3>
+ <div class="inkc">${['red','blue','green','ink'].map(c=>`<button data-a="inkc" data-c="${c}" style="background:${inkCol(c)}" aria-pressed="${S.inkColor===c}" aria-label="${c}"></button>`).join('')}</div>
+ <h3>快速輸入語法</h3>${SYNTAX}
+ <h3>Apple Pencil 操作</h3>
+ <div class="hint">筆：點選、拖曳設備、從設備右側藍點拉線、在空白處框選；「手寫」工具可直接圈畫標註。<br>手指：單指平移、雙指縮放（開啟「手指平移」時）。<br>連點兩下設備：直接編輯名稱。</div>
+ <div id="syncState" class="hint" style="margin-top:14px">${esc(syncText())}</div>`;
+}
+const SYNTAX=`<div class="syn">
+<div><code>Internet - FW1 - Core - SW1</code><span class="hint">一串設備依序連線，沒有的會自動建立</span></div>
+<div><code>HQ-FW:cp6200 ha</code><span class="hint">指定型號並建立 HA（cp6200、cp3600、pa440、pa3220、fg60f、fg100f、sw48、l3…）</span></div>
+<div><code>FW1[eth1]=203.0.113.2/29 - ISP</code><span class="hint">指定介面與 IP/Mask</span></div>
+<div><code>Branch:fg60f ~ HQ-FW #IPsec</code><span class="hint"><code>~</code> 是 VPN，<code>#</code> 後面是連線標籤</span></div>
+<div><code>FW1 - Core #10G 光纖</code><span class="hint"><code>#</code> 裡寫 光纖 / RJ45 與速率，線會用顏色區分</span></div>
+<div><code>FW1 sn CP0000123456</code><span class="hint">填設備序號</span></div>
+<div><code>PA-A == PA-B</code><span class="hint">把兩台現有防火牆組成 HA</span></div>
+<div><code>FW1 rt 0.0.0.0/0 via 203.0.113.1 eth1</code><span class="hint">加一筆路由</span></div>
+<div><span class="hint">多筆用換行或 <code>;</code> 分隔。輸入框支援 Apple Pencil 手寫（Scribble）。</span></div></div>`;
+
+let typing=false;
+insp.addEventListener('input',e=>{
+ const el=e.target;const o=byId([...S.sel][0]);
+ if(el.tagName==='SELECT'||el.type==='checkbox')return;
+ if(!typing){pushUndo();typing=true}
+ if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
+ if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
+ if(el.dataset.d==='rtShow')return;
+ if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed'].includes(f))return;o[f]=el.value;
+  if(f==='name'&&kindOf(o)==='node'){} renderWorld();scheduleSave();return}
+ if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;i[ff]=el.value;
+  if(ff==='n'){for(const l of D().links){if(l.a===o.id&&l.ai===old)l.ai=el.value;if(l.b===o.id&&l.bi===old)l.bi=el.value}for(const r of o.routes||[])if(r.ifn===old)r.ifn=el.value}
+  if(ff==='ip'){const p=parseIP(el.value);el.classList.toggle('bad',!!(p&&p.bad))}
+  syncPeerIf(o,i,ff,old);renderWorld();scheduleSave();return}
+ if(el.dataset.vip!=null&&o){const g=groupOf(o);g.vips[el.dataset.vip]=el.value;renderWorld();scheduleSave();return}
+ if(el.dataset.rt!=null&&o){const r=o.routes[+el.dataset.rt];r[el.dataset.rf]=el.value;renderWorld();scheduleSave();return}
+ if(el.dataset.g&&o){const g=groupOf(o);if(el.dataset.g==='name'){g.name=el.value;renderWorld();scheduleSave()}return}
+ if(el.dataset.lip&&o){const n=nodeBy(el.dataset.lip==='a'?o.a:o.b);const i=n.ifs.find(x=>x.n===(el.dataset.lip==='a'?o.ai:o.bi));if(i){i.ip=el.value;syncPeerIf(n,i,'ip')}renderWorld();scheduleSave();return}
+});
+function syncPeerIf(n,i,ff,old){const g=groupOf(n);if(!g)return;const p=peerOf(n);if(!p)return;
+ if(ff==='n'){const pi=p.ifs.find(x=>x.n===old);if(pi&&g.sync){pi.n=i.n;for(const l of D().links){if(l.a===p.id&&l.ai===old)l.ai=i.n;if(l.b===p.id&&l.bi===old)l.bi=i.n}}return}
+ if(ff==='ip'&&!g.sync)return;if(ff==='vlan'&&!g.sync)return;
+ const pi=ensureIf(p,i.n);pi[ff]=i[ff]}
+insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
+ const norm=v=>{const p=parseIP(v);return p&&!p.bad?p.text:v};
+ if(el.dataset.ff==='ip'||el.dataset.vip!=null||el.dataset.lip||(el.dataset.rf&&el.dataset.rf!=='ifn')){const nv=el.dataset.rf==='gw'?el.value.trim():norm(el.value);if(nv!==el.value){el.value=nv;typing=true;el.dispatchEvent(new Event('input',{bubbles:true}));typing=false}
+  if(el.dataset.rf==='dst'||el.dataset.rf==='gw'){/* refresh warnings */setTimeout(()=>{if(!insp.contains(document.activeElement)||document.activeElement.tagName==='BODY')renderInsp()},0)}}
+});
+insp.addEventListener('change',e=>{
+ const el=e.target;const o=byId([...S.sel][0]);
+ if(el.dataset.d==='rtShow'){pushUndo();D().rtShow=el.checked;changed(false);return}
+ if(el.dataset.dm==='date'){D().disc.date=el.value;scheduleSave();return}
+ if(el.dataset.dp&&o){pushUndo();o[el.dataset.dp]=el.value;changed();return}
+ if(!o)return;
+ const f=el.dataset.f;
+ if(f==='issue'||f==='rtShow'){pushUndo();o[f]=el.checked;changed();return}
+ if(f==='type'){pushUndo();const g=groupOf(o);if(g&&!TYPES[el.value].fw)dissolve(g);o.type=el.value;if(!modelBy(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
+ if(f==='model'){pushUndo();o.model=el.value;mergeModel(o);const p=peerOf(o);if(p){p.model=o.model;mergeModel(p)}changed();return}
+ if(f==='kind'||f==='media'||f==='speed'){pushUndo();o[f]=el.value;const t=o.twin&&byId(o.twin);if(t&&f!=='kind')t[f]=el.value;changed();return}
+ if(el.dataset.g==='mode'){pushUndo();groupOf(o).mode=el.value;changed();return}
+ if(el.dataset.g==='mirror'||el.dataset.g==='sync'){pushUndo();groupOf(o)[el.dataset.g]=el.checked;changed();return}
+ if(el.dataset.rf==='ifn'){pushUndo();o.routes[+el.dataset.rt].ifn=el.value;changed();return}
+ if(el.dataset.l){pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;if(v==='__new'){v=nextIfName(n);n.ifs.push({n:v,ip:'',vlan:''})}o[side]=v;
+  if(o.twin){const t=byId(o.twin);if(t){const g=groupOf(n);if(g){const p=peerOf(n);if(t.a===p.id)t.ai=v&&ensureIf(p,v).n;else if(t.b===p.id)t.bi=v&&ensureIf(p,v).n}}}
+  changed();return}
+});
+function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||{n:k,ip:'',vlan:''});for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(i.ip||i.vlan||used.has(i.n)))out.push(i);n.ifs=out}
+insp.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const o=byId([...S.sel][0]);
+ switch(a){
+  case 'selpin':S.sel=new Set([b.dataset.id]);renderWorld();renderInsp();break;
+  case 'pinlist':S.sel.clear();renderWorld();renderInsp();break;
+  case 'addpin':{pushUndo();const p=addPinFor(o);S.sel=new Set([p.id]);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40);break}
+  case 'ifmode':pushUndo();if(b.dataset.m!=='none')D().ifModeLast=b.dataset.m;D().ifMode=b.dataset.m;changed();break;
+  case 'goto':{const id=b.dataset.id;S.sel=new Set([id]);const t=byId(id);const n=kindOf(t)==='link'?nodeBy(t.a):t;if(n&&n.x!=null){const r=cv.getBoundingClientRect();S.view.x=r.width/2-n.x*S.view.k;S.view.y=r.height/2-n.y*S.view.k}renderWorld();renderInsp();break}
+  case 'inkc':S.inkColor=b.dataset.c;LS.set('nds:ink',S.inkColor);setTool('pen');renderInsp();break;
+  case 'mkha':{pushUndo();const mode=$('[data-f=newmode]',insp).value;const g=makeHA(o,mode);if(g)toast(`已建立 ${HAV[o.type].term}：${o.name} 與 ${peerOf(o).name}`);changed();break}
+  case 'pairha':{const ns=[...S.sel].map(byId);pushUndo();makeHA(ns[0],null,ns[1]);changed();break}
+  case 'unha':pushUndo();dissolve(groupOf(o));changed();break;
+  case 'swap':{pushUndo();const g=groupOf(o);g.swap=!g.swap;changed();toast(`Failover：${nodeBy(g.members[g.swap?1:0]).name} 成為 ${HAV[g.vendor].roles[g.mode][0]}`);break}
+  case 'selpeer':{const p=peerOf(o);if(p){S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
+  case 'addif':pushUndo();o.ifs.push({n:nextIfName(o),ip:'',vlan:''});changed();focusLast('[data-ff=n]');break;
+  case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
+  case 'delif':{pushUndo();const i=o.ifs[+b.dataset.if];o.ifs.splice(+b.dataset.if,1);for(const l of D().links){if(l.a===o.id&&l.ai===i.n)l.ai='';if(l.b===o.id&&l.bi===i.n)l.bi=''}changed();break}
+  case 'savetpl':{const name=(modelBy(o.type,o.model)||{}).n;const tn=(name?name+'（自訂）':TYPES[o.type].label+' 自訂')+' '+(TPL.filter(t=>t.type===o.type).length+1);const t={k:uid('tpl'),type:o.type,n:tn,ifs:o.ifs.map(i=>i.n)};TPL.push(t);o.model=t.k;saveTpl();changed();toast(`已存成範本「${tn}」，之後在型號選單可選`);break}
+  case 'addrt':pushUndo();(o.routes=o.routes||[]).push({dst:'',gw:'',ifn:'',note:''});changed();focusLast('[data-rf=dst]');break;
+  case 'delrt':pushUndo();o.routes.splice(+b.dataset.rt,1);changed();break;
+  case 'pastert':{const p=$('#rtPaste');p.hidden=!p.hidden;if(!p.hidden)$('#rtText').focus();break}
+  case 'parsert':{const txt=$('#rtText').value;const rs=txt.split('\n').map(l=>parseRouteLine(l,o)).filter(Boolean);if(!rs.length){toast('沒有解析到路由');break}pushUndo();o.routes=[...(o.routes||[]),...rs];changed();toast(`加入 ${rs.length} 筆路由`);break}
+  case 'dup':{pushUndo();const c=JSON.parse(JSON.stringify(o));c.id=uid('n');c.name=nextName(o.type);c.x+=48;c.y+=48;c.group=null;c.sn='';c.ifs.forEach(i=>i.ip='');D().nodes.push(c);S.sel=new Set([c.id]);changed();break}
+  case 'del':deleteSel();break;
+  case 'flip':pushUndo();[o.a,o.b,o.ai,o.bi]=[o.b,o.a,o.bi,o.ai];changed();break;
+  case 'zcolor':pushUndo();o.color=b.dataset.c;changed();break;
+  case 'alignh':case 'alignv':{pushUndo();const ns=[...S.sel].map(byId).filter(x=>x&&x.x!=null);const k=a==='alignh'?'y':'x';const avg=snap(ns.reduce((s,n)=>s+n[k],0)/ns.length);ns.forEach(n=>n[k]=avg);changed();break}
+ }
+});
+function focusLast(sel){setTimeout(()=>{const els=$$(sel,insp);const el=els[els.length-1];if(el){el.focus();el.scrollIntoView({block:'center'})}},20)}
+
+/* ---------- command bar ---------- */
+const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(mgmt|sms|mds|panorama|fmg|fortimanager|smc)$/,'mgmt']];
+function resolveSpec(tok){
+ const t=tok.toLowerCase().replace(/[-_\s]/g,'');
+ for(const [re,ty] of ALIAS)if(re.test(t))return{type:ty,model:DEFMODEL[ty]||''};
+ {const sm=t.match(/^(sw|l2|l3|core)(\d+)$/);if(sm)return{type:/l3|core/.test(sm[1])?'l3':'sw',model:sm[2]==='48'?'sw48':sm[2]==='8'?'sw8':'sw24'}}
+ for(const ty in MODELS)for(const m of modelsOf(ty)){const k=m.k.toLowerCase();if(k===t||k===ty+t||(t.length>=2&&k.endsWith(t)&&/\d/.test(t)))return{type:ty,model:m.k}}
+ if(/^(sw|l3)\d+$/.test(t))return{type:t.startsWith('l3')?'l3':'sw',model:t.endsWith('48')?'sw48':'sw24'};
+ return null;
+}
+function inferType(name){const s=name.toLowerCase();
+ if(/^(internet|inet|isp)/.test(s))return 'internet';if(/(mpls|wan)/.test(s)&&!/fw|fg/.test(s))return 'wan';if(/(aws|azure|gcp|cloud|vpc)/.test(s))return 'cloud';
+ if(/^(cp|chk|ckp)|checkpoint/.test(s))return 'cp';if(/^pa\b|^pa[-_\d]|palo/.test(s))return 'pa';if(/^(fg|fgt|forti)/.test(s))return 'fg';if(/fw|firewall/.test(s))return 'cp';
+ if(/core/.test(s))return 'l3';if(/sw|switch/.test(s))return 'sw';if(/^(r|rt|rtr|router)[-_\d]|router/.test(s))return 'router';
+ if(/^(lb|f5|slb)/.test(s))return 'lb';if(/^ap[-_\d]|wifi/.test(s))return 'ap';if(/(user|pc|client|lan)/.test(s))return 'users';if(/(sms|mgmt|panorama|fmg|smc)/.test(s))return 'mgmt';
+ return 'server'}
+function findNode(name){const s=name.toLowerCase();const d=D();let n=d.nodes.find(x=>x.name.toLowerCase()===s);if(n)return n;const g=d.groups.find(g=>g.name.toLowerCase()===s);if(g)return nodeBy(g.members[g.swap?1:0]);return null}
+function freeSpot(near,dir=1,wide=false){const r=cv.getBoundingClientRect();const c=near||toWorld(r.left+r.width/2,r.top+r.height/2);
+ const occ1=(x,y)=>D().nodes.some(n=>Math.abs(n.x-x)<300&&Math.abs(n.y-y)<200)||D().groups.some(g=>{const ms=g.members.map(nodeBy).filter(Boolean);if(!ms.length)return false;const x0=Math.min(...ms.map(m=>m.x))-80,x1=Math.max(...ms.map(m=>m.x))+80,y0=Math.min(...ms.map(m=>m.y))-90,y1=Math.max(...ms.map(m=>m.y))+110;return x>x0-60&&x<x1+60&&y>y0&&y<y1});
+ const occ=(x,y)=>occ1(x,y)||(wide&&occ1(x+340,y));
+ if(near){for(const dx of [0,340,-340,680,-680,1020,-1020])if(!occ(near.x+dx,near.y+250*dir))return{x:near.x+dx,y:near.y+250*dir}}
+ for(let ring=0;ring<8;ring++)for(let i=-ring;i<=ring;i++)for(let j=-ring;j<=ring;j++){if(Math.max(Math.abs(i),Math.abs(j))!==ring)continue;const x=snap(c.x+i*300),y=snap(c.y+j*230);if(!occ(x,y))return{x,y}}
+ return{x:c.x,y:c.y}}
+const EP=/^([^\s:\[\]=#]+)(?::([^\s\[\]=]+))?(?:\[([^\]]+)\])?(?:=(\S+))?((?:\s+\S+)*)$/;
+function runCommand(text){
+ const stmts=text.split(/[\n;；]+/).map(s=>s.trim()).filter(Boolean);if(!stmts.length)return;
+ pushUndo();let nN=0,nL=0,nR=0,nS=0,errs=[];const created=[];
+ for(let st of stmts){
+  const sm=st.match(/^(\S+)\s+(?:sn|s\/n|序號)\s*[:：]?\s*(\S+)$/i);
+  if(sm){const n=findNode(sm[1]);if(!n){errs.push('找不到 '+sm[1]);continue}n.sn=sm[2];nS++;continue}
+  const rm=st.match(/^(\S+)\s+(?:rt|route|路由)\s+(.+)$/i);
+  if(rm){const n=findNode(rm[1]);if(!n){errs.push('找不到 '+rm[1]);continue}const r=parseRouteLine(rm[2],n);if(r){(n.routes=n.routes||[]).push(r);nR++}else errs.push('路由格式：'+rm[2]);continue}
+  let label='';const hi=st.indexOf('#');if(hi>=0){label=st.slice(hi+1).trim();st=st.slice(0,hi).trim()}
+  const parts=st.split(/(\s*(?:<->|->|--|~|==)\s*|\s+-\s+)/);
+  let prev=null;let op=null;
+  for(let i=0;i<parts.length;i++){
+   if(i%2===1){op=parts[i].trim()||'-';continue}
+   const raw=parts[i].trim();if(!raw)continue;
+   const m=raw.match(EP);if(!m){errs.push('看不懂：'+raw);prev=null;continue}
+   const [,name,spec,ifn,ip,flags]=m;const fl=(flags||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+   let n=findNode(name);const sp=spec?resolveSpec(spec):null;if(spec&&!sp)errs.push('未知型號：'+spec);
+   if(!n){const type=sp?sp.type:inferType(name);const wide=fl.some(f=>['ha','ls','ap','aa','cluster'].includes(f));
+    let anchor=null,dir=1;if(prev)anchor=prev;else{for(let j=i+2;j<parts.length;j+=2){const mm=parts[j].trim().match(EP);const ex=mm&&findNode(mm[1]);if(ex){anchor=ex;dir=-1;break}}}
+    const pos=freeSpot(anchor?{x:anchor.x,y:anchor.y}:null,dir,wide);n=addNode(type,pos.x,pos.y,{name,model:sp?sp.model:undefined});nN++;created.push(n)}
+   else if(sp&&(sp.type!==n.type||sp.model!==n.model)){n.type=sp.type;n.model=sp.model;mergeModel(n)}
+   if(ifn){const f=ensureIf(n,ifn);if(ip){const p=parseIP(ip);f.ip=p&&!p.bad?p.text:ip;syncPeerIf(n,f,'ip')}}
+   const haF=fl.find(f=>['ha','ls','ap','aa','cluster'].includes(f));
+   if(haF&&TYPES[n.type].fw&&!n.group){const v=HAV[n.type];const mode=v.modes.find(x=>x[0]===haF)?haF:v.modes[0][0];makeHA(n,mode);nN++}
+   if(prev&&op){
+    if(op==='=='){if(prev.type===n.type&&TYPES[n.type].fw&&!prev.group&&!n.group)makeHA(prev,null,n);else errs.push('HA 需要兩台同廠牌、未組 HA 的防火牆')}
+    else{const kind=op==='~'?'vpn':op==='--'?'dash':'eth';const pi=prev._pendIf,ni=ifn||'';
+     if(!linkExists(prev.id,n.id,pi||undefined)||pi||ni){let lb=label,media='',speed='';const spm=lb.match(/\b(100M|1G|2\.5G|10G|25G|40G|100G)\b/i);if(spm){speed=spm[1].toUpperCase();lb=lb.replace(spm[0],'')}if(/光纖|fiber|sfp|smf|mmf/i.test(lb)){media='fiber';lb=lb.replace(/光纖|fiber|sfp\+?|smf|mmf/ig,'')}else if(/rj45|銅/i.test(lb)){media='rj45';lb=lb.replace(/rj-?45|銅線?/ig,'')}lb=lb.replace(/\s{2,}/g,' ').trim();
+     const nl=addLink(prev.id,n.id,kind,{ai:pi||undefined,bi:ni||undefined,label:lb});if(nl){nl.media=media;nl.speed=speed;const t=nl.twin&&byId(nl.twin);if(t){t.media=media;t.speed=speed;t.label=lb}}nL++}}
+   }
+   if(prev)delete prev._pendIf;
+   n._pendIf=prev?'':(ifn||'');prev=n;
+  }
+  if(prev)delete prev._pendIf;
+ }
+ D().nodes.forEach(n=>delete n._pendIf);
+ changed();
+ const r=cv.getBoundingClientRect();const off=created.some(n=>{const sx=n.x*S.view.k+S.view.x,sy=n.y*S.view.k+S.view.y;return sx<0||sy<0||sx>r.width||sy>r.height});if(off)fit();
+ const msg=[nN&&`新增 ${nN} 台`,nL&&`${nL} 條連線`,nR&&`${nR} 筆路由`,nS&&`${nS} 個序號`].filter(Boolean).join('、')||'沒有變更';
+ toast(errs.length?msg+'；'+errs.slice(0,2).join('、'):msg);
+ return !errs.length;
+}
+$('#cmdGo').onclick=()=>{const v=$('#cmdIn').value;if(!v.trim())return;if(S.mode==='disc'){const o=S.sel.size===1?byId([...S.sel][0]):null;const k=kindOf(o);pushUndo();const p=(k==='node'||k==='link')?addPinFor(o,v.trim()):newPin({noPos:true,text:v.trim()});changed();$('#cmdIn').value='';toast(`已記下討論點 #${p.num}`+((k==='node'||k==='link')?'':'（一般紀錄，未標在圖上）'));return}if(runCommand(v)!==false)$('#cmdIn').value=''};
+$('#cmdIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('#cmdGo').click()}});
+$('#cmdHelp').onclick=e=>openPop(e.currentTarget,`<div style="padding:4px 6px"><b>快速輸入語法</b><div style="margin-top:8px">${SYNTAX}</div></div>`);
+
+/* ---------- popovers ---------- */
+const pop=$('#pop');
+function openPop(anchor,html){pop.innerHTML=html;pop.hidden=false;const r=anchor.getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
+function closePop(){pop.hidden=true}
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB'))closePop()});
+function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor,`<div style="padding:2px 4px;min-width:250px"><b style="display:block;padding:4px 6px 6px">圖上顯示</b>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="if"${ifOn?' checked':''}>IP 表（介面與 IP）</label>
+ <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifall"${d.ifMode==='all'?' checked':''}${ifOn?'':' disabled'}>連空白介面也列出</label>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="rt"${d.rtShow?' checked':''}>路由表</label>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="disc"${S.discShow!==false?' checked':''}>討論點與標註（繪圖模式時）</label>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
+ <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
+$('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
+pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
+ if(v==='if'){pushUndo();if(e.target.checked)d.ifMode=d.ifModeLast||'filled';else{d.ifModeLast=d.ifMode==='none'?'filled':d.ifMode;d.ifMode='none'}changed();viewPop($('#viewB'))}
+ else if(v==='ifall'){pushUndo();d.ifMode=e.target.checked?'all':'filled';changed()}
+ else if(v==='rt'){pushUndo();d.rtShow=e.target.checked;changed()}
+ else if(v==='disc'){S.discShow=e.target.checked;LS.set('nds:disc',S.discShow?'1':'0');renderWorld()}
+ else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}});
+
+/* ---------- storage ---------- */
+let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
+function idx(){try{return JSON.parse(LS.get('nds:index')||'[]')}catch(e){return[]}}
+function setIdx(a){LS.set('nds:index',JSON.stringify(a))}
+function saveLocal(){const d=D();LS.set('nds:doc:'+d.id,JSON.stringify(d));LS.set('nds:last',d.id);const a=idx().filter(x=>x.id!==d.id);a.unshift({id:d.id,name:d.name,updated:d.updated});setIdx(a)}
+function scheduleSave(){S.sampleOpen=false;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();cloudDirty=true;pushCloud()},700)}
+async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=true;cloudDirty=false;const d=D();const data=JSON.stringify(d);
+ try{if(data.length>240000){toast('這張圖太大，無法同步到帳號（仍存在本機）')}else{await cloud.db.doc(cloud.col+'/'+d.id).set({name:d.name,updated:d.updated,data});const it=cloudList.find(x=>x.id===d.id);if(it){it.updated=d.updated;it.name=d.name}else cloudList.push({id:d.id,name:d.name,updated:d.updated})}}
+ catch(e){cloud.err=true}
+ cloudBusy=false;updSync();if(cloudDirty)pushCloud()}
+function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
+function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
+function loadDoc(d){S.doc=normalize(d);S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
+function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];n.routes=n.routes||[]});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];return d}
+function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
+function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
+function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
+const fmtT=t=>{const d=new Date(t);const p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+let delArm=0;
+$('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
+ <button class="mi" data-p="new"><span>＋ 新增空白架構圖</span></button>
+ <button class="mi" data-p="copy"><span>複製目前這張</span></button>
+ <button class="mi" data-p="json"><span>匯出 JSON</span><small>帶到其他裝置</small></button>
+ <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
+ <div class="sep"></div>
+ ${docs.map(x=>`<button class="mi${x.id===D().id?' cur':''}" data-p="open" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><small>${fmtT(x.updated)}</small></button>`).join('')}
+ <div class="sep"></div>
+ <button class="mi" data-p="del" style="color:var(--bad)"><span>刪除目前這張</span></button>
+ <div class="hint" style="padding:6px 10px">${esc(syncText())}</div></div>`)};
+pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
+ if(p==='new'){saveLocal();loadDoc(blank());saveLocal();closePop()}
+ else if(p==='copy'){saveLocal();const c=JSON.parse(JSON.stringify(D()));c.id=uid('d');c.name=D().name+' 副本';c.updated=Date.now();loadDoc(c);saveLocal();scheduleSave();closePop()}
+ else if(p==='import'){$('#fileIn').click();closePop()}
+ else if(p==='open'){saveLocal();openById(b.dataset.id);closePop()}
+ else if(p==='del'){if(Date.now()-delArm>3000){delArm=Date.now();b.querySelector('span').textContent='再點一次確認刪除「'+D().name+'」';return}
+  const id=D().id;LS.del('nds:doc:'+id);setIdx(idx().filter(x=>x.id!==id));if(cloud){cloudList=cloudList.filter(x=>x.id!==id);cloud.db.doc(cloud.col+'/'+id).delete().catch(()=>{})}
+  const rest=allDocs();closePop();if(rest.length)openById(rest[0].id);else{loadDoc(blank());saveLocal()}toast('已刪除')}
+ else if(p==='png'||p==='svg'||p==='json'){closePop();doExport(p)}
+ else if(p==='pptx'){closePop();exportPPTX()}
+});
+$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.nodes))throw 0;
+ if(Array.isArray(d.templates)){const have=new Set(TPL.map(x=>x.k));for(const t of d.templates)if(t&&t.k&&!have.has(t.k)&&Array.isArray(t.ifs))TPL.push(t);saveTpl()}delete d.templates;
+ const exists=!d.id||LS.get('nds:doc:'+d.id);let note='已還原';if(exists){d.id=uid('d');d.name=(d.name||'未命名架構圖')+'（匯入）';note='這台已有同一張圖，另存為副本'}
+ d.updated=Date.now();saveLocal();loadDoc(d);saveLocal();toast(note+'「'+d.name+'」')}catch(_){toast('不是這個工具匯出的 JSON')}e.target.value=''});
+$('#docName').addEventListener('input',e=>{D().name=e.target.value||'未命名架構圖';scheduleSave()});
+$('#docName').addEventListener('change',()=>{renderInsp()});
+
+/* ---------- export ---------- */
+let dlP=null;try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):null}catch(e){}
+$('#exportB').onclick=e=>openPop(e.currentTarget,`<div><button class="mi" data-p="pptx"><span>PowerPoint (.pptx)</span><small>可在 PPT 裡再編輯</small></button><button class="mi" data-p="png"><span>PNG 圖片</span><small>貼報告、傳給客戶</small></button><button class="mi" data-p="svg"><span>SVG 向量圖</span><small>可放大不失真</small></button><button class="mi" data-p="json"><span>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button><div class="hint" style="padding:6px 10px">匯出一律用白底，方便放進文件。</div></div>`);
+const safeName=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').trim()||'network';
+function exportSVG(){
+ const keepSel=S.sel,keepHover=S.hover;S.sel=new Set();S.hover=null;renderWorld();
+ const bb=world.getBBox();const inner=world.innerHTML;S.sel=keepSel;S.hover=keepHover;renderWorld();
+ const lg=legendSVG(bb.x,bb.y+bb.height+24);
+ const pad=32,x=Math.floor(bb.x-pad),y=Math.floor(bb.y-pad),w=Math.ceil(Math.max(bb.width,200)+pad*2),h=Math.ceil(bb.height+(lg.h?lg.h+24:0)+pad*2);
+ const P=PAL.light;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><style>${SVGCSS}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.bg}"/>${inner}${lg.s}</svg>`;
+ s=s.replace(/var\(--([\w-]+)\)/g,(m,k)=>P[k]||m);
+ return{s,w,h};
+}
+async function saveFile(name,data){
+ let dl=null;try{dl=dlP?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),1500))]):null}catch(e){}
+ if(dl){try{await dl.save({filename:name,data});toast('已匯出 '+name)}catch(e){if(e&&e.code!=='declined')toast('匯出失敗：'+(e.message||e.code))}return}
+ const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已匯出 '+name);
+}
+async function doExport(kind){
+ const base=safeName(D().name);
+ if(kind==='json'){const used=new Set(D().nodes.map(n=>n.model));const out={...D(),templates:TPL.filter(t=>used.has(t.k))};await saveFile(base+'.json',JSON.stringify(out,null,1));return}
+ if(!D().nodes.length&&!D().ink.length){toast('圖面是空的');return}
+ const {s,w,h}=exportSVG();
+ if(kind==='svg'){await saveFile(base+'.svg',s);return}
+ const sc=clamp(Math.sqrt(16e6/(w*h)),0.5,2);
+ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{if(b)saveFile(base+'.png',b);else toast('PNG 產生失敗，請改用 SVG')},'image/png')};
+ img.onerror=()=>toast('PNG 產生失敗，請改用 SVG');
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+}
+
+/* ---------- PowerPoint export (editable shapes) ---------- */
+let pptxP=null;
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function loadPptx(){if(window.PptxGenJS)return Promise.resolve();if(!pptxP)pptxP=loadScript('https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/4.0.1/pptxgen.bundle.js').catch(()=>loadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js')).catch(e=>{pptxP=null;throw e});return pptxP}
+function iconPNG(type){return new Promise(res=>{const P=PAL.light;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 60 60" width="240" height="240"><style>${SVGCSS}</style>${glyph(type)}</svg>`.replace(/var\(--([\w-]+)\)/g,(m,k)=>P[k]||m);const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=240;c.getContext('2d').drawImage(img,0,0,240,240);res(c.toDataURL('image/png'))};img.onerror=()=>res(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+async function exportPPTX(){
+ const d=D();if(!d.nodes.length){toast('圖面是空的');return}
+ toast('正在產生 PowerPoint…');
+ try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
+ try{
+ const P=PAL.light,hx=c=>String(c).replace('#','').toUpperCase();const FF='Microsoft JhengHei',MF='Consolas';
+ const keep=S.sel,kh=S.hover;S.sel=new Set();S.hover=null;renderWorld();const bb=world.getBBox();S.sel=keep;S.hover=kh;renderWorld();
+ const pad=24,bx0=bb.x-pad,by0=bb.y-pad,bw=bb.width+pad*2,bh=bb.height+pad*2;
+ const SW=13.333,SH=7.5,TOP=0.62;const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
+ const ox=(SW-bw*sc)/2,oy=TOP+((SH-TOP-0.15)-bh*sc)/2;
+ const X=x=>+(ox+(x-bx0)*sc).toFixed(4),Y=y=>+(oy+(y-by0)*sc).toFixed(4),L=v=>Math.max(0.01,+(v*sc).toFixed(4)),PT=px=>Math.max(3,+(px*sc*72).toFixed(1)),LW=px=>Math.max(0.5,+(px*sc*72).toFixed(2));
+ const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.title=d.name;pptx.company='';
+ const ST=pptx.ShapeType;
+ const icons={};for(const t of new Set(d.nodes.map(n=>n.type)))icons[t]=await iconPNG(t);
+ const sl=pptx.addSlide();sl.background={color:'FFFFFF'};
+ sl.addText(d.name,{x:0.3,y:0.14,w:12.7,h:0.42,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});
+ const T=(txt,x,y,w,h,o={})=>sl.addText(txt,{x,y,w,h,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle',align:'center',wrap:false,...o});
+ // zones
+ for(const z of d.zones){const c=ZC[z.color]||ZC.blue;
+  sl.addShape(ST.roundRect,{x:X(z.x),y:Y(z.y),w:L(z.w),h:L(z.h),fill:{color:hx(c),transparency:93},line:{color:hx(c),width:LW(1.5),transparency:40},rectRadius:L(16)});
+  const w=tw(z.name,'700 13px '+F_UI)+22;T(z.name,X(z.x+10),Y(z.y-13),L(w),L(26),{shape:ST.roundRect,fill:{color:hx(c)},color:'FFFFFF',bold:true,fontSize:PT(13),rectRadius:L(13)})}
+ // HA frames
+ for(const g of d.groups){const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;const v=HAV[g.vendor];
+  const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
+  sl.addShape(ST.roundRect,{x:X(x0),y:Y(y0),w:L(x1-x0),h:L(y1-y0),fill:{color:hx(P.ha),transparency:95},line:{color:hx(P.ha),width:LW(1.5),dashType:'dash'},rectRadius:L(18)});
+  const ml=(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];const lab=v.term+' · '+ml+' · '+g.name;
+  T(lab,X(x0+10),Y(y0-24),L(tw(lab,'700 12px '+F_UI)+20),L(18),{align:'left',color:hx(P.ha),bold:true,fontSize:PT(12)});
+  if(g.vendor==='cp'){const vs=Object.entries(g.vips||{}).filter(v=>v[1]);vs.forEach(([k,val],i)=>{const t='VIP '+k+'  '+val;T(t,X(x0+10),Y(y0-40-(vs.length-1-i)*15),L(tw(t,FN_MONO)+20),L(15),{align:'left',color:hx(P.ha),fontFace:MF,fontSize:PT(11)})})}
+ }
+ // table backgrounds under the links
+ const used0=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
+ for(const n of d.nodes){for(const g of [ifGeom(n,used0.get(n.id)),rtGeom(n)]){if(!g)continue;let W=g.W;if(g.vtxt){const nl=Math.max(...g.list.map(i=>i.n.length));W=Math.max(g.W,(nl+2)*7+Math.max(...g.list.map(i=>tw(g.vtxt(i),FN_MONO)))+18)}else W=g.W+12;
+  sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
+ // links
+ const geos=linkGeoms();
+ for(const G of geos){const {l,x1,y1,x2,y2}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='dash'?P.mute:G.media==='fiber'?P.fiber:P.ink;
+  const w=l.kind==='ha'?4.5:(l.kind==='vpn'||G.media==='fiber')?2.7:2;const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
+  if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'?'dash':'sysDot';
+  sl.addShape(ST.line,o)}
+ // nodes
+ const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
+ for(const n of d.nodes){const m=modelBy(n.type,n.model);
+  if(icons[n.type])sl.addImage({data:icons[n.type],x:X(n.x-30),y:Y(n.y-30),w:L(60),h:L(60)});
+  if(n.issue)sl.addShape(ST.roundRect,{x:X(n.x-31),y:Y(n.y-31),w:L(62),h:L(62),fill:{type:'none'},line:{color:hx(P.bad),width:LW(3)},rectRadius:L(13)});
+  const nw=tw(n.name,FN_NAME)+24;T(n.name,X(n.x-nw/2),Y(n.y+36),L(nw),L(16),{bold:true,fontSize:PT(13)});
+  if(m){const mw=tw(m.n,FN_SM)+24;T(m.n,X(n.x-mw/2),Y(n.y+53),L(mw),L(14),{color:hx(P.mute),fontSize:PT(11.5)})}
+  if(n.sn){const t='S/N '+n.sn;const sw=tw(t,'11px '+F_MONO)+24;T(t,X(n.x-sw/2),Y(n.y+(m?69:53)),L(sw),L(14),{color:hx(P.mute),fontFace:MF,fontSize:PT(11)})}
+  const r=roleOf(n);if(r){const w=tw(r.label,'700 10.5px '+F_UI)+14;T(r.label,X(n.x-w/2),Y(n.y-45),L(w),L(17),{shape:ST.roundRect,rectRadius:L(8.5),fill:{color:hx(r.active?P.ok:P.stby)},color:r.active?'FFFFFF':hx(P.stbyink),bold:true,fontSize:PT(10.5)})}
+  if(n.issue)T('!',X(n.x-38),Y(n.y-38),L(20),L(20),{shape:ST.ellipse,fill:{color:hx(P.bad)},color:'FFFFFF',bold:true,fontSize:PT(12)});
+  const ib=ifGeom(n,used.get(n.id));
+  if(ib){const nl=Math.max(...ib.list.map(i=>i.n.length));const lines=ib.list.map(i=>({text:i.n.padEnd(nl+2,' ')+ib.vtxt(i),options:{breakLine:true}}));if(ib.more)lines.push({text:`+${ib.more} 個介面`,options:{color:hx(P.mute)}});
+   lines[lines.length-1].options.breakLine=false;
+   const W=Math.max(ib.W,(nl+2)*7+Math.max(...ib.list.map(i=>tw(ib.vtxt(i),FN_MONO)))+18);
+   sl.addText(lines,{x:X(n.x+ib.x),y:Y(n.y+ib.y),w:L(W),h:L(ib.H),fontFace:MF,fontSize:PT(11),color:hx(P.ink),margin:[L(8)*72,L(4)*72,L(4)*72,L(8)*72].map(v=>+v.toFixed(1)),valign:'top',align:'left',lineSpacing:PT(17),wrap:false})}
+  const rg=rtGeom(n);
+  if(rg){const lines=[{text:'路由表',options:{bold:true,color:hx(P.mute),fontFace:FF,breakLine:true}},...rg.list.map(r=>({text:rg.txt(r),options:{breakLine:true}}))];if(rg.more)lines.push({text:`+${rg.more} 筆`,options:{color:hx(P.mute)}});lines[lines.length-1].options.breakLine=false;
+   sl.addText(lines,{x:X(n.x+rg.x),y:Y(n.y+rg.y),w:L(rg.W+12),h:L(rg.H),fontFace:MF,fontSize:PT(11),color:hx(P.ink),margin:[L(8)*72,L(3)*72,L(3)*72,L(8)*72].map(v=>+v.toFixed(1)),valign:'top',align:'left',lineSpacing:PT(15),wrap:false})}
+ }
+ // link labels on top
+ for(const G of geos){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
+  const lbl=(t,x,y)=>{const w=tw(t,'11px '+F_MONO)+8;T(t,X(x-w/2),Y(y-8),L(w),L(16),{fill:{color:'FFFFFF'},fontFace:MF,color:hx(P.mute),fontSize:PT(11)})};
+  if(l.ai&&seg>60)lbl(l.ai,x1+ux*ea,y1+uy*ea);if(l.bi&&seg>60)lbl(l.bi,x2-ux*eb,y2-uy*eb);
+  if(ml){const t=l.kind==='vpn'?'🔒 '+ml:ml;const w=tw(t,FN_SM)+18;const cc=l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:G.media==='fiber'?P.fiber:null;T(t,X(mx-w/2),Y(my-10),L(w),L(20),{shape:ST.roundRect,rectRadius:L(10),fill:{color:'FFFFFF'},line:{color:hx(cc||P.line),width:cc?1.2:0.75},color:hx(cc||P.ink),bold:!!cc,fontSize:PT(11.5)})}
+  if(warn){const wy=my+(ml?-22:0);T('!',X(mx-9),Y(wy-9),L(18),L(16),{shape:ST.triangle,fill:{color:hx(P.bad)},color:'FFFFFF',bold:true,fontSize:PT(10),valign:'bottom'})}
+ }
+ // notes
+ for(const no of d.notes){const lines=wrapText(no.text||'',200,'13px '+F_UI).slice(0,14);const w=Math.max(80,Math.min(220,Math.max(...lines.map(l=>tw(l,'13px '+F_UI)))+24)),h=lines.length*18+18;
+  sl.addText(lines.join('\n'),{x:X(no.x),y:Y(no.y),w:L(w),h:L(h),fill:{color:hx(P.note)},fontFace:FF,fontSize:PT(13),color:hx(P.noteink),align:'left',valign:'top',margin:+(L(10)*72).toFixed(1)})}
+ // handwriting
+ for(const k of d.ink){const pts=unflat(k.pts);if(pts.length<2)continue;const Lp=[],Rp=[];const nn=pts.length;
+  for(let i=0;i<nn;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(nn-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1];const ll=Math.hypot(dx,dy)||1;const w=Math.max(.6,k.w*(.3+.7*pts[i][2])/2);Lp.push([pts[i][0]-dy/ll*w,pts[i][1]+dx/ll*w]);Rp.push([pts[i][0]+dy/ll*w,pts[i][1]-dx/ll*w])}
+  const poly=[...Lp,...Rp.reverse()];const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);const minx=Math.min(...xs),miny=Math.min(...ys);
+  sl.addShape(ST.custGeom,{x:X(minx),y:Y(miny),w:L(Math.max(1,Math.max(...xs)-minx)),h:L(Math.max(1,Math.max(...ys)-miny)),fill:{color:hx(inkCol(k.c)==='var(--ink)'?P.ink:inkCol(k.c))},line:{type:'none'},points:[...poly.map(p=>({x:+((p[0]-minx)*sc).toFixed(4),y:+((p[1]-miny)*sc).toFixed(4)})),{close:true}]})}
+ // discussion layer
+ if(discVisible()){
+  for(const k of d.disc.ink){const pts=unflat(k.pts);if(pts.length<2)continue;
+   if(k.hl){for(let i=1;i<pts.length;i++){const [x1,y1]=pts[i-1],[x2,y2]=pts[i];const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:'F5D000',width:LW(k.w),transparency:55,cap:'round'}};if((x2-x1)*(y2-y1)<0)o.flipV=true;sl.addShape(ST.line,o)}continue}
+   const Lp=[],Rp=[];const nn=pts.length;for(let i=0;i<nn;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(nn-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1];const ll=Math.hypot(dx,dy)||1;const w=Math.max(.6,k.w*(.3+.7*pts[i][2])/2);Lp.push([pts[i][0]-dy/ll*w,pts[i][1]+dx/ll*w]);Rp.push([pts[i][0]+dy/ll*w,pts[i][1]-dx/ll*w])}
+   const poly=[...Lp,...Rp.reverse()];const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);const minx=Math.min(...xs),miny=Math.min(...ys);
+   sl.addShape(ST.custGeom,{x:X(minx),y:Y(miny),w:L(Math.max(1,Math.max(...xs)-minx)),h:L(Math.max(1,Math.max(...ys)-miny)),fill:{color:hx(inkCol(k.c)==='var(--ink)'?P.ink:inkCol(k.c))},line:{type:'none'},points:[...poly.map(p=>({x:+((p[0]-minx)*sc).toFixed(4),y:+((p[1]-miny)*sc).toFixed(4)})),{close:true}]})}
+  for(const p of d.disc.pins){if(p.noPos)continue;const {x,y}=pinPos(p);const col=(PIN_ST[p.status]||PIN_ST.open)[1];const t=String(p.text||'').split('\n')[0];const tt=t.length>24?t.slice(0,23)+'…':t;
+   if(tt){const w=tw(tt,'12px '+F_UI)+18;T(tt,X(x+16),Y(y-11),L(w),L(22),{shape:ST.roundRect,rectRadius:L(6),fill:{color:'FFFFFF'},line:{color:hx(col),width:1},align:'left',fontSize:PT(12),margin:+(L(7)*72).toFixed(1)})}
+   T(String(p.num),X(x-12.5),Y(y-12.5),L(25),L(25),{shape:ST.ellipse,fill:{color:hx(col)},line:{color:'FFFFFF',width:1},color:'FFFFFF',bold:true,fontSize:PT(12)})}
+ }
+ // legend (slide coordinates)
+ {const ks=S.legendOn===false?[]:legendKinds();if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='fiber'?P.fiber:k==='vpn'?P.vpn:k==='ha'?P.ha:k==='dash'?P.mute:P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ // detail slides
+ const mdTag=l=>{const m=linkMedia(l);return m?`（${(l.speed?l.speed+' ':'')+(m==='fiber'?'光纖':'RJ45')}）`:''};
+ const hdr=t=>({text:t,options:{bold:true,fill:{color:'F3F4F6'},color:hx(P.ink)}});
+ const tblOpt=cw=>({x:0.4,y:0.8,w:12.53,colW:cw,fontFace:FF,fontSize:11,color:hx(P.ink),border:{type:'solid',pt:0.5,color:hx(P.line)},autoPage:true,autoPageRepeatHeader:true,autoPageHeaderRows:1,newSlideStartY:0.8,margin:0.05,valign:'middle'});
+ const titled=t=>{const s2=pptx.addSlide();s2.addText(t,{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});return s2};
+ const devRows=[[hdr('設備'),hdr('類型'),hdr('型號'),hdr('序號 S/N'),hdr('HA 角色'),hdr('備註')]];
+ for(const n of d.nodes){const m=modelBy(n.type,n.model);const r=roleOf(n);devRows.push([n.name,TYPES[n.type].label,m?m.n:'',{text:n.sn||'',options:{fontFace:MF}},r?(groupOf(n).name+' '+r.label):'',n.note||''])}
+ titled('設備清單').addTable(devRows,tblOpt([2,1.6,2.3,2.2,2,2.43]));
+ const ifRows=[[hdr('設備'),hdr('型號'),hdr('介面'),hdr('IP / Mask'),hdr('VLAN / Zone'),hdr('連到')]];
+ for(const n of d.nodes){const m=modelBy(n.type,n.model);const peer=new Map();for(const l of d.links){if(l.a===n.id&&l.ai)peer.set(l.ai,(nodeBy(l.b)||{}).name+(l.bi?' '+l.bi:'')+mdTag(l));if(l.b===n.id&&l.bi)peer.set(l.bi,(nodeBy(l.a)||{}).name+(l.ai?' '+l.ai:'')+mdTag(l))}
+  const g=groupOf(n);
+  for(const i of n.ifs){if(!(i.ip||i.vlan||peer.has(i.n)))continue;ifRows.push([n.name,m?m.n:TYPES[n.type].label,i.n,{text:i.ip||'',options:{fontFace:MF}},i.vlan||'',peer.get(i.n)||''])}
+  if(g&&g.vendor==='cp'&&g.members[0]===n.id)for(const [k,v] of Object.entries(g.vips||{}))if(v)ifRows.push([g.name+'（叢集 VIP）','ClusterXL',k,{text:v,options:{fontFace:MF}},'VIP',''])}
+ if(ifRows.length>1)titled('介面與 IP 一覽').addTable(ifRows,tblOpt([2.2,2.3,1.6,2.2,1.6,2.63]));
+ if(d.groups.length){const rows=[[hdr('叢集'),hdr('技術'),hdr('模式'),hdr('成員與角色'),hdr('HA 連線')]];
+  for(const g of d.groups){const v=HAV[g.vendor];const ms=g.members.map(nodeBy).filter(Boolean);const hl=d.links.filter(l=>l.kind==='ha'&&g.members.includes(l.a)&&g.members.includes(l.b)).map(l=>`${l.label||'HA'}：${l.ai||'?'} ↔ ${l.bi||'?'}`).join('\n');
+   rows.push([g.name,v.term,(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1],ms.map(m=>`${m.name}（${roleOf(m).label}）`).join('\n'),hl])}
+  titled('HA 叢集').addTable(rows,tblOpt([2.2,2,2.4,3.2,2.73]))}
+ const rr=[[hdr('設備'),hdr('目的網段'),hdr('下一跳'),hdr('介面'),hdr('檢查')]];
+ for(const n of d.nodes){const iss=routeIssues(n);for(const r of n.routes||[]){if(!r.dst)continue;const x=iss.find(z=>z.r===r);rr.push([n.name,{text:r.dst,options:{fontFace:MF}},{text:r.gw||'',options:{fontFace:MF}},r.ifn||'',x?{text:x.msg,options:{color:hx(P.bad)}}:''])}}
+ if(rr.length>1)titled('路由表').addTable(rr,tblOpt([2.4,2.6,2.4,1.8,3.33]));
+ {const c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);if(pins.length||c.summary||c.topic){const s2=titled('討論紀錄'+(c.topic?'：'+c.topic:''));
+  const meta=[c.date&&('日期：'+c.date),c.people&&('參與者：'+c.people)].filter(Boolean).join('　');if(meta)s2.addText(meta,{x:0.4,y:0.62,w:12.5,h:0.3,fontSize:12,fontFace:FF,color:hx(P.mute),margin:0});
+  if(pins.length){const rows=[[hdr('#'),hdr('對象'),hdr('討論內容'),hdr('狀態'),hdr('負責人'),hdr('時間')],...pins.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return [{text:String(p.num),options:{bold:true,color:hx(col)}},pinTarget(p),p.text||'',{text:st,options:{color:hx(col),bold:true}},p.owner||'',fmtT(p.ts)]})];
+   s2.addTable(rows,{...tblOpt([0.5,2.4,5.6,1.1,1.5,1.43]),y:meta?1.0:0.8})}
+  if(c.summary){const s3=pptx.addSlide();s3.addText('結論 / 下一步',{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});s3.addText(c.summary,{x:0.4,y:0.85,w:12.5,h:6.2,fontSize:14,fontFace:FF,color:hx(P.ink),valign:'top',margin:0})}}}
+ const cs=checks();if(cs.length){const rows=[[hdr('問題 / 檢查結果')],...cs.map(c=>[c.flag?{text:c.t,options:{color:hx(P.bad),bold:true}}:c.t])];titled('問題點與檢查').addTable(rows,tblOpt([12.53]))}
+ const blob=await pptx.write({outputType:'blob'});
+ await saveFile(safeName(d.name)+'.pptx',blob);
+ }catch(e){console.error(e);toast('PowerPoint 產生失敗：'+(e&&e.message||e))}
+}
+
+/* ---------- toast & keys ---------- */
+let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+document.addEventListener('keydown',e=>{
+ const tag=(e.target.tagName||'').toLowerCase();const inField=['input','textarea','select'].includes(tag);
+ const mod=e.metaKey||e.ctrlKey;
+ if(mod&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(mod&&e.key.toLowerCase()==='y'&&!inField){e.preventDefault();redo();return}
+ if(inField){if(e.key==='Escape')e.target.blur();return}
+ if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSel();return}
+ if(e.key==='Escape'){S.sel.clear();S.armed=null;S.pendingLink=null;$$('.pi').forEach(p=>p.classList.remove('armed'));closePop();renderWorld();renderInsp();return}
+ if(e.key==='/'){e.preventDefault();$('#cmdIn').focus();return}
+ if(e.key==='+'||e.key==='='){zoomCenter(1.25);return}
+ if(e.key==='-'||e.key==='_'){zoomCenter(0.8);return}
+ if(e.key==='0'){zoomCenter(1/S.view.k);return}
+ if(mod&&e.key.toLowerCase()==='d'){e.preventDefault();const o=byId([...S.sel][0]);if(kindOf(o)==='node'){S.sel=new Set([o.id]);insp.querySelector('[data-a=dup]')?.click()}return}
+ const map=S.mode==='disc'?{v:'select',n:'pin',p:'pen',h:'hl',e:'erase'}:{v:'select',l:'link',p:'pen',e:'erase',z:'zone',t:'text'};if(!mod&&map[e.key.toLowerCase()])setTool(map[e.key.toLowerCase()]);
+});
+function layoutVars(){const r=$('#stage').getBoundingClientRect();root.style.setProperty('--toph',r.top+'px');root.style.setProperty('--both',(innerHeight-r.bottom)+'px')}
+addEventListener('resize',()=>{layoutVars();applyView()});layoutVars();
+
+/* ---------- sample ---------- */
+function sample(){
+ S.doc=blank('範例：總部＋分點（可刪除）');const d=D();
+ const inet=addNode('internet',0,-260,{name:'Internet'});
+ const fw=addNode('cp',-140,0,{name:'HQ-FW',model:'cp6200'});
+ const setIf=(n,name,ip,vlan='')=>{const f=ensureIf(n,name);f.ip=ip;f.vlan=vlan;return f};
+ setIf(fw,'eth1','203.0.113.2/29','External');setIf(fw,'eth2','10.10.0.2/24','Internal');setIf(fw,'eth3','172.16.10.2/24','DMZ');setIf(fw,'Sync','192.168.255.1/30');
+ const g=makeHA(fw,'ha');const fb=peerOf(fw);
+ setIf(fb,'eth1','203.0.113.3/29','External');setIf(fb,'eth2','10.10.0.3/24','Internal');setIf(fb,'eth3','172.16.10.3/24','DMZ');setIf(fb,'Sync','192.168.255.2/30');
+ g.vips={eth1:'203.0.113.1/29',eth2:'10.10.0.1/24',eth3:'172.16.10.1/24'};
+ fw.routes=[{dst:'0.0.0.0/0',gw:'203.0.113.6',ifn:'eth1',note:''},{dst:'10.20.0.0/16',gw:'10.10.0.254',ifn:'eth2',note:''}];fb.routes=fw.routes.map(r=>({...r}));fb.rtShow=false;
+ const core=addNode('l3',0,280,{name:'Core-SW',model:'sw48'});
+ setIf(core,'Gi1/0/48','10.10.0.254/24','Vlan10');
+ addLink(fw.id,inet.id,'eth',{ai:'eth1'});
+ addLink(fw.id,core.id,'eth',{ai:'eth2',bi:'Gi1/0/1'});
+ {const l=D().links.find(l=>l.a===fw.id&&l.b===core.id);l.media='fiber';l.speed='10G';const t=byId(l.twin);if(t){t.media='fiber';t.speed='10G'}}
+ fw.sn='CP0000123456';
+ const dmz=addNode('sw',-560,240,{name:'DMZ-SW',model:'sw8'});
+ addLink(fw.id,dmz.id,'eth',{ai:'eth3',bi:'port1'});
+ const web=addNode('server',-560,470,{name:'Web-SRV'});setIf(web,'eth0','172.16.10.20/24');addLink(dmz.id,web.id,'eth',{ai:'port8',bi:'eth0'});
+ const users=addNode('users',0,520,{name:'Users',model:''});addLink(core.id,users.id,'eth',{label:'VLAN 20 / 10.20.0.0/16'});
+ const br=addNode('fg',700,250,{name:'Branch-FGT',model:'fg60f'});setIf(br,'wan1','198.51.100.10/30');setIf(br,'internal1','192.168.50.1/24','LAN');
+ br.routes=[{dst:'0.0.0.0/0',gw:'198.51.100.9',ifn:'wan1',note:''},{dst:'10.10.0.0/16',gw:'',ifn:'HQ-VPN',note:''}];
+ addLink(br.id,inet.id,'eth',{ai:'wan1'});
+ addLink(br.id,fw.id,'vpn',{label:'IPsec S2S'});
+ br.issue=true;br.note='客戶反映：VPN 每天下午偶發斷線，待確認 Phase 2 proxy-id 與 NAT-T';
+ const bu=addNode('users',700,520,{name:'Branch-LAN',model:''});addLink(br.id,bu.id,'eth',{ai:'internal1'});
+ d.zones.push({id:uid('z'),name:'DMZ 172.16.10.0/24',x:-700,y:160,w:300,h:420,color:'amber'});
+ d.zones.push({id:uid('z'),name:'分點',x:560,y:140,w:300,h:500,color:'green'});
+ d.notes.push({id:uid('t'),x:-460,y:-300,text:'範例資料：可用左上「圖面」新增空白圖。\n底部輸入列可以直接打指令畫圖。'});
+ d.updated=1;
+ return d;
+}
+
+/* ---------- boot ---------- */
+try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}
+S.inkColor=LS.get('nds:ink')||'red';S.legendOn=LS.get('nds:legend')!=='0';S.discShow=LS.get('nds:disc')!=='0';
+let boot=null;const last=LS.get('nds:last');
+if(last){try{boot=JSON.parse(LS.get('nds:doc:'+last))}catch(e){}}
+if(!boot&&idx().length){try{boot=JSON.parse(LS.get('nds:doc:'+idx()[0].id))}catch(e){}}
+if(boot)S.doc=normalize(boot);else{S.doc=sample();S.sampleOpen=true}
+$('#docName').value=D().name;
+setMode(LS.get('nds:mode')==='disc'?'disc':'draw');
+const pp=LS.get('nds:panel');showPanel(narrow()?false:pp!=='0');
+updUndo();
+if(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>1){/* iPad: wait for first pencil touch to switch mode */}
+requestAnimationFrame(()=>{renderWorld();renderInsp();fit()});
+addEventListener('pagehide',()=>{clearTimeout(saveT);saveLocal()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);saveLocal();cloudDirty=true;pushCloud()}});
+}
+</script>
+
+</body>
+</html>
