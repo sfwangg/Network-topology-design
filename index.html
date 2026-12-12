@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.14</title>
+<title>網路架構速繪 v1.0.15</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -172,7 +172,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.14</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.15</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -974,7 +974,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.14';
+const APP_VER='1.0.15';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1096,7 +1096,7 @@ function docPanel(){
  ${cs.length?`<div class="issue-list">${cs.map(c=>`<button data-a="goto" data-id="${c.id}">${c.flag?'<b>問題</b> ':''}${esc(c.t)}</button>`).join('')}</div>`:`<div class="hint">沒有發現網段不符、IP 重複或路由下一跳錯誤。</div>`}
  <h3>手寫筆顏色</h3>
  <div class="inkc">${['red','blue','green','ink'].map(c=>`<button data-a="inkc" data-c="${c}" style="background:${inkCol(c)}" aria-pressed="${S.inkColor===c}" aria-label="${c}"></button>`).join('')}</div>
- <h3>快速輸入語法</h3>${SYNTAX}
+ ${S.cmdOn!==false?`<h3>快速輸入語法</h3>${SYNTAX}`:''}
  <h3>Apple Pencil 操作</h3>
  <div class="hint">筆：點選、拖曳設備、從設備右側藍點拉線、在空白處框選；「手寫」工具可直接圈畫標註。<br>手指：單指平移、雙指縮放（開啟「手指平移」時）。<br>連點兩下設備：直接編輯名稱。</div>
  <div id="syncState" class="hint" style="margin-top:14px">${esc(syncText())}</div>${CREDIT}`;
@@ -1303,7 +1303,7 @@ pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const 
  else if(v==='disc'){S.discShow=e.target.checked;LS.set('nds:disc',S.discShow?'1':'0');renderWorld()}
  else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}
  else if(v==='cmd'){setCmdShow(e.target.checked)}});
-function setCmdShow(on){S.cmdOn=on;LS.set('nds:cmd',on?'1':'0');$('#app').classList.toggle('nocmd',!on);requestAnimationFrame(()=>{layoutVars();renderWorld()})}
+function setCmdShow(on){S.cmdOn=on;LS.set('nds:cmd',on?'1':'0');$('#app').classList.toggle('nocmd',!on);requestAnimationFrame(()=>{layoutVars();renderWorld();renderInsp()})}
 
 /* ---------- storage ---------- */
 let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
