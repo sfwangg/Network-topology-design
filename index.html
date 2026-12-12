@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.7</title>
+<title>網路架構速繪 v1.0.8</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -49,6 +49,8 @@ button{font:inherit;color:inherit}
 #pal{grid-row:2;grid-column:1;width:calc(84px + env(safe-area-inset-left,0px));padding:8px 6px 8px calc(6px + env(safe-area-inset-left,0px));border-right:1px solid var(--line);overflow-y:auto;background:var(--chrome);display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}
 .pi{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:10px;border:1px solid transparent;cursor:grab;touch-action:pan-y}
 .pi:hover{background:var(--hover)}
+.pcfg{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 5px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--ink);font:inherit;font-size:11px;cursor:pointer;margin-top:2px}.pcfg:hover{background:var(--hover)}.pcfg svg{width:26px;height:26px;color:var(--mute)}
+@media (max-width:640px){.pcfg{min-width:64px;margin:0 0 0 4px}}
 .pi.armed{border-color:var(--accent);background:var(--hover)}
 .pi svg{width:40px;height:40px}
 [hidden]{display:none!important}
@@ -169,7 +171,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.7</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.8</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -719,6 +721,7 @@ let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
  return `<div class="pi pg" data-type="${cur}" data-group="${g.k}" title="點一下展開${g.h}；直接拖曳可放置目前這種"><svg viewBox="-31 -31 62 62">${glyph(cur)}</svg><span>${g.h}</span><i class="caret" aria-hidden="true"></i></div>`}).join('');
+ $('#pal').insertAdjacentHTML('beforeend',`<div class="ph pcfgh">匯入</div><button type="button" class="pcfg" title="匯入設備設定檔（Check Point）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-3-3 3 3 3-3"/></svg><span>匯入設備</span></button>`);$('#pal .pcfg').onclick=()=>openCfg();
  if(S.armed)$$('.pi').forEach(p=>p.classList.toggle('armed',p.dataset.type===S.armed&&!p.dataset.group||(p.dataset.group&&PALETTE.find(g=>g.k===p.dataset.group).ts.includes(S.armed))))}
 renderPal();
 const fly=$('#fly');let flyG=null;
@@ -925,7 +928,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.7';
+const APP_VER='1.0.8';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1273,7 +1276,6 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="sample"><span>開啟範例圖</span><small>總部 HA＋分點 VPN</small></button>
  <button class="mi" data-p="copy"><span>複製目前這張</span></button>
  <button class="mi" data-p="json"><span>匯出 JSON</span><small>帶到其他裝置</small></button>
- <button class="mi" data-p="cfg"><span>匯入設備設定檔</span><small>Check Point config</small></button>
  <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
  <div class="sep"></div>
  ${window.claude?'':`<a class="mi" href="guide/hq-branch.json" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>

@@ -1,5 +1,8 @@
 # 變更記錄
 
+## v1.0.8（2026-12-12）
+- 「匯入設備」按鈕移到左側元件列「端點」下方（原本在「圖面」選單）
+
 ## v1.0.7（2026-12-12）
 - 新增「圖面 → 匯入設備設定檔」：可一次選多個 Check Point Gaia（clish `show configuration`）文字檔
 - 自動擷取主機名稱、介面 IP/Mask、VLAN、Bond 成員、介面說明、靜態路由（含 blackhole / logical）
