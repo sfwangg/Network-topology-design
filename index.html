@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪</title>
+<title>網路架構速繪 v1.0</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -32,6 +32,7 @@ button{font:inherit;color:inherit}
 #app{height:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
 #top{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));background:var(--chrome);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 #top::-webkit-scrollbar{display:none}
+.ver{font-size:12px;font-weight:600;color:var(--mute)}
 .brand{font-weight:750;font-size:16px;letter-spacing:-.01em;white-space:nowrap;padding-right:4px}
 #docName{flex:none;font:600 16px/1.2 inherit;font-family:inherit;border:1px solid transparent;background:transparent;color:var(--ink);padding:8px 8px;border-radius:8px;width:clamp(150px,16vw,240px)}
 #docName:hover,#docName:focus{border-color:var(--line);background:var(--card);outline:none}
@@ -152,7 +153,7 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪</div>
+    <div class="brand">網路速繪 <span class="ver">v1.0</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -882,7 +883,8 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const CREDIT=`<div class="credit">Developed by S.F.Wang</div>`;
+const APP_VER='1.0';
+const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
  <div class="row2"><label class="f"><span>日期</span><input class="in" type="date" data-dm="date" value="${esc(c.date)}"></label><label class="f"><span>主題</span><input class="in" data-dm="topic" value="${esc(c.topic)}" placeholder="例：分點 VPN 斷線檢討"></label></div>
