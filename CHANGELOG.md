@@ -1,5 +1,11 @@
 # 變更記錄
 
+## v1.0.6（2026-12-12）
+
+- Maestro MHO 可建立 HA（雙 Orchestrator 備援）：一鍵長出第二台 MHO 並畫上 Sync 線，連到 MHO 的線路會自動同步到另一台
+- 「其他」新增 Check Point SMS（Security Management Server），型號：Smart-1 應用設備、Open Server / VM、Smart-1 Cloud
+- 快速輸入支援 `MHO:mho170 ha`、`sms`、`smart1`；名稱以 SMS 開頭會自動判斷為 SMS
+
 ## v1.0.5（2026-12-12）
 
 - 原本的 HMO 更正為 Check Point Maestro Hyperscale Orchestrator（MHO），仍放在左側「網路」下方的「其他」

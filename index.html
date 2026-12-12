@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.5</title>
+<title>網路架構速繪 v1.0.6</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -162,7 +162,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.5</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.6</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -348,7 +348,8 @@ const TYPES={
  ap:{label:'Wi-Fi AP',color:'#0e8a5f',prefix:'AP'},
  lb:{label:'負載平衡',color:'#9a6400',prefix:'LB'},
  mgmt:{label:'管理主機',color:'#5b4bb7',prefix:'MGMT'},
- mho:{label:'Maestro MHO',color:'#d4006f',prefix:'MHO'}
+ mho:{label:'Maestro MHO',color:'#d4006f',prefix:'MHO',ha:true},
+ sms:{label:'Check Point SMS',color:'#d4006f',prefix:'SMS'}
 };
 const SWM=[{k:'sw24',n:'24 埠 + 4 上行',ifs:[...rng('Gi1/0/',1,24),...rng('Te1/1/',1,4)]},{k:'sw48',n:'48 埠 + 4 上行',ifs:[...rng('Gi1/0/',1,48),...rng('Te1/1/',1,4)]},{k:'sw8',n:'8 埠',ifs:rng('port',1,8)}];
 const MODELS={
@@ -361,11 +362,12 @@ const MODELS={
  server:[{k:'srv',n:'伺服器',ifs:['eth0','eth1']}],
  lb:[{k:'lb',n:'通用 LB',ifs:['mgmt','1.1','1.2','1.3','1.4']}],
  mgmt:[{k:'mgmt',n:'管理主機',ifs:['eth0']}],
+ sms:[{k:'smart1',n:'Smart-1 應用設備',ifs:['Mgmt','eth1','eth2','eth3']},{k:'smsvm',n:'Open Server / VM',ifs:['eth0','eth1']},{k:'smscloud',n:'Smart-1 Cloud',ifs:[]}],
  mho:[{k:'mho140',al:['140'],n:'MHO-140',ifs:['Mgmt',...rng('1/',1,48,'/1'),...rng('1/',49,56,'/1')]},{k:'mho170',al:['170'],n:'MHO-170',ifs:['Mgmt',...rng('1/',1,32,'/1')]},{k:'mho175',al:['175'],n:'MHO-175',ifs:['Mgmt',...rng('1/',1,32,'/1')]}],
  ap:[{k:'ap',n:'AP',ifs:['eth0']}],
  internet:[],wan:[],cloud:[],users:[]
 };
-const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',server:'srv',lb:'lb',mgmt:'mgmt',ap:'ap',mho:'mho140'};
+const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',server:'srv',lb:'lb',mgmt:'mgmt',ap:'ap',mho:'mho140',sms:'smart1'};
 let TPL=[]; // custom templates {k,type,n,ifs}
 function modelsOf(type){return [...(MODELS[type]||[]),...TPL.filter(t=>t.type===type)]}
 function modelBy(type,k){return modelsOf(type).find(m=>m.k===k)}
@@ -389,6 +391,7 @@ function glyph(type){
   case 'users':g=`<circle cx="0" cy="-7" r="6"/><path d="M-13 15a13 11 0 0 1 26 0"/>`;break;
   case 'ap':g=`<circle cx="0" cy="9" r="2.5"/><path d="M-7 3a10 10 0 0 1 14 0M-12 -3a17 17 0 0 1 24 0M-17 -9a24 24 0 0 1 34 0"/>`;break;
   case 'lb':g=`<circle cx="0" cy="0" r="15"/><path d="M-10 0h7M-3 0l9 -7m0 0h-4m4 0v4M-3 0l9 7m0 0h-4m4 0v-4"/>`;break;
+  case 'sms':g=`<rect x="-17" y="-15" width="34" height="23" rx="3"/><path d="M-7 14h14M0 8v6"/><text x="0" y="-3.5" text-anchor="middle" dominant-baseline="central" style="fill:${c};stroke:none;font-size:10px;font-weight:800">SMS</text>`;break;
   case 'mho':g=`<rect x="-19" y="-12" width="38" height="24" rx="4"/><path d="M-13 -18h26" opacity=".6"/><path d="M-13 18h26" opacity=".6"/><text x="0" y="1" text-anchor="middle" dominant-baseline="central" style="fill:${c};stroke:none;font-size:11px;font-weight:800">MHO</text>`;break;
   case 'mgmt':g=`<rect x="-15" y="-13" width="30" height="20" rx="2"/><path d="M-6 13h12M0 7v6"/>`;break;
  }
@@ -437,6 +440,7 @@ function addNode(type,x,y,o={}){
  D().nodes.push(n);return n;
 }
 function usedIfs(id,exceptLink){const s=new Set();for(const l of D().links){if(l.id===exceptLink)continue;if(l.a===id&&l.ai)s.add(l.ai);if(l.b===id&&l.bi)s.add(l.bi)}return s}
+const canHA=t=>!!(TYPES[t]&&(TYPES[t].fw||TYPES[t].ha));
 const RESV=/^(mgmt|mgt|sync|ha\d?|ha\d-[ab]|hsci|a|b)$/i;
 function nextIfName(n){const last=n.ifs[n.ifs.length-1];if(!last)return 'eth1';const m=last.n.match(/^(.*?)(\d+)$/);return m?m[1]+(+m[2]+1):last.n+'-2'}
 function ensureIf(n,name){if(!name)return null;let f=n.ifs.find(i=>i.n.toLowerCase()===name.toLowerCase());if(!f){f={n:name,ip:'',vlan:''};n.ifs.push(f)}return f}
@@ -484,13 +488,14 @@ const HAV={
  pa:{term:'PAN-OS HA',modes:[['ap','Active/Passive'],['aa','Active/Active']],roles:{ap:['Active','Passive'],aa:['Active-Primary','Active-Secondary']},link:'HA1 / HA2'},
  fg:{term:'FGCP',modes:[['ap','Active-Passive'],['aa','Active-Active']],roles:{ap:['Primary','Secondary'],aa:['Primary','Secondary']},link:'Heartbeat'},
  stack:{term:'Switch Stack',modes:[['stack','堆疊']],roles:{stack:['Active','Standby']},link:'Stack'},
+ mho:{term:'Maestro 雙 MHO',modes:[['ha','雙 Orchestrator 備援']],roles:{ha:['MHO 1','MHO 2']},link:'Sync'},
  fw:{term:'HA',modes:[['ap','Active/Standby'],['aa','Active/Active']],roles:{ap:['Active','Standby'],aa:['Active','Active']},link:'HA'}
 };
-function roleOf(n){const g=groupOf(n);if(!g)return null;if(g.vendor==='stack'){const i=g.members.indexOf(n.id);return{label:i===0?'Active':i===1?'Standby':'Member',active:i===0}}const v=HAV[g.vendor];const r=v.roles[g.mode]||v.roles[v.modes[0][0]];let i=g.members.indexOf(n.id);if(g.swap)i=1-i;return{label:r[i],active:i===0||r[0]===r[1]}}
+function roleOf(n){const g=groupOf(n);if(!g)return null;if(g.vendor==='stack'){const i=g.members.indexOf(n.id);return{label:i===0?'Active':i===1?'Standby':'Member',active:i===0}}const v=HAV[g.vendor];const r=v.roles[g.mode]||v.roles[v.modes[0][0]];let i=g.members.indexOf(n.id);if(g.swap)i=1-i;return{label:r[i],active:i===0||r[0]===r[1]||g.vendor==='mho'}}
 function suffixed(name,s){return /[-_ ]?[AaBb12]$/.test(name)?name.replace(/([-_ ]?)[AaBb12]$/,'$1'+s):name+'-'+s}
 function makeHA(n,mode,peerExisting){
  const v=HAV[n.type];if(!v||n.group)return null;
- const g={id:uid('g'),name:n.name,vendor:n.type,mode:mode||v.modes[0][0],members:[],mirror:true,sync:n.type!=='cp',swap:false,vips:{}};
+ const g={id:uid('g'),name:n.name,vendor:n.type,mode:mode||v.modes[0][0],members:[],mirror:true,sync:!['cp','mho'].includes(n.type),swap:false,vips:{}};
  let p=peerExisting;
  if(!p){
   const base=n.name;n.name=suffixed(base,'A');
@@ -505,6 +510,7 @@ function makeHA(n,mode,peerExisting){
  if(n.type==='cp')mk(/^sync$/i,'Sync','Sync','');
  else if(n.type==='pa'){mk(/^ha1(-a)?$/i,'HA1','HA1','HA1');mk(/^ha2$|^ha1-b$/i,'HA2','HA2','HA2')}
  else if(n.type==='fg'){mk(/^ha1$/i,'ha1','Heartbeat','HB');mk(/^ha2$/i,'ha2','Heartbeat','HB')}
+ else if(n.type==='mho')mk(/^sync$/i,'Sync','Sync','Sync');
  else mk(/^ha$/i,'ha','HA','HA');
  // mirror existing links
  if(!peerExisting)for(const l of D().links.filter(l=>(l.a===n.id||l.b===n.id)&&l.kind!=='ha'&&!l.twin))mirrorLink(l);
@@ -699,7 +705,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['mho'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['mho','sms'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -910,7 +916,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.5';
+const APP_VER='1.0.6';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -951,7 +957,7 @@ function nodePanel(n){
    <label class="f" style="margin-top:8px"><span>堆疊名稱</span><input class="in" data-g="name" value="${esc(g.name)}"></label>
    <div class="acts"><button class="btn sm" data-a="stackadd">＋增加一台</button><button class="btn sm" data-a="stackall">選取整組</button><button class="btn sm warn" data-a="unha">解除堆疊</button></div></div>`}
  }
- if(t.fw){
+ if(canHA(n.type)){
   const v=HAV[n.type];
   if(!g){h+=`<div class="card ha"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>HA 架構</b><span class="pill">${v.term}</span></div>
    <div class="row2" style="margin-top:8px"><select class="sel" data-f="newmode">${v.modes.map(m=>opt(m[0],m[1],'')).join('')}</select><button class="btn" data-a="mkha">建立 HA 第二台</button></div>
@@ -1011,7 +1017,7 @@ function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名
  <div class="hint">拖曳標籤可移動整個區域（框內設備一起移動），選取後拖右下角可調整大小。</div>
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除區域</button></div>`}
 function notePanel(n){return `<h2>文字便條</h2><textarea class="in" data-f="text" data-focus style="min-height:140px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(n.text)}</textarea><div class="acts"><button class="btn sm warn" data-a="del">刪除便條</button></div>`}
-function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canStack=nodes.length>=2&&nodes.every(n=>n.type===nodes[0].type&&['l3','sw'].includes(n.type)&&!n.group);const canHA=nodes.length===2&&nodes[0].type===nodes[1].type&&TYPES[nodes[0].type].fw&&!nodes[0].group&&!nodes[1].group;
+function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canStack=nodes.length>=2&&nodes.every(n=>n.type===nodes[0].type&&['l3','sw'].includes(n.type)&&!n.group);const canHA=nodes.length===2&&nodes[0].type===nodes[1].type&&canHA(nodes[0].type)&&!nodes[0].group&&!nodes[1].group;
  const g=nodes.length===2&&nodes[0].group&&nodes[0].group===nodes[1].group?groupOf(nodes[0]):null;
  return `<h2>已選取 ${objs.length} 個物件</h2><div class="hint">拖曳任一個即可一起移動。</div>
  ${canStack?`<div class="card" style="border-color:var(--stack)"><b>這 ${nodes.length} 台組成堆疊</b><div class="acts"><button class="btn sm" data-a="pairstack">建立堆疊</button></div></div>`:''}
@@ -1036,7 +1042,7 @@ function docPanel(){
 }
 const SYNTAX=`<div class="syn">
 <div><code>Internet - FW1 - Core - SW1</code><span class="hint">一串設備依序連線，沒有的會自動建立</span></div>
-<div><code>HQ-FW:cp6200 ha</code><span class="hint">指定型號並建立 HA（mho140、mho170、cp5100、cp5400、cp5800、cp6200、cp3600、pa440、pa3220、fg60f、fg100f、sw48、l3…）</span></div>
+<div><code>HQ-FW:cp6200 ha</code><span class="hint">指定型號並建立 HA（mho170 ha、sms、mho140、cp5100、cp5400、cp5800、cp6200、cp3600、pa440、pa3220、fg60f、fg100f、sw48、l3…）</span></div>
 <div><code>FW1[eth1]=203.0.113.2/29 - ISP</code><span class="hint">指定介面與 IP/Mask</span></div>
 <div><code>Branch:fg60f ~ HQ-FW #IPsec</code><span class="hint"><code>~</code> 是 VPN，<code>#</code> 後面是連線標籤</span></div>
 <div><code>FW1 - Core #10G 光纖</code><span class="hint"><code>#</code> 裡寫 光纖 / RJ45 與速率，線會用顏色區分</span></div>
@@ -1082,7 +1088,7 @@ insp.addEventListener('change',e=>{
  if(!o)return;
  const f=el.dataset.f;
  if(f==='issue'||f==='rtShow'){pushUndo();o[f]=el.checked;changed();return}
- if(f==='type'){pushUndo();const g=groupOf(o);if(g&&!TYPES[el.value].fw)dissolve(g);o.type=el.value;if(!modelBy(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
+ if(f==='type'){pushUndo();const g=groupOf(o);if(g&&g.vendor!=='stack'&&!canHA(el.value))dissolve(g);if(g&&g.vendor==='stack'&&!['l3','sw'].includes(el.value))dissolve(g);o.type=el.value;if(!modelBy(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
  if(f==='model'){pushUndo();o.model=el.value;mergeModel(o);const p=peerOf(o);if(p){p.model=o.model;mergeModel(p)}changed();return}
  if(f==='kind'||f==='media'||f==='speed'){pushUndo();o[f]=el.value;const t=o.twin&&byId(o.twin);if(t&&f!=='kind')t[f]=el.value;changed();return}
  if(el.dataset.g==='mode'){pushUndo();groupOf(o).mode=el.value;changed();return}
@@ -1129,7 +1135,7 @@ insp.addEventListener('click',e=>{
 function focusLast(sel){setTimeout(()=>{const els=$$(sel,insp);const el=els[els.length-1];if(el){el.focus();el.scrollIntoView({block:'center'})}},20)}
 
 /* ---------- command bar ---------- */
-const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(mgmt|sms|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
+const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(sms|smart1|smartcenter)$/,'sms'],[/^(mgmt|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
 function resolveSpec(tok){
  const t=tok.toLowerCase().replace(/[-_\s]/g,'');
  for(const [re,ty] of ALIAS)if(re.test(t))return{type:ty,model:DEFMODEL[ty]||''};
@@ -1142,7 +1148,7 @@ function inferType(name){const s=name.toLowerCase();
  if(/^(internet|inet|isp)/.test(s))return 'internet';if(/(mpls|wan)/.test(s)&&!/fw|fg/.test(s))return 'wan';if(/(aws|azure|gcp|cloud|vpc)/.test(s))return 'cloud';
  if(/^(cp|chk|ckp)|checkpoint/.test(s))return 'cp';if(/^pa\b|^pa[-_\d]|palo/.test(s))return 'pa';if(/^(fg|fgt|forti)/.test(s))return 'fg';if(/fw|firewall/.test(s))return 'cp';
  if(/core/.test(s))return 'l3';if(/sw|switch/.test(s))return 'sw';if(/^(r|rt|rtr|router)[-_\d]|router/.test(s))return 'router';
- if(/^(mho|hmo|maestro)/.test(s))return 'mho';if(/^(lb|f5|slb)/.test(s))return 'lb';if(/^ap[-_\d]|wifi/.test(s))return 'ap';if(/(user|pc|client|lan)/.test(s))return 'users';if(/(sms|mgmt|panorama|fmg|smc)/.test(s))return 'mgmt';
+ if(/^(mho|hmo|maestro)/.test(s))return 'mho';if(/^(sms|smartcenter|smart-?1)/.test(s))return 'sms';if(/^(lb|f5|slb)/.test(s))return 'lb';if(/^ap[-_\d]|wifi/.test(s))return 'ap';if(/(user|pc|client|lan)/.test(s))return 'users';if(/(sms|mgmt|panorama|fmg|smc)/.test(s))return 'mgmt';
  return 'server'}
 function findNode(name){const s=name.toLowerCase();const d=D();let n=d.nodes.find(x=>x.name.toLowerCase()===s);if(n)return n;const g=d.groups.find(g=>g.name.toLowerCase()===s);if(g)return nodeBy(g.members[g.swap?1:0]);return null}
 function freeSpot(near,dir=1,wide=false){const r=cv.getBoundingClientRect();const c=near||toWorld(r.left+r.width/2,r.top+r.height/2);
@@ -1177,9 +1183,9 @@ function runCommand(text){
    const stF=fl.map(f=>f.match(/^(?:stack|堆疊)(\d)?$/)).find(Boolean);
    if(stF&&['l3','sw'].includes(n.type)&&!n.group){makeStack(n,+(stF[1]||2));nN+=(+(stF[1]||2))-1}
    const haF=fl.find(f=>['ha','ls','ap','aa','cluster'].includes(f));
-   if(haF&&TYPES[n.type].fw&&!n.group){const v=HAV[n.type];const mode=v.modes.find(x=>x[0]===haF)?haF:v.modes[0][0];makeHA(n,mode);nN++}
+   if(haF&&canHA(n.type)&&!n.group){const v=HAV[n.type];const mode=v.modes.find(x=>x[0]===haF)?haF:v.modes[0][0];makeHA(n,mode);nN++}
    if(prev&&op){
-    if(op==='=='){if(prev.type===n.type&&TYPES[n.type].fw&&!prev.group&&!n.group)makeHA(prev,null,n);else errs.push('HA 需要兩台同廠牌、未組 HA 的防火牆')}
+    if(op==='=='){if(prev.type===n.type&&canHA(n.type)&&!prev.group&&!n.group)makeHA(prev,null,n);else errs.push('HA 需要兩台同廠牌、未組 HA 的防火牆')}
     else{const kind=op==='~'?'vpn':op==='--'?'dash':'eth';const pi=prev._pendIf,ni=ifn||'';
      if(!linkExists(prev.id,n.id,pi||undefined)||pi||ni){let lb=label,media='',speed='';const spm=lb.match(/\b(100M|1G|2\.5G|10G|25G|40G|100G)\b/i);if(spm){speed=spm[1].toUpperCase();lb=lb.replace(spm[0],'')}if(/光纖|fiber|sfp|smf|mmf/i.test(lb)){media='fiber';lb=lb.replace(/光纖|fiber|sfp\+?|smf|mmf/ig,'')}else if(/rj45|銅/i.test(lb)){media='rj45';lb=lb.replace(/rj-?45|銅線?/ig,'')}lb=lb.replace(/\s{2,}/g,' ').trim();
      const nl=addLink(prev.id,n.id,kind,{ai:pi||undefined,bi:ni||undefined,label:lb});if(nl){nl.media=media;nl.speed=speed;const t=nl.twin&&byId(nl.twin);if(t){t.media=media;t.speed=speed;t.label=lb}}nL++}}

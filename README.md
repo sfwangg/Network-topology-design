@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.5
+# 網路架構速繪 v1.0.6
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0](https://sfwangg.github.io/Network-topology-design/guide/)
 
