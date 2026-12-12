@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.24</title>
+<title>網路架構速繪 v1.0.25</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -85,6 +85,17 @@ h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:650}
 .in:focus,.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
 textarea.in{min-height:72px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.node-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:10px}
+.node-heading h2{margin:0;overflow-wrap:anywhere}
+#deviceTagForm{display:flex;align-items:center;flex:1 1 128px;max-width:200px;background:var(--card);border:1px solid var(--line);border-radius:9px}
+#deviceTagForm:focus-within{outline:2px solid var(--accent);outline-offset:-1px}
+#deviceTagForm input{flex:1;padding:6px 0 6px 10px;font:inherit;font-size:14px;background:none;color:inherit;border:0;outline:none}
+#deviceTagForm button,.device-tag button{border:0;color:var(--accent);background:none;cursor:pointer;border-radius:8px;touch-action:manipulation;font-size:18px;width:34px;height:34px;padding:0}
+#deviceTagForm button:hover,.device-tag button:hover{background:var(--hover)}
+.device-tags:not(:empty){display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+.device-tag{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:600;background:var(--hover);color:var(--accent)}
+.device-tag button{flex:none;width:28px;height:28px;margin:-3px -9px -3px 2px}
+.device-tag button:hover{background:var(--accent);color:var(--accent-ink)}
 .device-details>summary{cursor:pointer;touch-action:manipulation;padding:9px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;font-weight:600}
 .device-details>summary::marker{color:var(--accent)}
 .device-details>summary:hover{background:var(--hover)}
@@ -181,13 +192,105 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 @media (max-width:1159px){#top{flex-wrap:wrap;row-gap:6px;overflow-x:visible}#top .sp{display:none}}
 @media (max-width:1099px){#app.disc #stage{grid-column:1/-1}#modeBadge{top:56px}#insp{position:fixed;right:0;top:var(--toph,64px);bottom:var(--both,62px);z-index:10;box-shadow:-12px 0 32px rgba(0,0,0,.18)}#app{grid-template-columns:auto minmax(0,1fr)}}
 @media (max-width:640px){.pg .caret{right:50%;top:2px;transform:translateX(50%);border-left-color:transparent;border-bottom-color:var(--mute)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}#pal{grid-row:3;grid-column:1;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 12px}#pal .ph{display:none}.pi{min-width:64px;touch-action:pan-x}.pi svg{width:34px;height:34px}#stage{grid-column:1;grid-row:2}#cmd{grid-row:4}#insp{top:auto;height:58%;bottom:var(--both,120px);width:100%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}.brand{display:none}#cmd .btn.help{display:none}}
+/* Rack browser */
+#app.rack{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#app.rack :is(#editTools,#penModeB,#viewB,#layoutB,#fitB,#exportB,#panelB,#pal,#stage,#insp,#cmd){display:none}
+#app.rack #top .sp{display:block}
+#rackView{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:clamp(232px,21vw,310px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg)}
+#rackView button{cursor:pointer;touch-action:manipulation}
+#rackView button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.rack-nav,.rack-scroll{overflow:auto;overscroll-behavior:contain}
+.rack-nav{background:var(--chrome);border-right:1px solid var(--line);padding:20px 14px}
+.rack-nav h2,.rack-title h2{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.rack-nav h2{justify-content:space-between;padding:0 8px}
+.rack-nav h2 span,.rack-title h2 span{font-size:13px;font-weight:500;color:var(--mute);flex:none;letter-spacing:0}
+.rack-nav h3{margin:20px 8px 6px;overflow-wrap:anywhere}
+.rack-nav button{display:flex;align-items:center;gap:9px;background:none;width:100%;text-align:left;border:1px solid transparent;border-radius:9px;padding:11px 9px;margin-bottom:4px}
+.rack-nav button svg{width:20px;height:20px;flex:none;color:var(--mute)}
+.rack-nav button b{flex:1;overflow-wrap:anywhere}
+.rack-nav button span{color:var(--mute);font-size:13px}
+.rack-nav button strong{font-size:12px;color:var(--bad)}
+.rack-nav button:hover,.rack-pending:hover{background:var(--hover)}
+.rack-nav button[aria-pressed=true]{background:var(--card);border-color:var(--accent);color:var(--accent)}
+.rack-nav button[aria-pressed=true] svg{color:inherit}
+.rack-nav .rack-unassigned{margin-top:20px;background:var(--card);border-color:var(--line)}
+.rack-picker{display:none}
+.rack-scroll{padding:0 clamp(16px,3vw,54px) 30px}
+.rack-sheet{max-width:1160px;margin:auto;padding-top:22px}
+.rack-title{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.rack-location,.rack-tip{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.rack-tip{margin:6px 0 18px}
+.rack-title h2{font-size:25px;margin:2px 0}
+.rack-title .tb{font-size:14px;min-height:36px;justify-content:center;font-weight:600}
+.rack-warning{margin-bottom:12px;padding:10px 14px;border:1px solid var(--bad);color:var(--bad);border-radius:9px;font-size:14px}
+.rack-frame{--axis:48px;--gutter:14px;min-width:calc(var(--faces)*216px + 48px)}
+.rack-frame.has-unknown .rack-vents{display:none}
+.rack-slots,.rack-head{display:grid;grid-template-columns:var(--axis) repeat(var(--faces),minmax(0,1fr));column-gap:var(--gutter)}
+.rack-head{position:sticky;top:0;z-index:2;background:var(--bg);font-size:13px;font-weight:600;color:var(--mute);align-items:center;text-align:center}
+.rack-face{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;background:#263445;color:#f1f5f9;font-size:15px;border-radius:10px 10px 0 0;border-bottom:1px solid #526073}
+.rack-face span{font:600 13px/1.3 ui-monospace,Consolas,monospace;color:#cbd5e1}
+.rack-face.unknown{color:#ffda95}
+.rack-u{display:flex;align-items:center;justify-content:center;font:600 13px ui-monospace,Consolas,monospace;color:var(--mute);border-bottom:1px solid var(--line);scroll-margin-top:50px}
+.rack-bay{position:relative;display:grid;grid-auto-rows:1fr;gap:3px;background:#182333;border-left:12px solid #354355;border-right:12px solid #354355;padding:2px 3px;border-bottom:1px solid #3a485b}
+.rack-bay:before,.rack-bay:after{content:"";position:absolute;top:0;bottom:0;width:6px;background:radial-gradient(circle,#111c29 2px,transparent 2.5px) center/6px 12px}
+.rack-bay:before{left:-9px}.rack-bay:after{right:-9px}
+.rack-bay.empty{background:repeating-linear-gradient(90deg,#202d3e 0 2px,transparent 2px 6px) center/60% 8px no-repeat,#151f2c}
+.rack-device{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:1px 12px;border:0;border-left:6px solid var(--device);border-radius:4px;text-align:left;background:linear-gradient(#f1f5f9,#cbd5e1);color:#152236;box-shadow:inset 0 0 0 1px #fff5}
+.rack-device:hover{background:#fff;box-shadow:inset 0 0 0 2px #60a5fa}
+.rack-device.clash{color:#8c1522;background:#ffe4e6;border-left-color:#c51d32;box-shadow:inset 0 0 0 2px #e34c5b}
+.rack-device strong,.rack-device em{font-size:12px;font-style:normal;font-weight:700;white-space:nowrap}
+.rack-device strong{color:#b1172a}
+.rack-device em{color:#395775}
+.rack-name{flex:1}
+.rack-name b,.rack-name small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.25}
+.rack-name b{font-size:14px}
+.rack-name small{font-size:12px;color:#475569;margin-top:2px}
+.rack-vents{width:36px;height:12px;transform:skew(-16deg);background:repeating-linear-gradient(90deg,#64748b 0 2px,transparent 2px 5px)}
+.rack-units{font:600 12px ui-monospace,Consolas,monospace;white-space:nowrap}
+.rack-gap{grid-column:1/-1;background:var(--chrome);border:0;border-block:1px dashed var(--line);font-size:12px;color:var(--mute)}
+.rack-gap span{margin-left:8px;color:var(--accent);font-weight:600}
+.rack-gap:hover{background:var(--hover)}
+.rack-list{display:grid;gap:8px}
+.rack-pending{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;text-align:left;overflow-wrap:anywhere}
+.rack-pending span:first-child{flex:1}
+.rack-pending small{display:block;color:var(--mute);margin-top:3px}
+.rack-pending span:nth-child(2){font-size:13px;color:var(--mute);max-width:40%}
+.rack-pending span:last-child{font-size:22px;color:var(--accent)}
+@media(max-width:1199px){
+ .rack-vents{display:none}
+ .rack-device{padding-inline:7px;gap:5px}
+ .rack-frame{--axis:40px;--gutter:8px;min-width:calc(var(--faces)*174px + 40px)}
+ .rack-bay{border-inline-width:8px}
+ .rack-bay:before{left:-7px}.rack-bay:after{right:-7px}
+}
+@media(max-width:800px){
+ #rackView{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .rack-nav{display:none}
+ .rack-picker{display:block;width:calc(100% - 24px);margin:10px 12px 0}
+ .rack-scroll{padding-inline:12px}
+ .rack-sheet{padding-top:12px}
+ .rack-title h2{font-size:20px}
+ .rack-tip{margin-bottom:10px;font-size:13px}
+}
+@media(max-width:600px){
+ .rack-frame{--axis:32px;--gutter:4px;min-width:calc(var(--faces)*132px + 32px)}
+ .rack-u{font-size:11px}
+ .rack-face{padding:10px 6px;font-size:13px}
+ .rack-units,.rack-bay:before,.rack-bay:after{display:none}
+ .rack-bay{border-inline-width:3px;padding-inline:2px}
+ .rack-device{padding-inline:4px;border-left-width:4px;gap:2px}
+ .rack-name b{font-size:12px}
+ .rack-name small,.rack-device em,.rack-device strong{font-size:10px}
+ .rack-title .tb{font-size:13px;padding-inline:6px}
+ .rack-pending{gap:7px;padding:10px}
+}
 </style>
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.24</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.25</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
-    <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
+    <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
       <button class="tb" data-tool="select" title="查看 / 選取 (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="lbl">查看</span></button>
       <button class="tb" data-tool="pin" title="討論點 (N)：點設備或任意位置加上編號筆記"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><path d="M10 9.5h4M12 7.5v4"/></svg><span class="lbl">討論點</span></button>
@@ -204,7 +307,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <button class="tb" data-tool="zone" title="網段 / 區域框 (Z)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2.5"/></svg><span class="lbl">區域</span></button>
       <button class="tb" data-tool="text" title="文字便條 (T)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span class="lbl">文字</span></button>
     </div>
-    <div class="seg">
+    <div class="seg" id="editTools">
       <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
       <button class="tb" id="redoB" title="重做 (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
       <button class="tb" id="clearB" title="快速清空畫布"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
@@ -240,6 +343,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   </main>
 
   <aside id="insp" aria-label="屬性"></aside>
+  <section id="rackView" aria-label="機櫃配置" hidden></section>
 
   <footer id="cmd">
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
@@ -608,6 +712,7 @@ const ZC={blue:'#2f7fd1',green:'#1f9d55',amber:'#d08a00',red:'#d23a3a',purple:'#
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
 function shownIfs(n,used){const m=D().ifMode;if(m==='none')return[];if(m==='all')return n.ifs;return n.ifs.filter(i=>i.ip||i.vlan||used.has(i.n))}
 function renderWorld(){
+ if(S.mode==='rack'){renderRacks();return}
  const d=D(),sel=S.sel;let h='';
  const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
  for(const z of d.zones){const c=ZC[z.color]||ZC.blue;const s=sel.has(z.id);const tw_=tw(z.name,'700 13px '+F_UI)+20;
@@ -923,13 +1028,18 @@ function addPinAt(w,hi){pushUndo();let o={ox:Math.round(w.x),oy:Math.round(w.y)}
  const p=newPin(o);S.sel=new Set([p.id]);showPanel(true);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40)}
 function addPinFor(obj,text){const k=kindOf(obj);const used=D().disc.pins.filter(p=>p.target===obj.id&&!p.noPos).length;
  return newPin({target:obj.id,ox:k==='node'?-44-used*8:22,oy:k==='node'?-58-used*28:-30-used*28,text:text||''})}
-function setMode(m){S.mode=m;LS.set('nds:mode',m);$('#app').classList.toggle('disc',m==='disc');$('#discTools').hidden=m!=='disc';$('#drawTools').hidden=m==='disc';$('#modeBadge').hidden=m!=='disc';
+function setMode(m){
+ const rack=m==='rack',selected=S.sel.size===1&&nodeBy([...S.sel][0]);
+ if(rack&&selected)S.rackKey=rackKey(selected);
+ S.mode=m;LS.set('nds:mode',m);$('#app').classList.toggle('disc',m==='disc');$('#app').classList.toggle('rack',rack);
+ $('#rackView').hidden=!rack;$('#discTools').hidden=m!=='disc';$('#drawTools').hidden=m!=='draw';$('#modeBadge').hidden=m!=='disc';
  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
  $('#cmdIn').placeholder=m==='disc'?'記討論重點：先點選設備或連線，再輸入並按「記下」，就會標在它旁邊':'快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec';
  $('#cmdGo').textContent=m==='disc'?'記下':'加入';
  if(typeof closeFly==='function')closeFly();S.armed=null;S.sel.clear();layoutVars();setTool('select');
+ if(!rack&&S.fitOnExit){S.fitOnExit=false;requestAnimationFrame(fit)}
  requestAnimationFrame(()=>{layoutVars();applyView()})}
-$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);if(S.mode!=='rack')toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
 function setTool(t){S.tool=t;S.pendingLink=null;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));cv.style.cursor=t==='laser'?'none':t==='pin'?'copy':t==='pen'||t==='hl'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';renderWorld();renderInsp()}
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#undoB').onclick=undo;$('#redoB').onclick=redo;
@@ -945,7 +1055,8 @@ const narrow=()=>matchMedia('(max-width:1099px)').matches;
 function showPanel(on){S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
 $('#panelB').onclick=()=>showPanel(!S.panel);
 
-function fit(){const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
+function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
+ const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
  const r=cv.getBoundingClientRect();if(!pts.length){S.view={x:r.width/2,y:r.height/3,k:1};applyView();return}
  const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
  const k=clamp(Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)),.2,1.4);S.view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-(y1-y0)*k)/2-y0*k};applyView()}
@@ -1000,10 +1111,178 @@ function autoLayout(){
  for(const n of d.nodes){n.x=snap(n.x);n.y=snap(n.y)}
 }
 
+/* ---------- rack view: derived from the current diagram only ---------- */
+const rackView=$('#rackView');
+const rackText=v=>String(v??'').trim();
+const rackKey=n=>rackText(n.rackId)?JSON.stringify([rackText(n.location),rackText(n.rackId)]):'pending';
+const rackFaces={front:'正面',back:'背面',unknown:'未指定前後'};
+function rackSpan(value){
+ const text=rackText(value).normalize('NFKC').replace(/\s+/g,'');
+ const m=text.match(/^(?:U|第)?(\d{1,3})(?:U|層)?(?:[-–—~至到](?:U|第)?(\d{1,3})(?:U|層)?)?$/i);
+ if(!m)return null;
+ const a=+m[1],b=+(m[2]||m[1]);
+ return a&&b?{lo:Math.min(a,b),hi:Math.max(a,b)}:null;
+}
+function rackInventory(nodes){
+ const groups=new Map(),pending=[];
+ nodes.forEach((n,index)=>{
+  const key=rackKey(n),span=rackSpan(n.rackUnit);
+  const item={n,index,span};
+  if(key==='pending'||!span)pending.push(item);
+  if(key==='pending')return;
+  if(!groups.has(key))groups.set(key,{key,location:rackText(n.location),id:rackText(n.rackId),items:[],missing:[],slots:new Map(),top:42,overlaps:[],used:{front:0,back:0,unknown:0}});
+  const rack=groups.get(key);
+  if(!span){rack.missing.push(item);return}
+  rack.items.push(item);
+  rack.top=Math.max(rack.top,span.hi);
+  const faces=n.rackSide==='前+後'?['front','back']:n.rackSide==='前'?['front']:n.rackSide==='後'?['back']:['unknown'];
+  for(let u=span.lo;u<=span.hi;u++){
+   if(!rack.slots.has(u))rack.slots.set(u,{front:[],back:[],unknown:[]});
+   for(const face of faces){
+    const occupants=rack.slots.get(u)[face];
+    if(!occupants.length)rack.used[face]++;
+    if(occupants.length===1&&face!=='unknown')rack.overlaps.push(rackFaces[face]+' U'+u);
+    occupants.push(item);
+   }
+  }
+ });
+ const compare=(a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true});
+ const racks=[...groups.values()].sort((a,b)=>compare(a.location,b.location)||compare(a.id,b.id));
+ return {racks,pending};
+}
+// Retain a slot beside each device and collapse only long runs of unused units.
+function rackRows(rack,full){
+ const rows=[];
+ for(let u=rack.top;u>0;){
+  const slot=rack.slots.get(u);
+  if(slot||full){rows.push({u,slot});u--;continue}
+  const start=u;
+  while(u>0&&!rack.slots.has(u))u--;
+  if(start-u<=3){for(let i=start;i>u;i--)rows.push({u:i});continue}
+  rows.push({u:start},{u:start-1,low:u+2},{u:u+1});
+ }
+ return rows;
+}
+function rackModel(n){return modelBy(n.type,n.model)?.n||TYPES[n.type]?.label||n.type}
+function rackDevice(item,face,conflict){
+ const {n,index,span}=item,model=rackModel(n),units=span.lo===span.hi?'U'+span.lo:`U${span.lo}–U${span.hi}`;
+ const label=[n.name,model,units,n.rackSide||rackFaces[face],conflict?'層位重疊':'',n.sn?'S/N '+n.sn:'',...deviceTags(n)].filter(Boolean).join(' · ');
+ return `<button class="rack-device${conflict?' clash':''}" data-rack-edit="${index}" style="--device:${TYPES[n.type]?.color||'var(--accent)'}" title="${esc(label)}" aria-label="${esc(label)}，回繪圖編輯">
+  <span class="rack-name"><b>${esc(n.name)}</b><small>${esc(model)}</small></span>
+  ${conflict?'<strong>重疊</strong>':n.rackSide==='前+後'?'<em>前+後</em>':''}
+  <span class="rack-vents" aria-hidden="true"></span><span class="rack-units">${units}</span>
+ </button>`;
+}
+function rackElevation(rack,full){
+ const rows=rackRows(rack,full),faces=rack.used.unknown?['front','back','unknown']:['front','back'];
+ const headers=faces.map(face=>`<div class="rack-face ${face}">${rackFaces[face]}<span>${rack.used[face]}U</span></div>`).join('');
+ const tracks=rows.map(({slot})=>slot?(Math.max(...faces.map(f=>slot[f].length))*48)+'px':full?'48px':'32px');
+ let cells='';
+ rows.forEach(({u,slot,low},i)=>{
+  const row=i+1;
+  if(low){
+   cells+=`<button class="rack-gap" style="grid-row:${row}" data-rack-full="1" data-gap="${u}" title="展開所有層位">U${u} – U${low}　空位 ${u-low+1}U <span>展開</span></button>`;
+   return;
+  }
+  cells+=`<div class="rack-u" data-u="${u}" style="grid-row:${row};grid-column:1">U${u}</div>`;
+  faces.forEach((face,j)=>{
+   const occupants=slot?.[face]||[],col=j+2;
+   if(!occupants.length){
+    cells+=`<div class="rack-bay empty" style="grid-row:${row};grid-column:${col}" aria-hidden="true"></div>`;
+    return;
+   }
+   // Merge continuous units, splitting at overlaps so every device remains selectable.
+   const same=r=>r?.slot?.[face].length===occupants.length&&occupants.every((x,k)=>r.slot[face][k]===x);
+   if(same(rows[i-1]))return;
+   let end=i+1;
+   while(same(rows[end]))end++;
+   const clash=face!=='unknown'&&occupants.length>1;
+   cells+=`<div class="rack-bay ${face}" style="grid-row:${row}/span ${end-i};grid-column:${col}">${occupants.map(x=>rackDevice(x,face,clash)).join('')}</div>`;
+  });
+ });
+ return `<div class="rack-frame${rack.used.unknown?' has-unknown':''}" style="--faces:${faces.length}">
+  <div class="rack-head"><span>層位</span>${headers}</div>
+  <div class="rack-slots" style="grid-template-rows:${tracks.join(' ')}">${cells}</div>
+ </div>`;
+}
+function rackPending(items){
+ return items.map(({n,index,span})=>{
+  const reason=[!rackText(n.rackId)?'未填機櫃編號':'',!span?(rackText(n.rackUnit)?'層位格式不符':'未填層位'):''].filter(Boolean).join('、');
+  const info=[rackModel(n),n.location,n.rackId,n.rackUnit,n.rackSide,...deviceTags(n)].filter(Boolean).join(' · ');
+  return `<button class="rack-pending" data-rack-edit="${index}"><span><b>${esc(n.name)}</b><small>${esc(info)}</small></span><span>${reason}</span><span aria-hidden="true">›</span></button>`;
+ }).join('');
+}
+const cabinetIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M4 9h16M4 15h16M7 5.5h4M7 12h4M7 18.5h4"/></svg>';
+function rackContent(rack,pending,hasRacks){
+ if(!rack)return `<div class="rack-title"><h2>${D().nodes.length?'待配置設備':'圖面尚無設備'}</h2>
+  <div class="acts">${hasRacks?'':'<button class="btn sm" data-rack-sample>另開機櫃範例圖</button>'}<button class="btn sm pri" data-rack-draw>回到繪圖</button></div></div>
+  <p class="rack-tip">${D().nodes.length?'點選設備可回到繪圖，在「序號與位置」填入機櫃編號和層位（例如 U12 或 U12–U13），再選擇前後面。':'先在「繪圖」新增設備，展開「序號與位置」填寫機櫃資料。'}</p>
+  <div class="rack-list">${rackPending(pending)}</div>`;
+ const {items,overlaps,used,missing}=rack;
+ return `<div class="rack-title">
+  <div><div class="rack-location">${esc(rack.location||'未填位置')}</div><h2>${esc(rack.id)} <span>${items.length} 台已定位</span></h2></div>
+  ${items.length?`<div class="seg" role="group" aria-label="顯示層位"><button class="tb" data-rack-full="0" aria-pressed="${!S.rackFull}">精簡</button><button class="tb" data-rack-full="1" aria-pressed="${!!S.rackFull}">全部 ${rack.top}U</button></div>`:''}
+ </div>
+ <p class="rack-tip">點選設備可回到繪圖修改位置。${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
+ ${overlaps.length?`<div class="rack-warning" role="status"><b>層位重疊</b>　${overlaps.slice(0,6).join('、')}${overlaps.length>6?' 等 '+overlaps.length+' 處':''}</div>`:''}
+ ${items.length?rackElevation(rack,S.rackFull):''}
+ ${missing.length?`<h3>待補層位（${missing.length}）</h3><div class="rack-list">${rackPending(missing)}</div>`:''}`;
+}
+function renderRacks(){
+ const {racks,pending}=rackInventory(D().nodes);
+ const active=S.rackKey==='pending'&&pending.length?null:racks.find(r=>r.key===S.rackKey)||racks.find(r=>r.items.length)||racks[0];
+ S.rackKey=active?.key||'pending';
+ let location,nav='',options='';
+ for(const r of racks){
+  if(location!==r.location){location=r.location;nav+=`<h3>${esc(location||'未填位置')}</h3>`}
+  const status=[r.overlaps.length?'重疊':'',r.missing.length?'待補 '+r.missing.length+' 台':''].filter(Boolean).join(' · ');
+  nav+=`<button data-rack-key="${esc(r.key)}" aria-pressed="${r===active}">${cabinetIcon}<b>${esc(r.id)}</b>
+   ${r.overlaps.length?'<strong>重疊</strong>':''}<span>${r.missing.length?'待補 '+r.missing.length+' / ':''}${r.items.length+r.missing.length} 台</span></button>`;
+  options+=opt(r.key,`${r.location||'未填位置'} / ${r.id}${status?'（'+status+'）':''}`,S.rackKey);
+ }
+ if(pending.length||!racks.length){
+  nav+=`<button class="rack-unassigned" data-rack-key="pending" aria-pressed="${!active}"><b>待配置</b><span>${pending.length} 台</span></button>`;
+  options+=opt('pending','待配置（'+pending.length+' 台）',S.rackKey);
+ }
+ rackView.innerHTML=`<nav class="rack-nav" aria-label="機櫃清單"><h2>機櫃一覽 <span>${racks.length} 座</span></h2>${nav}</nav>
+ <select class="sel rack-picker" aria-label="選擇機櫃">${options}</select>
+ <div class="rack-scroll"><div class="rack-sheet">${rackContent(active,pending,racks.length>0)}</div></div>`;
+}
+function rackEdit(n){
+ setMode('draw');showPanel(true);
+ S.sel=new Set([n.id]);renderWorld();renderInsp();
+ $('.device-details',insp).open=true;insp.scrollTop=0;
+ requestAnimationFrame(()=>{
+  if(S.mode!=='draw'||!S.sel.has(n.id))return;
+  const r=cv.getBoundingClientRect();
+  S.view.x=r.width/2-n.x*S.view.k;S.view.y=(innerWidth<=640?r.height*.2:r.height*.42)-n.y*S.view.k;applyView();
+ });
+}
+rackView.addEventListener('change',e=>{
+ if(e.target.matches('.rack-picker')){S.rackKey=e.target.value;renderRacks();$('.rack-picker',rackView).focus()}
+});
+rackView.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {rackKey:key,rackFull:full,rackEdit:edit,rackDraw:draw}=b.dataset;
+ if(b.dataset.rackSample!=null){openSample();return}
+ if(edit!=null){rackEdit(D().nodes[+edit]);return}
+ if(draw!=null){setMode('draw');return}
+ if(key!=null)S.rackKey=key;
+ else if(full!=null)S.rackFull=full==='1';
+ else return;
+ const y=$('.rack-nav',rackView).scrollTop;
+ renderRacks();
+ $('.rack-nav',rackView).scrollTop=y;
+ const next=$(key!=null?'[data-rack-key][aria-pressed=true]':'.seg [aria-pressed=true]',rackView);
+ next?.focus({preventScroll:true});
+ if(b.dataset.gap)$('[data-u="'+b.dataset.gap+'"]',rackView)?.scrollIntoView({block:'center'});
+});
+
 /* ---------- inspector ---------- */
 const insp=$('#insp');
 function opt(v,l,cur){return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`}
 function renderInsp(){
+ if(S.mode==='rack')return;
  const ids=[...S.sel];const objs=ids.map(byId).filter(Boolean);
  if(S.mode==='disc'){const o=objs.length===1?objs[0]:null;const k=kindOf(o);insp.innerHTML=k==='pin'?pinPanel(o):(k==='node'||k==='link')?discObjPanel(o):discPanel();return}
  if(!objs.length){insp.innerHTML=docPanel();return}
@@ -1013,7 +1292,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.24';
+const APP_VER='1.0.25';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1036,6 +1315,7 @@ function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.
   const placement=[o.location&&'位置 '+o.location,o.rackId&&'機櫃編號 '+o.rackId,o.rackUnit&&'機櫃層位 '+o.rackUnit,o.rackSide&&'擺放位置 '+o.rackSide].filter(Boolean).join(' · ');
   body=`<h2>${esc(o.name)}</h2><div class="hint">${esc(TYPES[o.type].label)}${m?' · '+esc(m.n):''}${o.sn?' · S/N '+esc(o.sn):''}${o.ver?' · 版本 '+esc(o.ver):''}${r?' · '+esc(groupOf(o).name+' '+r.label):''}</div>
   ${placement?`<div class="hint" style="overflow-wrap:anywhere">${esc(placement)}</div>`:''}
+  <div class="device-tags">${tagChips(o,false)}</div>
   ${ifs.length?`<h3>介面</h3><div class="ro">${ifs.map(i=>esc(i.n.padEnd(nl+2,' ')+(i.ip||'—')+(i.vlan?'  '+i.vlan:''))).join('\n')}</div>`:''}
   ${(o.routes||[]).length?`<h3>路由表</h3><div class="ro">${o.routes.map(r=>esc(`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`)).join('\n')}</div>`:''}
   ${o.note?`<h3>備註</h3><div class="hint" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}`}
@@ -1043,12 +1323,32 @@ function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.
  return body+`<div class="acts" style="margin-top:12px"><button class="btn pri sm" data-a="addpin">＋在這裡加討論點</button><button class="btn sm" data-a="pinlist">回討論紀錄</button></div>
  <h3>這裡的討論點（${pins.length}）</h3>${pins.length?pinRows(pins):'<div class="hint">還沒有。</div>'}
  <div class="hint" style="margin-top:10px">要修改設備或連線，請切回「繪圖」模式。</div>`}
+function deviceTags(n){return Array.isArray(n.tags)?n.tags.filter(t=>typeof t==='string'&&t.trim()):[]}
+function tagChips(n,editable){
+ return deviceTags(n).map((tag,i)=>`<span class="device-tag"><span>${esc(tag)}</span>${editable?`<button type="button" data-a="removeTag" data-index="${i}" aria-label="移除 TAG ${esc(tag)}">×</button>`:''}</span>`).join('');
+}
+function setTags(n,tags){
+ pushUndo();n.tags=tags;
+ $('.device-tags',insp).innerHTML=tagChips(n,true);
+ changed(false);
+}
+insp.addEventListener('submit',e=>{
+ if(e.target.id!=='deviceTagForm')return;
+ e.preventDefault();
+ const n=nodeBy([...S.sel][0]),input=$('#tagInput',insp),tag=input.value.trim();
+ if(!n||!tag){input.focus();return}
+ const tags=deviceTags(n);
+ if(tags.includes(tag)){toast('這台設備已有相同的 TAG');input.select();return}
+ setTags(n,[...tags,tag]);input.value='';input.focus();
+});
 function nodePanel(n){
  const t=TYPES[n.type];const g=groupOf(n);const used=usedIfs(n.id);
  const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
  const ms=modelsOf(n.type);
  const detailsOpen=insp.querySelector('.device-details[open]')?.dataset.node===String(n.id);
- let h=`<h2>${esc(t.label)}</h2>
+ let h=`<div class="node-heading"><h2>${esc(t.label)}</h2>
+ <form id="deviceTagForm"><input id="tagInput" aria-label="新增設備 TAG" placeholder="新增 TAG" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" aria-label="加入 TAG" title="加入 TAG（Enter）">＋</button></form></div>
+ <div class="device-tags" aria-live="polite">${tagChips(n,true)}</div>
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>版本</span><input class="in mono" data-f="ver" value="${esc(n.ver||'')}" placeholder="例：R81.20 Take 89" autocapitalize="off"></label></div>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
  <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>
@@ -1174,7 +1474,7 @@ const SYNTAX=`<div class="syn">
 let typing=false;
 insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
- if(el.tagName==='SELECT'||el.type==='checkbox')return;
+ if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput')return;
  if(!typing){pushUndo();typing=true}
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
@@ -1225,6 +1525,7 @@ insp.addEventListener('click',e=>{
   case 'pinlist':S.sel.clear();renderWorld();renderInsp();break;
   case 'addpin':{pushUndo();const p=addPinFor(o);S.sel=new Set([p.id]);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40);break}
   case 'ifmode':pushUndo();if(b.dataset.m!=='none')D().ifModeLast=b.dataset.m;D().ifMode=b.dataset.m;changed();break;
+  case 'removeTag':setTags(o,deviceTags(o).filter((_,i)=>i!==+b.dataset.index));break;
   case 'rackSide':{
    pushUndo();o.rackSide=o.rackSide===b.value?'':b.value;
    $$('[data-a="rackSide"]',insp).forEach(btn=>btn.setAttribute('aria-pressed',btn.value===o.rackSide));
@@ -1382,12 +1683,13 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
  cloudBusy=false;updSync();if(cloudDirty)pushCloud()}
 function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
-function loadDoc(d){S.doc=normalize(d);S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
+function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
 function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];return d}
 function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
 const fmtT=t=>{const d=new Date(t);const p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+function openSample(){saveLocal();const d=sample();d.id=uid('d');d.updated=Date.now();loadDoc(d);saveLocal();closePop();toast('已開啟範例圖（另存為新圖面，可隨意修改）')}
 let delArm=0;
 $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="new"><span>＋ 新增空白架構圖</span></button>
@@ -1406,7 +1708,7 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <div class="hint" style="padding:6px 10px">${esc(syncText())}</div></div>`)};
 pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
  if(p==='new'){saveLocal();loadDoc(blank());saveLocal();closePop()}
- else if(p==='sample'){saveLocal();const d=sample();d.id=uid('d');d.updated=Date.now();loadDoc(d);saveLocal();closePop();toast('已開啟範例圖（另存為新圖面，可隨意修改）')}
+ else if(p==='sample')openSample();
  else if(p==='copy'){saveLocal();const c=JSON.parse(JSON.stringify(D()));c.id=uid('d');c.name=D().name+' 副本';c.updated=Date.now();loadDoc(c);saveLocal();scheduleSave();closePop()}
  else if(p==='import'){$('#fileIn').click();closePop()}
  else if(p==='cfg'){closePop();openCfg()}
@@ -1925,6 +2227,7 @@ function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){t
 /* ---------- toast & keys ---------- */
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
+ if(S.mode==='rack')return;
  const tag=(e.target.tagName||'').toLowerCase();const inField=['input','textarea','select'].includes(tag);
  const mod=e.metaKey||e.ctrlKey;
  if(mod&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();e.shiftKey?redo():undo();return}
@@ -1972,6 +2275,13 @@ function sample(){
  d.zones.push({id:uid('z'),name:'DMZ 172.16.10.0/24',x:-700,y:160,w:300,h:420,color:'amber'});
  d.zones.push({id:uid('z'),name:'分點',x:560,y:140,w:300,h:500,color:'green'});
  d.notes.push({id:uid('t'),x:-460,y:-300,text:'範例資料：可用左上「圖面」新增空白圖。\n底部輸入列可以直接打指令畫圖。'});
+ const place=(n,location,rackId,rackUnit,rackSide)=>Object.assign(n,{location,rackId,rackUnit,rackSide});
+ place(fw,'台北總部','A-01','U32','前');
+ place(fb,'台北總部','A-01','U31','前');
+ place(core,'台北總部','A-01','U29–U30','前+後');
+ place(dmz,'台北總部','A-01','U27','後');
+ place(web,'台北總部','A-01','U15–U16','前+後');
+ place(br,'高雄分點','B-01','U12','前');
  d.updated=1;
  return d;
 }
@@ -1984,7 +2294,8 @@ if(last){try{boot=JSON.parse(LS.get('nds:doc:'+last))}catch(e){}}
 if(!boot&&idx().length){try{boot=JSON.parse(LS.get('nds:doc:'+idx()[0].id))}catch(e){}}
 if(boot)S.doc=normalize(boot);else{S.doc=sample();S.sampleOpen=true}
 $('#docName').value=D().name;
-setMode(LS.get('nds:mode')==='disc'?'disc':'draw');
+const savedMode=LS.get('nds:mode');
+setMode(['disc','rack'].includes(savedMode)?savedMode:'draw');
 const pp=LS.get('nds:panel');showPanel(narrow()?false:pp!=='0');
 updUndo();
 if(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>1){/* iPad: wait for first pencil touch to switch mode */}

@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.24
+# 網路架構速繪 v1.0.25
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -15,6 +15,14 @@
 從右下角或「顯示」選單開啟「使用說明」。選「圖面」→「＋ 新增空白架構圖」，在底部輸入 `Internet - FW1 - Core - SW1`，再按「加入」即可建立第一張圖。若已隱藏底部輸入列，點畫布後按 `/` 即可叫回。
 
 [![使用快速輸入建立 4 台設備和 3 條連線](guide/images/overview.png)](https://sfwangg.github.io/Network-topology-design/guide/#start)
+
+### 查看機櫃與標記設備
+
+在「繪圖」選取設備，展開「序號與位置」，填入位置、機櫃編號、層位（如 `U12`、`U12–U13` 或 `第 3 層`），再選擇「前」、「後」或「前+後」。切到「機櫃」即可按位置和機櫃編號查看配置。點選設備會回到繪圖並展開屬性。可從「圖面」開啟總部＋分點範例，試看兩座機櫃。
+
+「精簡」會折疊連續空位。「全部」從 U1 顯示到 U42，若設備超過 U42，則延伸到最高層。顯示範圍不代表機櫃的實際高度。同一面的重疊層位會標紅，未指定前後的設備會獨立列出。缺少編號或無法判讀層位的設備可在「待配置」查看。
+
+在設備標題旁輸入自訂 TAG，按 Enter 或「＋」逐一加入，點「×」移除。標籤和機櫃資料都會隨圖面與 JSON 儲存。
 
 ### 從設定檔與鄰居表畫圖
 
