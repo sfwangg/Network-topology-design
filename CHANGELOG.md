@@ -1,5 +1,15 @@
 # 變更記錄
 
+## v1.0.11（2026-12-13）
+- 「匯入設備」支援 FortiGate 設定備份檔（`.conf`／`show full-configuration`）
+  - 主機名稱；型號與 FortiOS 版本取自檔頭（如 FGT3HD → 300D、FG6H1E → 601E）
+  - 實體介面、VLAN 子介面（VLAN ID）、Aggregate／Redundant 及其成員、Hardware Switch、IPsec 介面（標示走哪個實體介面）
+  - 介面所屬 Zone、Alias、secondary IP 數量、停用狀態
+  - 靜態路由：沒寫 dst 視為預設路由；dstaddr 位址物件換成實際網段；blackhole、SD-WAN、停用、管理距離
+  - HA：heartbeat 介面標示為 Heartbeat 1／2；HA group 名稱與 ID 相同的兩台自動組成 FGCP HA，priority 較高的排在 Primary，heartbeat 線連到實際 hbdev 介面
+  - 有多個 VDOM 時路由標註 VDOM
+- 匯入視窗說明改為依廠牌條列
+
 ## v1.0.10（2026-12-13）
 - 「匯入設備」支援 Palo Alto `running-config.xml`
   - 主機名稱、管理介面 IP、乙太介面／子介面（VLAN tag）／Aggregate／VLAN／Loopback／Tunnel 介面與 IP
