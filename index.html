@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.6</title>
+<title>網路架構速繪 v1.0.7</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -121,6 +121,13 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .mi small{color:var(--mute);font-size:12px;white-space:nowrap}
 .mi.cur{background:var(--hover);font-weight:650}
 .sep{height:1px;background:var(--line);margin:6px 0}
+#modal{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.45);display:grid;place-items:center;padding:16px}
+.mbox{background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.mbox h2{margin:0 0 6px}
+.cfgrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;margin:6px 0}
+.cfgrow input{width:22px;height:22px;accent-color:var(--accent)}
+.cfgrow .meta{font-size:13px;color:var(--mute)}
+.cfgrow.dup{opacity:.55}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:calc(100vw - 32px);text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 #zoomCtl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -162,7 +169,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.6</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.7</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -224,6 +231,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   </footer>
 </div>
 <div id="pop" hidden></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div></div>
+<input type="file" id="cfgIn" multiple hidden>
 <div id="fly" hidden></div>
 <div id="toast" role="status"></div>
 <svg id="ghost" hidden viewBox="-30 -30 60 60"></svg>
@@ -505,7 +514,7 @@ function makeHA(n,mode,peerExisting){
  }else{g.name=n.name.replace(/[-_ ]?[AaBb12]$/,'')||n.name}
  g.members=[n.id,p.id];n.group=g.id;p.group=g.id;D().groups.push(g);
  // HA links
- const pick=(node,re,fallbackName)=>{const f=node.ifs.find(i=>re.test(i.n));if(f)return f.n;const used=usedIfs(node.id);const free=node.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n));const last=free[free.length-1];return last?last.n:ensureIf(node,fallbackName).n};
+ const pick=(node,re,fallbackName)=>{const f=node.ifs.find(i=>re.test(i.n))||node.ifs.find(i=>re.test(i.vlan||''));if(f)return f.n;const used=usedIfs(node.id);const free=node.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n));const last=free[free.length-1];return last?last.n:ensureIf(node,fallbackName).n};
  const mk=(re,fb,label,role)=>{const ai=pick(n,re,fb);const bi=p.ifs.find(i=>i.n===ai)?ai:pick(p,re,fb);const l=addLink(n.id,p.id,'ha',{ai,bi,label,noMirror:true});for(const [node,ifn] of [[n,ai],[p,bi]]){const f=ensureIf(node,ifn);if(!f.vlan&&role)f.vlan=role}return l};
  if(n.type==='cp')mk(/^sync$/i,'Sync','Sync','');
  else if(n.type==='pa'){mk(/^ha1(-a)?$/i,'HA1','HA1','HA1');mk(/^ha2$|^ha1-b$/i,'HA2','HA2','HA2')}
@@ -646,7 +655,7 @@ function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;
  const W=cw+iw+18,H=list.length*17+(rows.length>max?17:0)+8;if(gp&&gp.x>n.x)bx=-bx-W;
  return{x:bx,y:-30,W,H,list,more:rows.length-list.length,cw,vtxt}}
 function rtGeom(n){const rts=(n.routes||[]).filter(r=>r.dst);if(!rts.length||!D().rtShow||n.rtShow===false)return null;
- const max=8,list=rts.slice(0,max);const by=(modelBy(n.type,n.model)?62:46)+(n.sn?16:0)+12;const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
+ const max=8,list=rts.slice(0,max);let by=(modelBy(n.type,n.model)?62:46)+(n.sn?16:0)+12;{const ib=ifGeom(n,usedIfs(n.id));if(ib&&ib.x<40&&ib.x+ib.W>-40||ib&&ib.y+ib.H+10>by&&ib.x<200)by=Math.max(by,ib.y+ib.H+10)}const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
  const W=Math.max(tw('路由表',FN_SM),...list.map(r=>tw(txt(r),'11px '+F_MONO)))+16,H=18+list.length*15+(rts.length>max?15:0)+4;
  return{x:-W/2,y:by,W,H,list,more:rts.length-list.length,txt}}
 const PIN_ST={open:['討論中','#2563eb'],todo:['待辦','#c026d3'],done:['已確認','#16a34a']};
@@ -656,7 +665,7 @@ function pinSVG(p,sel){const {x,y}=pinPos(p);const [,col]=PIN_ST[p.status]||PIN_
  return `<g data-k="pin" data-id="${p.id}">`+(sel?`<circle class="pinsel" cx="${x}" cy="${y}" r="17"/>`:'')+`<rect class="pinc" x="${x+16}" y="${y-11}" width="${w}" height="22" rx="6" stroke="${col}"/><text class="pinct" x="${x+24}" y="${y+4}">${esc(tt)}</text><circle class="pinb" cx="${x}" cy="${y}" r="12.5" fill="${col}"/><text class="pint" x="${x}" y="${y+.5}">${p.num}</text></g>`}
 const hlCol='#f5d000';
 function dinkSVG(s){if(s.hl){const pts=unflat(s.pts);const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');return `<path data-k="dink" data-id="${s.id}" d="${d}" fill="none" stroke="${hlCol}" stroke-opacity=".45" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round"/>`}return `<path data-k="dink" data-id="${s.id}" d="${inkPath(unflat(s.pts),s.w)}" fill="${inkCol(s.c)}"/>`}
-function nodeBottom(n){let b=(modelBy(n.type,n.model)?72:56)+(n.sn?16:0);const r=(n.routes||[]).filter(r=>r.dst);if(r.length&&D().rtShow&&n.rtShow!==false){const k=Math.min(r.length,8);b+=12+18+k*15+(r.length>8?15:0)+4}return b+6}
+function nodeBottom(n){const rg=rtGeom(n);if(rg)return rg.y+rg.H+6;return (modelBy(n.type,n.model)?72:56)+(n.sn?16:0)+6}
 function nodeSVG(n,s,used){
  const t=TYPES[n.type]||TYPES.server;const m=modelBy(n.type,n.model);
  const hv=S.hover===n.id;
@@ -916,7 +925,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.6';
+const APP_VER='1.0.7';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1264,6 +1273,7 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="sample"><span>開啟範例圖</span><small>總部 HA＋分點 VPN</small></button>
  <button class="mi" data-p="copy"><span>複製目前這張</span></button>
  <button class="mi" data-p="json"><span>匯出 JSON</span><small>帶到其他裝置</small></button>
+ <button class="mi" data-p="cfg"><span>匯入設備設定檔</span><small>Check Point config</small></button>
  <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
  <div class="sep"></div>
  ${window.claude?'':`<a class="mi" href="guide/hq-branch.json" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
@@ -1278,6 +1288,7 @@ pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!
  else if(p==='sample'){saveLocal();const d=sample();d.id=uid('d');d.updated=Date.now();loadDoc(d);saveLocal();closePop();toast('已開啟範例圖（另存為新圖面，可隨意修改）')}
  else if(p==='copy'){saveLocal();const c=JSON.parse(JSON.stringify(D()));c.id=uid('d');c.name=D().name+' 副本';c.updated=Date.now();loadDoc(c);saveLocal();scheduleSave();closePop()}
  else if(p==='import'){$('#fileIn').click();closePop()}
+ else if(p==='cfg'){closePop();openCfg()}
  else if(p==='open'){saveLocal();openById(b.dataset.id);closePop()}
  else if(p==='del'){if(Date.now()-delArm>3000){delArm=Date.now();b.querySelector('span').textContent='再點一次確認刪除「'+D().name+'」';return}
   const id=D().id;LS.del('nds:doc:'+id);setIdx(idx().filter(x=>x.id!==id));if(cloud){cloudList=cloudList.filter(x=>x.id!==id);cloud.db.doc(cloud.col+'/'+id).delete().catch(()=>{})}
@@ -1445,6 +1456,92 @@ async function exportPPTX(){
  await saveFile(safeName(d.name)+'.pptx',blob);
  }catch(e){console.error(e);toast('PowerPoint 產生失敗：'+(e&&e.message||e))}
 }
+
+/* ---------- device config import (Check Point Gaia clish) ---------- */
+const cfgClean=t=>String(t).replace(/\r/g,'').replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/\x1b\][^\x07]*\x07/g,'').replace(/-- ?More ?--\s*/g,'');
+function cfgVendor(t){if(/^\s*set interface \S+ ipv4-address /m.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
+function parseCP(text,file){
+ const t=cfgClean(text);const maestro=/\[Global\]/.test(t);
+ const secs=[];let cur=null;
+ for(const raw of t.split('\n')){const l=raw.trim();const m=l.match(/^# Configuration of (\S+)/);if(m){cur={hdr:m[1],lines:[]};secs.push(cur);continue}if(!cur){cur={hdr:'',lines:[]};secs.push(cur)}cur.lines.push(l)}
+ const devs=[];
+ for(const sec of secs){
+  const ifm=new Map();const ifc=n=>{if(!ifm.has(n))ifm.set(n,{n,ip:'',cm:'',state:'',bondOf:''});return ifm.get(n)};
+  const bonds={};const routes=new Map();const vips={};let host='',sync='',inVip=false,any=false;
+  for(const l of sec.lines){let m;
+   if((m=l.match(/^set hostname (\S+)/))){host=m[1];any=true;continue}
+   if((m=l.match(/^set interface (\S+) ipv4-address (\d+\.\d+\.\d+\.\d+) (mask-length|subnet-mask) (\S+)/))){const len=m[3]==='mask-length'?+m[4]:mask2len(m[4]);if(m[1]!=='lo')ifc(m[1]).ip=m[2]+(len!=null?'/'+len:'');any=true;continue}
+   if((m=l.match(/^set interface (\S+) comments "?(.*?)"?\s*$/))){ifc(m[1]).cm=m[2];continue}
+   if((m=l.match(/^set interface (\S+) state (on|off)/))){if(m[1]!=='lo')ifc(m[1]).state=m[2];continue}
+   if((m=l.match(/^add interface (\S+) vlan (\d+)/))){ifc(m[1]+'.'+m[2]);continue}
+   if((m=l.match(/^add bonding group (\S+) interface (\S+)/))){(bonds[m[1]]=bonds[m[1]]||[]).push(m[2]);continue}
+   if((m=l.match(/^add bonding group (\S+)/))){ifc('bond'+m[1]);continue}
+   if((m=l.match(/^set static-route (\S+) comment "?(.*?)"?\s*$/))){const d=m[1]==='default'?'0.0.0.0/0':m[1];const r=routes.get(d)||{dst:d,gw:'',ifn:'',note:''};r.note=m[2];routes.set(d,r);continue}
+   if((m=l.match(/^set static-route (\S+) nexthop (?:gateway (?:address (\d+\.\d+\.\d+\.\d+)|logical (\S+))|(blackhole|reject))/))){const d=m[1]==='default'?'0.0.0.0/0':m[1];const key=d+'|'+(m[2]||m[3]||m[4]);const old=routes.get(d);const r=(old&&!old.gw)?old:{dst:d,gw:'',ifn:'',note:old?old.note:''};r.gw=m[2]||m[4]||'';if(m[3])r.ifn=m[3];routes.set(old&&old.gw&&old.gw!==r.gw?key:d,r);any=true;continue}
+   if(/^Virtual cluster interfaces/.test(l)){inVip=true;continue}
+   if(inVip&&(m=l.match(/^(\S+)\s+(\d+\.\d+\.\d+\.\d+)\s*$/))){vips[m[1]]=m[2];continue}
+   if(inVip&&/[>#]\s*$|^\S+>/.test(l))inVip=false;
+   if((m=l.match(/^(\S+) \(S\)\s+\S+/))){sync=m[1];continue}
+  }
+  if(!any)continue;
+  for(const [g,mem] of Object.entries(bonds)){const b=ifc('bond'+g);for(const x of mem)ifc(x).bondOf='bond'+g;b.members=mem}
+  const ifs=[...ifm.values()].filter(i=>i.ip||/^bond/.test(i.n)||i.bondOf||i.n.includes('.')||i.state==='on'||i.n===sync).map(i=>({n:i.n,ip:i.ip,vlan:i.n===sync?'Sync':(i.cm||(i.members?i.members.join('+'):''))}));
+  const nets=ifs.map(i=>({n:i.n,p:parseIP(i.ip)})).filter(x=>x.p&&!x.p.bad&&x.p.len!=null);
+  const rts=[...routes.values()].map(r=>{if(!r.ifn&&r.gw){const g=ip2n(r.gw);const hit=g!=null&&nets.find(x=>inNet(g,x.p));if(hit)r.ifn=hit.n}return r});
+  const v2={};for(const [k,v] of Object.entries(vips)){const i=ifs.find(x=>x.n===k);const p=i&&parseIP(i.ip);v2[k]=v+(p&&p.len!=null?'/'+p.len:'')}
+  let name=(!host||host.includes('%'))?(sec.hdr||host||'CP-GW'):host;
+  devs.push({vendor:'cp',name,host,hdr:sec.hdr,ifs,routes:rts,vips:v2,file})
+ }
+ if(maestro&&devs.length>1){const base=(devs[0].host||devs[0].name).replace(/-?%m$/,'')||devs[0].name;const d={...devs[0],name:base,maestro:true,note:`Maestro Security Group，成員：${devs.map(x=>x.hdr).filter(Boolean).join('、')}`};return [d]}
+ if(maestro&&devs.length===1){devs[0].maestro=true;devs[0].name=(devs[0].host||devs[0].name).replace(/-?%m$/,'')||devs[0].name;devs[0].note='Maestro Security Group'}
+ return devs;
+}
+let cfgState={devs:[],msgs:[]};
+function openCfg(){cfgState={devs:[],msgs:[]};renderCfg();$('#modal').hidden=false}
+function closeCfg(){$('#modal').hidden=true}
+function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
+ const sel=[...S.sel].map(byId).filter(o=>kindOf(o)==='node');
+ box.innerHTML=`<h2 id="mTitle">匯入設備設定檔</h2>
+ <div class="hint">目前支援 <b>Check Point Gaia clish</b> 的 <code>show configuration</code>（PuTTY／MobaXterm 的 log 檔也可以，含 <code>cphaprob -a if</code> 會一起讀 VIP 與 Sync；Maestro 的 gclish 輸出會合併成一個 Security Group）。Palo Alto、FortiGate 等你提供範例後加入。只讀主機名稱、介面、IP、路由，密碼雜湊等內容不會存下來。</div>
+ <div class="acts" style="margin-top:10px"><button class="btn" data-m="file">選擇檔案（可多選）</button><button class="btn" data-m="clear">清除</button></div>
+ <textarea class="in mono" id="cfgText" placeholder="或直接把設定文字貼在這裡" style="min-height:110px;margin-top:8px"></textarea>
+ <div class="acts"><button class="btn sm" data-m="parse">解析貼上的文字</button></div>
+ ${st.msgs.length?`<div class="hint" style="margin-top:8px;color:var(--bad)">${st.msgs.map(esc).join('<br>')}</div>`:''}
+ ${st.devs.length?`<h3>找到 ${st.devs.length} 台設備</h3>${st.devs.map((d,i)=>`<label class="cfgrow${d.dup?' dup':''}"><input type="checkbox" data-ci="${i}"${d.on?' checked':''}><span><b>${esc(d.name)}</b>${d.maestro?' <span class="pill">Maestro</span>':''}${d.pair!=null?` <span class="pill" style="color:var(--ha)">與 ${esc(st.devs[d.pair].name)} 組 ClusterXL</span>`:''}<span class="meta" style="display:block">${d.ifs.length} 個介面 · ${d.routes.length} 筆路由${Object.keys(d.vips).length?' · '+Object.keys(d.vips).length+' 個 VIP':''} · ${esc(d.file||'貼上')}${d.dup?' · 名稱重複，預設略過':''}</span></span><span class="pill">Check Point</span></label>`).join('')}
+  <label class="chk"><input type="checkbox" id="cfgPair" checked>VIP 相同的兩台自動組成 ClusterXL HA</label>
+  ${sel.length===1&&st.devs.filter(d=>d.on).length===1?`<label class="chk"><input type="checkbox" id="cfgInto">寫入目前選取的「${esc(sel[0].name)}」，不另外新增</label>`:''}
+  <div class="acts" style="margin-top:10px"><button class="btn pri" data-m="go">匯入到圖面</button><button class="btn" data-m="close">取消</button></div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-m="close">關閉</button></div>`}`;
+}
+function cfgAdd(text,file){const v=cfgVendor(cfgClean(text));
+ if(v==='cp'){const ds=parseCP(text,file);if(!ds.length)cfgState.msgs.push(`${file||'貼上的文字'}：沒有找到介面或路由`);for(const d of ds){d.on=true;if(cfgState.devs.some(x=>x.name===d.name)){d.dup=true;d.on=false}cfgState.devs.push(d)}}
+ else if(v==='pa'||v==='fg')cfgState.msgs.push(`${file||'貼上的文字'}：看起來是 ${v==='pa'?'Palo Alto':'FortiGate'} 設定，這個格式還在等範例，尚未支援`);
+ else cfgState.msgs.push(`${file||'貼上的文字'}：認不出是哪一家的設定`);
+ // pair by identical VIP set
+ const sig=d=>Object.entries(d.vips).map(([k,v])=>k+'='+v.split('/')[0]).sort().join(',');
+ cfgState.devs.forEach(d=>d.pair=null);
+ const active=cfgState.devs.filter(d=>!d.dup&&sig(d));
+ for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){const a=active[i],b=active[j];if(a.pair==null&&b.pair==null&&sig(a)===sig(b)){a.pair=cfgState.devs.indexOf(b);b.pair=cfgState.devs.indexOf(a)}}
+}
+$('#cfgIn').addEventListener('change',async e=>{for(const f of e.target.files){try{cfgAdd(await f.text(),f.name)}catch(_){cfgState.msgs.push(f.name+'：讀取失敗')}}e.target.value='';renderCfg()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){closeCfg();return}const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+ if(m==='file')$('#cfgIn').click();
+ else if(m==='clear'){cfgState={devs:[],msgs:[]};renderCfg()}
+ else if(m==='parse'){const v=$('#cfgText').value;if(v.trim()){cfgAdd(v,'');renderCfg()}}
+ else if(m==='close')closeCfg();
+ else if(m==='go')cfgImport();
+});
+$('#modal').addEventListener('change',e=>{const i=e.target.dataset.ci;if(i!=null){cfgState.devs[+i].on=e.target.checked}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeCfg()});
+function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){toast('沒有勾選任何設備');return}
+ pushUndo();const pairOn=$('#cfgPair')?$('#cfgPair').checked:true;const into=$('#cfgInto')&&$('#cfgInto').checked;
+ const fill=(n,d)=>{n.ifs=d.ifs.map(i=>({...i}));n.routes=d.routes.map(r=>({...r}));if(d.note)n.note=d.note;n.model=''};
+ if(into){const n=[...S.sel].map(byId).find(o=>kindOf(o)==='node');fill(n,devs[0]);n.name=devs[0].name;closeCfg();changed();toast(`已把 ${devs[0].name} 的設定寫入`);return}
+ const done=new Set();let base=freeSpot(null);let x=base.x,y=base.y;const made=[];
+ for(const d of devs){if(done.has(d))continue;const mate=pairOn&&d.pair!=null?cfgState.devs[d.pair]:null;const useMate=mate&&mate.on&&!done.has(mate);
+  const a=addNode('cp',x,y,{name:d.name,model:''});fill(a,d);made.push(a);done.add(d);
+  const wOf=n=>{const ib=ifGeom(n,new Set());const rg=rtGeom(n);return Math.max(ib?ib.x+ib.W:60,rg?rg.x+rg.W:60)};
+  if(useMate){const b=addNode('cp',x+340,y,{name:mate.name,model:''});fill(b,mate);made.push(b);done.add(mate);const g=makeHA(a,'ha',b);if(g){g.vips={...d.vips}}x+=340+wOf(b)+140}else x+=Math.max(380,wOf(a)+160)}
+ S.sel=new Set(made.map(n=>n.id));closeCfg();changed();fit();toast(`已匯入 ${made.length} 台設備`)}
 
 /* ---------- toast & keys ---------- */
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}

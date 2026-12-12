@@ -1,5 +1,13 @@
 # 變更記錄
 
+## v1.0.7（2026-12-12）
+- 新增「圖面 → 匯入設備設定檔」：可一次選多個 Check Point Gaia（clish `show configuration`）文字檔
+- 自動擷取主機名稱、介面 IP/Mask、VLAN、Bond 成員、介面說明、靜態路由（含 blackhole / logical）
+- 讀取 `cphaprob -a if` 的 VIP 與 Sync 介面；VIP 相同的兩台自動組成 ClusterXL HA
+- Maestro gclish 設定檔（多個成員段落）合併為一台 Security Group
+- 名稱重複的檔案預設略過；密碼雜湊等敏感資訊不會被讀入
+- 路由表在介面表較長時改排在介面表下方，不再互相遮蓋
+
 ## v1.0.6（2026-12-12）
 
 - Maestro MHO 可建立 HA（雙 Orchestrator 備援）：一鍵長出第二台 MHO 並畫上 Sync 線，連到 MHO 的線路會自動同步到另一台
