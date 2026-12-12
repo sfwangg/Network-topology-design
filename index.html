@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.12</title>
+<title>網路架構速繪 v1.0.13</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -171,7 +171,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.12</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.13</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -723,10 +723,17 @@ let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
  return `<div class="pi pg" data-type="${cur}" data-group="${g.k}" title="點一下展開${g.h}；直接拖曳可放置目前這種"><svg viewBox="-31 -31 62 62">${glyph(cur)}</svg><span>${g.h}</span><i class="caret" aria-hidden="true"></i></div>`}).join('');
- $('#pal').insertAdjacentHTML('beforeend',`<div class="ph pcfgh">匯入</div><button type="button" class="pcfg" data-imp="cfg" title="匯入設備設定檔（Check Point／Palo Alto／FortiGate／Aruba CX）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-3-3 3 3 3-3"/></svg><span>匯入設備</span></button><button type="button" class="pcfg" data-imp="lldp" title="匯入 LLDP／CDP 鄰居表，自動畫出實體連線"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="7" height="5" rx="1"/><rect x="14.5" y="15.5" width="7" height="5" rx="1"/><rect x="14.5" y="3.5" width="7" height="5" rx="1"/><path d="M9.5 6h5M6 8.5v5.5a2 2 0 0 0 2 2h6.5"/></svg><span>匯入 LLDP／CDP</span></button>`);$$('#pal .pcfg').forEach(b=>b.onclick=()=>b.dataset.imp==='lldp'?openLldp():openCfg());
+ $('#pal').insertAdjacentHTML('beforeend',`<div class="pi pg" data-imp="menu" title="匯入設備設定檔，或匯入 LLDP／CDP 鄰居表"><svg viewBox="-31 -31 62 62">${IMP_ICON.cfg}</svg><span>匯入</span><i class="caret" aria-hidden="true"></i></div>`);
  if(S.armed)$$('.pi').forEach(p=>p.classList.toggle('armed',p.dataset.type===S.armed&&!p.dataset.group||(p.dataset.group&&PALETTE.find(g=>g.k===p.dataset.group).ts.includes(S.armed))))}
+const IMP_ICON={cfg:`<rect x="-26" y="-26" width="52" height="52" rx="12" fill="none" stroke="#5b6b7f" stroke-width="3"/><g transform="translate(-14.4,-14.4) scale(1.2)" fill="none" stroke="#5b6b7f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-3-3 3 3 3-3"/></g>`,
+ lldp:`<rect x="-26" y="-26" width="52" height="52" rx="12" fill="none" stroke="#5b6b7f" stroke-width="3"/><g transform="translate(-14.4,-14.4) scale(1.2)" fill="none" stroke="#5b6b7f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="7" height="5" rx="1"/><rect x="14.5" y="15.5" width="7" height="5" rx="1"/><rect x="14.5" y="3.5" width="7" height="5" rx="1"/><path d="M9.5 6h5M6 8.5v5.5a2 2 0 0 0 2 2h6.5"/></g>`};
 renderPal();
 const fly=$('#fly');let flyG=null;
+function openImpFly(anchor){if(flyG==='imp'&&!fly.hidden){closeFly();return}flyG='imp';
+ fly.innerHTML=`<div class="fh">匯入</div><div class="fr"><div class="pi" data-imp="cfg" title="Check Point／Palo Alto／FortiGate／Aruba CX 設定檔"><svg viewBox="-31 -31 62 62">${IMP_ICON.cfg}</svg><span>匯入設備</span></div><div class="pi" data-imp="lldp" title="LLDP／CDP 鄰居表，自動畫出實體連線"><svg viewBox="-31 -31 62 62">${IMP_ICON.lldp}</svg><span>匯入 LLDP／CDP</span></div></div>`;fly.hidden=false;
+ const r=anchor.getBoundingClientRect(),fw=fly.offsetWidth,fh=fly.offsetHeight;const horiz=$('#pal').offsetWidth>$('#pal').offsetHeight;
+ let x,y;if(horiz){x=clamp(r.left+r.width/2-fw/2,8,innerWidth-fw-8);y=r.top-fh-8}else{x=r.right+8;y=clamp(r.top+r.height/2-fh/2,8,innerHeight-fh-8)}
+ fly.style.left=x+'px';fly.style.top=y+'px';$$('.pg').forEach(p=>p.classList.toggle('open',p.dataset.imp==='menu'))}
 function openFly(gk,anchor){const g=PALETTE.find(x=>x.k===gk);if(flyG===gk&&!fly.hidden){closeFly();return}flyG=gk;
  fly.innerHTML=`<div class="fh">${g.h}</div><div class="fr">${g.ts.map(t=>piHTML(t)).join('')}</div>`;fly.hidden=false;
  const r=anchor.getBoundingClientRect(),fw=fly.offsetWidth,fh=fly.offsetHeight;const horiz=$('#pal').offsetWidth>$('#pal').offsetHeight;
@@ -736,7 +743,7 @@ function closeFly(){fly.hidden=true;flyG=null;$$('.pg').forEach(p=>p.classList.r
 function arm(t){S.armed=(t&&S.armed!==t)?t:null;$$('.pi').forEach(p=>{const g=p.dataset.group&&PALETTE.find(x=>x.k===p.dataset.group);p.classList.toggle('armed',!!S.armed&&(g?g.ts.includes(S.armed):p.dataset.type===S.armed))});if(S.armed)toast(`點一下畫布放置 ${TYPES[t].label}`)}
 function pickFromFly(t){const g=PALETTE.find(x=>x.ts.includes(t)&&x.fold);if(g){palCur[g.k]=t;LS.set('nds:palcur',JSON.stringify(palCur));renderPal()}}
 {let pd=null;const ghost=$('#ghost');
- const down=e=>{const pi=e.target.closest('.pi');if(!pi)return;e.preventDefault();pd={t:pi.dataset.type,group:pi.dataset.group||null,inFly:!!pi.closest('#fly'),el:pi,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};try{pi.setPointerCapture(e.pointerId)}catch(_){}};
+ const down=e=>{const pi=e.target.closest('.pi');if(!pi)return;if(pi.dataset.imp){e.preventDefault();return}e.preventDefault();pd={t:pi.dataset.type,group:pi.dataset.group||null,inFly:!!pi.closest('#fly'),el:pi,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId};try{pi.setPointerCapture(e.pointerId)}catch(_){}};
  const move=e=>{if(!pd||e.pointerId!==pd.id)return;if(!pd.moved&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8){pd.moved=true;ghost.innerHTML=glyph(pd.t);ghost.hidden=false;if(pd.inFly){fly.style.visibility='hidden'}}if(pd.moved){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}};
  const end=e=>{if(!pd||e.pointerId!==pd.id)return;ghost.hidden=true;fly.style.visibility='';const {t,moved,group,inFly,el}=pd;pd=null;
   if(!moved){if(group){openFly(group,el);return}if(inFly){pickFromFly(t);closeFly()}arm(t);return}
@@ -744,6 +751,7 @@ function pickFromFly(t){const g=PALETTE.find(x=>x.ts.includes(t)&&x.fold);if(g){
   const r=cv.getBoundingClientRect();if(e.type==='pointerup'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){const w=toWorld(e.clientX,e.clientY);pushUndo();const n=addNode(t,snap(w.x),snap(w.y));S.sel=new Set([n.id]);arm(null);changed()}};
  for(const el of [$('#pal'),fly]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
  document.addEventListener('pointerdown',e=>{if(!fly.hidden&&!fly.contains(e.target)&&!e.target.closest('.pg'))closeFly()});
+ for(const el of [$('#pal'),fly])el.addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!b)return;const k=b.dataset.imp;if(k==='menu'){openImpFly(b);return}closeFly();k==='lldp'?openLldp():openCfg()});
 }
 
 /* ---------- pointer interaction ---------- */
@@ -965,7 +973,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.12';
+const APP_VER='1.0.13';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
