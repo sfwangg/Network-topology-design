@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.13</title>
+<title>網路架構速繪 v1.0.14</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -142,6 +142,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 #legend svg{width:44px;height:14px}
 #modeBadge{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:13px;font-weight:650;color:#fff;background:var(--disc);border-radius:99px;padding:6px 14px;pointer-events:none;white-space:nowrap}
 #app.disc #pal{display:none}
+#app.nocmd #cmd{display:none}
 #app.disc #stage{grid-column:1/3;box-shadow:inset 0 0 0 3px var(--disc)}
 #modeSeg .tb{font-weight:650;padding:0 14px}
 #modeSeg .tb[data-mode=disc][aria-pressed=true]{background:var(--disc);color:#fff}
@@ -171,7 +172,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.13</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.14</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -973,7 +974,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.13';
+const APP_VER='1.0.14';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1291,6 +1292,8 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="rt"${d.rtShow?' checked':''}>路由表</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="disc"${S.discShow!==false?' checked':''}>討論點與標註（繪圖模式時）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
+ <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -1298,7 +1301,9 @@ pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const 
  else if(v==='ifall'){pushUndo();d.ifMode=e.target.checked?'all':'filled';changed()}
  else if(v==='rt'){pushUndo();d.rtShow=e.target.checked;changed()}
  else if(v==='disc'){S.discShow=e.target.checked;LS.set('nds:disc',S.discShow?'1':'0');renderWorld()}
- else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}});
+ else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}
+ else if(v==='cmd'){setCmdShow(e.target.checked)}});
+function setCmdShow(on){S.cmdOn=on;LS.set('nds:cmd',on?'1':'0');$('#app').classList.toggle('nocmd',!on);requestAnimationFrame(()=>{layoutVars();renderWorld()})}
 
 /* ---------- storage ---------- */
 let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
@@ -1860,7 +1865,7 @@ document.addEventListener('keydown',e=>{
  if(inField){if(e.key==='Escape')e.target.blur();return}
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSel();return}
  if(e.key==='Escape'){S.sel.clear();S.armed=null;S.pendingLink=null;$$('.pi').forEach(p=>p.classList.remove('armed'));closePop();renderWorld();renderInsp();return}
- if(e.key==='/'){e.preventDefault();$('#cmdIn').focus();return}
+ if(e.key==='/'){e.preventDefault();if(S.cmdOn===false)setCmdShow(true);$('#cmdIn').focus();return}
  if(e.key==='+'||e.key==='='){zoomCenter(1.25);return}
  if(e.key==='-'||e.key==='_'){zoomCenter(0.8);return}
  if(e.key==='0'){zoomCenter(1/S.view.k);return}
@@ -1906,7 +1911,7 @@ function sample(){
 
 /* ---------- boot ---------- */
 try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}
-S.inkColor=LS.get('nds:ink')||'red';S.legendOn=LS.get('nds:legend')!=='0';S.discShow=LS.get('nds:disc')!=='0';
+S.inkColor=LS.get('nds:ink')||'red';S.legendOn=LS.get('nds:legend')!=='0';S.cmdOn=LS.get('nds:cmd')!=='0';$('#app').classList.toggle('nocmd',!S.cmdOn);S.discShow=LS.get('nds:disc')!=='0';
 let boot=null;const last=LS.get('nds:last');
 if(last){try{boot=JSON.parse(LS.get('nds:doc:'+last))}catch(e){}}
 if(!boot&&idx().length){try{boot=JSON.parse(LS.get('nds:doc:'+idx()[0].id))}catch(e){}}
