@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.16</title>
+<title>網路架構速繪 v1.0.17</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -142,6 +142,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 #legend svg{width:44px;height:14px}
 #modeBadge{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:13px;font-weight:650;color:#fff;background:var(--disc);border-radius:99px;padding:6px 14px;pointer-events:none;white-space:nowrap}
 #app.disc #pal{display:none}
+#laser{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 #app.nocmd #cmd{position:fixed;right:calc(var(--stgr,0px) + 12px);bottom:calc(var(--both,0px) + 12px);padding:0;border:0;background:none;z-index:6;pointer-events:none}
 #app.nocmd #cmd>*:not(#guideLink){display:none!important}
 #app.nocmd #guideLink{pointer-events:auto;height:50px;border-radius:12px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -175,7 +176,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.16</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.17</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -183,6 +184,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <button class="tb" data-tool="pin" title="討論點 (N)：點設備或任意位置加上編號筆記"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><path d="M10 9.5h4M12 7.5v4"/></svg><span class="lbl">討論點</span></button>
       <button class="tb" data-tool="pen" title="標註筆 (P)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="lbl">標註筆</span></button>
       <button class="tb" data-tool="hl" title="螢光筆 (H)"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h6l1-2"/><path d="M8 14l8-10 4 3-8 10z"/></svg><span class="lbl">螢光筆</span></button>
+      <button class="tb" data-tool="laser" title="雷射筆 (L)：簡報指示用，軌跡一秒後自動消失、不會存檔"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="2.6"/><path d="M14.8 9.2 4 20"/><path d="M17 1.8v1.4M17 10.8v1.4M22.2 7h-1.4M13.2 7h-1.4M20.7 3.3l-1 1M14.3 9.7l-1 1M20.7 10.7l-1-1"/></svg><span class="lbl">雷射筆</span></button>
       <button class="tb" data-tool="erase" title="擦除標註 (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/></svg><span class="lbl">擦除</span></button>
     </div>
     <div class="seg" id="drawTools" role="toolbar" aria-label="工具">
@@ -212,6 +214,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   <nav id="pal" aria-label="設備"></nav>
 
   <main id="stage">
+    <canvas id="laser" aria-hidden="true"></canvas>
     <svg id="cv" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--grid)"/></pattern>
@@ -776,6 +779,22 @@ cv.addEventListener('pointerdown',e=>{
  }
  startAct(e);
 });
+/* ---------- 雷射筆（只畫在螢幕上，不存檔） ---------- */
+const LZ={pts:[],raf:0,lift:0};
+function laserAdd(e){const r=$('#stage').getBoundingClientRect();const t=performance.now();const last=LZ.pts[LZ.pts.length-1];if(last&&!last.br&&t-last.t>250)LZ.pts.push({br:true,t});LZ.pts.push({x:e.clientX-r.left,y:e.clientY-r.top,t});LZ.lift=0;if(!LZ.raf)LZ.raf=requestAnimationFrame(laserDraw)}
+function laserLift(){const t=performance.now();LZ.pts.push({br:true,t});LZ.lift=t}
+function laserDraw(){const c=$('#laser');const r=c.getBoundingClientRect();const dpr=devicePixelRatio||1;if(c.width!==Math.round(r.width*dpr)||c.height!==Math.round(r.height*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);const now=performance.now(),LIFE=900;
+ LZ.pts=LZ.pts.filter(p=>now-p.t<LIFE);
+ g.lineCap='round';g.lineJoin='round';
+ for(let i=1;i<LZ.pts.length;i++){const a=LZ.pts[i-1],b=LZ.pts[i];if(a.br||b.br)continue;const k=1-(now-b.t)/LIFE;if(k<=0)continue;
+  g.strokeStyle=`rgba(255,40,40,${(.28*k).toFixed(3)})`;g.lineWidth=14*k+2;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+  g.strokeStyle=`rgba(255,${Math.round(90+120*k)},${Math.round(90+120*k)},${k.toFixed(3)})`;g.lineWidth=4*k+1;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
+ const tip=[...LZ.pts].reverse().find(p=>!p.br);const live=tip&&(!LZ.lift||now-LZ.lift<120)&&now-tip.t<1500;
+ if(live){const gr=g.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,60,60,1)');gr.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(tip.x,tip.y,16,0,Math.PI*2);g.fill()}
+ LZ.raf=(LZ.pts.length||live)?requestAnimationFrame(laserDraw):0;if(!LZ.raf)g.clearRect(0,0,r.width,r.height)}
+$('#stage').addEventListener('pointermove',e=>{if(S.mode==='disc'&&S.tool==='laser'&&e.pointerType==='mouse'&&!e.buttons)laserAdd(e)});
+$('#stage').addEventListener('pointerleave',e=>{if(S.tool==='laser')laserLift()});
 function startPinch(){const [a,b]=[...touches.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,v:{...S.view}}}
 function startAct(e){
  const w=toWorld(e.clientX,e.clientY);const hi=hitInfo(e.target);const touch=e.pointerType==='touch';
@@ -784,6 +803,7 @@ function startAct(e){
  if(S.armed){act={...base,type:'place'};return}
  const tool=S.tool;
  if(S.mode==='disc'){
+  if(tool==='laser'){act={...base,type:'laser'};laserAdd(e);return}
   if(tool==='pen'||tool==='hl'){act={...base,type:'ink',layer:'disc',hl:tool==='hl',pts:[[w.x,w.y,pr(e)]]};drawInkPreview();return}
   if(tool==='erase'){act={...base,type:'erase',layer:'disc'};eraseAt(w);return}
   if(tool==='pin'&&hi.k!=='pin'){act={...base,type:'pin'};return}
@@ -830,6 +850,7 @@ cv.addEventListener('pointermove',e=>{
   case 'link':{const from=nodeBy(act.from);if(!from)break;const tgt=document.elementFromPoint(e.clientX,e.clientY);const hi=hitInfo(tgt);act.to=hi.k==='node'&&hi.id!==act.from?hi.id:null;const tn=act.to&&nodeBy(act.to);over.innerHTML=`<path class="pv" d="M${from.x} ${from.y}L${tn?tn.x:w.x} ${tn?tn.y:w.y}"/>`+(tn?`<rect class="selring" x="${tn.x-35}" y="${tn.y-35}" width="70" height="70" rx="15"/>`:'');break}
   case 'marquee':case 'zone':{if(!act.moved)break;const x=Math.min(w.x,act.w0.x),y=Math.min(w.y,act.w0.y);over.innerHTML=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(w.x-act.w0.x)}" height="${Math.abs(w.y-act.w0.y)}" rx="${act.type==='zone'?16:2}"/>`;break}
   case 'zresize':{if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));renderWorld();break}
+  case 'laser':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs)laserAdd(ev);break}
   case 'ink':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs){const p=toWorld(ev.clientX,ev.clientY);const l=act.pts[act.pts.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])*S.view.k>=1.5)act.pts.push([p.x,p.y,pr(ev)])}drawInkPreview();break}
   case 'erase':eraseAt(w);break;
  }
@@ -858,6 +879,7 @@ function endPointer(e){
   case 'zone':{if(cancelled)break;let x=Math.min(w.x,a.w0.x),y=Math.min(w.y,a.w0.y),ww=Math.abs(w.x-a.w0.x),hh=Math.abs(w.y-a.w0.y);if(!a.moved||ww<40){ww=360;hh=240;x=a.w0.x-40;y=a.w0.y-40}pushUndo();const z={id:uid('z'),name:'網段 '+(D().zones.length+1),x:snap(x),y:snap(y),w:Math.max(120,snap(ww)),h:Math.max(80,snap(hh)),color:'blue'};D().zones.push(z);S.sel=new Set([z.id]);setTool('select');changed();break}
   case 'zresize':if(a.undoPushed){updUndo();changed()}break;
   case 'text':{if(cancelled)break;pushUndo();const no={id:uid('t'),x:snap(w.x),y:snap(w.y),text:''};D().notes.push(no);S.sel=new Set([no.id]);setTool('select');changed();openEdit(no.id);break}
+  case 'laser':laserLift();break;
   case 'ink':{if(cancelled||!a.pts.length)break;pushUndo();const flat=[];for(const p of a.pts)flat.push(+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(2));if(a.layer==='disc')D().disc.ink.push(a.hl?{id:uid('k'),dl:1,hl:1,c:'hl',w:+hlSize().toFixed(2),pts:flat}:{id:uid('k'),dl:1,c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});else D().ink.push({id:uid('k'),c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});changed(false);break}
   case 'pin':if(!cancelled)addPinAt(w,a.hi);break;
   case 'erase':if(a.undoPushed)changed(false);break;
@@ -893,8 +915,8 @@ function setMode(m){S.mode=m;LS.set('nds:mode',m);$('#app').classList.toggle('di
  $('#cmdGo').textContent=m==='disc'?'記下':'加入';
  if(typeof closeFly==='function')closeFly();S.armed=null;S.sel.clear();layoutVars();setTool('select');
  requestAnimationFrame(()=>{layoutVars();applyView()})}
-$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註與螢光筆':'繪圖模式：可編輯架構')}}));
-function setTool(t){S.tool=t;S.pendingLink=null;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));cv.style.cursor=t==='pin'?'copy':t==='pen'||t==='hl'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';renderWorld();renderInsp()}
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
+function setTool(t){S.tool=t;S.pendingLink=null;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));cv.style.cursor=t==='laser'?'none':t==='pin'?'copy':t==='pen'||t==='hl'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';renderWorld();renderInsp()}
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#undoB').onclick=undo;$('#redoB').onclick=redo;
 $('#penModeB').onclick=()=>{setPenMode(!S.penMode,true);toast(S.penMode?'手指只負責平移與縮放，Pencil 負責畫':'手指也可拖曳與畫線')};
@@ -977,7 +999,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.16';
+const APP_VER='1.0.17';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1875,7 +1897,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='-'||e.key==='_'){zoomCenter(0.8);return}
  if(e.key==='0'){zoomCenter(1/S.view.k);return}
  if(mod&&e.key.toLowerCase()==='d'){e.preventDefault();const o=byId([...S.sel][0]);if(kindOf(o)==='node'){S.sel=new Set([o.id]);insp.querySelector('[data-a=dup]')?.click()}return}
- const map=S.mode==='disc'?{v:'select',n:'pin',p:'pen',h:'hl',e:'erase'}:{v:'select',l:'link',p:'pen',e:'erase',z:'zone',t:'text'};if(!mod&&map[e.key.toLowerCase()])setTool(map[e.key.toLowerCase()]);
+ const map=S.mode==='disc'?{v:'select',n:'pin',p:'pen',h:'hl',l:'laser',e:'erase'}:{v:'select',l:'link',p:'pen',e:'erase',z:'zone',t:'text'};if(!mod&&map[e.key.toLowerCase()])setTool(map[e.key.toLowerCase()]);
 });
 function layoutVars(){const r=$('#stage').getBoundingClientRect();root.style.setProperty('--stgr',Math.max(0,innerWidth-r.right)+'px');root.style.setProperty('--toph',r.top+'px');root.style.setProperty('--both',(innerHeight-r.bottom)+'px')}
 addEventListener('resize',()=>{layoutVars();applyView()});layoutVars();try{new ResizeObserver(()=>layoutVars()).observe($('#stage'))}catch(_){}
