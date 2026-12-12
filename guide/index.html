@@ -6,8 +6,8 @@
 <title>使用說明 v1.0.15｜網路架構速繪</title>
 <meta name="description" content="網路架構速繪 v1.0.15 圖文教學。從空白圖或設備設定檔開始，練習使用 LLDP、CDP、交換器堆疊、HA、討論標註與 JSON 備份。">
 <link rel="icon" href="../icon.svg">
-<link rel="stylesheet" href="guide.css">
-<script src="guide.js" defer></script>
+<link rel="stylesheet" href="guide.css?v=1.0.15">
+<script src="guide.js?v=1.0.15" defer></script>
 </head>
 <body id="top">
 <a class="skip" href="#start">跳到操作步驟</a>
@@ -85,8 +85,8 @@
           <p class="note"><b>想先看教學完成圖？</b><br><a href="office.json" download="辦公室網路.json">下載「辦公室網路」JSON</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案。這張圖已包含 AP1、IP 與一筆待辦，可直接跳到<a href="#meeting">討論模式</a>。</p>
         </div>
         <figure class="">
-  <a class="shot" href="images/new.png" target="_blank" rel="noopener" style="--x:1004;--y:0;--w:462;--h:445" title="另開分頁查看完整截圖">
-    <img src="images/new.png" alt="圖面選單的匯入 JSON 下方提供總部＋分點、辦公室網路與設備匯入完成圖。" width="1507" height="942">
+  <a class="shot" href="images/new.png?v=1.0.15" target="_blank" rel="noopener" style="--x:1004;--y:0;--w:462;--h:445" title="另開分頁查看完整截圖">
+    <img src="images/new.png?v=1.0.15" alt="圖面選單的匯入 JSON 下方提供總部＋分點、辦公室網路與設備匯入完成圖。" width="1507" height="942">
   </a>
   <figcaption><b>圖 1</b> 在「圖面」選單下載範例，再選「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -97,8 +97,8 @@
       <div class="command"><code>Internet - FW1 - Core - SW1</code><button type="button" id="copy" hidden>複製指令</button></div>
       <p>從上往下依序是網際網路（Internet）、防火牆（FW1）、核心交換器（Core）和接入交換器（SW1）。點畫布空白處，側欄應顯示 <strong>4 台設備、3 條連線</strong>。</p>
       <figure class="">
-  <a class="shot" href="images/overview.png" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:942" title="另開分頁查看完整截圖">
-    <img src="images/overview.png" alt="上方為工具列，左邊放設備，中央是依序相連的四台設備，右邊是屬性側欄，底部是快速輸入列。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/overview.png?v=1.0.15" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:942" title="另開分頁查看完整截圖">
+    <img src="images/overview.png?v=1.0.15" alt="上方為工具列，左邊放設備，中央是依序相連的四台設備，右邊是屬性側欄，底部是快速輸入列。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 2</b> 左邊選設備，中間畫圖，右邊改屬性，底部可輸入指令。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -112,8 +112,8 @@
         <li>切回「選取」，拖曳 AP1 調整位置。點空白處，確認總數變為 <b>5 台設備、4 條連線</b>。</li>
       </ol>
       <figure class="">
-  <a class="shot" href="images/ap.png" target="_blank" rel="noopener" style="--x:428;--y:673;--w:592;--h:188" title="另開分頁查看完整截圖">
-    <img src="images/ap.png" alt="SW1 的 Gi1/0/2 與 AP1 的 eth0 之間有一條實線。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/ap.png?v=1.0.15" target="_blank" rel="noopener" style="--x:428;--y:673;--w:592;--h:188" title="另開分頁查看完整截圖">
+    <img src="images/ap.png?v=1.0.15" alt="SW1 的 Gi1/0/2 與 AP1 的 eth0 之間有一條實線。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 3</b> 線旁的小字是兩端使用的介面名稱。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -127,8 +127,8 @@
           <h3>先選設備，填入 IP</h3>
           <p>點 FW1，在「介面與 IP / Mask」找到 <code>eth2</code>，輸入 <code>10.10.10.1/30</code>。藍點代表這個介面已有接線。</p>
           <figure class="">
-  <a class="shot" href="images/device.png" target="_blank" rel="noopener" style="--x:1128;--y:64;--w:379;--h:670" title="另開分頁查看完整截圖">
-    <img src="images/device.png" alt="Check Point 設備側欄中，eth2 的 IP 是 10.10.10.1/30。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/device.png?v=1.0.15" target="_blank" rel="noopener" style="--x:1128;--y:64;--w:379;--h:670" title="另開分頁查看完整截圖">
+    <img src="images/device.png?v=1.0.15" alt="Check Point 設備側欄中，eth2 的 IP 是 10.10.10.1/30。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 4</b> 設備的型號、HA 與介面欄位。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -137,8 +137,8 @@
           <h3>再選連線，設定另一端</h3>
           <p>點 FW1 與 Core 之間的線，在 Core 的 <code>Gi1/0/1</code> 填入 <code>10.10.10.2/30</code>。線材選「光纖」，速率選「1G」。</p>
           <figure class="">
-  <a class="shot" href="images/link.png" target="_blank" rel="noopener" style="--x:1128;--y:64;--w:379;--h:670" title="另開分頁查看完整截圖">
-    <img src="images/link.png" alt="連線側欄列出 FW1 與 Core 的介面、IP，線材為光纖、速率為 1G。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/link.png?v=1.0.15" target="_blank" rel="noopener" style="--x:1128;--y:64;--w:379;--h:670" title="另開分頁查看完整截圖">
+    <img src="images/link.png?v=1.0.15" alt="連線側欄列出 FW1 與 Core 的介面、IP，線材為光纖、速率為 1G。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 5</b> 在同一處核對連線兩端。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -158,8 +158,8 @@
           </ol>
         </div>
         <figure class="">
-  <a class="shot" href="images/discussion.png" target="_blank" rel="noopener" style="--x:1127;--y:63;--w:380;--h:392" title="另開分頁查看完整截圖">
-    <img src="images/discussion.png" alt="AP1 的第一筆討論點，待辦是確認 Wi-Fi 涵蓋範圍，負責人為小林。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/discussion.png?v=1.0.15" target="_blank" rel="noopener" style="--x:1127;--y:63;--w:380;--h:392" title="另開分頁查看完整截圖">
+    <img src="images/discussion.png?v=1.0.15" alt="AP1 的第一筆討論點，待辦是確認 Wi-Fi 涵蓋範圍，負責人為小林。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 6</b> 編號與顏色對應圖上的討論點。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -180,8 +180,8 @@
           </ul>
         </div>
         <figure class="">
-  <a class="shot" href="images/export.png" target="_blank" rel="noopener" style="--x:1073;--y:0;--w:317;--h:308" title="另開分頁查看完整截圖">
-    <img src="images/export.png" alt="上方匯出選單有 PowerPoint、PNG、SVG、JSON 四個選項。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/export.png?v=1.0.15" target="_blank" rel="noopener" style="--x:1073;--y:0;--w:317;--h:308" title="另開分頁查看完整截圖">
+    <img src="images/export.png?v=1.0.15" alt="上方匯出選單有 PowerPoint、PNG、SVG、JSON 四個選項。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 7</b> 「匯出」選單最下方是 JSON 檔。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -199,8 +199,8 @@
       <h3>在副本中建立雙機備援</h3>
       <p>選「圖面」→「複製目前這張」，在副本中選 FW1。找到圖 4 的「HA 架構」，保留 High Availability，點「建立 HA 第二台」，再按「全覽」。</p>
       <figure class="cluster">
-  <a class="shot" href="images/ha.png" target="_blank" rel="noopener" style="--x:192;--y:87;--w:750;--h:558" title="另開分頁查看完整截圖">
-    <img src="images/ha.png" alt="FW1 叢集的 FWA 和 FWB 以紫色 Sync 連線相接，分別標有 Active 與 Standby。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/ha.png?v=1.0.15" target="_blank" rel="noopener" style="--x:192;--y:87;--w:750;--h:558" title="另開分頁查看完整截圖">
+    <img src="images/ha.png?v=1.0.15" alt="FW1 叢集的 FWA 和 FWB 以紫色 Sync 連線相接，分別標有 Active 與 Standby。" width="1507" height="942" loading="lazy">
   </a>
   <figcaption><b>圖 8</b> Check Point 的 ClusterXL 範例。FWA 為主機，FWB 為備機。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
@@ -227,8 +227,8 @@
           <p>已有數台同型交換器時，用「選取」按住 <kbd>Shift</kbd> 逐台點選，再按「建立堆疊」。</p>
         </div>
         <figure>
-          <a class="shot" href="images/stack.png" target="_blank" rel="noopener" style="--x:413;--y:114;--w:384;--h:684" title="另開分頁查看完整截圖">
-            <img src="images/stack.png" alt="Core-1、Core-2、Core-3 由上而下排列在同一個堆疊框內。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/stack.png?v=1.0.15" target="_blank" rel="noopener" style="--x:413;--y:114;--w:384;--h:684" title="另開分頁查看完整截圖">
+            <img src="images/stack.png?v=1.0.15" alt="Core-1、Core-2、Core-3 由上而下排列在同一個堆疊框內。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 9</b> 依序為 Active、Standby、Member。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
@@ -238,8 +238,8 @@
       <p>在空白圖面輸入下列指令，會建立兩台 MHO-170 和一台 SMS。兩台 MHO 之間會自動畫出 Sync 線，SMS 的連線可依實際架構補上。</p>
       <div class="command"><code>MHO:mho170 ha; SMS:sms</code></div>
       <figure>
-          <a class="shot" href="images/mho.png" target="_blank" rel="noopener" style="--x:94;--y:252;--w:1029;--h:470" title="另開分頁查看完整截圖">
-            <img src="images/mho.png" alt="一台 SMS 和兩台以 Sync 線連接的 MHO-170。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/mho.png?v=1.0.15" target="_blank" rel="noopener" style="--x:94;--y:252;--w:1029;--h:470" title="另開分頁查看完整截圖">
+            <img src="images/mho.png?v=1.0.15" alt="一台 SMS 和兩台以 Sync 線連接的 MHO-170。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 10</b> 雙 MHO 備援與獨立的 SMS 管理伺服器。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
@@ -259,8 +259,8 @@
           <p>若要直接看完成圖，請用上方的「圖面」→「匯入 JSON」載入完成圖。想自己操作，請從空白圖開始，依序使用兩份 TXT。</p>
         </div>
         <figure>
-          <a class="shot" href="images/import-menu.png" target="_blank" rel="noopener" style="--x:6;--y:664;--w:304;--h:204" title="另開分頁查看完整截圖">
-            <img src="images/import-menu.png" alt="設備列底部的匯入按鈕展開後，可選匯入設備或匯入 LLDP／CDP。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/import-menu.png?v=1.0.15" target="_blank" rel="noopener" style="--x:6;--y:664;--w:304;--h:204" title="另開分頁查看完整截圖">
+            <img src="images/import-menu.png?v=1.0.15" alt="設備列底部的匯入按鈕展開後，可選匯入設備或匯入 LLDP／CDP。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 11</b> 兩種匯入共用一個入口。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
@@ -272,8 +272,8 @@
         <li>按「匯入到圖面」。這時畫布上只有一台設備。保留這張圖，接著<a href="#neighbors">匯入鄰居表</a>。</li>
       </ol>
       <figure>
-          <a class="shot" href="images/config.png" target="_blank" rel="noopener" style="--x:376;--y:541;--w:755;--h:276" title="另開分頁查看完整截圖">
-            <img src="images/config.png" alt="設定解析結果為勾選的 Core-A、4 個介面和 1 筆路由，下方有匯入到圖面按鈕。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/config.png?v=1.0.15" target="_blank" rel="noopener" style="--x:376;--y:541;--w:755;--h:276" title="另開分頁查看完整截圖">
+            <img src="images/config.png?v=1.0.15" alt="設定解析結果為勾選的 Core-A、4 個介面和 1 筆路由，下方有匯入到圖面按鈕。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 12</b> 先確認解析結果，再按「匯入到圖面」。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
@@ -296,8 +296,8 @@
         <li>保留「建立圖上還沒有的設備」和「匯入後自動整理排版」，按「畫上連線」。點畫布空白處，確認側欄顯示 <b>3 台設備、2 條連線</b>。</li>
       </ol>
       <figure>
-          <a class="shot" href="images/neighbors.png" target="_blank" rel="noopener" style="--x:376;--y:472;--w:755;--h:337" title="另開分頁查看完整截圖">
-            <img src="images/neighbors.png" alt="鄰居預覽列出 Core-A 與兩台新增的交換器，勾選建立設備和自動整理排版。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/neighbors.png?v=1.0.15" target="_blank" rel="noopener" style="--x:376;--y:472;--w:755;--h:337" title="另開分頁查看完整截圖">
+            <img src="images/neighbors.png?v=1.0.15" alt="鄰居預覽列出 Core-A 與兩台新增的交換器，勾選建立設備和自動整理排版。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 13</b> 核對既有與新增設備，避免把同一台設備畫兩次。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
@@ -314,8 +314,8 @@
           <p>保留鄰居表開頭的提示字元，例如 <code>Core-A#</code>。若沒有提示字元，請在「本機設備名稱」輸入圖上的名稱。多台來源無法區分時，請逐台匯入。</p>
         </div>
         <figure>
-          <a class="shot" href="images/connections.png" target="_blank" rel="noopener" style="--x:330;--y:94;--w:556;--h:772" title="另開分頁查看完整截圖">
-            <img src="images/connections.png" alt="Core-A 的 1/1/1 與 1/1/2 各連到一台接入交換器。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/connections.png?v=1.0.15" target="_blank" rel="noopener" style="--x:330;--y:94;--w:556;--h:772" title="另開分頁查看完整截圖">
+            <img src="images/connections.png?v=1.0.15" alt="Core-A 的 1/1/1 與 1/1/2 各連到一台接入交換器。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 14</b> 兩條實體連線都會標出兩端埠號。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
@@ -329,10 +329,11 @@
           <h3>底部快速輸入列和語法說明不見了？</h3>
           <p>點眼睛圖示「顯示」，在「介面」勾選「底部快速輸入列」。隱藏時，右側的「快速輸入語法」也會收起，瀏覽器會記住這個設定。</p>
           <p>使用鍵盤時，先點畫布再按 <kbd>/</kbd>，就會重新顯示並聚焦輸入列。若只想看教學，可直接點「顯示」選單內的「使用說明」。</p>
+          <p><b>v1.0.16 補充</b>　隱藏輸入列後，「使用說明」也會浮在畫布右下角，縮放按鈕會移到它上方。</p>
         </div>
         <figure>
-          <a class="shot" href="images/display.png" target="_blank" rel="noopener" style="--x:518;--y:0;--w:459;--h:536" title="另開分頁查看完整截圖">
-            <img src="images/display.png" alt="顯示選單下方有底部快速輸入列的勾選框和使用說明連結。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/display.png?v=1.0.15" target="_blank" rel="noopener" style="--x:518;--y:0;--w:459;--h:536" title="另開分頁查看完整截圖">
+            <img src="images/display.png?v=1.0.15" alt="顯示選單下方有底部快速輸入列的勾選框和使用說明連結。" width="1507" height="942" loading="lazy">
           </a>
           <figcaption><b>圖 15</b> 取消勾選時，畫布會延伸到底部。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
