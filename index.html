@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.4</title>
+<title>網路架構速繪 v1.0.5</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -162,7 +162,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.4</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.5</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -348,7 +348,7 @@ const TYPES={
  ap:{label:'Wi-Fi AP',color:'#0e8a5f',prefix:'AP'},
  lb:{label:'負載平衡',color:'#9a6400',prefix:'LB'},
  mgmt:{label:'管理主機',color:'#5b4bb7',prefix:'MGMT'},
- hmo:{label:'HMO',color:'#475569',prefix:'HMO'}
+ mho:{label:'Maestro MHO',color:'#d4006f',prefix:'MHO'}
 };
 const SWM=[{k:'sw24',n:'24 埠 + 4 上行',ifs:[...rng('Gi1/0/',1,24),...rng('Te1/1/',1,4)]},{k:'sw48',n:'48 埠 + 4 上行',ifs:[...rng('Gi1/0/',1,48),...rng('Te1/1/',1,4)]},{k:'sw8',n:'8 埠',ifs:rng('port',1,8)}];
 const MODELS={
@@ -361,11 +361,11 @@ const MODELS={
  server:[{k:'srv',n:'伺服器',ifs:['eth0','eth1']}],
  lb:[{k:'lb',n:'通用 LB',ifs:['mgmt','1.1','1.2','1.3','1.4']}],
  mgmt:[{k:'mgmt',n:'管理主機',ifs:['eth0']}],
- hmo:[{k:'hmo',n:'HMO 通用',ifs:['mgmt',...rng('eth',1,4)]}],
+ mho:[{k:'mho140',al:['140'],n:'MHO-140',ifs:['Mgmt',...rng('1/',1,48,'/1'),...rng('1/',49,56,'/1')]},{k:'mho170',al:['170'],n:'MHO-170',ifs:['Mgmt',...rng('1/',1,32,'/1')]},{k:'mho175',al:['175'],n:'MHO-175',ifs:['Mgmt',...rng('1/',1,32,'/1')]}],
  ap:[{k:'ap',n:'AP',ifs:['eth0']}],
  internet:[],wan:[],cloud:[],users:[]
 };
-const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',server:'srv',lb:'lb',mgmt:'mgmt',ap:'ap',hmo:'hmo'};
+const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',server:'srv',lb:'lb',mgmt:'mgmt',ap:'ap',mho:'mho140'};
 let TPL=[]; // custom templates {k,type,n,ifs}
 function modelsOf(type){return [...(MODELS[type]||[]),...TPL.filter(t=>t.type===type)]}
 function modelBy(type,k){return modelsOf(type).find(m=>m.k===k)}
@@ -389,7 +389,7 @@ function glyph(type){
   case 'users':g=`<circle cx="0" cy="-7" r="6"/><path d="M-13 15a13 11 0 0 1 26 0"/>`;break;
   case 'ap':g=`<circle cx="0" cy="9" r="2.5"/><path d="M-7 3a10 10 0 0 1 14 0M-12 -3a17 17 0 0 1 24 0M-17 -9a24 24 0 0 1 34 0"/>`;break;
   case 'lb':g=`<circle cx="0" cy="0" r="15"/><path d="M-10 0h7M-3 0l9 -7m0 0h-4m4 0v4M-3 0l9 7m0 0h-4m4 0v-4"/>`;break;
-  case 'hmo':g=`<rect x="-17" y="-11" width="34" height="22" rx="4"/><text x="0" y="1" text-anchor="middle" dominant-baseline="central" style="fill:${c};stroke:none;font-size:11px;font-weight:800">HMO</text>`;break;
+  case 'mho':g=`<rect x="-19" y="-12" width="38" height="24" rx="4"/><path d="M-13 -18h26" opacity=".6"/><path d="M-13 18h26" opacity=".6"/><text x="0" y="1" text-anchor="middle" dominant-baseline="central" style="fill:${c};stroke:none;font-size:11px;font-weight:800">MHO</text>`;break;
   case 'mgmt':g=`<rect x="-15" y="-13" width="30" height="20" rx="2"/><path d="M-6 13h12M0 7v6"/>`;break;
  }
  return `<rect class="tile" x="-28" y="-28" width="56" height="56" rx="11" stroke="${c}"/><g class="glyph" stroke="${c}">${g}</g>`;
@@ -699,7 +699,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['hmo'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['mho'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -910,7 +910,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.4';
+const APP_VER='1.0.5';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1036,7 +1036,7 @@ function docPanel(){
 }
 const SYNTAX=`<div class="syn">
 <div><code>Internet - FW1 - Core - SW1</code><span class="hint">一串設備依序連線，沒有的會自動建立</span></div>
-<div><code>HQ-FW:cp6200 ha</code><span class="hint">指定型號並建立 HA（cp5100、cp5400、cp5800、cp6200、cp3600、pa440、pa3220、fg60f、fg100f、sw48、l3…）</span></div>
+<div><code>HQ-FW:cp6200 ha</code><span class="hint">指定型號並建立 HA（mho140、mho170、cp5100、cp5400、cp5800、cp6200、cp3600、pa440、pa3220、fg60f、fg100f、sw48、l3…）</span></div>
 <div><code>FW1[eth1]=203.0.113.2/29 - ISP</code><span class="hint">指定介面與 IP/Mask</span></div>
 <div><code>Branch:fg60f ~ HQ-FW #IPsec</code><span class="hint"><code>~</code> 是 VPN，<code>#</code> 後面是連線標籤</span></div>
 <div><code>FW1 - Core #10G 光纖</code><span class="hint"><code>#</code> 裡寫 光纖 / RJ45 與速率，線會用顏色區分</span></div>
@@ -1129,7 +1129,7 @@ insp.addEventListener('click',e=>{
 function focusLast(sel){setTimeout(()=>{const els=$$(sel,insp);const el=els[els.length-1];if(el){el.focus();el.scrollIntoView({block:'center'})}},20)}
 
 /* ---------- command bar ---------- */
-const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(mgmt|sms|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^hmo$/,'hmo']];
+const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(mgmt|sms|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
 function resolveSpec(tok){
  const t=tok.toLowerCase().replace(/[-_\s]/g,'');
  for(const [re,ty] of ALIAS)if(re.test(t))return{type:ty,model:DEFMODEL[ty]||''};
@@ -1142,7 +1142,7 @@ function inferType(name){const s=name.toLowerCase();
  if(/^(internet|inet|isp)/.test(s))return 'internet';if(/(mpls|wan)/.test(s)&&!/fw|fg/.test(s))return 'wan';if(/(aws|azure|gcp|cloud|vpc)/.test(s))return 'cloud';
  if(/^(cp|chk|ckp)|checkpoint/.test(s))return 'cp';if(/^pa\b|^pa[-_\d]|palo/.test(s))return 'pa';if(/^(fg|fgt|forti)/.test(s))return 'fg';if(/fw|firewall/.test(s))return 'cp';
  if(/core/.test(s))return 'l3';if(/sw|switch/.test(s))return 'sw';if(/^(r|rt|rtr|router)[-_\d]|router/.test(s))return 'router';
- if(/^hmo/.test(s))return 'hmo';if(/^(lb|f5|slb)/.test(s))return 'lb';if(/^ap[-_\d]|wifi/.test(s))return 'ap';if(/(user|pc|client|lan)/.test(s))return 'users';if(/(sms|mgmt|panorama|fmg|smc)/.test(s))return 'mgmt';
+ if(/^(mho|hmo|maestro)/.test(s))return 'mho';if(/^(lb|f5|slb)/.test(s))return 'lb';if(/^ap[-_\d]|wifi/.test(s))return 'ap';if(/(user|pc|client|lan)/.test(s))return 'users';if(/(sms|mgmt|panorama|fmg|smc)/.test(s))return 'mgmt';
  return 'server'}
 function findNode(name){const s=name.toLowerCase();const d=D();let n=d.nodes.find(x=>x.name.toLowerCase()===s);if(n)return n;const g=d.groups.find(g=>g.name.toLowerCase()===s);if(g)return nodeBy(g.members[g.swap?1:0]);return null}
 function freeSpot(near,dir=1,wide=false){const r=cv.getBoundingClientRect();const c=near||toWorld(r.left+r.width/2,r.top+r.height/2);
@@ -1247,7 +1247,7 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
 function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){S.doc=normalize(d);S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
-function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];n.routes=n.routes||[]});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];return d}
+function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];return d}
 function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}

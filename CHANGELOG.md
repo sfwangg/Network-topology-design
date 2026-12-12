@@ -1,5 +1,11 @@
 # 變更記錄
 
+## v1.0.5（2026-12-12）
+
+- 原本的 HMO 更正為 Check Point Maestro Hyperscale Orchestrator（MHO），仍放在左側「網路」下方的「其他」
+- MHO 型號：MHO-140、MHO-170、MHO-175，預設介面為 Mgmt 與 1/x/1 埠號
+- 快速輸入支援 mho140、mho170、mho175、maestro 寫法；舊圖面中的 HMO 設備開啟時會自動轉成 MHO
+
 ## v1.0.4（2026-12-12）
 
 - L3 Core 與 L2 Switch 新增堆疊（Stack）功能：可選 2～8 台，成員往下排列並畫上堆疊線，介面自動編成 Gi2/0/x、Gi3/0/x…，角色標示 Active / Standby / Member
