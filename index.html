@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.22</title>
+<title>網路架構速繪 v1.0.23</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -85,6 +85,10 @@ h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:650}
 .in:focus,.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
 textarea.in{min-height:72px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.device-details>summary{cursor:pointer;touch-action:manipulation;padding:9px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;font-weight:600}
+.device-details>summary::marker{color:var(--accent)}
+.device-details>summary:hover{background:var(--hover)}
+.device-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
 .rack-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
 .ift{display:grid;gap:4px}
 .ifr{display:grid;grid-template-columns:8px 86px minmax(0,1fr) 62px 30px;gap:4px;align-items:center}
@@ -179,7 +183,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.22</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.23</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -1007,7 +1011,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.22';
+const APP_VER='1.0.23';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1041,16 +1045,20 @@ function nodePanel(n){
  const t=TYPES[n.type];const g=groupOf(n);const used=usedIfs(n.id);
  const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
  const ms=modelsOf(n.type);
+ const detailsOpen=insp.querySelector('.device-details[open]')?.dataset.node===String(n.id);
  let h=`<h2>${esc(t.label)}</h2>
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>版本</span><input class="in mono" data-f="ver" value="${esc(n.ver||'')}" placeholder="例：R81.20 Take 89" autocapitalize="off"></label></div>
- <label class="f"><span>序號 S/N</span><input class="in mono" data-f="sn" value="${esc(n.sn||'')}" placeholder="例：CP0000123456" autocapitalize="characters"></label>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
  <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>
- <div class="rack-fields">
-  <label class="f"><span>位置</span><input class="in" data-f="location" value="${esc(n.location)}" placeholder="例：3F 機房"></label>
-  <label class="f"><span>機櫃編號</span><input class="in mono" data-f="rackId" value="${esc(n.rackId)}" placeholder="A-01"></label>
-  <label class="f"><span>機櫃層位</span><input class="in mono" data-f="rackUnit" value="${esc(n.rackUnit)}" placeholder="U12–U13"></label>
- </div>`;
+ <details class="device-details" data-node="${esc(n.id)}"${detailsOpen?' open':''}>
+  <summary>序號與位置</summary>
+  <label class="f"><span>序號 S/N</span><input class="in mono" data-f="sn" value="${esc(n.sn||'')}" placeholder="例：CP0000123456" autocapitalize="characters"></label>
+  <div class="rack-fields">
+   <label class="f"><span>位置</span><input class="in" data-f="location" value="${esc(n.location)}" placeholder="例：3F 機房"></label>
+   <label class="f"><span>機櫃編號</span><input class="in mono" data-f="rackId" value="${esc(n.rackId)}" placeholder="A-01"></label>
+   <label class="f"><span>機櫃層位</span><input class="in mono" data-f="rackUnit" value="${esc(n.rackUnit)}" placeholder="U12–U13"></label>
+  </div>
+ </details>`;
  if(n.type==='l3'||n.type==='sw'){
   if(!g)h+=`<div class="card" style="border-color:var(--stack)"><b>堆疊（Stack）</b><div class="row2" style="margin-top:8px"><select class="sel" data-f="stackn">${[2,3,4,5,6,7,8].map(k=>opt(String(k),k+' 台',''))}</select><button class="btn" data-a="mkstack">建立堆疊</button></div><div class="hint" style="margin-top:6px">會往下長出其他成員、畫上堆疊線，介面自動編成 Gi2/0/x、Gi3/0/x…（StackWise / Virtual Chassis / IRF 都適用）。</div></div>`;
   else if(g.vendor==='stack'){const r=roleOf(n);h+=`<div class="card" style="border-color:var(--stack)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>堆疊：${esc(g.name)}</b><span class="pill">${esc(r.label)} · 第 ${g.members.indexOf(n.id)+1}/${g.members.length} 台</span></div>
