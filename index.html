@@ -142,8 +142,9 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
 .inkc{display:flex;gap:6px;align-items:center}
 .inkc button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .inkc button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--chrome) inset}
-@media (max-width:1299px){.tb.plain .lbl{display:none}.brand{display:none}}
+@media (max-width:1299px){.tb .lbl{display:none}.brand{display:none}}
 @media (max-width:1099px){.tb .lbl{display:none}}
+@media (max-width:899px){#top{flex-wrap:wrap;row-gap:6px;overflow-x:visible}#top .sp{display:none}}
 @media (max-width:1099px){#app.disc #stage{grid-column:1/-1}#modeBadge{top:56px}#insp{position:fixed;right:0;top:var(--toph,64px);bottom:var(--both,62px);z-index:10;box-shadow:-12px 0 32px rgba(0,0,0,.18)}#app{grid-template-columns:auto minmax(0,1fr)}}
 @media (max-width:640px){.pg .caret{right:50%;top:2px;transform:translateX(50%);border-left-color:transparent;border-bottom-color:var(--mute)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}#pal{grid-row:3;grid-column:1;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 12px}#pal .ph{display:none}.pi{min-width:64px;touch-action:pan-x}.pi svg{width:34px;height:34px}#stage{grid-column:1;grid-row:2}#cmd{grid-row:4}#insp{top:auto;height:58%;bottom:var(--both,120px);width:100%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}.brand{display:none}#cmd .btn.help{display:none}}
 </style>
@@ -171,6 +172,7 @@ code,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size
     <div class="seg">
       <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
       <button class="tb" id="redoB" title="重做 (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+      <button class="tb" id="clearB" title="快速清空畫布"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
     </div>
     <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
     <button class="tb plain" id="viewB" title="顯示 / 隱藏 IP 表與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
@@ -1157,7 +1159,21 @@ $('#cmdHelp').onclick=e=>openPop(e.currentTarget,`<div style="padding:4px 6px"><
 const pop=$('#pop');
 function openPop(anchor,html){pop.innerHTML=html;pop.hidden=false;const r=anchor.getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
 function closePop(){pop.hidden=true}
-document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB'))closePop()});
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB,#clearB'))closePop()});
+function clearPop(anchor){const d=D();const nDraw=d.nodes.length+d.zones.length+d.notes.length+d.ink.length,nDisc=d.disc.pins.length+d.disc.ink.length;
+ const item=(k,t,sub,dis)=>`<button class="mi" data-clr="${k}"${dis?' disabled style="opacity:.4"':''}><span>${t}</span><small>${sub}</small></button>`;
+ openPop(anchor,`<div style="min-width:280px"><b style="display:block;padding:4px 10px 6px">快速清空</b>
+ ${S.mode==='disc'?item('disc','清空討論點與標註',`${d.disc.pins.length} 個討論點`,!nDisc)+item('dink','只清標註筆跡與螢光筆',`${d.disc.ink.length} 筆`,!d.disc.ink.length)
+ :item('all','清空整張畫布','設備、連線、區域、便條、筆跡、討論',!(nDraw+nDisc))+item('ink','只清手寫筆跡',`${d.ink.length} 筆`,!d.ink.length)}
+ <div class="hint" style="padding:6px 10px">點一次後要再點一次確認。清空後可以按「復原」救回來。</div></div>`)}
+let clrArm={k:null,t:0};
+pop.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b||b.disabled)return;const k=b.dataset.clr;
+ if(clrArm.k!==k||Date.now()-clrArm.t>3500){clrArm={k,t:Date.now()};b.querySelector('span').textContent='再點一次確認清空';b.style.color='var(--bad)';return}
+ clrArm={k:null,t:0};const d=D();pushUndo();
+ if(k==='all'){d.nodes=[];d.links=[];d.zones=[];d.notes=[];d.ink=[];d.groups=[];d.disc={topic:'',date:'',people:'',summary:'',pins:[],ink:[]}}
+ else if(k==='ink')d.ink=[];else if(k==='disc'){d.disc.pins=[];d.disc.ink=[]}else if(k==='dink')d.disc.ink=[];
+ S.sel.clear();closePop();changed();toast('已清空，可按「復原」還原')});
+$('#clearB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-clr]')){closePop();return}clearPop(e.currentTarget)};
 function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor,`<div style="padding:2px 4px;min-width:250px"><b style="display:block;padding:4px 6px 6px">圖上顯示</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="if"${ifOn?' checked':''}>IP 表（介面與 IP）</label>
  <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifall"${d.ifMode==='all'?' checked':''}${ifOn?'':' disabled'}>連空白介面也列出</label>
