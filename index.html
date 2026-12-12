@@ -882,7 +882,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const CREDIT=`<div class="credit">Developed by S.F.WANG</div>`;
+const CREDIT=`<div class="credit">Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
  <div class="row2"><label class="f"><span>日期</span><input class="in" type="date" data-dm="date" value="${esc(c.date)}"></label><label class="f"><span>主題</span><input class="in" data-dm="topic" value="${esc(c.topic)}" placeholder="例：分點 VPN 斷線檢討"></label></div>
@@ -1285,7 +1285,7 @@ async function exportPPTX(){
  const SW=13.333,SH=7.5,TOP=0.62;const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
  const ox=(SW-bw*sc)/2,oy=TOP+((SH-TOP-0.15)-bh*sc)/2;
  const X=x=>+(ox+(x-bx0)*sc).toFixed(4),Y=y=>+(oy+(y-by0)*sc).toFixed(4),L=v=>Math.max(0.01,+(v*sc).toFixed(4)),PT=px=>Math.max(3,+(px*sc*72).toFixed(1)),LW=px=>Math.max(0.5,+(px*sc*72).toFixed(2));
- const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.title=d.name;pptx.company='';pptx.author='S.F.WANG';
+ const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.title=d.name;pptx.company='';pptx.author='S.F.Wang';
  const ST=pptx.ShapeType;
  const icons={};for(const t of new Set(d.nodes.map(n=>n.type)))icons[t]=await iconPNG(t);
  const sl=pptx.addSlide();sl.background={color:'FFFFFF'};

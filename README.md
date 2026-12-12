@@ -4,4 +4,4 @@
 
 直接打開 index.html 或透過 GitHub Pages 使用。圖面只存在各自瀏覽器，不會上傳。
 
-Developed by S.F.WANG
+Developed by S.F.Wang
