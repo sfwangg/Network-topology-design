@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.3</title>
+<title>網路架構速繪 v1.0.4</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -162,7 +162,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.3</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.4</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -245,8 +245,8 @@ const FN_NAME='650 13px '+F_UI, FN_SM='11.5px '+F_UI, FN_MONO='11.5px '+F_MONO;
 
 /* ---------- theme ---------- */
 const PAL={
- light:{bg:'#ffffff',chrome:'#f3f4f6',card:'#ffffff',line:'#d6dae1',ink:'#10131a',mute:'#5a6170',hover:'#e8ebf0',accent:'#0b4f8a','accent-ink':'#ffffff',grid:'#d5dbe4',fiber:'#d97706',disc:'#2563eb',ha:'#6a3fd6',vpn:'#0a7d72',bad:'#c1121f',ok:'#13804b',sel:'#0b6bcb',note:'#fff3bf',noteink:'#3b3000',stby:'#e7e9ee',stbyink:'#4a5160'},
- dark:{bg:'#0f1217',chrome:'#161a21',card:'#1b2029',line:'#2c3340',ink:'#e9ecf1',mute:'#9aa3b3',hover:'#242a35',accent:'#5ba3ea','accent-ink':'#06121f',grid:'#262d39',fiber:'#f59e0b',disc:'#4f8ff7',ha:'#a98cff',vpn:'#3cc8b6',bad:'#ff5d63',ok:'#3fd081',sel:'#5ba3ea',note:'#3b3420',noteink:'#f6e6a6',stby:'#2a303b',stbyink:'#c3cad6'}
+ light:{bg:'#ffffff',chrome:'#f3f4f6',card:'#ffffff',line:'#d6dae1',ink:'#10131a',mute:'#5a6170',hover:'#e8ebf0',accent:'#0b4f8a','accent-ink':'#ffffff',grid:'#d5dbe4',fiber:'#d97706',disc:'#2563eb',stack:'#475569',ha:'#6a3fd6',vpn:'#0a7d72',bad:'#c1121f',ok:'#13804b',sel:'#0b6bcb',note:'#fff3bf',noteink:'#3b3000',stby:'#e7e9ee',stbyink:'#4a5160'},
+ dark:{bg:'#0f1217',chrome:'#161a21',card:'#1b2029',line:'#2c3340',ink:'#e9ecf1',mute:'#9aa3b3',hover:'#242a35',accent:'#5ba3ea','accent-ink':'#06121f',grid:'#262d39',fiber:'#f59e0b',disc:'#4f8ff7',stack:'#94a3b8',ha:'#a98cff',vpn:'#3cc8b6',bad:'#ff5d63',ok:'#3fd081',sel:'#5ba3ea',note:'#3b3420',noteink:'#f6e6a6',stby:'#2a303b',stbyink:'#c3cad6'}
 };
 const root=document.documentElement;
 let themePref='auto';try{themePref=localStorage.getItem('nds:theme')||'auto'}catch(e){}
@@ -289,6 +289,9 @@ text{font-family:${F_UI};fill:var(--ink)}
 .lk.dash{stroke:var(--mute);stroke-dasharray:3 5}
 .lk.ha{stroke:var(--ha);stroke-width:5.5}
 .lk.ha2{stroke:var(--bg);stroke-width:1.6}
+.lk.stack{stroke:var(--stack);stroke-width:6}
+.stf{fill:var(--stack);fill-opacity:.05;stroke:var(--stack);stroke-width:1.5;stroke-dasharray:7 5}
+.stl{font-size:12px;font-weight:700;fill:var(--stack)}
 .lk.warn{stroke:var(--bad)}
 .link.sel .lk:not(.ha2){stroke:var(--sel)}
 .lhit{fill:none;stroke:transparent;stroke-width:22}
@@ -452,8 +455,8 @@ function addLink(aId,bId,kind='eth',o={}){
  const a=nodeBy(aId),b=nodeBy(bId);if(!a||!b||a===b)return null;
  const l={id:uid('l'),a:aId,b:bId,ai:'',bi:'',kind,label:o.label||'',twin:null};
  D().links.push(l);
- l.ai=o.ai?ensureIf(a,o.ai).n:(kind==='vpn'?'':autoIf(a,b,l.id));
- l.bi=o.bi?ensureIf(b,o.bi).n:(kind==='vpn'?'':autoIf(b,a,l.id));
+ l.ai=o.ai?ensureIf(a,o.ai).n:(kind==='vpn'||kind==='stack'?'':autoIf(a,b,l.id));
+ l.bi=o.bi?ensureIf(b,o.bi).n:(kind==='vpn'||kind==='stack'?'':autoIf(b,a,l.id));
  if(kind!=='ha'&&kind!=='vpn'&&!o.noMirror)mirrorLink(l);
  return l;
 }
@@ -480,9 +483,10 @@ const HAV={
  cp:{term:'ClusterXL',modes:[['ha','High Availability'],['ls','Load Sharing']],roles:{ha:['Active','Standby'],ls:['Active','Active']},link:'Sync'},
  pa:{term:'PAN-OS HA',modes:[['ap','Active/Passive'],['aa','Active/Active']],roles:{ap:['Active','Passive'],aa:['Active-Primary','Active-Secondary']},link:'HA1 / HA2'},
  fg:{term:'FGCP',modes:[['ap','Active-Passive'],['aa','Active-Active']],roles:{ap:['Primary','Secondary'],aa:['Primary','Secondary']},link:'Heartbeat'},
+ stack:{term:'Switch Stack',modes:[['stack','堆疊']],roles:{stack:['Active','Standby']},link:'Stack'},
  fw:{term:'HA',modes:[['ap','Active/Standby'],['aa','Active/Active']],roles:{ap:['Active','Standby'],aa:['Active','Active']},link:'HA'}
 };
-function roleOf(n){const g=groupOf(n);if(!g)return null;const v=HAV[g.vendor];const r=v.roles[g.mode]||v.roles[v.modes[0][0]];let i=g.members.indexOf(n.id);if(g.swap)i=1-i;return{label:r[i],active:i===0||r[0]===r[1]}}
+function roleOf(n){const g=groupOf(n);if(!g)return null;if(g.vendor==='stack'){const i=g.members.indexOf(n.id);return{label:i===0?'Active':i===1?'Standby':'Member',active:i===0}}const v=HAV[g.vendor];const r=v.roles[g.mode]||v.roles[v.modes[0][0]];let i=g.members.indexOf(n.id);if(g.swap)i=1-i;return{label:r[i],active:i===0||r[0]===r[1]}}
 function suffixed(name,s){return /[-_ ]?[AaBb12]$/.test(name)?name.replace(/([-_ ]?)[AaBb12]$/,'$1'+s):name+'-'+s}
 function makeHA(n,mode,peerExisting){
  const v=HAV[n.type];if(!v||n.group)return null;
@@ -506,7 +510,17 @@ function makeHA(n,mode,peerExisting){
  if(!peerExisting)for(const l of D().links.filter(l=>(l.a===n.id||l.b===n.id)&&l.kind!=='ha'&&!l.twin))mirrorLink(l);
  return g;
 }
-function dissolve(g){if(!g)return;const d=D();for(const l of d.links.filter(l=>l.kind==='ha'&&g.members.includes(l.a)&&g.members.includes(l.b)))removeLink(l.id,false);for(const l of d.links)if(l.twin&&(g.members.includes(l.a)||g.members.includes(l.b))){l.twin=null}for(const m of g.members){const n=nodeBy(m);if(n)n.group=null}d.groups=d.groups.filter(x=>x!==g)}
+function stackIfName(name,k){const m=name.match(/^([A-Za-z]+)1(\/\d+\/\d+)$/);if(m)return m[1]+k+m[2];return k+'/'+name}
+function addStackMember(g){const ms=g.members.map(nodeBy).filter(Boolean);const base=ms[0];const k=ms.length+1;const last=ms[ms.length-1];
+ const n={id:uid('n'),name:g.name+'-'+k,type:base.type,model:base.model,sn:'',x:base.x,y:last.y+140,ifs:base.ifs.filter(i=>!/^\d+\//.test(i.n)||true).map(i=>({n:/^[A-Za-z]+1\//.test(i.n)?stackIfName(i.n,k):i.n.replace(/^1\//,k+'/'),ip:'',vlan:''})),routes:[],note:'',issue:false,group:g.id};
+ D().nodes.push(n);g.members.push(n.id);addLink(last.id,n.id,'stack',{noMirror:true});return n}
+function makeStack(n,count,existing){if(n.group||!['l3','sw'].includes(n.type))return null;
+ const g={id:uid('g'),name:n.name,vendor:'stack',mode:'stack',members:[n.id],mirror:false,sync:false,swap:false,vips:{}};
+ D().groups.push(g);n.group=g.id;n.name=g.name+'-1';
+ if(existing&&existing.length){let prev=n;for(const m of existing){m.group=g.id;g.members.push(m.id);addLink(prev.id,m.id,'stack',{noMirror:true});prev=m}}
+ else for(let i=1;i<Math.max(2,count||2);i++)addStackMember(g);
+ return g}
+function dissolve(g){if(!g)return;const d=D();for(const l of d.links.filter(l=>(l.kind==='ha'||l.kind==='stack')&&g.members.includes(l.a)&&g.members.includes(l.b)))removeLink(l.id,false);for(const l of d.links)if(l.twin&&(g.members.includes(l.a)||g.members.includes(l.b))){l.twin=null}for(const m of g.members){const n=nodeBy(m);if(n)n.group=null}d.groups=d.groups.filter(x=>x!==g)}
 
 /* ---------- routes ---------- */
 function parseRouteLine(line,n){
@@ -564,8 +578,8 @@ function renderWorld(){
   (s?`<rect class="zr" data-h="zresize" x="${z.x+z.w-11}" y="${z.y+z.h-11}" width="22" height="22" rx="6"/>`:'')+`</g>`}
  for(const g of d.groups){const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;const v=HAV[g.vendor];
   const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
-  const ml=(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];
-  h+=`<g class="hagrp" data-k="group" data-id="${g.id}"><rect class="haf" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="18" pointer-events="none"/><text class="hal halo" x="${x0+12}" y="${y0-10}">${esc(v.term+' · '+ml+' · '+g.name)}</text>`;
+  const ml=g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];
+  h+=`<g class="hagrp" data-k="group" data-id="${g.id}"><rect class="${g.vendor==='stack'?'stf':'haf'}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="18" pointer-events="none"/><text class="${g.vendor==='stack'?'stl':'hal'} halo" x="${x0+12}" y="${y0-10}">${esc(v.term+' · '+ml+' · '+g.name)}</text>`;
   if(g.vendor==='cp'){const vs=Object.entries(g.vips||{}).filter(v=>v[1]);vs.forEach(([k,val],i)=>{h+=`<text class="hav halo" x="${x0+12}" y="${y0-26-(vs.length-1-i)*15}">VIP ${esc(k)}  ${esc(val)}</text>`})}
   h+=`</g>`}
  // links
@@ -573,7 +587,7 @@ function renderWorld(){
  for(const G of linkGeoms()){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
   const dpath=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
-  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.media==='fiber'?' fiber':''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
+  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.media==='fiber'?' fiber':''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
   if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x1+ux*ea).toFixed(1)}" y="${(y1+uy*ea).toFixed(1)}">${esc(l.ai)}</text>`;
   if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x2-ux*eb).toFixed(1)}" y="${(y2-uy*eb).toFixed(1)}">${esc(l.bi)}</text>`;
   if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,l.kind==='vpn'?'vpn':G.media==='fiber'?'fiber':l.kind)}</g>`;
@@ -596,9 +610,9 @@ function linkMedia(l){if(l.kind!=='eth')return '';if(l.media)return l.media;retu
 function midText(l){if(l.kind==='vpn')return l.label||'VPN';const md=linkMedia(l);const sp=l.speed||'';const parts=[];if(md==='fiber')parts.push((sp?sp+' ':'')+'光纖');else if(sp)parts.push(sp);if(l.label)parts.push(l.label);return parts.join(' · ')}
 function pillSVG(t,mx,my,cls){const lock=cls==='vpn';const w=tw(t,FN_SM)+14+(lock?14:0);const x0=mx-w/2;
  return `<rect class="mlb ${cls}" x="${x0}" y="${my-10}" width="${w}" height="20" rx="10"/>`+(lock?`<path class="lock" d="M${x0+9} ${my-1}v-3a3.5 3.5 0 0 1 7 0v3"/><rect class="lockb" x="${x0+7.5}" y="${my-1.5}" width="10" height="7.5" rx="1.5"/>`:'')+`<text class="ml ${cls}" x="${mx+(lock?7:0)}" y="${my}">${esc(t)}</text>`}
-function legendKinds(){const k=new Set();for(const l of D().links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','vpn','ha','dash'].filter(x=>k.has(x))}
-const LGN={rj45:'RJ45 銅線',fiber:'光纖',vpn:'VPN 通道',ha:'HA / Sync',dash:'邏輯 / 備援'};
-function lgLine(k,x1,y,x2){const c=k==='fiber'?'lk fiber':'lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
+function legendKinds(){const k=new Set();for(const l of D().links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','vpn','ha','stack','dash'].filter(x=>k.has(x))}
+const LGN={rj45:'RJ45 銅線',fiber:'光纖',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
+function lgLine(k,x1,y,x2){const c=k==='fiber'?'lk fiber':'lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'||k==='stack'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
 function legendSVG(x,y){const ks=S.legendOn===false?[]:legendKinds();if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
 function renderLegend(){const ks=S.legendOn===false?[]:legendKinds();const el=$('#legend');el.hidden=!ks.length;$('#lgBody').innerHTML=ks.map(k=>`<svg viewBox="0 0 44 14">${lgLine(k,2,7,42)}</svg><span>${LGN[k]}</span>`).join('')}
@@ -620,7 +634,7 @@ function linkGeoms(){const d=D();const out=[];const obs=obstacles();
  return out}
 function obstacles(){const out=[];for(const n of D().nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
 function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;const m=modelBy(n.type,n.model);const sub=m?m.n:'';
- const nameW=Math.max(tw(n.name,FN_NAME),sub?tw(sub,FN_SM):0);let bx=Math.max(44,nameW/2+10);const gp=peerOf(n);
+ const nameW=Math.max(tw(n.name,FN_NAME),sub?tw(sub,FN_SM):0);let bx=Math.max(44,nameW/2+10);const gp=groupOf(n)&&groupOf(n).vendor!=='stack'?peerOf(n):null;
  const max=14;const list=rows.slice(0,max);const cw=Math.max(...list.map(i=>tw(i.n,FN_SM)))+10;
  const vtxt=i=>(i.ip?i.ip:'—')+(i.vlan?'  '+i.vlan:'');const iw=Math.max(...list.map(i=>tw(vtxt(i),FN_MONO)));
  const W=cw+iw+18,H=list.length*17+(rows.length>max?17:0)+8;if(gp&&gp.x>n.x)bx=-bx-W;
@@ -871,16 +885,16 @@ function fit(){const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60
 function autoLayout(){
  const d=D();if(!d.nodes.length)return;
  const unitOf=new Map();const units=[];
- for(const n of d.nodes){if(unitOf.has(n.id))continue;const g=groupOf(n);const ms=g?g.members.map(nodeBy).filter(Boolean):[n];const u={ms,w:ms.length};units.push(u);ms.forEach(m=>unitOf.set(m.id,u))}
+ for(const n of d.nodes){if(unitOf.has(n.id))continue;const g=groupOf(n);const ms=g?g.members.map(nodeBy).filter(Boolean):[n];const u={ms,w:g&&g.vendor==='stack'?1:ms.length};units.push(u);ms.forEach(m=>unitOf.set(m.id,u))}
  const adj=new Map(units.map(u=>[u,new Set()]));
- for(const l of d.links){if(l.kind==='ha')continue;const a=unitOf.get(l.a),b=unitOf.get(l.b);if(a&&b&&a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
+ for(const l of d.links){if(l.kind==='ha'||l.kind==='stack')continue;const a=unitOf.get(l.a),b=unitOf.get(l.b);if(a&&b&&a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
  const rank=u=>{const t=u.ms[0].type;return ['internet','wan','cloud'].includes(t)?0:1};
  const layer=new Map();const layers=[];
  const bfs=roots=>{const q=[...roots];roots.forEach(r=>layer.set(r,0));while(q.length){const u=q.shift();const L=layer.get(u);(layers[L]=layers[L]||[]).push(u);for(const v of adj.get(u))if(!layer.has(v)){layer.set(v,L+1);q.push(v)}}};
  let roots=units.filter(u=>rank(u)===0);if(!roots.length)roots=[[...units].sort((a,b)=>adj.get(b).size-adj.get(a).size)[0]];bfs(roots);
  while(units.some(u=>!layer.has(u))){const r=units.filter(u=>!layer.has(u)).sort((a,b)=>adj.get(b).size-adj.get(a).size)[0];bfs([r])}
  const COL=340,ROW=250;
- layers.forEach((arr,L)=>{if(!arr)return;const total=arr.reduce((s,u)=>s+u.w,0);let x=-(total*COL)/2+COL/2;for(const u of arr){u.ms.forEach((m,i)=>{m.x=snap(x+i*COL);m.y=snap(L*ROW)});x+=u.w*COL}});
+ layers.forEach((arr,L)=>{if(!arr)return;const total=arr.reduce((s,u)=>s+u.w,0);let x=-(total*COL)/2+COL/2;for(const u of arr){const st=groupOf(u.ms[0])&&groupOf(u.ms[0]).vendor==='stack';u.ms.forEach((m,i)=>{m.x=snap(st?x:x+i*COL);m.y=snap(L*ROW+(st?i*140:0))});x+=(st?1:u.w)*COL}});
 }
 
 /* ---------- inspector ---------- */
@@ -896,7 +910,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.3';
+const APP_VER='1.0.4';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -931,6 +945,12 @@ function nodePanel(n){
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>序號 S/N</span><input class="in mono" data-f="sn" value="${esc(n.sn||'')}" placeholder="例：CP0000123456" autocapitalize="characters"></label></div>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
  <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>`;
+ if(n.type==='l3'||n.type==='sw'){
+  if(!g)h+=`<div class="card" style="border-color:var(--stack)"><b>堆疊（Stack）</b><div class="row2" style="margin-top:8px"><select class="sel" data-f="stackn">${[2,3,4,5,6,7,8].map(k=>opt(String(k),k+' 台',''))}</select><button class="btn" data-a="mkstack">建立堆疊</button></div><div class="hint" style="margin-top:6px">會往下長出其他成員、畫上堆疊線，介面自動編成 Gi2/0/x、Gi3/0/x…（StackWise / Virtual Chassis / IRF 都適用）。</div></div>`;
+  else if(g.vendor==='stack'){const r=roleOf(n);h+=`<div class="card" style="border-color:var(--stack)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>堆疊：${esc(g.name)}</b><span class="pill">${esc(r.label)} · 第 ${g.members.indexOf(n.id)+1}/${g.members.length} 台</span></div>
+   <label class="f" style="margin-top:8px"><span>堆疊名稱</span><input class="in" data-g="name" value="${esc(g.name)}"></label>
+   <div class="acts"><button class="btn sm" data-a="stackadd">＋增加一台</button><button class="btn sm" data-a="stackall">選取整組</button><button class="btn sm warn" data-a="unha">解除堆疊</button></div></div>`}
+ }
  if(t.fw){
   const v=HAV[n.type];
   if(!g){h+=`<div class="card ha"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>HA 架構</b><span class="pill">${v.term}</span></div>
@@ -973,14 +993,14 @@ function linkPanel(l){
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
   return `<h2>VPN 連線</h2>${side(a,'ai')}${side(b,'bi')}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="IPsec S2S"></label>
- <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
+ <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
  return `<h2>連線</h2>
  <div class="card"><b>${esc(a.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(a,l.ai,'ai')}</label>${ia?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="a" value="${esc(ia.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
  <div class="card"><b>${esc(b.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(b,l.bi,'bi')}</label>${ib?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="b" value="${esc(ib.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="VLAN 10 / 10.1.1.0/30"></label>
- <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
+ <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
  ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(linkMedia({...l,media:''})==='fiber'?'光纖':'RJ45')+'）'],['rj45','RJ45 銅線'],['fiber','光纖']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label><label class="f"><span>速率</span><select class="sel" data-f="speed">${['','100M','1G','2.5G','10G','25G','40G','100G'].map(x=>opt(x,x||'—',l.speed||'')).join('')}</select></label></div>`:''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
  ${l.twin?`<div class="hint">這條線與 HA 另一台的對應連線同步，刪除時會一起刪除。</div>`:''}
@@ -991,11 +1011,12 @@ function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名
  <div class="hint">拖曳標籤可移動整個區域（框內設備一起移動），選取後拖右下角可調整大小。</div>
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除區域</button></div>`}
 function notePanel(n){return `<h2>文字便條</h2><textarea class="in" data-f="text" data-focus style="min-height:140px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(n.text)}</textarea><div class="acts"><button class="btn sm warn" data-a="del">刪除便條</button></div>`}
-function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canHA=nodes.length===2&&nodes[0].type===nodes[1].type&&TYPES[nodes[0].type].fw&&!nodes[0].group&&!nodes[1].group;
+function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canStack=nodes.length>=2&&nodes.every(n=>n.type===nodes[0].type&&['l3','sw'].includes(n.type)&&!n.group);const canHA=nodes.length===2&&nodes[0].type===nodes[1].type&&TYPES[nodes[0].type].fw&&!nodes[0].group&&!nodes[1].group;
  const g=nodes.length===2&&nodes[0].group&&nodes[0].group===nodes[1].group?groupOf(nodes[0]):null;
  return `<h2>已選取 ${objs.length} 個物件</h2><div class="hint">拖曳任一個即可一起移動。</div>
+ ${canStack?`<div class="card" style="border-color:var(--stack)"><b>這 ${nodes.length} 台組成堆疊</b><div class="acts"><button class="btn sm" data-a="pairstack">建立堆疊</button></div></div>`:''}
  ${canHA?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
- ${g?`<div class="card ha"><b>${HAV[g.vendor].term}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯 HA 設定與各自的介面。</div></div>`:''}
+ ${g?`<div class="card ha"><b>${HAV[g.vendor].term}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯${g.vendor==='stack'?'堆疊':' HA '}設定與各自的介面。</div></div>`:''}
  <div class="acts"><button class="btn sm" data-a="alignh">水平對齊</button><button class="btn sm" data-a="alignv">垂直對齊</button><button class="btn sm warn" data-a="del">全部刪除</button></div>`}
 function docPanel(){
  const d=D();const cs=checks();
@@ -1020,6 +1041,7 @@ const SYNTAX=`<div class="syn">
 <div><code>Branch:fg60f ~ HQ-FW #IPsec</code><span class="hint"><code>~</code> 是 VPN，<code>#</code> 後面是連線標籤</span></div>
 <div><code>FW1 - Core #10G 光纖</code><span class="hint"><code>#</code> 裡寫 光纖 / RJ45 與速率，線會用顏色區分</span></div>
 <div><code>FW1 sn CP0000123456</code><span class="hint">填設備序號</span></div>
+<div><code>Core:l3 stack3</code><span class="hint">建立 3 台堆疊的核心交換器（stack 預設 2 台）</span></div>
 <div><code>PA-A == PA-B</code><span class="hint">把兩台現有防火牆組成 HA</span></div>
 <div><code>FW1 rt 0.0.0.0/0 via 203.0.113.1 eth1</code><span class="hint">加一筆路由</span></div>
 <div><span class="hint">多筆用換行或 <code>;</code> 分隔。輸入框支援 Apple Pencil 手寫（Scribble）。</span></div></div>`;
@@ -1032,7 +1054,7 @@ insp.addEventListener('input',e=>{
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.d==='rtShow')return;
- if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed'].includes(f))return;o[f]=el.value;
+ if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed','stackn'].includes(f))return;o[f]=el.value;
   if(f==='name'&&kindOf(o)==='node'){} renderWorld();scheduleSave();return}
  if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;i[ff]=el.value;
   if(ff==='n'){for(const l of D().links){if(l.a===o.id&&l.ai===old)l.ai=el.value;if(l.b===o.id&&l.bi===old)l.bi=el.value}for(const r of o.routes||[])if(r.ifn===old)r.ifn=el.value}
@@ -1081,8 +1103,12 @@ insp.addEventListener('click',e=>{
   case 'goto':{const id=b.dataset.id;S.sel=new Set([id]);const t=byId(id);const n=kindOf(t)==='link'?nodeBy(t.a):t;if(n&&n.x!=null){const r=cv.getBoundingClientRect();S.view.x=r.width/2-n.x*S.view.k;S.view.y=r.height/2-n.y*S.view.k}renderWorld();renderInsp();break}
   case 'inkc':S.inkColor=b.dataset.c;LS.set('nds:ink',S.inkColor);setTool('pen');renderInsp();break;
   case 'mkha':{pushUndo();const mode=$('[data-f=newmode]',insp).value;const g=makeHA(o,mode);if(g)toast(`已建立 ${HAV[o.type].term}：${o.name} 與 ${peerOf(o).name}`);changed();break}
+  case 'pairstack':{const ns=[...S.sel].map(byId).filter(x=>kindOf(x)==='node').sort((a,b)=>a.y-b.y||a.x-b.x);pushUndo();const g=makeStack(ns[0],0,ns.slice(1));if(g)toast(`已建立 ${g.members.length} 台堆疊`);changed();break}
   case 'pairha':{const ns=[...S.sel].map(byId);pushUndo();makeHA(ns[0],null,ns[1]);changed();break}
   case 'unha':pushUndo();dissolve(groupOf(o));changed();break;
+  case 'mkstack':{pushUndo();const k=+($('[data-f=stackn]',insp).value||2);const g=makeStack(o,k);if(g)toast(`已建立 ${g.members.length} 台堆疊：${g.name}`);changed();break}
+  case 'stackadd':{pushUndo();const g=groupOf(o);const n=addStackMember(g);toast(`已加入 ${n.name}`);changed();break}
+  case 'stackall':S.sel=new Set(groupOf(o).members);renderWorld();renderInsp();break;
   case 'swap':{pushUndo();const g=groupOf(o);g.swap=!g.swap;changed();toast(`Failover：${nodeBy(g.members[g.swap?1:0]).name} 成為 ${HAV[g.vendor].roles[g.mode][0]}`);break}
   case 'selpeer':{const p=peerOf(o);if(p){S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
   case 'addif':pushUndo();o.ifs.push({n:nextIfName(o),ip:'',vlan:''});changed();focusLast('[data-ff=n]');break;
@@ -1148,6 +1174,8 @@ function runCommand(text){
     const pos=freeSpot(anchor?{x:anchor.x,y:anchor.y}:null,dir,wide);n=addNode(type,pos.x,pos.y,{name,model:sp?sp.model:undefined});nN++;created.push(n)}
    else if(sp&&(sp.type!==n.type||sp.model!==n.model)){n.type=sp.type;n.model=sp.model;mergeModel(n)}
    if(ifn){const f=ensureIf(n,ifn);if(ip){const p=parseIP(ip);f.ip=p&&!p.bad?p.text:ip;syncPeerIf(n,f,'ip')}}
+   const stF=fl.map(f=>f.match(/^(?:stack|堆疊)(\d)?$/)).find(Boolean);
+   if(stF&&['l3','sw'].includes(n.type)&&!n.group){makeStack(n,+(stF[1]||2));nN+=(+(stF[1]||2))-1}
    const haF=fl.find(f=>['ha','ls','ap','aa','cluster'].includes(f));
    if(haF&&TYPES[n.type].fw&&!n.group){const v=HAV[n.type];const mode=v.modes.find(x=>x[0]===haF)?haF:v.modes[0][0];makeHA(n,mode);nN++}
    if(prev&&op){
@@ -1232,9 +1260,9 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="json"><span>匯出 JSON</span><small>帶到其他裝置</small></button>
  <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
  <div class="sep"></div>
- <a class="mi" href="guide/hq-branch.json" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
+ ${window.claude?'':`<a class="mi" href="guide/hq-branch.json" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
  <a class="mi" href="guide/office.json" download="辦公室網路.json"><span>↓ 辦公室網路</span><small>下載練習 JSON</small></a>
- <div class="sep"></div>
+ <div class="sep"></div>`}
  ${docs.map(x=>`<button class="mi${x.id===D().id?' cur':''}" data-p="open" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><small>${fmtT(x.updated)}</small></button>`).join('')}
  <div class="sep"></div>
  <button class="mi" data-p="del" style="color:var(--bad)"><span>刪除目前這張</span></button>
@@ -1318,9 +1346,9 @@ async function exportPPTX(){
  // HA frames
  for(const g of d.groups){const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;const v=HAV[g.vendor];
   const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
-  sl.addShape(ST.roundRect,{x:X(x0),y:Y(y0),w:L(x1-x0),h:L(y1-y0),fill:{color:hx(P.ha),transparency:95},line:{color:hx(P.ha),width:LW(1.5),dashType:'dash'},rectRadius:L(18)});
-  const ml=(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];const lab=v.term+' · '+ml+' · '+g.name;
-  T(lab,X(x0+10),Y(y0-24),L(tw(lab,'700 12px '+F_UI)+20),L(18),{align:'left',color:hx(P.ha),bold:true,fontSize:PT(12)});
+  const fc=g.vendor==='stack'?P.stack:P.ha;sl.addShape(ST.roundRect,{x:X(x0),y:Y(y0),w:L(x1-x0),h:L(y1-y0),fill:{color:hx(fc),transparency:95},line:{color:hx(fc),width:LW(1.5),dashType:'dash'},rectRadius:L(18)});
+  const ml=g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];const lab=v.term+' · '+ml+' · '+g.name;
+  T(lab,X(x0+10),Y(y0-24),L(tw(lab,'700 12px '+F_UI)+20),L(18),{align:'left',color:hx(fc),bold:true,fontSize:PT(12)});
   if(g.vendor==='cp'){const vs=Object.entries(g.vips||{}).filter(v=>v[1]);vs.forEach(([k,val],i)=>{const t='VIP '+k+'  '+val;T(t,X(x0+10),Y(y0-40-(vs.length-1-i)*15),L(tw(t,FN_MONO)+20),L(15),{align:'left',color:hx(P.ha),fontFace:MF,fontSize:PT(11)})})}
  }
  // table backgrounds under the links
@@ -1329,8 +1357,8 @@ async function exportPPTX(){
   sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
  // links
  const geos=linkGeoms();
- for(const G of geos){const {l,x1,y1,x2,y2}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='dash'?P.mute:G.media==='fiber'?P.fiber:P.ink;
-  const w=l.kind==='ha'?4.5:(l.kind==='vpn'||G.media==='fiber')?2.7:2;const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
+ for(const G of geos){const {l,x1,y1,x2,y2}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='stack'?P.stack:l.kind==='dash'?P.mute:G.media==='fiber'?P.fiber:P.ink;
+  const w=l.kind==='ha'||l.kind==='stack'?4.5:(l.kind==='vpn'||G.media==='fiber')?2.7:2;const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
   if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'?'dash':'sysDot';
   sl.addShape(ST.line,o)}
  // nodes
@@ -1379,7 +1407,7 @@ async function exportPPTX(){
    T(String(p.num),X(x-12.5),Y(y-12.5),L(25),L(25),{shape:ST.ellipse,fill:{color:hx(col)},line:{color:'FFFFFF',width:1},color:'FFFFFF',bold:true,fontSize:PT(12)})}
  }
  // legend (slide coordinates)
- {const ks=S.legendOn===false?[]:legendKinds();if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='fiber'?P.fiber:k==='vpn'?P.vpn:k==='ha'?P.ha:k==='dash'?P.mute:P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ {const ks=S.legendOn===false?[]:legendKinds();if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='fiber'?P.fiber:k==='vpn'?P.vpn:k==='ha'?P.ha:k==='stack'?P.stack:k==='dash'?P.mute:P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
  // detail slides
  const mdTag=l=>{const m=linkMedia(l);return m?`（${(l.speed?l.speed+' ':'')+(m==='fiber'?'光纖':'RJ45')}）`:''};
  const hdr=t=>({text:t,options:{bold:true,fill:{color:'F3F4F6'},color:hx(P.ink)}});
@@ -1395,9 +1423,9 @@ async function exportPPTX(){
   if(g&&g.vendor==='cp'&&g.members[0]===n.id)for(const [k,v] of Object.entries(g.vips||{}))if(v)ifRows.push([g.name+'（叢集 VIP）','ClusterXL',k,{text:v,options:{fontFace:MF}},'VIP',''])}
  if(ifRows.length>1)titled('介面與 IP 一覽').addTable(ifRows,tblOpt([2.2,2.3,1.6,2.2,1.6,2.63]));
  if(d.groups.length){const rows=[[hdr('叢集'),hdr('技術'),hdr('模式'),hdr('成員與角色'),hdr('HA 連線')]];
-  for(const g of d.groups){const v=HAV[g.vendor];const ms=g.members.map(nodeBy).filter(Boolean);const hl=d.links.filter(l=>l.kind==='ha'&&g.members.includes(l.a)&&g.members.includes(l.b)).map(l=>`${l.label||'HA'}：${l.ai||'?'} ↔ ${l.bi||'?'}`).join('\n');
-   rows.push([g.name,v.term,(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1],ms.map(m=>`${m.name}（${roleOf(m).label}）`).join('\n'),hl])}
-  titled('HA 叢集').addTable(rows,tblOpt([2.2,2,2.4,3.2,2.73]))}
+  for(const g of d.groups){const v=HAV[g.vendor];const ms=g.members.map(nodeBy).filter(Boolean);const hl=d.links.filter(l=>(l.kind==='ha'||l.kind==='stack')&&g.members.includes(l.a)&&g.members.includes(l.b)).map(l=>`${l.label||'HA'}：${l.ai||'?'} ↔ ${l.bi||'?'}`).join('\n');
+   rows.push([g.name,v.term,g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1],ms.map(m=>`${m.name}（${roleOf(m).label}）`).join('\n'),hl])}
+  titled('HA 叢集與堆疊').addTable(rows,tblOpt([2.2,2,2.4,3.2,2.73]))}
  const rr=[[hdr('設備'),hdr('目的網段'),hdr('下一跳'),hdr('介面'),hdr('檢查')]];
  for(const n of d.nodes){const iss=routeIssues(n);for(const r of n.routes||[]){if(!r.dst)continue;const x=iss.find(z=>z.r===r);rr.push([n.name,{text:r.dst,options:{fontFace:MF}},{text:r.gw||'',options:{fontFace:MF}},r.ifn||'',x?{text:x.msg,options:{color:hx(P.bad)}}:''])}}
  if(rr.length>1)titled('路由表').addTable(rr,tblOpt([2.4,2.6,2.4,1.8,3.33]));
