@@ -1,5 +1,15 @@
 # 變更記錄
 
+## v1.0.10（2026-12-13）
+- 「匯入設備」支援 Palo Alto `running-config.xml`
+  - 主機名稱、管理介面 IP、乙太介面／子介面（VLAN tag）／Aggregate／VLAN／Loopback／Tunnel 介面與 IP
+  - 介面所屬 Zone 顯示在介面旁；有多個 IP 時顯示「+N IP」；Virtual Wire 與 HA 介面會標示
+  - 位址物件會換成實際 IP（介面 IP、路由目的地、下一跳）
+  - 虛擬路由器（及 Advanced Routing 的 logical-router）靜態路由，含路由名稱
+  - HA1／HA1 備援／HA2 介面 IP；同一 HA group 且 peer IP 對得上的兩台自動組成 PAN-OS HA，device priority 較小的排在 Active
+  - 設備備註記下 PAN-OS 版本、HA group、模式、priority、peer
+- HA 群組名稱會去掉結尾的 n1／n2
+
 ## v1.0.9（2026-12-12）
 - 重寫「整理」自動排版：
   - 依介面表、路由表、VIP 的實際寬高排列，不再互相重疊
