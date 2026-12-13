@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.38</title>
+<title>網路架構速繪 v1.0.39</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -323,7 +323,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.38</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.39</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -384,7 +384,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-11" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1112,7 +1112,8 @@ function linkLayout(){
  }
  for(const r of rings)reserve(r.x,r.y,2*(r.angle?r.ry:r.rx),2*(r.angle?r.rx:r.ry));
  for(const {bond,x,y,rx,ry,u,v} of rings){
-  const text=[bond.n,bond.ip,bond.vlan].map(s=>String(s||'').trim()).filter(Boolean).join(' · ');
+  const note=D().ifNoteShow!==false?ifNote(bond):'';
+  const text=[bond.n,bond.ip,bond.vlan,note].map(s=>String(s||'').trim()).filter(Boolean).join(' · ');
   const font='600 '+FN_MONO,lines=tw(text,font)<=300?[text]:wrapText(text,300,font);
   const w=Math.max(...lines.map(t=>tw(t,font)))+12,h=lines.length*16+2;
   // Extend away from the device, above the ring. For vertical runs, try both sides.
@@ -1677,7 +1678,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.38';
+const APP_VER='1.0.39';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2276,15 +2277,15 @@ $('#clearB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-clr]')){closeP
 function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor,`<div style="padding:2px 4px;min-width:250px"><b style="display:block;padding:4px 6px 6px">圖上顯示</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="if"${ifOn?' checked':''}>IP 表（介面與 IP）</label>
  <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifall"${d.ifMode==='all'?' checked':''}${ifOn?'':' disabled'}>連空白介面也列出</label>
- <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifnote"${d.ifNoteShow!==false?' checked':''}${ifOn?'':' disabled'}>顯示介面註記</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="bond"${d.bondShow!==false?' checked':''}>Bond 資訊（名稱、IP、VLAN/Zone）</label>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="ifnote"${d.ifNoteShow!==false?' checked':''}>顯示介面註記（IP 表與 Bond）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="vip"${d.vipShow!==false?' checked':''}>叢集 VIP（虛擬 IP）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="rt"${d.rtShow?' checked':''}>路由表</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="disc"${S.discShow!==false?' checked':''}>討論點與標註（繪圖模式時）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-11" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-12" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2798,19 +2799,24 @@ async function exportXLSX(){
 
 /* ---------- device config import (Check Point Gaia clish) ---------- */
 const cfgClean=t=>String(t).replace(/\r/g,'').replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/\x1b\][^\x07]*\x07/g,'').replace(/-- ?More ?--\s*/g,'');
-function cfgVendor(t){if(/^!Version ArubaOS-CX/m.test(t))return 'aoscx';if(/^\s*set interface \S+ ipv4-address /m.test(t)||/^\s*add\s+bonding\s+group\s+\d+\b/im.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
+function cfgVendor(t){if(/^!Version ArubaOS-CX/m.test(t))return 'aoscx';if(/^\s*set\s+interface\s+\S+\s+(?:ipv4-address|comments)\s+/im.test(t)||/^\s*add\s+bonding\s+group\s+\d+\b/im.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
 function parseCP(text,file){
  const t=cfgClean(text);const maestro=/\[Global\]/.test(t);
  const secs=[];let cur=null;
  for(const raw of t.split('\n')){const l=raw.trim();const m=l.match(/^# Configuration of (\S+)/);if(m){cur={hdr:m[1],lines:[]};secs.push(cur);continue}if(!cur){cur={hdr:'',lines:[]};secs.push(cur)}cur.lines.push(l)}
  const devs=[];
  for(const sec of secs){
-  const ifm=new Map();const ifc=n=>{const k=n.toLowerCase();if(!ifm.has(k))ifm.set(k,{n,ip:'',cm:'',state:'',bondOf:''});return ifm.get(k)};
+  const ifm=new Map();const ifc=n=>{const k=n.toLowerCase();if(!ifm.has(k))ifm.set(k,{n,ip:'',note:'',state:'',bondOf:''});return ifm.get(k)};
   const routes=new Map();const vips={};let host='',sync='',inVip=false,any=false;
   for(const l of sec.lines){let m;
    if((m=l.match(/^set hostname (\S+)/))){host=m[1];any=true;continue}
    if((m=l.match(/^set interface (\S+) ipv4-address (\d+\.\d+\.\d+\.\d+) (mask-length|subnet-mask) (\S+)/))){const len=m[3]==='mask-length'?+m[4]:mask2len(m[4]);if(m[1]!=='lo')ifc(m[1]).ip=m[2]+(len!=null?'/'+len:'');any=true;continue}
-   if((m=l.match(/^set interface (\S+) comments "?(.*?)"?\s*$/))){ifc(m[1]).cm=m[2];continue}
+   if((m=l.match(/^set\s+interface\s+(\S+)\s+comments\s+(.+)$/i))){
+    const f=ifc(m[1]);
+    f.note=m[2].replace(/^"(.*)"$/,'$1').replace(/\\"/g,'"');
+    if(f.note)any=true;
+    continue;
+   }
    if((m=l.match(/^set interface (\S+) state (on|off)/))){if(m[1]!=='lo')ifc(m[1]).state=m[2];continue}
    if((m=l.match(/^add interface (\S+) vlan (\d+)/))){ifc(m[1]+'.'+m[2]);continue}
    if((m=l.match(/^add\s+bonding\s+group\s+(\d+)\b(?:\s+interface\s+(\S+))?/i))){
@@ -2827,8 +2833,8 @@ function parseCP(text,file){
    if((m=l.match(/^(\S+) \(S\)\s+\S+/))){sync=m[1];continue}
   }
   if(!any)continue;
-  const ifs=[...ifm.values()].filter(i=>i.ip||isBond(i.n)||i.bondOf||i.n.includes('.')||i.state==='on'||i.n===sync).map(i=>({
-   n:i.n,ip:i.ip,vlan:i.n===sync?'Sync':i.cm,...(i.members?{members:i.members}:{}),...(i.bondMode?{bondMode:i.bondMode}:{})
+  const ifs=[...ifm.values()].filter(i=>i.ip||i.note||isBond(i.n)||i.bondOf||i.n.includes('.')||i.state==='on'||i.n===sync).map(i=>({
+   n:i.n,ip:i.ip,vlan:i.n===sync?'Sync':'',note:i.note,...(i.members?{members:i.members}:{}),...(i.bondMode?{bondMode:i.bondMode}:{})
   }));
   hydrateBonds({ifs});
   const nets=ifs.map(i=>({n:i.n,p:parseIP(i.ip)})).filter(x=>x.p&&!x.p.bad&&x.p.len!=null);
@@ -3086,6 +3092,26 @@ function lldpImport(){const st=lldpState;if($('#nbHost'))st.host=$('#nbHost').va
 let cfgMode='cfg';let cfgState={devs:[],msgs:[]};
 function openCfg(){cfgMode='cfg';cfgState={devs:[],msgs:[]};renderCfg();$('#modal').hidden=false}
 function closeCfg(){$('#modal').hidden=true}
+// On older drawings only move values that still match the original CP comments.
+function cpNoteFix(){
+ const selected=[...S.sel].map(byId).filter(o=>kindOf(o)==='node');
+ const files=cfgState.devs.filter(d=>d.on);
+ if(selected.length!==1||selected[0].type!=='cp'||files.length!==1||files[0].vendor!=='cp')return null;
+ const node=selected[0];
+ const comments=new Map(files[0].ifs.filter(i=>ifNote(i)&&i.vlan!=='Sync').map(i=>[i.n.toLowerCase(),i.note]));
+ const rows=node.ifs.filter(i=>i.vlan&&!i.note&&i.vlan===comments.get(i.n.toLowerCase()));
+ return rows.length?{node,rows}:null;
+}
+function cpNoteAction(){
+ const fix=cpNoteFix();if(!fix)return '';
+ return `<div class="card"><b>${esc(fix.node.name)}</b><p class="hint">有 ${fix.rows.length} 筆 VLAN/Zone 與原檔同名介面的 comments 相符，且註記空白。可將這些文字移至註記，保留其他設定與接線。</p><button class="btn sm" data-m="fixnotes">只修正舊版註記（${fix.rows.length} 筆）</button></div>`;
+}
+function fixCPNotes(){
+ const fix=cpNoteFix();if(!fix)return;
+ pushUndo();
+ for(const i of fix.rows){i.note=i.vlan;i.vlan=''}
+ closeCfg();changed();toast(`已修正 ${fix.rows.length} 筆介面註記`);
+}
 function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
  const sel=[...S.sel].map(byId).filter(o=>kindOf(o)==='node');
  box.innerHTML=`<h2 id="mTitle">匯入設備設定檔</h2>
@@ -3095,12 +3121,13 @@ function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
  <li><b>Palo Alto</b>：<code>running-config.xml</code>（介面、Zone、子介面、Tunnel、HA、虛擬路由器靜態路由）</li>
  <li><b>Aruba CX</b>：<code>show running-config</code>（介面、LAG、SVI 與 active-gateway、靜態路由；VSX 兩台自動成對、VSF 記在備註）</li>
  <li><b>FortiGate</b>：設定備份 <code>.conf</code> 或 <code>show full-configuration</code>（介面、VLAN、Aggregate、Zone、IPsec 介面、HA heartbeat、靜態路由）</li>
- </ul>位址物件會換成實際 IP。只讀主機名稱、介面、IP、路由，密碼、金鑰等內容不會存下來。</div>
+ </ul>位址物件會換成實際 IP。只讀主機名稱、介面、介面註記、IP、路由，密碼、金鑰等內容不會存下來。</div>
  <div class="acts" style="margin-top:10px"><button class="btn" data-m="file">選擇檔案（可多選）</button><button class="btn" data-m="clear">清除</button></div>
  <textarea class="in mono" id="cfgText" placeholder="或直接把設定文字貼在這裡" style="min-height:110px;margin-top:8px"></textarea>
  <div class="acts"><button class="btn sm" data-m="parse">解析貼上的文字</button></div>
  ${st.msgs.length?`<div class="hint" style="margin-top:8px;color:var(--bad)">${st.msgs.map(esc).join('<br>')}</div>`:''}
  ${st.devs.length?`<h3>找到 ${st.devs.length} 台設備</h3>${st.devs.map((d,i)=>`<label class="cfgrow${d.dup?' dup':''}"><input type="checkbox" data-ci="${i}"${d.on?' checked':''}><span><b>${esc(d.name)}</b>${d.maestro?' <span class="pill">Maestro</span>':''}${d.pair!=null?` <span class="pill" style="color:var(--ha)">與 ${esc(st.devs[d.pair].name)} 組 ${d.vendor==='cp'?'ClusterXL':d.vendor==='fg'?'FGCP HA':d.vendor==='aoscx'?'VSX':'HA'}</span>`:''}${d.vsx&&d.pair==null?` <span class="pill">VSX ${esc(d.vsx.role||'')}，對端不在這批檔案</span>`:''}${d.ha&&d.pair==null?` <span class="pill">HA ${esc(d.vendor==='fg'?(d.ha.name||d.ha.gid):d.ha.gid)}，對端不在這批檔案</span>`:''}<span class="meta" style="display:block">${d.ifs.length} 個介面 · ${d.routes.length} 筆路由${Object.keys(d.vips).length?' · '+Object.keys(d.vips).length+' 個 VIP':''} · ${esc(d.file||'貼上')}${d.dup?' · 名稱重複，預設略過':''}</span></span><span class="pill">${{pa:'Palo Alto',fg:'FortiGate',cp:'Check Point',aoscx:'Aruba CX'}[d.vendor]}</span></label>`).join('')}
+  <div id="cfgNoteAction">${cpNoteAction()}</div>
   <label class="chk"><input type="checkbox" id="cfgPair" checked>自動組成 HA（Check Point 比對 VIP；Palo Alto 比對 HA group 與 peer IP；FortiGate 比對 HA group 名稱與 ID；Aruba CX 比對 VSX system-mac）</label>
   ${sel.length===1&&st.devs.filter(d=>d.on).length===1?`<label class="chk"><input type="checkbox" id="cfgInto">寫入目前選取的「${esc(sel[0].name)}」，不另外新增</label>`:''}
   <div class="acts" style="margin-top:10px"><button class="btn pri" data-m="go">匯入到圖面</button><button class="btn" data-m="close">取消</button></div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-m="close">關閉</button></div>`}`;
@@ -3129,9 +3156,10 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){closeCfg();re
  else if(m==='clear'){cfgState={devs:[],msgs:[]};renderCfg()}
  else if(m==='parse'){const v=$('#cfgText').value;if(v.trim()){cfgAdd(v,'');renderCfg()}}
  else if(m==='close')closeCfg();
+ else if(m==='fixnotes')fixCPNotes();
  else if(m==='go')cfgImport();
 });
-$('#modal').addEventListener('change',e=>{if(e.target.id==='nbNic'){const c=e.target.checked;renderLldp();$('#nbNic').checked=c;return}if(e.target.id==='nbHost'){lldpState.host=e.target.value.trim();renderLldp();return}const i=e.target.dataset.ci;if(i!=null){cfgState.devs[+i].on=e.target.checked}});
+$('#modal').addEventListener('change',e=>{if(e.target.id==='nbNic'){const c=e.target.checked;renderLldp();$('#nbNic').checked=c;return}if(e.target.id==='nbHost'){lldpState.host=e.target.value.trim();renderLldp();return}const i=e.target.dataset.ci;if(i!=null){cfgState.devs[+i].on=e.target.checked;$('#cfgNoteAction').innerHTML=cpNoteAction()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeCfg()});
 function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){toast('沒有勾選任何設備');return}
  pushUndo();const pairOn=$('#cfgPair')?$('#cfgPair').checked:true;const into=$('#cfgInto')&&$('#cfgInto').checked;

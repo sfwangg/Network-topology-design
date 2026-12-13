@@ -127,7 +127,7 @@
           <h3>先選設備，填入 IP</h3>
           <p>點 FW1，在「介面與 IP / Mask」找到 <code>eth2</code>，輸入 <code>10.10.10.1/30</code>。藍點代表這個介面已有接線。</p>
           <p>在同一列的「註記」欄可填寫用途或跳線編號，例如「主線 A」。即使尚未填 IP 或接線，只要有註記，預設也會在圖上列出該介面。</p>
-          <p>在上方「顯示」選單裡，取消勾選「顯示介面註記」即可隱藏圖上的註記。這個選項位於「IP 表」下方，設定會隨圖面儲存。</p>
+          <p>在上方「顯示」選單裡，取消勾選「顯示介面註記（IP 表與 Bond）」即可隱藏 IP 表和聚合線路上的註記。即使關閉 IP 表，仍可獨立切換此選項。設定會隨圖面儲存。</p>
           <figure class="">
   <a class="shot" href="images/device.png?v=1.0.15" target="_blank" rel="noopener" style="--x:1128;--y:64;--w:379;--h:670" title="另開分頁查看完整截圖">
     <img src="images/device.png?v=1.0.15" alt="Check Point 設備側欄中，eth2 的 IP 是 10.10.10.1/30。" width="1507" height="942" loading="lazy">
@@ -150,7 +150,7 @@
       <h3 id="bond">用兩個實體介面接一組 LACP</h3>
       <p>點設備，新增介面並命名為 <code>bond1</code>，在這列填寫 IP。移到下方的「LACP 成員」，輸入 <code>eth1-05+eth5</code> 後按 Enter。工具會沿用同名介面，並補上缺少的埠。</p>
       <p>拉兩條線到交換器，逐條點選連線。在設備端分別選 <code>eth1-05 · LACP bond1</code> 與 <code>eth5 · LACP bond1</code>，再選交換器端的埠。同一個 Bond 至少有兩個成員埠接線時，設備旁會出現一個黑色橢圓，圈住這組線。即使分接到堆疊中的兩台交換器，也會在設備端一起圈起來。移除成員時，實體介面與既有接線仍會保留。</p>
-      <p>聚合線路上方會顯示 Bond 名稱、IP 與 VLAN/Zone，例如 <code>bond1 · 203.0.113.5/24 · External</code>。即使關閉 IP 表，這一行仍會顯示。可到「顯示」取消勾選「Bond 資訊」，單獨隱藏這一行。黑色聚合圈會保留，匯出拓撲圖時會沿用此設定。</p>
+      <p>聚合線路上方會顯示 Bond 名稱、IP、VLAN/Zone 與註記，例如 <code>bond1 · 203.0.113.5/24 · External</code>。即使關閉 IP 表，這一行仍會顯示。可到「顯示」取消勾選「Bond 資訊」，單獨隱藏這一行。黑色聚合圈會保留，匯出拓撲圖時會沿用此設定。</p>
     </section>
     <section id="meeting">
       <h2><span>04</span>記錄討論與待辦</h2>
@@ -254,6 +254,8 @@
     </section>
     <section id="import">
       <h2><span>08</span>匯入設備設定檔</h2>
+      <p><b>Check Point 介面註記</b>　匯入時，<code>set interface</code> 的 <code>comments</code> 文字會填在介面的「註記」欄。</p>
+      <p>若舊圖將說明放在「VLAN/Zone」，請先選取該台 Check Point 設備，再從「匯入」→「匯入設備」讀取原檔。只勾選對應的一台設備，點「只修正舊版註記」。當介面名稱相同、VLAN/Zone 與原檔說明一致且註記空白時，才會出現這個按鈕。按鈕會列出可修正的筆數，原有接線與其他設定會保留，也可以復原。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
       <div class="downloads">
         <a href="core-a.txt" download>↓ ① 設備設定檔 TXT</a>

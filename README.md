@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.38
+# 網路架構速繪 v1.0.39
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -26,7 +26,7 @@
 
 在設備的「介面與 IP / Mask」將介面命名為 `bond1`，把 IP 填在這一列。在下方「LACP 成員」輸入 `eth1-05+eth5` 後按 Enter，工具會補上缺少的實體介面，並沿用同名介面和既有連線。分別拉兩條線，在連線屬性選取 `eth1-05` 和 `eth5`。同一個 Bond 有兩個以上的成員埠接線時，設備端會用一個黑色橢圓圈住這組線。即使兩條線分別接到不同的堆疊交換器，也會合併標示。
 
-聚合線路上方會顯示名稱、IP 與 VLAN/Zone，例如 `bond1 · 203.0.113.5/24 · External`。此標示預設開啟，與 IP 表分開控制。在「顯示」取消勾選「Bond 資訊」，畫布與匯出拓撲圖就只保留聚合圈和原有接線標示。
+聚合線路上方會顯示名稱、IP、VLAN/Zone 與註記，例如 `bond1 · 203.0.113.5/24 · External`。此標示預設開啟，與 IP 表分開控制。在「顯示」取消勾選「Bond 資訊」，畫布與匯出拓撲圖就只保留聚合圈和原有接線標示。
 
 Check Point 設定檔會自動帶入 Bond 成員。舊圖把 `eth1-05+eth5` 這類成員清單填在「VLAN/Zone」時，開啟圖面就會轉入成員欄。未指定模式的 Bond 預設標為 LACP，明確指定其他模式時標為 Bond。
 
@@ -34,7 +34,9 @@ Check Point 設定檔會自動帶入 Bond 成員。舊圖把 `eth1-05+eth5` 這�
 
 點選設備，在「介面與 IP / Mask」的「註記」欄填寫用途或跳線編號，例如「會議室 AP」或「A01-12」。每個介面都能分別填寫，HA 成員也各自保留註記。
 
-「顯示」→「IP 表」下的「顯示介面註記」預設開啟。取消勾選會隱藏畫布和匯出拓撲圖上的註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
+「顯示」→「顯示介面註記（IP 表與 Bond）」預設開啟。取消勾選後，畫布和匯出拓撲圖的 IP 表及 Bond 線路會隱藏註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
+
+Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊圖時，先選取一台 Check Point 設備，再到「匯入」→「匯入設備」讀取原檔，點「只修正舊版註記」。工具只會移動介面名稱相同、VLAN/Zone 內容與原檔說明相符、註記仍空白的資料，保留原有接線及其他設定。
 
 ### 顯示叢集 VIP
 
