@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.43</title>
+<title>網路架構速繪 v1.0.44</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -369,7 +369,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.43</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.44</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -430,7 +430,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-16" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-17" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -953,7 +953,7 @@ function checks(d=D()){
    if(g&&g.sync&&g.members[1]===n.id)continue;
    const k=p.ip;if(seen.has(k)){res.push({id:n.id,t:`IP 重複：${n2ip(k)} 同時在 ${seen.get(k)} 與 ${n.name} ${i.n}`})}else seen.set(k,`${n.name} ${i.n}`)}
   for(const x of routeIssues(n))res.push({id:n.id,t:`${n.name} 路由 ${x.r.dst} → ${x.r.gw}：${x.msg}`});
-  if(n.issue)res.push({id:n.id,t:`${n.name}：${n.note||'標記為問題點'}`,flag:true});
+  if(n.issue)res.push({id:n.id,t:`${n.name}：${String(n.issueText??'').trim()||'標記為問題點'}`,flag:true});
  }
  for(const l of d.links){const w=linkWarn(l);if(w)res.push({id:l.id,t:w})}
  return res;
@@ -1879,7 +1879,12 @@ function opt(v,l,cur){return `<option value="${esc(v)}"${v===cur?' selected':''}
 function renderInsp(){
  if(S.mode==='rack')return;
  const ids=[...S.sel];const objs=ids.map(byId).filter(Boolean);
- if(S.mode==='disc'){const o=objs.length===1?objs[0]:null;const k=kindOf(o);insp.innerHTML=k==='pin'?pinPanel(o):(k==='node'||k==='link')?discObjPanel(o):discPanel();return}
+ if(S.mode==='disc'){
+  const o=objs.length===1?objs[0]:null,k=kindOf(o);
+  insp.innerHTML=k==='pin'?pinPanel(o):(k==='node'||k==='link')?discObjPanel(o):discPanel();
+  if(k==='node')insp.scrollTop=0;
+  return;
+ }
  if(!objs.length){insp.innerHTML=docPanel();return}
  if(objs.length>1){insp.innerHTML=multiPanel(objs);return}
  const o=objs[0],k=kindOf(o);
@@ -1887,7 +1892,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.43';
+const APP_VER='1.0.44';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1911,6 +1916,10 @@ function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.
   body=`<h2>${esc(o.name)}</h2><div class="hint">${esc(TYPES[o.type].label)}${m?' · '+esc(m.n):''}${o.sn?' · S/N '+esc(o.sn):''}${o.ver?' · 版本 '+esc(o.ver):''}${r?' · '+esc(groupOf(o).name+' '+r.label):''}</div>
   ${placement?`<div class="hint" style="overflow-wrap:anywhere">${esc(placement)}</div>`:''}
   <div class="device-tags">${tagChips(o,false)}</div>
+  <h3>問題描述</h3>
+  <label class="chk"><input type="checkbox" data-f="issue"${o.issue?' checked':''}>標記為問題點（紅色）</label>
+  <textarea class="in" data-f="issueText" aria-label="問題描述" placeholder="輸入問題描述或待確認事項…">${esc(o.issueText)}</textarea>
+  <div class="hint">勾選後會在圖上標紅，並列入檢查。取消勾選會保留描述。</div>
   ${ifs.length?`<h3>介面</h3><div class="ro">${ifs.map(i=>esc(i.n.padEnd(nl+2,' ')+ifValue(i,notes&&ifNote(i)))).join('\n')}</div>`:''}
   ${(o.routes||[]).length?`<h3>路由表</h3><div class="ro">${o.routes.map(r=>esc(`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`)).join('\n')}</div>`:''}
   ${o.note?`<h3>備註</h3><div class="hint" style="white-space:pre-wrap">${esc(o.note)}</div>`:''}`}
@@ -2172,8 +2181,8 @@ function nodePanel(n){
    ${n.type!=='cp'?`<label class="chk"><input type="checkbox" data-g="sync"${g.sync?' checked':''}>介面 IP 兩台同步（設定同步）</label>`:`<div class="hint">請在上方「介面與 IP / Mask」填寫各成員的 IP，叢集虛擬 IP 填在「VIP」欄。</div>`}
    <div class="acts"><button class="btn sm" data-a="swap">切換主備（模擬 failover）</button><button class="btn sm" data-a="selpeer">選取另一台</button><button class="btn sm warn" data-a="unha">解除 HA</button></div></div>`}
  }
- h+=`<h3>問題 / 備註</h3><label class="chk"><input type="checkbox" data-f="issue"${n.issue?' checked':''}>標記為問題點（紅色）</label>
- <textarea class="in" data-f="note" placeholder="客戶描述的狀況、待確認事項…">${esc(n.note)}</textarea>
+ h+=`<h3>備註</h3>
+ <textarea class="in" data-f="note" aria-label="備註" placeholder="輸入設備備註…">${esc(n.note)}</textarea>
  <div class="acts" style="margin-top:14px"><button class="btn sm" data-a="dup">複製設備</button><button class="btn sm warn" data-a="del">刪除</button></div>`;
  return h;
 }
@@ -2308,7 +2317,9 @@ let typing=false;
 insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
  if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
+ if(el.dataset.f==='issueText'&&(S.mode!=='disc'||kindOf(o)!=='node'))return;
  if(!typing){pushUndo();typing=true}
+ if(el.dataset.f==='issueText'){o.issueText=el.value;scheduleSave();return}
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.d==='rtShow')return;
@@ -2349,7 +2360,11 @@ insp.addEventListener('change',e=>{
  if(el.dataset.dp&&o){pushUndo();o[el.dataset.dp]=el.value;changed();return}
  if(!o)return;
  const f=el.dataset.f;
- if(f==='issue'||f==='rtShow'){pushUndo();o[f]=el.checked;changed();return}
+ if(f==='issue'){
+  if(S.mode!=='disc'||kindOf(o)!=='node')return;
+  pushUndo();o.issue=el.checked;o.issueText??='';changed(false);return;
+ }
+ if(f==='rtShow'){pushUndo();o[f]=el.checked;changed();return}
  if(f==='type'){pushUndo();const g=groupOf(o);if(g&&g.vendor!=='stack'&&!canHA(el.value))dissolve(g);if(g&&g.vendor==='stack'&&!stackable(el.value))dissolve(g);o.type=el.value;if(!modelBy(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
  if(f==='model'){pushUndo();o.model=el.value;mergeModel(o);const p=peerOf(o);if(p){p.model=o.model;mergeModel(p)}changed();return}
  if(f==='kind'||f==='media'||f==='speed'){pushUndo();o[f]=el.value;const t=o.twin&&byId(o.twin);if(t&&f!=='kind')t[f]=el.value;changed();return}
@@ -2675,7 +2690,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-16" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-17" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2704,7 +2719,10 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
 function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
-function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];cleanTagFilter(d);return d}
+function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
+ // Before v1.0.44 a flagged device used its note as the problem description.
+ if(n.issue&&n.issueText==null){n.issueText=n.note||'';n.note=''}
+ n.ifs=n.ifs||[];hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];cleanTagFilter(d);return d}
 function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
@@ -3675,7 +3693,7 @@ function sample(){
  br.routes=[{dst:'0.0.0.0/0',gw:'198.51.100.9',ifn:'wan1',note:''},{dst:'10.10.0.0/16',gw:'',ifn:'HQ-VPN',note:''}];
  addLink(br.id,inet.id,'eth',{ai:'wan1'});
  addLink(br.id,fw.id,'vpn',{label:'IPsec S2S'});
- br.issue=true;br.note='客戶反映：VPN 每天下午偶發斷線，待確認 Phase 2 proxy-id 與 NAT-T';
+ br.issue=true;br.issueText='客戶反映：VPN 每天下午偶發斷線，待確認 Phase 2 proxy-id 與 NAT-T';
  const bu=addNode('users',700,520,{name:'Branch-LAN',model:''});addLink(br.id,bu.id,'eth',{ai:'internal1'});
  d.zones.push({id:uid('z'),name:'DMZ 172.16.10.0/24',x:-700,y:160,w:300,h:420,color:'amber'});
  d.zones.push({id:uid('z'),name:'分點',x:560,y:140,w:300,h:500,color:'green'});

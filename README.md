@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.43
+# 網路架構速繪 v1.0.44
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -21,6 +21,12 @@
 選「其他」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
 
 點選實體線路，在「線材」選擇「FC」即可輸入「FC 備註」。連到 `fc1/1` 等 FC 介面時會自動使用粉紅色實線。也可快速輸入 `SAN-SW1 - Storage1 #32G FC`，再點選線路補上備註。
+
+### 設備備註與問題描述
+
+在「繪圖」選取設備，側欄的「備註」可記錄一般設備資訊。在「討論」用「查看」點選設備，即可填寫「問題描述」及勾選「標記為問題點（紅色）」。取消勾選會移除紅色標記，保留問題描述。一般備註在討論模式可供查閱。
+
+PowerPoint 的「設備清單」列出一般備註，已勾選的問題會列在「問題點與檢查」。開啟舊圖時，已勾選問題點的原欄位文字會移到「問題描述」，未勾選的文字保留在「備註」。
 
 ### 移動 IP 表與調整大小
 
