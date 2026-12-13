@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.39
+# 網路架構速繪 v1.0.40
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -83,6 +83,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 ### 從設定檔與鄰居表畫圖
 
 在新圖面左側展開「匯入」，先用「匯入設備」讀取 [Aruba CX 練習設定檔](guide/core-a.txt)，再用「匯入 LLDP／CDP」讀取 [LLDP 練習鄰居表](guide/neighbors.txt)，按「畫上連線」。兩份檔案皆為虛構的教學資料。
+
+Check Point Gaia 可匯入 `show lldp peers` 輸出。請保留第一行的設備名稱與指令，或先選取圖上的設備再貼上沒有提示字元的內容。匯入前可在「LLDP 對端資訊」核對每條線的兩端埠號。
 
 工具也支援 Check Point、Palo Alto、FortiGate 設定檔、交換器堆疊、HA、VSX、討論模式及 Apple Pencil。可匯出 PNG、SVG、JSON、PowerPoint 與 Excel。
 

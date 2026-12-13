@@ -299,6 +299,10 @@
     </section>
     <section id="neighbors">
       <h2><span>09</span>匯入 LLDP／CDP 鄰居表</h2>
+      <h3>Check Point Gaia</h3>
+      <p>在「匯入」→「匯入 LLDP／CDP」選擇文字檔，或貼上 <code>show lldp peers</code> 的輸出後按「解析貼上的文字」。保留第一行（例如 <code>FW-A&gt; show lldp peers</code>），工具就能辨識本機名稱及設備類型。若只複製鄰居資料，請先選取圖上的防火牆，或在預覽中填入本機設備名稱。</p>
+      <p>展開「LLDP 對端資訊」，核對本機 <code>Interface</code>、對端 <code>SysName</code> 和 <code>PortID</code>。例如 <code>PortID: local 8</code> 代表對端第 8 埠。同一台交換器有多條實體線時，每條會分別畫出。管理 IP、設備描述與 PVID 僅供預覽，原有的介面設定會保留。</p>
+      <h3>Aruba CX 練習</h3>
       <p>鄰居表記錄每個連接埠接到哪一台設備。沿用上一節的 Core-A，讓工具自動補上兩台接入交換器。</p>
       <ol>
         <li>展開設備列「匯入」，選「匯入 LLDP／CDP」，開啟 <a href="neighbors.txt" download>neighbors.txt</a>，或貼上全文後按「解析貼上的文字」。</li>

@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.39</title>
+<title>網路架構速繪 v1.0.40</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -323,7 +323,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.39</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.40</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -384,7 +384,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-13" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1678,7 +1678,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.39';
+const APP_VER='1.0.40';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2285,7 +2285,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-12" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-13" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2992,11 +2992,42 @@ const isMac=v=>/^([0-9a-f]{2}[:\-]){5}[0-9a-f]{2}$|^([0-9a-f]{4}\.){2}[0-9a-f]{4
 function parseNeighbors(text){
  const L=text.replace(/\r/g,'').replace(/\t/g,'    ').split('\n');const out=[];let host=null;let hostsSeen=new Set();
  const promptRe=/^\s*(?:<([^>\s]+)>|\[([^\]\s]+)\]|([A-Za-z0-9][\w.\-()\/]*?)(?:\([^)]*\))?\s*[#>])\s*(sh(?:ow)?|dis(?:play)?|get)\b/i;
- let cols=null,pend=null,det=null;
- const flushDet=()=>{if(det&&det.lport&&det.name)out.push({host:det.host,lport:det.lport.trim(),name:det.name.trim(),rport:(det.rport||'').trim(),desc:det.desc||'',chassis:det.chassis||'',cap:det.cap||'',platform:det.platform||''});det=null};
+ let cols=null,pend=null,det=null,cpPeers=false,incomplete=0;
+ const flushDet=()=>{
+  if(det?.peer){
+   det.name=det.name||det.chassis||det.mgmt;
+   if(det.name&&det.rport)out.push(det);else incomplete++;
+  }else if(det&&det.lport&&det.name)out.push({host:det.host,lport:det.lport.trim(),name:det.name.trim(),rport:(det.rport||'').trim(),desc:det.desc||'',chassis:det.chassis||'',cap:det.cap||'',platform:det.platform||''});
+  det=null;
+ };
  for(let ln of L){
-  const pm=ln.match(promptRe);if(pm){flushDet();cols=null;pend=null;host=pm[1]||pm[2]||pm[3];hostsSeen.add(host);continue}
+  const pm=ln.match(promptRe);if(pm){flushDet();cols=null;pend=null;host=pm[1]||pm[2]||pm[3];hostsSeen.add(host);cpPeers=/\bsh(?:ow)?\s+lldp\s+peers\b/i.test(ln);continue}
+  if(/^\s*sh(?:ow)?\s+lldp\s+peers\s*$/i.test(ln)){flushDet();cols=null;pend=null;host=null;cpPeers=true;continue}
   if(/^\s*(?:<[^>\s]+>|\[[^\]\s]+\]|[A-Za-z0-9][\w.\-()\/]*[#>])\s*$/.test(ln)){flushDet();cols=null;pend=null;continue}
+  // Check Point Gaia (show lldp peers). One block per local interface, even for the same chassis.
+  const peer=ln.match(/^\s*Interface\s*:\s*([^,\s]+)\s*,\s*via\s*:\s*LLDP\b/i);
+  if(peer){
+   flushDet();cols=null;pend=null;
+   det={peer:true,host,hostType:cpPeers?'cp':'',lport:peer[1],name:'',rport:'',desc:'',chassis:'',cap:'',platform:'',mgmt:'',pvid:''};
+   continue;
+  }
+  if(det?.peer){
+   if(/^\s*-{5,}\s*$/.test(ln)){flushDet();continue}
+   const field=ln.match(/^\s*(\w+)\s*:\s*(.+?)\s*$/);
+   if(!field)continue;
+   const v=field[2].trim();
+   switch(field[1].toLowerCase()){
+    case 'sysname':det.name=v;break;
+    case 'sysdescr':det.platform=v;break;
+    case 'chassisid':det.chassis=v.replace(/^(?:mac|local|ip|ifname)\s+/i,'');break;
+    case 'mgmtip':if(!det.mgmt)det.mgmt=v;break;
+    case 'capability':if(!/,\s*off$/i.test(v))det.cap=(det.cap+' '+v.split(',')[0]).trim();break;
+    case 'portid':det.rport=v.replace(/^(?:local|ifname|ifalias|mac|ip|port component)\s+/i,'');break;
+    case 'portdescr':det.desc=v;break;
+    case 'vlan':if(/^\d+,\s*pvid:\s*yes\b/i.test(v))det.pvid=v.split(',')[0];break;
+   }
+   continue;
+  }
   // 偵測表頭
   const hl=ln.replace(/\|/g,' ');
   const found=[];for(const [k,arr] of Object.entries(NB_COLS))for(const w of arr){const re=new RegExp('(^|\\s)'+w.replace(/[-]/g,'\\-').replace(/ /g,'\\s')+'(?=\\s|$)','i');const m=hl.match(re);if(m){found.push({k,i:m.index+m[1].length});break}}
@@ -3029,7 +3060,7 @@ function parseNeighbors(text){
   if(/^-{5,}$/.test(t)){flushDet();continue}
  }
  flushDet();
- return {rows:out.filter(r=>r.lport&&(r.name||r.chassis)),hosts:[...hostsSeen]}}
+ return {rows:out.filter(r=>r.lport&&(r.name||r.chassis)),hosts:[...hostsSeen],incomplete}}
 function nbGuessType(r){const c=(r.cap||'')+' '+(r.platform||'');const p=r.rport||'';const n=r.name||'';
  if(/fortigate|fgt|fortinet/i.test(c+n)||/^(port\d+|x\d+|wan\d*|internal\d*|dmz|ha\d?|mgmt\d)$/i.test(p))return 'fg';
  if(/palo ?alto|pa-\d/i.test(c+n))return 'pa';if(/check ?point|gaia/i.test(c+n))return 'cp';
@@ -3039,7 +3070,8 @@ function nbGuessType(r){const c=(r.cap||'')+' '+(r.platform||'');const p=r.rport
  return 'sw'}
 function cleanNbName(n){return String(n||'').replace(/\([^)]*\)\s*$/,'').trim()}
 let lldpState=null;
-function openLldp(){lldpState={rows:[],msgs:[],files:[],host:''};renderLldp();$('#modal').hidden=false;cfgMode='lldp'}
+function openLldp(){const sel=[...S.sel].map(byId).filter(o=>kindOf(o)==='node');
+ lldpState={rows:[],msgs:[],host:sel.length===1?sel[0].name:''};renderLldp();$('#modal').hidden=false;cfgMode='lldp'}
 function lldpFindNode(name){const d=D();const n0=cleanNbName(name).toLowerCase();if(!n0)return null;
  return d.nodes.find(n=>n.name.toLowerCase()===n0)||d.nodes.find(n=>n.name.toLowerCase()===n0.split('.')[0])||(n0.length>=14?d.nodes.find(n=>n.name.toLowerCase().startsWith(n0)):null)||null}
 function lldpPlan(){const st=lldpState;const nicSkip=$('#nbNic')?$('#nbNic').checked:true;
@@ -3047,36 +3079,59 @@ function lldpPlan(){const st=lldpState;const nicSkip=$('#nbNic')?$('#nbNic').che
  // 同一個本機埠有多個鄰居，其中埠號就是 MAC 的那筆是網卡本身送的 LLDP
  const byPort=new Map();rows.forEach(r=>{const k=r.host.toLowerCase()+'|'+normPort(r.lport);(byPort.get(k)||byPort.set(k,[]).get(k)).push(r)});
  let nic=0;const keep=rows.filter(r=>{if(!nicSkip)return true;const sib=byPort.get(r.host.toLowerCase()+'|'+normPort(r.lport));if(sib.length>1&&isMac(r.rport)&&sib.some(x=>!isMac(x.rport))){nic++;return false}return true});
- const names=new Map();const add=(nm,r)=>{const k=cleanNbName(nm).toLowerCase();if(!k)return;if(!names.has(k))names.set(k,{name:cleanNbName(nm),node:lldpFindNode(nm),guess:r?nbGuessType(r):'sw',local:!r})};
- keep.forEach(r=>{add(r.host,null);add(r.name||r.chassis,r)});
+ const names=new Map();const add=(nm,guess,hostType)=>{const k=cleanNbName(nm).toLowerCase();if(!k)return;
+  if(!names.has(k))names.set(k,{name:cleanNbName(nm),node:lldpFindNode(nm),guess});
+  if(hostType)names.get(k).guess=hostType;
+ };
+ keep.forEach(r=>{add(r.host,'sw',r.hostType);add(r.name||r.chassis,nbGuessType(r))});
  // 兩邊都看得到的同一條線只算一次
- const seen=new Set();const links=[];
- for(const r of keep){const A=cleanNbName(r.host).toLowerCase(),B=cleanNbName(r.name||r.chassis).toLowerCase();if(A===B)continue;const ka=A+'|'+normPort(r.lport),kb=B+'|'+normPort(r.rport);const key=[ka,kb].sort().join('~');if(seen.has(key))continue;seen.add(key);links.push({A,B,ap:r.lport,bp:r.rport,desc:r.desc})}
- return {names,links,nic,rows:keep.length}}
+ const byLink=new Map();
+ for(const r of keep){
+  const A=cleanNbName(r.host).toLowerCase(),B=cleanNbName(r.name||r.chassis).toLowerCase();
+  if(!A||!B||A===B)continue;
+  const key=[A+'|'+normPort(r.lport),B+'|'+normPort(r.rport)].sort().join('~');
+  // Keep the detailed port information if the reverse direction was already listed.
+  if(!byLink.has(key)||(r.peer&&!byLink.get(key).peer))
+   byLink.set(key,{A,B,ap:r.lport,bp:r.rport,desc:r.desc,peer:r.peer?r:null});
+ }
+ return {names,links:[...byLink.values()],nic,rows:keep.length}}
+function peerPreview(pl){
+ const peers=pl.links.filter(l=>l.peer);
+ if(!peers.length)return '';
+ const name=k=>pl.names.get(k).node?.name||pl.names.get(k).name;
+ const lines=peers.map(({A,B,ap,bp,peer:r})=>{
+  const info=[r.platform,r.mgmt&&'管理 IP '+r.mgmt,r.pvid&&'PVID '+r.pvid].filter(Boolean).join(' · ');
+  return `<div style="margin-top:5px"><b>${esc(name(A))}</b> <code>${esc(ap)}</code> → <b>${esc(name(B))}</b> <code>${esc(bp)}</code>${info?`<div class="hint">${esc(info)}</div>`:''}</div>`;
+ });
+ return `<details style="margin:8px 0;overflow-wrap:anywhere" ${peers.length<=3?'open':''}><summary style="cursor:pointer">LLDP 對端資訊（${peers.length} 條）</summary>${lines.join('')}</details>`;
+}
 function renderLldp(){const box=$('#modal .mbox');const st=lldpState;const pl=st.rows.length?lldpPlan():null;
- const sel=[...S.sel].map(byId).filter(o=>kindOf(o)==='node');const noHost=st.rows.some(r=>!r.host);
+ const noHost=st.rows.some(r=>!r.host);
  const newN=pl?[...pl.names.values()].filter(x=>!x.node):[];const oldN=pl?[...pl.names.values()].filter(x=>x.node):[];
  box.innerHTML=`<h2 id="mTitle">匯入 LLDP／CDP 鄰居表</h2>
  <div class="hint">把各台設備的鄰居表輸出貼上或選檔（可多台串在同一個檔案），依提示字元判斷是哪一台的輸出，自動建立設備並畫出實體連線、兩端標上埠號。支援：
- <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備」匯入設定檔，連線會接到既有設備與介面上。</div>
+ <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Check Point Gaia <code>show lldp peers</code>（保留提示字元與指令可自動辨識本機）</li><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備」匯入設定檔，連線會接到既有設備與介面上。</div>
  <div class="acts" style="margin-top:10px"><button class="btn" data-n="file">選擇檔案（可多選）</button><button class="btn" data-n="clear">清除</button></div>
  <textarea class="in mono" id="nbText" placeholder="或直接把鄰居表貼在這裡（含提示字元，例如 Core-A# show lldp neighbor-info）" style="min-height:110px;margin-top:8px"></textarea>
  <div class="acts"><button class="btn sm" data-n="parse">解析貼上的文字</button></div>
  ${st.msgs.length?`<div class="hint" style="margin-top:8px;color:var(--bad)">${st.msgs.map(esc).join('<br>')}</div>`:''}
- ${noHost?`<label class="f" style="margin-top:8px"><span>有些輸出沒有提示字元，是哪一台的鄰居表？</span><input class="in" id="nbHost" value="${esc(st.host||(sel[0]?sel[0].name:''))}" placeholder="本機設備名稱"></label>`:''}
+ ${noHost?`<label class="f" style="margin-top:8px"><span>有些輸出沒有提示字元，是哪一台的鄰居表？</span><input class="in" id="nbHost" value="${esc(st.host)}" placeholder="本機設備名稱"></label>`:''}
  ${pl?`<h3>讀到 ${pl.rows} 筆鄰居、${pl.links.length} 條連線</h3>
   <div class="hint">圖上已有、會直接接上的設備（${oldN.length}）：${oldN.map(x=>esc(x.node.name)).join('、')||'無'}</div>
   <div class="hint" style="margin-top:4px">圖上還沒有、會新增的設備（${newN.length}）：${newN.map(x=>esc(x.name)+'<span class="meta">（'+esc(TYPES[x.guess].label)+'）</span>').join('、')||'無'}</div>
+  ${peerPreview(pl)}
   ${pl.nic?`<div class="hint" style="margin-top:4px">略過 ${pl.nic} 筆伺服器網卡本身送出的 LLDP（同一埠還有主機的鄰居資料）</div>`:''}
   <label class="chk"><input type="checkbox" id="nbNic" checked>略過伺服器網卡本身送出的 LLDP</label>
   <label class="chk"><input type="checkbox" id="nbNew" checked>建立圖上還沒有的設備</label>
   <label class="chk"><input type="checkbox" id="nbLay" checked>匯入後自動整理排版</label>
   <div class="acts" style="margin-top:10px"><button class="btn pri" data-n="go">畫上連線</button><button class="btn" data-n="close">取消</button></div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-n="close">關閉</button></div>`}`}
-function lldpAdd(text,file){const r=parseNeighbors(text);if(!r.rows.length){lldpState.msgs.push(`${file||'貼上的文字'}：沒有讀到鄰居表`);return}lldpState.rows.push(...r.rows)}
+function lldpAdd(text,file){const r=parseNeighbors(text);
+ if(r.incomplete)lldpState.msgs.push(`${file||'貼上的文字'}：略過 ${r.incomplete} 筆缺少鄰居識別資訊或 PortID 的紀錄`);
+ if(!r.rows.length&&!r.incomplete){lldpState.msgs.push(`${file||'貼上的文字'}：沒有讀到鄰居表`);return}lldpState.rows.push(...r.rows)}
 function lldpImport(){const st=lldpState;if($('#nbHost'))st.host=$('#nbHost').value.trim();const pl=lldpPlan();if(!pl.links.length){toast('沒有可以畫的連線');return}
  pushUndo();const mkNew=$('#nbNew')?$('#nbNew').checked:true;const d=D();const map=new Map();let made=0,lk=0,skip=0;
  let base=freeSpot(null);let k=0;
- for(const [key,x] of pl.names){let n=x.node||lldpFindNode(x.name);if(!n&&mkNew){n=addNode(x.local?'sw':x.guess,base.x+(k%6)*220,base.y+Math.floor(k/6)*200,{name:x.name,model:''});k++;made++}if(n)map.set(key,n)}
+ for(const [key,x] of pl.names){let n=x.node||lldpFindNode(x.name);if(!n&&mkNew){n=addNode(x.guess,base.x+(k%6)*220,base.y+Math.floor(k/6)*200,{name:x.name,model:''});k++;made++}if(n)map.set(key,n)}
  for(const L of pl.links){const a=map.get(L.A),b=map.get(L.B);if(!a||!b){skip++;continue}
   const ap=(a.ifs.find(i=>normPort(i.n)===normPort(L.ap))||{}).n||L.ap,bp=L.bp?((b.ifs.find(i=>normPort(i.n)===normPort(L.bp))||{}).n||L.bp):'';
   if(d.links.some(l=>(l.a===a.id&&l.b===b.id&&normPort(l.ai)===normPort(ap)&&(!bp||normPort(l.bi)===normPort(bp)))||(l.a===b.id&&l.b===a.id&&normPort(l.bi)===normPort(ap)&&(!bp||normPort(l.ai)===normPort(bp))))){skip++;continue}
