@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.29</title>
+<title>網路架構速繪 v1.0.30</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -295,7 +295,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.29</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.30</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -356,7 +356,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-2" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-3" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -589,6 +589,54 @@ function addNode(type,x,y,o={}){
  const model=o.model!==undefined?o.model:(DEFMODEL[type]||'');
  const n={id:uid('n'),name:o.name||nextName(type),type,model,x:Math.round(x),y:Math.round(y),ifs:mkIfs(type,model),routes:[],note:'',issue:false,group:null};
  D().nodes.push(n);return n;
+}
+// Keep the device snapshot in this tab, separate from the text clipboard.
+let copiedNodes=null;
+function editingText(target){
+ return ['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable;
+}
+function nodeClipboard(e,key){
+ if(S.mode!=='draw'||act||!$('#modal').hidden||editingText(e.target)||editingText(document.activeElement))return;
+ if(key==='c'){
+  const nodes=D().nodes.filter(n=>S.sel.has(n.id));
+  if(!nodes.length)return;
+  e.preventDefault();copiedNodes=JSON.stringify(nodes);
+  toast(`已複製 ${nodes.length} 台設備，按 ${e.metaKey?'⌘':'Ctrl+'}V 貼上`);
+ }else if(key==='v'&&copiedNodes){
+  e.preventDefault();pasteNodes(copiedNodes);
+ }
+}
+// Some browsers send the clipboard command without a preceding shortcut keydown.
+document.addEventListener('copy',e=>nodeClipboard(e,'c'));
+document.addEventListener('paste',e=>nodeClipboard(e,'v'));
+function pasteOffset(nodes){
+ const {width,height}=cv.getBoundingClientRect(),{x,y,k}=S.view;
+ const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+ const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+ const visible=(px,py)=>px*k+x>=32&&px*k+x<=width-32&&py*k+y>=32&&py*k+y<=height-32;
+ // Anchor near the original selection, or in the viewport after panning to another area.
+ const dx=visible(cx,cy)?0:snap((width/2-x)/k-cx),dy=visible(cx,cy)?0:snap((height/2-y)/k-cy);
+ for(let ring=0;ring<=6;ring++){
+  for(let col=ring;col>=-ring;col--)for(let row=ring;row>=-ring;row--){
+   if(Math.max(Math.abs(col),Math.abs(row))!==ring)continue;
+   const ox=dx+col*96,oy=dy+row*96;
+   if(!visible(cx+ox,cy+oy))continue;
+   if(nodes.every(n=>!D().nodes.some(p=>Math.abs(n.x+ox-p.x)<72&&Math.abs(n.y+oy-p.y)<96)))return {ox,oy};
+  }
+ }
+ return {ox:dx+48,oy:dy+48};
+}
+function pasteNodes(snapshot){
+ const nodes=JSON.parse(snapshot),{ox,oy}=pasteOffset(nodes);
+ pushUndo();
+ for(const n of nodes){
+  n.id=uid('n');n.name=nextName(n.type);n.x+=ox;n.y+=oy;
+  n.group=null;n.sn='';n.ifs.forEach(i=>i.ip='');
+  D().nodes.push(n);
+ }
+ S.sel=new Set(nodes.map(n=>n.id));
+ arm(null);if(S.tool!=='select')setTool('select');
+ changed();
 }
 function usedIfs(id,exceptLink){const s=new Set();for(const l of D().links){if(l.id===exceptLink)continue;if(l.a===id&&l.ai)s.add(l.ai);if(l.b===id&&l.bi)s.add(l.bi)}return s}
 const canHA=t=>!!(TYPES[t]&&(TYPES[t].fw||TYPES[t].ha));
@@ -876,7 +924,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['mho','sms','sansw'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','storage','users','mgmt'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['mho','sms','sansw','ap'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','storage','users','mgmt'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -1334,7 +1382,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.29';
+const APP_VER='1.0.30';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1483,11 +1531,11 @@ function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名
  <div class="hint">拖曳標籤可移動整個區域（框內設備一起移動），選取後拖右下角可調整大小。</div>
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除區域</button></div>`}
 function notePanel(n){return `<h2>文字便條</h2><textarea class="in" data-f="text" data-focus style="min-height:140px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(n.text)}</textarea><div class="acts"><button class="btn sm warn" data-a="del">刪除便條</button></div>`}
-function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canStack=nodes.length>=2&&nodes.every(n=>n.type===nodes[0].type&&['l3','sw'].includes(n.type)&&!n.group);const canHA=nodes.length===2&&nodes[0].type===nodes[1].type&&canHA(nodes[0].type)&&!nodes[0].group&&!nodes[1].group;
+function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canStack=nodes.length>=2&&nodes.every(n=>n.type===nodes[0].type&&['l3','sw'].includes(n.type)&&!n.group);const canPair=nodes.length===2&&nodes[0].type===nodes[1].type&&canHA(nodes[0].type)&&!nodes[0].group&&!nodes[1].group;
  const g=nodes.length===2&&nodes[0].group&&nodes[0].group===nodes[1].group?groupOf(nodes[0]):null;
  return `<h2>已選取 ${objs.length} 個物件</h2><div class="hint">拖曳任一個即可一起移動。</div>
  ${canStack?`<div class="card" style="border-color:var(--stack)"><b>這 ${nodes.length} 台組成堆疊</b><div class="acts"><button class="btn sm" data-a="pairstack">建立堆疊</button></div></div>`:''}
- ${canHA?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
+ ${canPair?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
  ${g?`<div class="card ha"><b>${HAV[g.vendor].term}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯${g.vendor==='stack'?'堆疊':' HA '}設定與各自的介面。</div></div>`:''}
  <div class="acts"><button class="btn sm" data-a="alignh">水平對齊</button><button class="btn sm" data-a="alignv">垂直對齊</button><button class="btn sm warn" data-a="del">全部刪除</button></div>`}
 function docPanel(){
@@ -1659,7 +1707,7 @@ insp.addEventListener('click',e=>{
   case 'delrt':pushUndo();o.routes.splice(+b.dataset.rt,1);changed();break;
   case 'pastert':{const p=$('#rtPaste');p.hidden=!p.hidden;if(!p.hidden)$('#rtText').focus();break}
   case 'parsert':{const txt=$('#rtText').value;const rs=txt.split('\n').map(l=>parseRouteLine(l,o)).filter(Boolean);if(!rs.length){toast('沒有解析到路由');break}pushUndo();o.routes=[...(o.routes||[]),...rs];changed();toast(`加入 ${rs.length} 筆路由`);break}
-  case 'dup':{pushUndo();const c=JSON.parse(JSON.stringify(o));c.id=uid('n');c.name=nextName(o.type);c.x+=48;c.y+=48;c.group=null;c.sn='';c.ifs.forEach(i=>i.ip='');D().nodes.push(c);S.sel=new Set([c.id]);changed();break}
+  case 'dup':pasteNodes(JSON.stringify([o]));break;
   case 'del':deleteSel();break;
   case 'flip':pushUndo();[o.a,o.b,o.ai,o.bi]=[o.b,o.a,o.bi,o.ai];changed();break;
   case 'zcolor':pushUndo();o.color=b.dataset.c;changed();break;
@@ -1770,7 +1818,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-2" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-3" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2601,11 +2649,12 @@ function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){t
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
  if(S.mode==='rack')return;
- const tag=(e.target.tagName||'').toLowerCase();const inField=['input','textarea','select'].includes(tag);
+ const inField=editingText(e.target);
  const mod=e.metaKey||e.ctrlKey;
  if(mod&&e.key.toLowerCase()==='z'&&!inField){e.preventDefault();e.shiftKey?redo():undo();return}
  if(mod&&e.key.toLowerCase()==='y'&&!inField){e.preventDefault();redo();return}
  if(inField){if(e.key==='Escape')e.target.blur();return}
+ if(mod&&!e.shiftKey&&!e.altKey&&!e.isComposing&&/^[cv]$/i.test(e.key)){nodeClipboard(e,e.key.toLowerCase());return}
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSel();return}
  if(e.key==='Escape'){S.sel.clear();S.armed=null;S.pendingLink=null;$$('.pi').forEach(p=>p.classList.remove('armed'));closePop();renderWorld();renderInsp();return}
  if(e.key==='/'){e.preventDefault();if(S.cmdOn===false)setCmdShow(true);$('#cmdIn').focus();return}
