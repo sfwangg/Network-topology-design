@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.53</title>
+<title>網路架構速繪 v1.1.0</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -489,7 +489,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.53</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.1.0</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -2531,7 +2531,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.53';
+const APP_VER='1.1.0';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3699,6 +3699,29 @@ function addRackSlides(pptx,rack,full,fontFace){
  });
 }
 
+// PptxGenJS exposes speaker notes but no review comments. Use its bundled
+// JSZip to attach a single PowerPoint comment to the topology slide.
+async function addCoverComment(blob,author,credit){
+ const zip=await JSZip.loadAsync(blob);
+ const ns='http://schemas.openxmlformats.org/presentationml/2006/main';
+ const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+ const mime='application/vnd.openxmlformats-officedocument.presentationml.';
+ async function append(path,tag,xml){
+  const src=await zip.file(path).async('string'),end='</'+tag+'>';
+  if(!src.includes(end))throw new Error('無法寫入首頁註解');
+  zip.file(path,src.replace(end,xml+end));
+ }
+ await append('[Content_Types].xml','Types',
+  `<Override PartName="/ppt/commentAuthors.xml" ContentType="${mime}commentAuthors+xml"/>`+
+  `<Override PartName="/ppt/comments/comment1.xml" ContentType="${mime}comments+xml"/>`);
+ await append('ppt/_rels/presentation.xml.rels','Relationships',
+  `<Relationship Id="rIdCommentAuthors" Type="${rel}commentAuthors" Target="commentAuthors.xml"/>`);
+ await append('ppt/slides/_rels/slide1.xml.rels','Relationships',
+  `<Relationship Id="rIdComments" Type="${rel}comments" Target="../comments/comment1.xml"/>`);
+ zip.file('ppt/commentAuthors.xml',`<p:cmAuthorLst xmlns:p="${ns}"><p:cmAuthor id="0" name="${esc(author)}" initials="SW" lastIdx="1" clrIdx="0"/></p:cmAuthorLst>`);
+ zip.file('ppt/comments/comment1.xml',`<p:cmLst xmlns:p="${ns}"><p:cm authorId="0" dt="${new Date().toISOString()}" idx="1"><p:pos x="7400" y="80"/><p:text>${esc(credit)}</p:text></p:cm></p:cmLst>`);
+ return zip.generateAsync({type:'blob',mimeType:mime+'presentation'});
+}
 async function exportPPTX(){
  const d=D();if(!rackEntries(d).length){toast('圖面是空的');return}
  toast('正在產生 PowerPoint…');
@@ -3840,7 +3863,9 @@ async function exportPPTX(){
    s2.addTable(rows,{...tblOpt([0.5,2.4,5.6,1.1,1.5,1.43]),y:meta?1.0:0.8})}
   if(c.summary){const s3=pptx.addSlide();s3.addText('結論 / 下一步',{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});s3.addText(c.summary,{x:0.4,y:0.85,w:12.5,h:6.2,fontSize:14,fontFace:FF,color:hx(P.ink),valign:'top',margin:0})}}}
  const cs=checks();if(cs.length){const rows=[[hdr('問題 / 檢查結果')],...cs.map(c=>[c.flag?{text:(c.color==='yellow'?'【黃色】':'【紅色】')+c.t,options:{color:c.color==='yellow'?'875800':hx(P.bad),bold:true}}:c.t])];titled('問題點與檢查').addTable(rows,tblOpt([12.53]))}
- const blob=await pptx.write({outputType:'blob'});
+ const credit='Developed by S.F.Wang';
+ sl.addNotes(credit);
+ const blob=await addCoverComment(await pptx.write({outputType:'blob'}),pptx.author,credit);
  await saveFile(safeName(d.name)+'.pptx',blob,d);
  }catch(e){console.error(e);toast('PowerPoint 產生失敗：'+(e&&e.message||e))}
 }

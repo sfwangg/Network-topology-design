@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.53
+# 網路架構速繪 v1.1.0
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -124,7 +124,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 ### 匯出機櫃圖與設備清單
 
-在「繪圖」、「討論」或「機櫃」選擇「匯出」→「PowerPoint (.pptx)」。拓撲圖後會依序列出所有已配置的機櫃，再接設備清單等明細。每座機櫃從新的一頁開始，正反面並排，設備名稱和層位可在 PowerPoint 中編輯。已填部分機櫃資料但無法定位的設備會另列在「機櫃資料待補」表。
+在「繪圖」、「討論」或「機櫃」選擇「匯出」→「PowerPoint (.pptx)」。首頁的註解與講者備忘稿均會顯示「Developed by S.F.Wang」。拓撲圖後會依序列出所有已配置的機櫃，再接設備清單等明細。每座機櫃從新的一頁開始，正反面並排，設備名稱和層位可在 PowerPoint 中編輯。已填部分機櫃資料但無法定位的設備會另列在「機櫃資料待補」表。
 
 選擇「匯出」→「Excel (.xlsx)」會下載一份活頁簿，每個位置各有一張工作表。同一地點的機櫃圖依編號排列，以黑色橫線區分設備與空位。下方是可篩選的設備清單，包含序號、版本、TAG 與配置狀態。位置留空的設備列在「未填位置」。若工作表名稱因長度或特殊字元而調整，表內仍保留原始位置名稱。
 
@@ -140,6 +140,6 @@ Check Point Gaia 可匯入 `show lldp peers` 輸出。請保留第一行的設�
 
 直接打開 [index.html](index.html) 或透過 GitHub Pages 使用。圖面儲存在目前的瀏覽器。換裝置或清除網站資料前，請先選「匯出」→「JSON 檔」備份。離線閱讀可開啟 [guide/index.html](guide/index.html)，並保留整個 guide 資料夾。
 
-版本規則：之後每次更新依序為 1.0.1、1.0.2、1.0.3…，變更記錄見 CHANGELOG.md。
+版本變更請參閱 [CHANGELOG.md](CHANGELOG.md)。
 
 Developed by S.F.Wang
