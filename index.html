@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.45</title>
+<title>網路架構速繪 v1.0.46</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -331,6 +331,33 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-gap{grid-column:1/-1;background:var(--chrome);border:0;border-block:1px dashed var(--line);font-size:12px;color:var(--mute)}
 .rack-gap span{margin-left:8px;color:var(--accent);font-weight:600}
 .rack-gap:hover{background:var(--hover)}
+.rack-bay.empty:hover{cursor:context-menu;box-shadow:inset 0 0 0 2px #60a5fa;background-color:#233954}
+.rack-device[data-kind] svg{flex:none}
+.rack-device[data-kind=shelf]:not(.rack-moving,.clash){background:linear-gradient(#e2e8f0 72%,#94a3b8 72%,#cbd5e1 82%)}
+.rack-device[data-kind=reserved]:not(.rack-moving,.clash){background:#fef3c7;color:#754306}
+.rack-device[data-kind=blocked]:not(.rack-moving,.clash){background:repeating-linear-gradient(135deg,#ffe4e6 0 8px,#ffeff1 8px 16px);color:#991b1b}
+.rack-device[data-kind=custom]:not(.rack-moving,.clash){background:#dbeafe;color:#16497a}
+.rack-device[data-kind] .rack-vents,.rack-device[data-kind].rack-moving svg{display:none}
+.rack-custom{padding:6px;width:min(260px,calc(100vw - 55px))}
+.rack-custom .acts{justify-content:flex-end;margin-top:12px}
+@media(max-width:800px){.rack-device[data-kind] svg{display:none}}
+.rack-drag-bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:6px 2px;text-align:left;color:var(--ink);font-size:14px}
+.rack-drag-bar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rack-drag-bar b,.rack-moving:after,.rack-preview:after{content:"移動中";font:bold 13px/1.4 system-ui;white-space:nowrap;padding:2px 7px;border-radius:5px;background:#b91c1c;color:white}
+.rack-drag-bar b{flex:none}
+.rack-drag-bar button{flex:none}
+.rack-drag-bar .blocked{color:var(--bad)}
+.rack-slots.moving .rack-bay.empty:hover{box-shadow:none;cursor:default;background-color:#151f2c}
+.rack-slots.moving{position:relative;user-select:none;overflow-anchor:none}
+#rackView .rack-moving,.rack-preview{outline:3px dashed #dc2626;outline-offset:-3px;background:#fff1f2;color:#172438;cursor:grab;touch-action:none}
+.rack-moving :is(em,strong,.rack-vents,.rack-tags){display:none}
+#rackView .dragging .rack-moving{cursor:grabbing;opacity:.4}
+.rack-preview{position:absolute;inset:2px 10px 3px;z-index:1;pointer-events:none;display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:5px;padding:0 12px;font-size:14px;box-shadow:0 3px 10px #0004}
+.rack-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.rack-preview.blocked{background:#fee2e2e6}
+.rack-preview.blocked:after{content:"已占用"}
+.rack-u.destination{color:var(--accent);background:var(--hover);font-weight:700}
+@media(max-width:800px){.rack-moving .rack-units{display:none}.rack-preview{inset-inline:4px;padding:0 6px}}
 .rack-actions .ctx-title{overflow-wrap:anywhere}
 .rack-move{width:min(348px,calc(100vw - 56px));padding:2px}
 .rack-move-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -382,7 +409,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.45</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.46</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -443,7 +470,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-18" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-19" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1604,6 +1631,7 @@ function addPinAt(w,hi){pushUndo();let o={ox:Math.round(w.x),oy:Math.round(w.y)}
 function addPinFor(obj,text){const k=kindOf(obj);const used=D().disc.pins.filter(p=>p.target===obj.id&&!p.noPos).length;
  return newPin({target:obj.id,ox:k==='node'?-44-used*8:22,oy:k==='node'?-58-used*28:-30-used*28,text:text||''})}
 function setMode(m){
+ clearRackDrag();
  const rack=m==='rack',selected=S.sel.size===1&&nodeBy([...S.sel][0]);
  if(rack&&selected)S.rackKey=rackKey(selected);
  S.mode=m;LS.set('nds:mode',m);$('#app').classList.toggle('disc',m==='disc');$('#app').classList.toggle('rack',rack);
@@ -1709,6 +1737,37 @@ function rackSpan(value){
  return a&&b?{lo:Math.min(a,b),hi:Math.max(a,b)}:null;
 }
 const rackDeviceFaces=n=>n.rackSide==='前+後'?['front','back']:n.rackSide==='前'?['front']:n.rackSide==='後'?['back']:['unknown'];
+// These items occupy rack space without adding network nodes or interfaces.
+const rackKinds={
+ shelf:{label:'層板',color:'#58697e',icon:'M3 5v13h18V5M3 14h18M7 9h10'},
+ reserved:{label:'保留位',color:'#b16b05',icon:'M6 3h12v18l-6-4-6 4z'},
+ custom:{label:'其他設備',color:'#1967a5',icon:'M3 6h18v12H3zM7 12h1m4 0h5'},
+ blocked:{label:'禁止/無法 放置',color:'#b91c1c',icon:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M6 6l12 12'}
+};
+const rackEntries=(doc=D())=>doc.nodes.concat(doc.rackExtras||[]);
+const rackKind=n=>Object.hasOwn(rackKinds,n.rackKind)?rackKinds[n.rackKind]:null;
+const rackIcon=k=>`<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="${k.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${k.icon}"/></svg>`;
+function normalizeRackExtras(d){
+ if(!Array.isArray(d.rackExtras)){d.rackExtras=[];return}
+ d.rackExtras=d.rackExtras.filter(n=>n&&rackKind(n)&&rackKey(n)!=='pending'&&rackSpan(n.rackUnit)).map(n=>({
+  id:rackText(n.id)||uid('r'),rackKind:n.rackKind,name:n.rackKind==='custom'&&rackText(n.name)||rackKind(n).label,
+  location:rackText(n.location),rackId:rackText(n.rackId),rackUnit:rackText(n.rackUnit),rackSide:rackText(n.rackSide)
+ }));
+}
+function blockedRackRange(n){
+ const span=rackSpan(n.rackUnit);
+ if(!span)return false;
+ return (D().rackExtras||[]).some(x=>{
+  if(x.rackKind!=='blocked'||rackKey(x)!==rackKey(n)||!rackDeviceFaces(n).some(f=>rackDeviceFaces(x).includes(f)))return false;
+  const b=rackSpan(x.rackUnit);
+  return b&&span.lo<=b.hi&&b.lo<=span.hi;
+ });
+}
+function rackSummary(items,excluded){
+ const devices=items.filter(({n})=>!rackKind(n)||n.rackKind==='custom');
+ const extra=items.length-devices.length;
+ return rackCount(devices,excluded)+' 台'+(extra?' · '+extra+' 項':'');
+}
 function rackInventory(nodes){
  const groups=new Map(),pending=[];
  nodes.forEach((n,index)=>{
@@ -1749,7 +1808,7 @@ function rackRows(rack,full){
  }
  return rows;
 }
-function rackModel(n){return modelBy(n.type,n.model)?.n||TYPES[n.type]?.label||n.type}
+function rackModel(n){if(rackKind(n))return n.rackKind==="custom"?rackKinds.custom.label:"";return modelBy(n.type,n.model)?.n||TYPES[n.type]?.label||n.type}
 const visibleRackFaces=rack=>rack.used.unknown?['front','back','unknown']:['front','back'];
 // A device spans consecutive units only while the entire set of occupants is identical.
 function rackRun(rows,i,face){
@@ -1766,11 +1825,12 @@ function rackTags(n){
  return chips?`<span class="rack-tags">${chips}</span>`:'';
 }
 function rackDevice(item,face,conflict,excluded){
- const {n,index,span}=item,model=rackModel(n),units=rackUnitLabel(span.lo,span.hi);
+ const {n,index,span}=item,kind=rackKind(n),model=rackModel(n),units=rackUnitLabel(span.lo,span.hi);
  if(excluded?.has(n.id))return `<div class="rack-occupied">已占用（TAG 隱藏）${conflict?'<strong>重疊</strong>':''}</div>`;
  const label=[n.name,model,units,n.rackSide||rackFaces[face],conflict?'層位重疊':'',n.sn?'S/N '+n.sn:'',...deviceTags(n)].filter(Boolean).join(' · ');
- return `<button class="rack-device${conflict?' clash':''}" data-rack-edit="${index}" style="--device:${TYPES[n.type]?.color||'var(--accent)'}" title="${esc(label)}" aria-label="${esc(label)}，回繪圖編輯">
-  <span class="rack-identity"><span class="rack-name"><b>${esc(n.name)}</b><small>${esc(model)}</small></span>${rackTags(n)}</span>
+ return `<button class="rack-device${conflict?' clash':''}" data-rack-edit="${index}" ${kind?'data-kind="'+esc(n.rackKind)+'"':''} style="--device:${kind?.color||TYPES[n.type]?.color||'var(--accent)'}" title="${esc(label)}" aria-label="${esc(label)}，${kind?'管理機櫃項目':'回繪圖編輯'}">
+  ${kind?rackIcon(kind):''}
+  <span class="rack-identity"><span class="rack-name"><b>${esc(n.name)}</b>${model?`<small>${esc(model)}</small>`:''}</span>${rackTags(n)}</span>
   ${conflict?'<strong>重疊</strong>':n.rackSide==='前+後'?'<em>前+後</em>':''}
   <span class="rack-vents" aria-hidden="true"></span><span class="rack-units">${units}</span>
  </button>`;
@@ -1790,7 +1850,7 @@ function rackElevation(rack,full,excluded){
   faces.forEach((face,j)=>{
    const occupants=slot?.[face]||[],col=j+2;
    if(!occupants.length){
-    cells+=`<div class="rack-bay empty" style="grid-row:${row};grid-column:${col}" aria-hidden="true"></div>`;
+    cells+=`<div class="rack-bay empty" data-face="${face}" data-unit="${u}" style="grid-row:${row};grid-column:${col}" aria-hidden="true"></div>`;
     return;
    }
    const run=rackRun(rows,i,face);if(!run)return;
@@ -1820,25 +1880,26 @@ function rackCount(items,excluded){
  const total=items.length,shown=excluded?items.filter(({n})=>!excluded.has(n.id)).length:total;
  return shown<total?shown+' / '+total:String(total);
 }
-function rackContent(rack,pending,hasRacks,excluded){
+function rackContent(rack,pending,hasRacks,excluded,full=S.rackFull){
  if(!rack)return `<div class="rack-title"><h2>${D().nodes.length?'待配置設備':'圖面尚無設備'}</h2>
   <div class="acts">${hasRacks?'':'<button class="btn sm" data-rack-sample>另開機櫃範例圖</button>'}<button class="btn sm pri" data-rack-draw>回到繪圖</button></div></div>
   <p class="rack-tip">${D().nodes.length?'點選設備可回到繪圖，在「序號與位置」填入機櫃編號和層位（例如 U12 或 U12–U13），再選擇前後面。':'先在「繪圖」新增設備，展開「序號與位置」填寫機櫃資料。'}</p>
   <div class="rack-list">${rackPending(pending,excluded)}</div>`;
  const {items,overlaps,used,missing}=rack;
  return `<div class="rack-title">
-  <div><div class="rack-location">${esc(rack.location||'未填位置')}</div><h2>${esc(rack.id)} <span>${rackCount(items,excluded)} 台已定位</span></h2></div>
-  ${items.length?`<div class="seg" role="group" aria-label="顯示層位"><button class="tb" data-rack-full="0" aria-pressed="${!S.rackFull}">精簡</button><button class="tb" data-rack-full="1" aria-pressed="${!!S.rackFull}">全部 ${rack.top}U</button></div>`:''}
+  <div><div class="rack-location">${esc(rack.location||'未填位置')}</div><h2>${esc(rack.id)} <span>${rackSummary(items,excluded)}已定位</span></h2></div>
+  ${items.length?`<div class="seg" role="group" aria-label="顯示層位"><button class="tb" data-rack-full="0" aria-pressed="${!full}">精簡</button><button class="tb" data-rack-full="1" aria-pressed="${!!full}">全部 ${rack.top}U</button></div>`:''}
  </div>
- <p class="rack-tip">右鍵點選設備，選「移動」可在同一機櫃換層。左鍵點選可回到繪圖編輯。${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
+ <p class="rack-tip">在設備上按右鍵可移動，左鍵可回繪圖編輯。在空位按右鍵可新增層板、保留位、其他設備或「禁止/無法 放置」。${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
  ${overlaps.length?`<div class="rack-warning" role="status"><b>層位重疊</b>　${overlaps.slice(0,6).join('、')}${overlaps.length>6?' 等 '+overlaps.length+' 處':''}</div>`:''}
- ${items.length?rackElevation(rack,S.rackFull,excluded):''}
+ ${items.length?rackElevation(rack,full,excluded):''}
  ${missing.length?`<h3>待補層位（${rackCount(missing,excluded)}）</h3><div class="rack-list">${rackPending(missing,excluded)}</div>`:''}`;
 }
-function renderRacks(){
+function renderRacks(full=S.rackFull){
+ clearRackDrag();
  // Visibility masks occupants only. Preserve physical occupancy, conflicts and source indices.
  const {excluded}=visibleTopology();
- const {racks,pending}=rackInventory(D().nodes);
+ const {racks,pending}=rackInventory(rackEntries());
  const active=S.rackKey==='pending'&&pending.length?null:racks.find(r=>r.key===S.rackKey)||racks.find(r=>r.items.length)||racks[0];
  S.rackKey=active?.key||'pending';
  let location,nav='',options='';
@@ -1846,7 +1907,7 @@ function renderRacks(){
   if(location!==r.location){location=r.location;nav+=`<h3>${esc(location||'未填位置')}</h3>`}
   const status=[r.overlaps.length?'重疊':'',r.missing.length?'待補 '+r.missing.length+' 台':''].filter(Boolean).join(' · ');
   nav+=`<button data-rack-key="${esc(r.key)}" aria-pressed="${r===active}">${cabinetIcon}<b>${esc(r.id)}</b>
-   ${r.overlaps.length?'<strong>重疊</strong>':''}<span>${r.missing.length?'待補 '+r.missing.length+' / ':''}${rackCount([...r.items,...r.missing],excluded)} 台</span></button>`;
+   ${r.overlaps.length?'<strong>重疊</strong>':''}<span>${r.missing.length?'待補 '+r.missing.length+' / ':''}${rackSummary([...r.items,...r.missing],excluded)}</span></button>`;
   options+=opt(r.key,`${r.location||'未填位置'} / ${r.id}${status?'（'+status+'）':''}`,S.rackKey);
  }
  if(pending.length||!racks.length){
@@ -1855,7 +1916,7 @@ function renderRacks(){
  }
  rackView.innerHTML=`<nav class="rack-nav" aria-label="機櫃清單"><h2>機櫃一覽 <span>${racks.length} 座</span></h2>${nav}</nav>
  <select class="sel rack-picker" aria-label="選擇機櫃">${options}</select>
- <div class="rack-scroll"><div class="rack-sheet">${rackContent(active,pending,racks.length>0,excluded)}</div></div>`;
+ <div class="rack-scroll"><div class="rack-sheet">${rackContent(active,pending,racks.length>0,excluded,full)}</div></div>`;
 }
 function rackEdit(n){
  setMode('draw');showPanel(true);
@@ -1872,7 +1933,7 @@ function rackMoveOptions(n){
  const key=rackKey(n),span=rackSpan(n.rackUnit);
  if(key==='pending'||!span)return [];
  // Check actual occupancy, including devices hidden by the TAG filter.
- const rack=rackInventory(D().nodes.filter(m=>rackKey(m)===key)).racks[0];
+ const rack=rackInventory(rackEntries().filter(m=>rackKey(m)===key)).racks[0];
  const faces=rackDeviceFaces(n),height=span.hi-span.lo+1,options=[];
  // A sliding window lets a device reuse part of its own original range.
  let blocked=0;
@@ -1885,7 +1946,7 @@ function rackMoveOptions(n){
  return options;
 }
 function moveInRack(n,lo,face){
- if(S.mode!=='rack'||rackKey(n)!==S.rackKey||nodeBy(n.id)!==n)return;
+ if(S.mode!=='rack'||rackKey(n)!==S.rackKey||!rackEntries().includes(n))return;
  const target=rackMoveOptions(n).find(o=>o.lo===lo);
  if(!target||target.current||target.busy){toast('請選擇其他空位');return}
  pushUndo();
@@ -1895,14 +1956,14 @@ function moveInRack(n,lo,face){
 }
 function refreshRackEdit(update,n,face){
  const navTop=$('.rack-nav',rackView).scrollTop;
- const before=!n&&new Map(D().nodes.map(item=>[item.id,item.rackUnit]));
+ const before=!n&&new Map(rackEntries().map(item=>[item.id,item.rackUnit]));
  update();
  $('.rack-nav',rackView).scrollTop=navTop;
  // Undo and redo restore a new document, so find the moved device by ID.
- if(!n)n=D().nodes.find(item=>rackKey(item)===S.rackKey&&before.has(item.id)&&item.rackUnit!==before.get(item.id));
+ if(!n)n=rackEntries().find(item=>rackKey(item)===S.rackKey&&item.rackUnit!==before.get(item.id));
  if(!n)return;
  face=face||rackDeviceFaces(n)[0];
- const device=$('.rack-bay.'+face+' .rack-device[data-rack-edit="'+D().nodes.indexOf(n)+'"]',rackView);
+ const device=$('.rack-bay.'+face+' .rack-device[data-rack-edit="'+rackEntries().indexOf(n)+'"]',rackView);
  device?.focus({preventScroll:true});
  device?.scrollIntoView({block:'center',inline:'nearest'});
 }
@@ -1915,20 +1976,196 @@ function rackMovePicker(n){
   <div class="hint">${available?'點選新層位即可移動。':'此機櫃沒有足夠的連續空位。'}</div>
   <div class="rack-destinations" role="group" aria-label="選擇新層位">${choices.map(o=>`<button type="button" data-unit="${o.lo}"${o.current?' disabled aria-current="true"':o.busy?' disabled':''}>${o.label}${o.current?'<small>目前</small>':o.busy?'<small>已占用</small>':''}</button>`).join('')}</div>`;
 }
+// Drag only within the current rack. The model changes once, on a valid drop.
+let rackDrag=null;
+function clearRackDrag(){
+ if(!rackDrag)return;
+ if(rackDrag.frame)cancelAnimationFrame(rackDrag.frame);
+ rackDrag=null;
+}
+function cancelRackDrag(){
+ const {n,face}=rackDrag;
+ refreshRackEdit(()=>renderRacks(),n,face);
+}
+function armRackDrag(n,face,source){
+ $('#toast').classList.remove('on');
+ const options=rackMoveOptions(n);
+ if(!options.some(o=>!o.current&&!o.busy)){toast('此機櫃沒有足夠的連續空位');return}
+ const oldTop=source.getBoundingClientRect().top;
+ const navTop=$('.rack-nav',rackView).scrollTop,scrollLeft=$('.rack-scroll',rackView).scrollLeft;
+ renderRacks(true);
+ $('.rack-nav',rackView).scrollTop=navTop;
+ const scroll=$('.rack-scroll',rackView),head=$('.rack-head',scroll),grid=$('.rack-slots',scroll);
+ const selector='.rack-device[data-rack-edit="'+rackEntries().indexOf(n)+'"]';
+ const handle=$('.rack-bay.'+face+' '+selector,grid);
+ for(const b of $$(selector,grid)){
+  b.classList.add('rack-moving');b.removeAttribute('title');
+  b.setAttribute('aria-label',n.name+' 移動中，請上下拖拉設備');
+ }
+ grid.classList.add('moving');
+ head.insertAdjacentHTML('afterbegin','<div class="rack-drag-bar"><b>移動中</b><span role="status"></span><button type="button" class="btn sm" data-stop-move>取消</button></div>');
+ const status=$('.rack-drag-bar span',head);
+ status.textContent=n.name+' · '+n.rackUnit+'　請按住設備上下拖拉';
+ const previews=rackDeviceFaces(n).map(f=>{
+  const p=document.createElement('div');
+  p.className='rack-preview';p.hidden=true;p.setAttribute('aria-hidden','true');
+  p.style.gridColumn=$('.rack-bay.'+f+' '+selector,grid).parentElement.style.gridColumn;
+  p.innerHTML='<span>'+esc(n.name)+'</span>';
+  grid.appendChild(p);return p;
+ });
+ rackDrag={n,face,scroll,grid,head,status,previews,rows:$$('.rack-u',grid),options,span:rackSpan(n.rackUnit)};
+ // Keep the device in reach when expanding folded rows above it.
+ scroll.scrollLeft=scrollLeft;
+ const box=scroll.getBoundingClientRect(),r=handle.getBoundingClientRect();
+ scroll.scrollTop+=r.top-clamp(oldTop,box.top+head.offsetHeight+8,Math.max(box.top+head.offsetHeight+8,box.bottom-r.height-8));
+ handle.focus({preventScroll:true});
+}
+function rackDragUnit(d,y){
+ // Conflict rows can be taller than 1U. Use actual row offsets.
+ const local=y-d.grid.getBoundingClientRect().top;
+ let a=0,b=d.rows.length;
+ while(a<b){
+  const mid=(a+b)>>1;
+  if(d.rows[mid].offsetTop<=local)a=mid+1;else b=mid;
+ }
+ return d.rows.length-a+1;
+}
+function previewRackDrag(d){
+ const box=d.scroll.getBoundingClientRect(),grid=d.grid.getBoundingClientRect();
+ const top=Math.max(grid.top,d.head.getBoundingClientRect().bottom),bottom=Math.min(grid.bottom,box.bottom);
+ const inside=d.x>=Math.max(box.left,grid.left)&&d.x<Math.min(box.right,grid.right)&&d.y>=top&&d.y<bottom;
+ const lo=inside?rackDragUnit(d,d.y)-d.grip:0;
+ const target=d.options[d.options.length-lo];
+ if(d.target===target&&d.marked)return;
+ d.target=target;
+ d.grid.classList.toggle('dragging',!!target&&!target.current);
+ const blocked=!target||target.busy&&!target.current;
+ d.status.classList.toggle('blocked',blocked);
+ d.status.textContent=d.n.name+' · '+(!target?'請拖到機櫃範圍內':target.label+(target.current?'　原位':blocked?'　已占用':'　放開即可移動'));
+ const row=d.options.length-lo+1,height=d.span.hi-d.span.lo+1;
+ for(const p of d.previews){
+  p.hidden=!target||target.current;
+  if(!p.hidden){p.style.gridRow=row+' / span '+height;p.classList.toggle('blocked',blocked)}
+ }
+ for(const el of d.marked||[])el.classList.remove('destination');
+ d.marked=target?d.rows.slice(row-1,row-1+height):[];
+ for(const el of d.marked)el.classList.add('destination');
+}
+function scrollRackDrag(d){
+ d.frame=0;
+ if(d!==rackDrag||d.pointer==null)return;
+ const r=d.scroll.getBoundingClientRect(),top=d.head.getBoundingClientRect().bottom;
+ if(d.x<r.left||d.x>=r.right||d.y<r.top||d.y>=r.bottom)return;
+ const speed=clamp(d.y-top-40,-14,0)+clamp(d.y-r.bottom+40,0,14);
+ if(!speed)return;
+ const before=d.scroll.scrollTop;
+ d.scroll.scrollTop+=speed;
+ if(d.scroll.scrollTop!==before){
+  previewRackDrag(d);
+  d.frame=requestAnimationFrame(()=>scrollRackDrag(d));
+ }
+}
+rackView.addEventListener('pointerdown',e=>{
+ const d=rackDrag,b=e.target.closest('.rack-moving');
+ if(!d||!b||e.button!==0||d.pointer!=null)return;
+ e.preventDefault();
+ d.pointer=e.pointerId;d.grip=rackDragUnit(d,e.clientY)-d.span.lo;
+ d.face=rackDeviceFaces(d.n).find(f=>b.closest('.rack-bay.'+f));
+ b.setPointerCapture(e.pointerId);
+});
+rackView.addEventListener('pointermove',e=>{
+ const d=rackDrag;
+ if(!d||d.pointer!==e.pointerId)return;
+ d.x=e.clientX;d.y=e.clientY;
+ previewRackDrag(d);
+ if(!d.frame)scrollRackDrag(d);
+});
+rackView.addEventListener('pointerup',e=>{
+ const d=rackDrag;
+ if(!d||e.pointerId!==d.pointer)return;
+ d.x=e.clientX;d.y=e.clientY;previewRackDrag(d);
+ const t=d.target;
+ if(t&&!t.current&&!t.busy){moveInRack(d.n,t.lo,d.face);return}
+ if(!t||!t.current)toast(t?'層位已占用，已保留原位':'已保留原位');
+ cancelRackDrag();
+});
+for(const type of ['pointercancel','lostpointercapture'])rackView.addEventListener(type,e=>{
+ if(rackDrag&&e.pointerId===rackDrag.pointer)cancelRackDrag();
+});
+addEventListener('blur',()=>{if(rackDrag&&rackDrag.pointer!=null)cancelRackDrag()});
+function editRackName(menu,x,y,name,save){
+ menu.innerHTML=`<form class="rack-custom"><label class="f"><span>其他設備名稱</span><input class="in" placeholder="輸入設備名稱" required></label>
+ <div class="acts"><button type="button" class="btn sm" data-cancel>取消</button><button class="btn sm pri" type="submit">${name?'儲存':'新增'}</button></div></form>`;
+ const form=$('form',menu),input=$('input',form);
+ input.value=name;
+ positionPopAt(x,y);input.focus();input.select();
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const text=input.value.trim();
+  if(!text){input.focus();toast('請輸入設備名稱');return}
+  save(text);
+ };
+}
+function addRackExtra(rack,face,u,kind,name){
+ if(S.mode!=='rack'||S.rackKey!==rack.key||!Object.hasOwn(rackKinds,kind))return;
+ const current=rackInventory(rackEntries()).racks.find(r=>r.key===rack.key);
+ if(!current||!visibleRackFaces(current).includes(face)||!Number.isInteger(u)||u<1||u>current.top||current.slots.get(u)?.[face].length)return;
+ const n={id:uid('r'),rackKind:kind,name:name||rackKinds[kind].label,location:rack.location,rackId:rack.id,
+  rackUnit:'U'+u,rackSide:face==='front'?'前':face==='back'?'後':''};
+ pushUndo();(D().rackExtras??=[]).push(n);closePop();
+ refreshRackEdit(()=>changed(),n,face);
+ toast('已新增 '+n.name+' · '+rackFaces[face]+' '+n.rackUnit);
+}
+function openEmptyBay(source,x,y){
+ const doc=D(),face=source.dataset.face,u=+source.dataset.unit;
+ const rack=rackInventory(rackEntries()).racks.find(r=>r.key===S.rackKey);
+ if(!rack)return;
+ const menu=document.createElement('div');
+ menu.className='canvas-menu rack-actions';
+ menu.innerHTML=`<div class="ctx-title">新增 · ${esc(rack.id)} · ${rackFaces[face]} U${u}</div>`+
+  Object.entries(rackKinds).map(([kind,k])=>`<button type="button" class="mi" data-extra="${kind}">${rackIcon(k)}${k.label}</button>`).join('');
+ pop.replaceChildren(menu);pop.hidden=false;positionPopAt(x,y);
+ menu.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closePop()}};
+ menu.onclick=e=>{
+  const b=e.target.closest('button');if(!b||pop.hidden||!source.isConnected||doc!==D())return;
+  if(b.hasAttribute('data-cancel')){closePop();return}
+  const kind=b.dataset.extra;
+  if(kind==='custom')editRackName(menu,x,y,'',name=>{
+   if(!pop.hidden&&source.isConnected&&doc===D())addRackExtra(rack,face,u,kind,name);
+  });
+  else if(kind)addRackExtra(rack,face,u,kind);
+ };
+ $('button',menu).focus({preventScroll:true});
+}
+function removeRackExtra(n){
+ const index=D().rackExtras.indexOf(n);
+ if(index<0)return;
+ const scroll=$('.rack-scroll',rackView),top=scroll.scrollTop,left=scroll.scrollLeft;
+ closePop();pushUndo();D().rackExtras.splice(index,1);changed();
+ const next=$('.rack-scroll',rackView);next.scrollTop=top;next.scrollLeft=left;
+ toast('已移除 '+n.name+'，可按 Ctrl+Z 復原');
+}
 rackView.addEventListener('contextmenu',e=>{
- const source=e.target.closest('.rack-device');
+ if(rackDrag){e.preventDefault();cancelRackDrag();return}
+ const source=e.target.closest('.rack-device,.rack-bay.empty');
  if(!source||S.mode!=='rack')return;
  e.preventDefault();
- const n=D().nodes[+source.dataset.rackEdit],doc=D();
+ if(source.matches('.empty'))openEmptyBay(source,e.clientX,e.clientY);
+ else openRackActions(source,e.clientX,e.clientY);
+});
+function openRackActions(source,clientX,clientY){
+ const n=rackEntries()[+source.dataset.rackEdit],doc=D();
  if(!n||rackKey(n)!==S.rackKey||!rackSpan(n.rackUnit))return;
  const face=rackDeviceFaces(n).find(f=>source.closest('.rack-bay.'+f));
  const r=source.getBoundingClientRect();
- const x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2;
+ const x=clientX||r.left+r.width/2,y=clientY||r.top+r.height/2;
  const menu=document.createElement('div');
  menu.className='canvas-menu rack-actions';
  menu.innerHTML=`<div class="ctx-title">${esc(n.name)} · ${esc(n.rackUnit)}</div>
-  <button class="mi ctx-action" data-move><span>移動</span><span aria-hidden="true">›</span></button>
-  <button class="mi" data-edit>回繪圖編輯</button>`;
+  <button class="mi ctx-action" data-move><span>移動</span><small aria-hidden="true">拖拉</small></button>
+  <button class="mi ctx-action" data-pick><span>選擇層位</span><span aria-hidden="true">›</span></button>
+  ${n.rackKind==='custom'?'<button class="mi" data-rename>重新命名</button>':''}
+  ${rackKind(n)?'<button class="mi ctx-delete" data-remove>刪除</button>':'<button class="mi" data-edit>回繪圖編輯</button>'}`;
  pop.replaceChildren(menu);pop.hidden=false;positionPopAt(x,y);
  const cancel=()=>{closePop();source.focus({preventScroll:true})};
  menu.onkeydown=ev=>{if(ev.key==='Escape'){ev.preventDefault();cancel()}};
@@ -1936,8 +2173,18 @@ rackView.addEventListener('contextmenu',e=>{
   const b=ev.target.closest('button');
   if(!b||b.disabled||pop.hidden||S.mode!=='rack'||D()!==doc||!source.isConnected)return;
   if(b.hasAttribute('data-cancel')){cancel();return}
+  if(b.hasAttribute('data-remove')){removeRackExtra(n);return}
+  if(b.hasAttribute('data-rename')){
+   editRackName(menu,x,y,n.name,name=>{
+    if(pop.hidden||!source.isConnected||doc!==D())return;
+    closePop();if(n.name===name)return;
+    pushUndo();n.name=name;refreshRackEdit(()=>changed(),n,face);
+   });
+   return;
+  }
   if(b.hasAttribute('data-edit')){closePop();rackEdit(n);return}
-  if(b.hasAttribute('data-move')){
+  if(b.hasAttribute('data-move')){closePop();armRackDrag(n,face,source);return}
+  if(b.hasAttribute('data-pick')){
    menu.className='rack-move';menu.innerHTML=rackMovePicker(n);positionPopAt(x,y);
    const list=$('.rack-destinations',menu),current=$('[aria-current=true]',list);
    list.scrollTop=current.offsetTop-list.offsetTop-(list.clientHeight-current.offsetHeight)/2;
@@ -1947,15 +2194,17 @@ rackView.addEventListener('contextmenu',e=>{
   if(b.dataset.unit){closePop();moveInRack(n,+b.dataset.unit,face)}
  };
  $('[data-move]',menu).focus({preventScroll:true});
-});
+}
 rackView.addEventListener('change',e=>{
  if(e.target.matches('.rack-picker')){S.rackKey=e.target.value;renderRacks();$('.rack-picker',rackView).focus()}
 });
 rackView.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;
+ const b=e.target.closest('button');
+ if(rackDrag&&(!b||b.hasAttribute('data-stop-move')||b.hasAttribute('data-rack-edit'))){cancelRackDrag();return}
+ if(!b)return;
  const {rackKey:key,rackFull:full,rackEdit:edit,rackDraw:draw}=b.dataset;
  if(b.dataset.rackSample!=null){openSample();return}
- if(edit!=null){rackEdit(D().nodes[+edit]);return}
+ if(edit!=null){if(b.hasAttribute('data-kind'))openRackActions(b);else rackEdit(D().nodes[+edit]);return}
  if(draw!=null){setMode('draw');return}
  if(key!=null)S.rackKey=key;
  else if(full!=null)S.rackFull=full==='1';
@@ -1987,7 +2236,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.45';
+const APP_VER='1.0.46';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2384,7 +2633,12 @@ function chooseLocation(option){
  }
  hideLocations(input);
 }
-insp.addEventListener('focusin',e=>{if(e.target.dataset.f==='location')showLocations(e.target)});
+const rackFields=['location','rackId','rackUnit'];
+insp.addEventListener('focusin',e=>{
+ const input=e.target;
+ if(rackFields.includes(input.dataset.f))input.dataset.original=input.value;
+ if(input.dataset.f==='location')showLocations(input);
+});
 insp.addEventListener('mousedown',e=>{if(e.target.closest('#locationOptions [role=option]'))e.preventDefault()});
 insp.addEventListener('click',e=>{
  const opt=e.target.closest('#locationOptions [role=option]');
@@ -2413,6 +2667,15 @@ insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
  if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
  if(el.dataset.f==='issueText'&&(S.mode!=='disc'||kindOf(o)!=='node'))return;
+ if(o&&rackFields.includes(el.dataset.f)){
+  // A partial value (e.g. U2 on the way to U25) may temporarily be forbidden.
+  if(blockedRackRange({...o,[el.dataset.f]:el.value})){
+   el.dataset.restore=el.dataset.original??o[el.dataset.f]??'';
+   if(o[el.dataset.f]!==el.dataset.restore){o[el.dataset.f]=el.dataset.restore;scheduleSave()}
+   el.setAttribute('aria-invalid','true');return;
+  }
+  delete el.dataset.restore;el.removeAttribute('aria-invalid');
+ }
  if(!typing){pushUndo();typing=true}
  if(el.dataset.f==='issueText'){o.issueText=el.value;scheduleSave();return}
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
@@ -2439,6 +2702,10 @@ function syncPeerIf(n,i,ff,old){const g=groupOf(n);if(!g)return;const p=peerOf(n
  if(ff==='ip'&&!g.sync)return;if(ff==='vlan'&&!g.sync)return;
  const pi=ensureIf(p,i.n);pi[ff]=i[ff]}
 insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
+ if(el.dataset.restore!=null){
+  el.value=el.dataset.restore;delete el.dataset.restore;el.removeAttribute('aria-invalid');
+  toast('此層位禁止/無法 放置，請改選其他位置');
+ }
  if(el.dataset.f==='location')hideLocations(el);
  const norm=v=>{const p=parseIP(v);return p&&!p.bad?p.text:v};
  if(el.dataset.ff==='ip'||el.dataset.vip!=null||el.dataset.lip||(el.dataset.rf&&el.dataset.rf!=='ifn')){const nv=el.dataset.rf==='gw'?el.value.trim():norm(el.value);if(nv!==el.value){el.value=nv;typing=true;el.dispatchEvent(new Event('input',{bubbles:true}));typing=false}
@@ -2532,7 +2799,9 @@ insp.addEventListener('click',e=>{
   case 'ifmode':pushUndo();if(b.dataset.m!=='none')D().ifModeLast=b.dataset.m;D().ifMode=b.dataset.m;changed();break;
   case 'removeTag':setTags(o,deviceTags(o).filter((_,i)=>i!==+b.dataset.index));break;
   case 'rackSide':{
-   pushUndo();o.rackSide=o.rackSide===b.value?'':b.value;
+   const next=o.rackSide===b.value?'':b.value;
+   if(blockedRackRange({...o,rackSide:next})){toast('此層位禁止/無法 放置，請改選其他位置');break}
+   pushUndo();o.rackSide=next;
    $$('[data-a="rackSide"]',insp).forEach(btn=>btn.setAttribute('aria-pressed',btn.value===o.rackSide));
    changed(false);break}
   case 'goto':{const id=b.dataset.id;S.sel=new Set([id]);const t=byId(id);const n=kindOf(t)==='link'?nodeBy(t.a):t;if(n&&n.x!=null){const r=cv.getBoundingClientRect();S.view.x=r.width/2-n.x*S.view.k;S.view.y=r.height/2-n.y*S.view.k}renderWorld();renderInsp();break}
@@ -2717,17 +2986,17 @@ function openCanvasMenu(x,y,target,onBackground){
 
 function closePop(){pop.hidden=true}
 document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB,#clearB'))closePop()});
-function clearPop(anchor){const d=D();const nDraw=d.nodes.length+d.zones.length+d.notes.length+d.ink.length,nDisc=d.disc.pins.length+d.disc.ink.length;
+function clearPop(anchor){const d=D();const nDraw=rackEntries(d).length+d.zones.length+d.notes.length+d.ink.length,nDisc=d.disc.pins.length+d.disc.ink.length;
  const item=(k,t,sub,dis)=>`<button class="mi" data-clr="${k}"${dis?' disabled style="opacity:.4"':''}><span>${t}</span><small>${sub}</small></button>`;
  openPop(anchor,`<div style="min-width:280px"><b style="display:block;padding:4px 10px 6px">快速清空</b>
  ${S.mode==='disc'?item('disc','清空討論點與標註',`${d.disc.pins.length} 個討論點`,!nDisc)+item('dink','只清標註筆跡與螢光筆',`${d.disc.ink.length} 筆`,!d.disc.ink.length)
- :item('all','清空整張畫布','設備、連線、區域、便條、筆跡、討論',!(nDraw+nDisc))+item('ink','只清手寫筆跡',`${d.ink.length} 筆`,!d.ink.length)}
+ :item('all','清空整張畫布','設備、機櫃項目、連線、區域、便條、筆跡、討論',!(nDraw+nDisc))+item('ink','只清手寫筆跡',`${d.ink.length} 筆`,!d.ink.length)}
  <div class="hint" style="padding:6px 10px">點一次後要再點一次確認。清空後可以按「復原」救回來。</div></div>`)}
 let clrArm={k:null,t:0};
 pop.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b||b.disabled)return;const k=b.dataset.clr;
  if(clrArm.k!==k||Date.now()-clrArm.t>3500){clrArm={k,t:Date.now()};b.querySelector('span').textContent='再點一次確認清空';b.style.color='var(--bad)';return}
  clrArm={k:null,t:0};const d=D();pushUndo();
- if(k==='all'){delete d.hiddenTags;d.nodes=[];d.links=[];d.zones=[];d.notes=[];d.ink=[];d.groups=[];d.disc={topic:'',date:'',people:'',summary:'',pins:[],ink:[]}}
+ if(k==='all'){delete d.hiddenTags;d.nodes=[];d.rackExtras=[];d.links=[];d.zones=[];d.notes=[];d.ink=[];d.groups=[];d.disc={topic:'',date:'',people:'',summary:'',pins:[],ink:[]}}
  else if(k==='ink')d.ink=[];else if(k==='disc'){d.disc.pins=[];d.disc.ink=[]}else if(k==='dink')d.disc.ink=[];
  S.sel.clear();closePop();changed();toast('已清空，可按「復原」還原')});
 $('#clearB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-clr]')){closePop();return}clearPop(e.currentTarget)};
@@ -2788,7 +3057,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-18" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-19" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2817,7 +3086,7 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
 function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
-function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
+function normalize(d){normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
  // Before v1.0.44 a flagged device used its note as the problem description.
  if(n.issue&&n.issueText==null){n.issueText=n.note||'';n.note=''}
  n.ifs=n.ifs||[];hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];cleanTagFilter(d);return d}
@@ -2866,7 +3135,7 @@ $('#docName').addEventListener('change',()=>{renderInsp()});
 /* ---------- export ---------- */
 let dlP=null;try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):null}catch(e){}
 $('#exportB').onclick=e=>openPop(e.currentTarget,`<div>
- <button class="mi" data-p="pptx"><span>PowerPoint (.pptx)</span><small>${D().nodes.some(n=>rackText(n.rackId)&&rackSpan(n.rackUnit))?'含拓撲圖、機櫃圖與明細':'含可編輯拓撲圖與明細'}</small></button>
+ <button class="mi" data-p="pptx"><span>PowerPoint (.pptx)</span><small>${rackEntries().some(n=>rackText(n.rackId)&&rackSpan(n.rackUnit))?'含拓撲圖、機櫃圖與明細':'含可編輯拓撲圖與明細'}</small></button>
  <button class="mi" data-p="xlsx"><span>Excel (.xlsx)</span><small>機櫃圖與設備清單，依位置分頁</small></button>
  ${S.mode==='rack'?'':'<button class="mi" data-p="png"><span>PNG 圖片</span><small>貼報告、傳給客戶</small></button><button class="mi" data-p="svg"><span>SVG 向量圖</span><small>可放大不失真</small></button>'}
  <button class="mi" data-p="json"><span>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button><div class="hint" style="padding:6px 10px">匯出一律用白底，方便放進文件。</div></div>`);
@@ -2953,7 +3222,7 @@ function addRackSlides(pptx,rack,full,fontFace){
   const title=`機櫃配置圖　${rack.location||'未填位置'} / ${rack.id}`;
   const page=pages.length>1?`　${pageIndex+1} / ${pages.length}`:'';
   text(title,left,.18,W-2.8,.48,20,{objectName:'Title',align:'left',bold:true});
-  text(`${rack.items.length} 台設備${page}`,left+W-2.8,.2,2.8,.44,13,{align:'right',color:muted});
+  text(`${rackSummary(rack.items)}${page}`,left+W-2.8,.2,2.8,.44,13,{align:'right',color:muted});
   const y0=1.28,dy=5.82/rows.reduce((total,r)=>total+r.weight,0);
   const edges=[y0];
   for(const row of rows)edges.push(edges[edges.length-1]+dy*row.weight);
@@ -2982,7 +3251,7 @@ function addRackSlides(pptx,rack,full,fontFace){
     const deviceH=h/occupants.length;
     occupants.forEach(({n,span},k)=>{
      const top=y+k*deviceH+.012,height=deviceH-.024;
-     const accent=conflict?red:(TYPES[n.type]?.color||'#475569').slice(1);
+     const accent=conflict?red:(rackKind(n)?.color||TYPES[n.type]?.color||'#475569').slice(1);
      const fill={color:conflict?'FFE4E6':'E2EAF3'},range=units(span.lo,span.hi);
      const status=conflict?'重疊':n.rackSide==='前+後'?'前+後':'';
      const right=[status,range].filter(Boolean).join('  '),rightW=Math.min(w*.46,tw(right,'bold 14px "'+fontFace+'"')/96+.22);
@@ -3002,7 +3271,7 @@ function addRackSlides(pptx,rack,full,fontFace){
 }
 
 async function exportPPTX(){
- const d=D();if(!d.nodes.length){toast('圖面是空的');return}
+ const d=D();if(!rackEntries(d).length){toast('圖面是空的');return}
  toast('正在產生 PowerPoint…');
  try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
  try{
@@ -3106,7 +3375,7 @@ async function exportPPTX(){
  const hdr=t=>({text:t,options:{bold:true,fill:{color:'F3F4F6'},color:hx(P.ink)}});
  const tblOpt=cw=>({x:0.4,y:0.8,w:12.53,colW:cw,fontFace:FF,fontSize:11,color:hx(P.ink),border:{type:'solid',pt:0.5,color:hx(P.line)},autoPage:true,autoPageRepeatHeader:true,autoPageHeaderRows:1,newSlideStartY:0.8,margin:0.05,valign:'middle'});
  const titled=t=>{const s2=pptx.addSlide();s2.addText(t,{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});return s2};
- const {racks,pending}=rackInventory(d.nodes);
+ const {racks,pending}=rackInventory(rackEntries(d));
  for(const rack of racks)if(rack.items.length)addRackSlides(pptx,rack,fullRacks,FF);
  const incomplete=pending.filter(({n})=>rackText(n.rackId)||rackText(n.rackUnit)||rackText(n.rackSide));
  if(incomplete.length){
@@ -3166,7 +3435,7 @@ function locationSheetName(location,taken){
 }
 function rackWorkbook(doc,full){
  const book=new ExcelJS.Workbook(),taken=new Set(),sites=new Map();
- const {racks,pending}=rackInventory(doc.nodes);
+ const {racks,pending}=rackInventory(rackEntries(doc));
  const site=location=>{
   if(!sites.has(location))sites.set(location,{location,racks:[],items:[]});
   return sites.get(location);
@@ -3283,7 +3552,7 @@ function addRackSheet(sheet,docName,{location,racks,items},full){
  sheet.autoFilter=`B${row}:K${row+items.length}`;
  items.forEach(({n,span},i)=>{
   const status=rackMissingReason(n,span)||(clashes.has(n)?'層位重疊':!['前','後','前+後'].includes(n.rackSide)?'未指定前後':'已配置');
-  const values=[n.rackId,n.rackUnit,n.rackSide,n.name,TYPES[n.type]?.label,modelBy(n.type,n.model)?.n,n.ver,n.sn,deviceTags(n).join('、'),status];
+  const values=[n.rackId,n.rackUnit,n.rackSide,n.name,rackKind(n)?.label||TYPES[n.type]?.label,modelBy(n.type,n.model)?.n,n.ver,n.sn,deviceTags(n).join('、'),status];
   let height=14;row++;
   values.forEach((value,j)=>{
    const warn=j===9&&status!=='已配置';
@@ -3297,7 +3566,7 @@ function addRackSheet(sheet,docName,{location,racks,items},full){
 }
 async function exportXLSX(){
  const doc=D(),full=S.mode==='rack'&&S.rackFull;
- if(!doc.nodes.length){toast('圖面尚無設備可匯出');return}
+ if(!rackEntries(doc).length){toast('圖面尚無設備可匯出');return}
  toast('正在產生 Excel…');
  try{await loadExcel()}catch(e){toast('無法載入 Excel 匯出工具，請確認網路連線後再試');return}
  try{
@@ -3745,6 +4014,7 @@ let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.class
 document.addEventListener('keydown',e=>{
  if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();$('#viewB').focus();return}
  if(S.mode==='rack'){
+  if(rackDrag&&e.key==='Escape'){e.preventDefault();cancelRackDrag();return}
   if((e.metaKey||e.ctrlKey)&&!editingText(e.target)&&/^[zy]$/i.test(e.key)){
    e.preventDefault();closePop();
    const forward=e.shiftKey||e.key.toLowerCase()==='y';
