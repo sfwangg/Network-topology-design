@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.30
+# 網路架構速繪 v1.0.31
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -21,6 +21,12 @@
 選「其他」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
 
 點選實體線路，在「線材」選擇「FC」即可輸入「FC 備註」。連到 `fc1/1` 等 FC 介面時會自動使用粉紅色實線。也可快速輸入 `SAN-SW1 - Storage1 #32G FC`，再點選線路補上備註。
+
+### 用右鍵新增設備或刪除物件
+
+在「繪圖」模式的空白處或物件上按右鍵，從「新增設備」下方的「網路、其他、外部、端點、防火牆」選擇設備類型。新設備會出現在點擊處或附近空位，不會自動連線。Wi-Fi AP 位於「其他」。
+
+在畫布物件上按右鍵選「刪除」，即可移除該物件。刪除設備會一起移除它的連線，刪除區域或群組則會保留設備。按 `Ctrl+Z` 可復原。「討論」模式只允許刪除討論點、討論筆跡和螢光筆標註。
 
 ### 複製與貼上設備
 
