@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.52
+# 網路架構速繪 v1.0.53
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -8,7 +8,13 @@
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　使用說明的練習圖，含 5 台設備、4 條連線和 1 筆討論待辦。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
 
-也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」即可開啟。
+也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
+
+### 檔案資訊
+
+在「繪圖」點選畫布空白處，右側「檔案資訊」會顯示檔名、節點數量、最後編輯時間、匯出時間和已使用的 TAG。可輸入圖面版本、編輯者與備註。節點及 TAG 統計包含暫時隱藏的設備。
+
+「匯出」→「JSON 檔」會保留這些資訊。匯入前可先預覽，按「取消」或 Esc 會保留原圖且不匯入型號範本。
 
 ### 第一次使用
 

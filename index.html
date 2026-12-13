@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.52</title>
+<title>網路架構速繪 v1.0.53</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -111,6 +111,20 @@ textarea.in{min-height:72px;resize:vertical}
 #deviceTagForm input{flex:1;padding:6px 0 6px 10px;font:inherit;font-size:14px;background:none;color:inherit;border:0;outline:none}
 #deviceTagForm button,.device-tag button{border:0;color:var(--accent);background:none;cursor:pointer;border-radius:8px;touch-action:manipulation;font-size:18px;width:34px;height:34px;padding:0}
 #deviceTagForm button:hover,.device-tag button:hover{background:var(--hover)}
+#docTitle{overflow-wrap:anywhere}
+.file-info{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:14px 0 0}
+#insp .file-info>summary{margin:0;padding:11px 13px;border:0;background:transparent}
+#insp .file-info>summary:hover{background:var(--hover)}
+.file-body{padding:0 13px 13px}
+.file-values{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;font-size:13px;line-height:1.45;margin:0 0 12px;padding:10px 0 11px;border-block:1px solid var(--line)}
+.file-values dt,.file-tags-label{font-size:13px;color:var(--mute)}
+.file-values dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;user-select:text}
+.file-values dd:first-of-type{font-weight:600}
+.file-info .row2{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.file-info .in,.file-info .f{min-width:0}
+.file-info textarea.in{min-height:60px}
+.file-info .file-tags:not(:empty){margin:6px 0 0;max-height:150px;overflow:auto}
+.file-tags .device-tag{user-select:text}
 .device-tags:not(:empty){display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
 .device-tag{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:600;background:var(--hover);color:var(--accent)}
 .device-tag button{flex:none;width:28px;height:28px;margin:-3px -9px -3px 2px}
@@ -287,6 +301,17 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-nav,.rack-scroll{overflow:auto;overscroll-behavior:contain}
 .rack-nav{background:var(--chrome);border-right:1px solid var(--line);padding:20px 14px}
 .rack-nav h2,.rack-title h2{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+#jsonPreview{width:min(500px,calc(100vw - 28px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 18px 60px #0004}
+#jsonPreview[open]{display:flex;flex-direction:column}
+#jsonPreview::backdrop{background:rgba(9,17,30,.48)}
+#jsonPreview h2{padding:19px 21px 12px;margin:0;flex:none}
+#jsonPreview .preview-body{overflow:auto;overscroll-behavior:contain;padding:0 21px 14px;user-select:text}
+#jsonPreview .file-values{line-height:1.55;gap:9px 20px;font-size:14px;margin-bottom:14px;padding:14px 0}
+#jsonPreview .file-values dd{white-space:pre-wrap}
+#jsonPreview .file-tags:not(:empty){margin:7px 0 0}
+#jsonPreview form{padding:14px 21px 18px;border-top:1px solid var(--line);flex:none}
+#jsonPreview .acts{justify-content:flex-end;margin-top:12px}
+#jsonPreview button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rackPorts{width:min(660px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 18px 60px #0004}
 #rackPorts[open]{display:flex;flex-direction:column}
 #rackPorts::backdrop{background:rgba(9,17,30,.48)}
@@ -464,7 +489,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.52</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.53</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -528,6 +553,17 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   </footer>
 </div>
 <div id="pop" hidden></div>
+<dialog id="jsonPreview" aria-labelledby="jsonTitle" aria-describedby="importNote">
+ <h2 id="jsonTitle">是否要匯入這份 JSON？</h2>
+ <div class="preview-body"></div>
+ <form method="dialog">
+  <div class="hint" id="importNote"></div>
+  <div class="acts">
+   <button class="btn" value="cancel" autofocus>取消</button>
+   <button class="btn pri" value="import">確認匯入</button>
+  </div>
+ </form>
+</dialog>
 <dialog id="rackPorts" aria-labelledby="rackPortsTitle"></dialog>
 <div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div></div>
 <input type="file" id="cfgIn" multiple hidden>
@@ -758,10 +794,16 @@ const groupOf=n=>n&&n.group?D().groups.find(g=>g.id===n.group):null;
 const peerOf=n=>{const g=groupOf(n);if(!g)return null;return nodeBy(g.members.find(m=>m!==n.id))};
 
 function pushUndo(){S.undo.push(JSON.stringify(S.doc));if(S.undo.length>120)S.undo.shift();S.redo=[];updUndo()}
-function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));S.doc=JSON.parse(S.undo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
-function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));S.doc=JSON.parse(S.redo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
+// Export timestamps record downloads, not editable diagram state.
+function restoreSnapshot(raw){
+ const exportedAt=D().fileInfo?.exportedAt||0;
+ S.doc=JSON.parse(raw);S.doc.fileInfo??=readFileInfo(S.doc);S.doc.fileInfo.exportedAt=exportedAt;
+ $('#docName').value=D().name;
+}
+function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));restoreSnapshot(S.undo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
+function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));restoreSnapshot(S.redo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
 function updUndo(){$('#undoB').disabled=!S.undo.length;$('#redoB').disabled=!S.redo.length}
-function changed(insp=true){D().updated=Date.now();renderWorld();if(insp)renderInsp();scheduleSave();updUndo()}
+function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();updUndo()}
 
 /* ---------- node / link ops ---------- */
 function nextName(type){const p=(TYPES[type]||{}).prefix||'Node';const names=new Set(D().nodes.map(n=>n.name.toLowerCase()));if(['internet','users'].includes(type)&&!names.has(p.toLowerCase()))return p;for(let i=1;;i++){const c=p+i;if(!names.has(c.toLowerCase()))return c}}
@@ -788,7 +830,7 @@ function editingText(target){
  return ['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable;
 }
 function nodeClipboard(e,key){
- if(S.mode!=='draw'||act||!$('#modal').hidden||editingText(e.target)||editingText(document.activeElement))return;
+ if(S.mode!=='draw'||act||!$('#modal').hidden||$('#jsonPreview').open||editingText(e.target)||editingText(document.activeElement))return;
  if(key==='c'){
   const nodes=nodesForCopy();
   if(!nodes.length)return;
@@ -2482,14 +2524,14 @@ function renderInsp(){
   if(k==='node')insp.scrollTop=0;
   return;
  }
- if(!objs.length){insp.innerHTML=docPanel();return}
+ if(!objs.length){const returning=!$('.file-info',insp);insp.innerHTML=docPanel();if(returning)insp.scrollTop=0;return}
  if(objs.length>1){insp.innerHTML=multiPanel(objs);return}
  const o=objs[0],k=kindOf(o);
  insp.innerHTML=k==='node'?nodePanel(o):k==='link'?linkPanel(o):k==='zone'?zonePanel(o):k==='note'?notePanel(o):docPanel();
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.52';
+const APP_VER='1.0.53';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2828,10 +2870,67 @@ function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const c
  ${canPair?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
  ${g?`<div class="card ha"><b>${HAV[g.vendor].term}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯${g.vendor==='stack'?'堆疊':' HA '}設定與各自的介面。</div></div>`:''}
  <div class="acts"><button class="btn sm" data-a="alignh">水平對齊</button><button class="btn sm" data-a="alignv">垂直對齊</button><button class="btn sm warn" data-a="del">全部刪除</button></div>`}
+function validFileTime(t){return Number.isFinite(t)&&t>1&&t<=8640000000000000}
+function fileTime(t,empty){
+ if(!validFileTime(t))return empty;
+ const a=new Date(t),pad=n=>String(n).padStart(2,'0');
+ return a.getFullYear()+'/'+pad(a.getMonth()+1)+'/'+pad(a.getDate())+' '+[a.getHours(),a.getMinutes(),a.getSeconds()].map(pad).join(':');
+}
+function readFileInfo(d){
+ const m=d.fileInfo||{},str=v=>typeof v==='string'?v:'';
+ const editedAt=m.editedAt===0||validFileTime(m.editedAt)?m.editedAt:d.updated;
+ return {version:str(m.version),editor:str(m.editor),notes:str(m.notes),
+  fileName:str(m.fileName),editedAt:validFileTime(editedAt)?editedAt:0,
+  exportedAt:validFileTime(m.exportedAt)?m.exportedAt:0};
+}
+function docFileName(d){return d.fileInfo?.fileName||safeName(d.name)+'.json'}
+function docTags(d){return tagCounts(d).map(([name])=>name).filter(Boolean)}
+function fileSummary(d,info,preview=false){
+ const row=(label,text,id)=>`<dt>${label}</dt><dd${!preview&&id?' id="'+id+'"':''}>${esc(text)}</dd>`;
+ return `<dl class="file-values">
+  ${row('檔案名稱',docFileName(d),'fileName')}
+  ${preview?row('圖面名稱',d.name||'未命名架構圖'):''}
+  ${row('節點數量',d.nodes.length,'fileNodeCount')}
+  ${row('最後編輯時間',fileTime(info.editedAt,preview?'無紀錄':'尚未編輯'),'fileEdited')}
+  ${row('匯出時間',fileTime(info.exportedAt,preview?'無紀錄':'尚未匯出'),'fileExported')}
+  ${preview?row('版本',info.version||'未填寫')+row('編輯者',info.editor||'未填寫')+row('備註',info.notes||'未填寫'):''}
+ </dl>`;
+}
+function fileTagList(d){
+ const tags=docTags(d);
+ return `<div class="file-tags-label">已使用的 TAG${tags.length?'（'+tags.length+'）':''}</div>
+  <div class="device-tags file-tags">${tags.length?tagChips({tags},false):'<span class="hint">尚未使用 TAG</span>'}</div>`;
+}
+function fileInfoPanel(d){
+ const info=readFileInfo(d);
+ return `<details class="file-info"${S.fileInfoOpen===false?'':' open'}>
+  <summary>檔案資訊</summary>
+  <div class="file-body">
+   ${fileSummary(d,info)}
+   <div class="row2">
+    <label class="f"><span>版本</span><input class="in" data-file="version" placeholder="例：v1.0" value="${esc(info.version)}" autocomplete="off"></label>
+    <label class="f"><span>編輯者</span><input class="in" data-file="editor" placeholder="姓名或團隊" value="${esc(info.editor)}" autocomplete="off"></label>
+   </div>
+   <label class="f"><span>備註</span><textarea class="in" data-file="notes" rows="2" placeholder="記錄圖面用途或這次的修改">${esc(info.notes)}</textarea></label>
+   ${fileTagList(d)}
+  </div>
+ </details>`;
+}
+insp.addEventListener('toggle',e=>{
+ if(e.target.classList.contains('file-info'))S.fileInfoOpen=e.target.open;
+},true);
+function refreshFileInfo(d){
+ if(!$('#fileName',insp))return;
+ $('#fileName',insp).textContent=docFileName(d);
+ $('#fileNodeCount',insp).textContent=d.nodes.length;
+ $('#fileEdited',insp).textContent=fileTime(d.fileInfo?.editedAt,'尚未編輯');
+ $('#fileExported',insp).textContent=fileTime(d.fileInfo?.exportedAt,'尚未匯出');
+}
 function docPanel(){
  const d=visibleTopology();const cs=checks(d);
- return `<h2>${esc(d.name)}</h2>
+ return `<h2 id="docTitle">${esc(d.name)}</h2>
  <div class="hint">${d.nodes.length} 台設備・${d.links.length} 條連線・${d.groups.length} 組 HA</div>
+ ${fileInfoPanel(D())}
  <h3>圖上顯示的介面</h3>
  <div class="seg" style="width:max-content">${[['filled','有填或有接線'],['all','全部（含空位）'],['none','隱藏']].map(([k,l])=>`<button class="tb" data-a="ifmode" data-m="${k}" aria-pressed="${d.ifMode===k}">${l}</button>`).join('')}</div>
  <label class="chk"><input type="checkbox" data-d="rtShow"${d.rtShow?' checked':''}>圖上顯示路由表</label>
@@ -2945,6 +3044,10 @@ insp.addEventListener('input',e=>{
   delete el.dataset.restore;el.removeAttribute('aria-invalid');
  }
  if(!typing){pushUndo();typing=true}
+ if(el.dataset.file){
+  const d=D();d.fileInfo??=readFileInfo(d);d.fileInfo[el.dataset.file]=el.value;
+  scheduleSave();return
+ }
  if(el.dataset.f==='issueText'){o.issueText=el.value;scheduleSave();return}
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
@@ -3350,7 +3453,10 @@ let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
 function idx(){try{return JSON.parse(LS.get('nds:index')||'[]')}catch(e){return[]}}
 function setIdx(a){LS.set('nds:index',JSON.stringify(a))}
 function saveLocal(){const d=D();LS.set('nds:doc:'+d.id,JSON.stringify(d));LS.set('nds:last',d.id);const a=idx().filter(x=>x.id!==d.id);a.unshift({id:d.id,name:d.name,updated:d.updated});setIdx(a)}
-function scheduleSave(){S.sampleOpen=false;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();cloudDirty=true;pushCloud()},700)}
+function scheduleSave(){
+ const d=D();d.fileInfo??=readFileInfo(d);d.fileInfo.editedAt=d.updated=Date.now();
+ refreshFileInfo(d);
+ S.sampleOpen=false;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();cloudDirty=true;pushCloud()},700)}
 async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=true;cloudDirty=false;const d=D();const data=JSON.stringify(d);
  try{if(data.length>240000){toast('這張圖太大，無法同步到帳號（仍存在本機）')}else{await cloud.db.doc(cloud.col+'/'+d.id).set({name:d.name,updated:d.updated,data});const it=cloudList.find(x=>x.id===d.id);if(it){it.updated=d.updated;it.name=d.name}else cloudList.push({id:d.id,name:d.name,updated:d.updated})}}
  catch(e){cloud.err=true}
@@ -3358,7 +3464,7 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
 function syncText(){return '圖面會自動儲存在這台裝置。換裝置前，請選「匯出」→「JSON 檔」備份，再到另一台選「圖面」→「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
-function normalize(d){normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
+function normalize(d){d.fileInfo=readFileInfo(d);normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
  // Before v1.0.44 a flagged device used its note as the problem description.
  if(n.issue&&n.issueText==null){n.issueText=n.note||'';n.note=''}
  n.ifs=n.ifs||[];hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];cleanTagFilter(d);return d}
@@ -3387,7 +3493,7 @@ pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!
  if(p==='new'){saveLocal();loadDoc(blank());saveLocal();closePop()}
  else if(p==='sample')openSample();
  else if(p==='clear'){clrArm={k:null,t:0};clearPop($('#projB'))}
- else if(p==='copy'){saveLocal();const c=JSON.parse(JSON.stringify(D()));c.id=uid('d');c.name=D().name+' 副本';c.updated=Date.now();loadDoc(c);saveLocal();scheduleSave();closePop()}
+ else if(p==='copy'){saveLocal();const c=JSON.parse(JSON.stringify(D()));c.id=uid('d');c.name=D().name+' 副本';c.updated=Date.now();c.fileInfo={...readFileInfo(c),fileName:'',exportedAt:0,editedAt:c.updated};loadDoc(c);saveLocal();scheduleSave();closePop()}
  else if(p==='import'){$('#fileIn').click();closePop()}
  else if(p==='cfg'){closePop();openCfg()}
  else if(p==='open'){saveLocal();openById(b.dataset.id);closePop()}
@@ -3398,12 +3504,41 @@ pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!
  else if(p==='pptx'){closePop();exportPPTX()}
  else if(p==='xlsx'){closePop();exportXLSX()}
 });
-$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.nodes))throw 0;
- if(Array.isArray(d.templates)){const have=new Set(TPL.map(x=>x.k));for(const t of d.templates)if(t&&t.k&&!have.has(t.k)&&Array.isArray(t.ifs))TPL.push(t);saveTpl()}delete d.templates;
- const exists=!d.id||LS.get('nds:doc:'+d.id);let note='已還原';if(exists){d.id=uid('d');d.name=(d.name||'未命名架構圖')+'（匯入）';note='這台已有同一張圖，另存為副本'}
- d.updated=Date.now();saveLocal();loadDoc(d);saveLocal();toast(note+'「'+d.name+'」')}catch(_){toast('不是這個工具匯出的 JSON')}e.target.value=''});
-$('#docName').addEventListener('input',e=>{D().name=e.target.value||'未命名架構圖';scheduleSave()});
-$('#docName').addEventListener('change',()=>{renderInsp()});
+function confirmJsonImport(d,duplicate){
+ const dialog=$('#jsonPreview'),body=$('.preview-body',dialog);
+ body.innerHTML=fileSummary(d,d.fileInfo,true)+fileTagList(d);
+ $('#importNote').textContent=duplicate?'已有相同圖面，確認後會另存副本，保留原圖。':'確認後會開啟這張圖面，並保留目前的圖面。';
+ dialog.returnValue='';
+ dialog.showModal();body.scrollTop=0;
+ return new Promise(resolve=>dialog.addEventListener('close',()=>{
+  body.replaceChildren();$('#projB').focus();
+  resolve(dialog.returnValue==='import');
+ },{once:true}));
+}
+$('#fileIn').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  if(!d||!Array.isArray(d.nodes)||d.nodes.some(n=>!n||typeof n!=='object'||Array.isArray(n)))throw Error();
+  d.fileInfo=readFileInfo(d);d.fileInfo.fileName=file.name;
+  const duplicate=!!d.id&&(d.id===D().id||!!LS.get('nds:doc:'+d.id));
+  if(!await confirmJsonImport(d,duplicate))return;
+  // Don't install bundled model templates or touch the open document before confirmation.
+  if(!d.id||duplicate)d.id=uid('d');
+  d.name=String(d.name||'未命名架構圖')+(duplicate?'（匯入）':'');
+  d.updated=Date.now();
+  if(Array.isArray(d.templates)){
+   const have=new Set(TPL.map(x=>x.k));
+   for(const t of d.templates)if(t&&t.k&&!have.has(t.k)&&Array.isArray(t.ifs)){TPL.push(t);have.add(t.k)}
+   saveTpl();
+  }
+  delete d.templates;
+  saveLocal();loadDoc(d);saveLocal();
+  toast((duplicate?'已另存副本':'已匯入')+'「'+d.name+'」');
+ }catch(_){toast('不是這個工具匯出的 JSON')}
+});
+$('#docName').addEventListener('input',e=>{const d=D();d.name=e.target.value||'未命名架構圖';if(d.fileInfo)d.fileInfo.fileName='';scheduleSave()});
+$('#docName').addEventListener('change',()=>{const title=$('#docTitle',insp);if(title)title.textContent=D().name});
 
 /* ---------- export ---------- */
 let dlP=null;try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):null}catch(e){}
@@ -3435,19 +3570,40 @@ function exportSVG(){
  s=s.replace(/var\(--([\w-]+)\)/g,(m,k)=>P[k]||m);
  return{s,w,h};
 }
-async function saveFile(name,data){
+async function saveFile(name,data,doc,when=Date.now()){
+ // The active document can change while PNG or Office files are being built.
+ const key='nds:doc:'+doc.id;
+ let d;
+ const delivered=await downloadFile(name,data);
+ if(!delivered)return;
+ const active=D().id===doc.id;
+ if(active)d=D();
+ else{try{d=JSON.parse(LS.get(key))}catch{return}if(!d)return}
+ d.fileInfo??=readFileInfo(d);
+ if(when<d.fileInfo.exportedAt)return;
+ d.fileInfo.exportedAt=when;
+ if(name.endsWith('.json')&&name===safeName(d.name)+'.json')d.fileInfo.fileName=name;
+ if(active){refreshFileInfo(d);saveLocal()}
+ else LS.set(key,JSON.stringify(d));
+}
+async function downloadFile(name,data){
  let dl=null;try{dl=dlP?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),1500))]):null}catch(e){}
- if(dl){try{await dl.save({filename:name,data});toast('已匯出 '+name)}catch(e){if(e&&e.code!=='declined')toast('匯出失敗：'+(e.message||e.code))}return}
- const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已匯出 '+name);
+ if(dl){try{await dl.save({filename:name,data});toast('已匯出 '+name);return true}catch(e){if(e&&e.code!=='declined')toast('匯出失敗：'+(e.message||e.code))}return}
+ const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已匯出 '+name);return true;
 }
 async function doExport(kind){
- const base=safeName(D().name);
- if(kind==='json'){const used=new Set(D().nodes.map(n=>n.model));const out={...D(),templates:TPL.filter(t=>used.has(t.k))};await saveFile(base+'.json',JSON.stringify(out,null,1));return}
+ const d=D(),base=safeName(d.name);
+ if(kind==='json'){
+  const used=new Set(d.nodes.map(n=>n.model)),when=Date.now(),fileName=base+'.json';
+  const fileInfo={...readFileInfo(d),fileName,exportedAt:when,nodeCount:d.nodes.length,tags:docTags(d)};
+  const out={...d,fileInfo,templates:TPL.filter(t=>used.has(t.k))};
+  await saveFile(fileName,JSON.stringify(out,null,1),d,when);return
+ }
  if(!D().nodes.length&&!D().ink.length){toast('圖面是空的');return}
  const {s,w,h}=exportSVG();
- if(kind==='svg'){await saveFile(base+'.svg',s);return}
+ if(kind==='svg'){await saveFile(base+'.svg',s,d);return}
  const sc=clamp(Math.sqrt(16e6/(w*h)),0.5,2);
- const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{if(b)saveFile(base+'.png',b);else toast('PNG 產生失敗，請改用 SVG')},'image/png')};
+ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{if(b)saveFile(base+'.png',b,d);else toast('PNG 產生失敗，請改用 SVG')},'image/png')};
  img.onerror=()=>toast('PNG 產生失敗，請改用 SVG');
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 }
@@ -3685,7 +3841,7 @@ async function exportPPTX(){
   if(c.summary){const s3=pptx.addSlide();s3.addText('結論 / 下一步',{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});s3.addText(c.summary,{x:0.4,y:0.85,w:12.5,h:6.2,fontSize:14,fontFace:FF,color:hx(P.ink),valign:'top',margin:0})}}}
  const cs=checks();if(cs.length){const rows=[[hdr('問題 / 檢查結果')],...cs.map(c=>[c.flag?{text:(c.color==='yellow'?'【黃色】':'【紅色】')+c.t,options:{color:c.color==='yellow'?'875800':hx(P.bad),bold:true}}:c.t])];titled('問題點與檢查').addTable(rows,tblOpt([12.53]))}
  const blob=await pptx.write({outputType:'blob'});
- await saveFile(safeName(d.name)+'.pptx',blob);
+ await saveFile(safeName(d.name)+'.pptx',blob,d);
  }catch(e){console.error(e);toast('PowerPoint 產生失敗：'+(e&&e.message||e))}
 }
 
@@ -3848,7 +4004,7 @@ async function exportXLSX(){
  try{await loadExcel()}catch(e){toast('無法載入 Excel 匯出工具，請確認網路連線後再試');return}
  try{
   const data=await rackWorkbook(doc,full).xlsx.writeBuffer();
-  await saveFile(safeName(doc.name)+'-機櫃.xlsx',new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  await saveFile(safeName(doc.name)+'-機櫃.xlsx',new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),doc);
  }catch(e){console.error(e);toast('Excel 產生失敗：'+(e.message||e))}
 }
 
@@ -4289,6 +4445,7 @@ function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){t
 /* ---------- toast & keys ---------- */
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
+ if($('#jsonPreview').open)return;
  if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();$('#viewB').focus();return}
  if(S.mode==='rack'){
   if($('#rackPorts').open)return;
