@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.28</title>
+<title>網路架構速繪 v1.0.29</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -295,7 +295,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.28</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.29</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -383,8 +383,8 @@ const FN_NAME='650 13px '+F_UI, FN_SM='11.5px '+F_UI, FN_MONO='11.5px '+F_MONO;
 
 /* ---------- theme ---------- */
 const PAL={
- light:{bg:'#ffffff',chrome:'#f3f4f6',card:'#ffffff',line:'#d6dae1',ink:'#10131a',mute:'#5a6170',hover:'#e8ebf0',accent:'#0b4f8a','accent-ink':'#ffffff',grid:'#d5dbe4',fiber:'#d97706',other:'#be2a7c',disc:'#2563eb',stack:'#475569',ha:'#6a3fd6',vpn:'#0a7d72',bad:'#c1121f',ok:'#13804b',sel:'#0b6bcb',note:'#fff3bf',noteink:'#3b3000',stby:'#e7e9ee',stbyink:'#4a5160'},
- dark:{bg:'#0f1217',chrome:'#161a21',card:'#1b2029',line:'#2c3340',ink:'#e9ecf1',mute:'#9aa3b3',hover:'#242a35',accent:'#5ba3ea','accent-ink':'#06121f',grid:'#262d39',fiber:'#f59e0b',other:'#f472b6',disc:'#4f8ff7',stack:'#94a3b8',ha:'#a98cff',vpn:'#3cc8b6',bad:'#ff5d63',ok:'#3fd081',sel:'#5ba3ea',note:'#3b3420',noteink:'#f6e6a6',stby:'#2a303b',stbyink:'#c3cad6'}
+ light:{bg:'#ffffff',chrome:'#f3f4f6',card:'#ffffff',line:'#d6dae1',ink:'#10131a',mute:'#5a6170',hover:'#e8ebf0',accent:'#0b4f8a','accent-ink':'#ffffff',grid:'#d5dbe4',fc:'#ee3685','fc-text':'#bc165d',fiber:'#d97706',other:'#be2a7c',disc:'#2563eb',stack:'#475569',ha:'#6a3fd6',vpn:'#0a7d72',bad:'#c1121f',ok:'#13804b',sel:'#0b6bcb',note:'#fff3bf',noteink:'#3b3000',stby:'#e7e9ee',stbyink:'#4a5160'},
+ dark:{bg:'#0f1217',chrome:'#161a21',card:'#1b2029',line:'#2c3340',ink:'#e9ecf1',mute:'#9aa3b3',hover:'#242a35',accent:'#5ba3ea','accent-ink':'#06121f',grid:'#262d39',fc:'#ff80b5','fc-text':'#ff99c4',fiber:'#f59e0b',other:'#f472b6',disc:'#4f8ff7',stack:'#94a3b8',ha:'#a98cff',vpn:'#3cc8b6',bad:'#ff5d63',ok:'#3fd081',sel:'#5ba3ea',note:'#3b3420',noteink:'#f6e6a6',stby:'#2a303b',stbyink:'#c3cad6'}
 };
 const root=document.documentElement;
 let themePref='auto';try{themePref=localStorage.getItem('nds:theme')||'auto'}catch(e){}
@@ -412,6 +412,9 @@ text{font-family:${F_UI};fill:var(--ink)}
 .lk{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .lk.vpn{stroke:var(--vpn);stroke-width:2.6;stroke-dasharray:10 6}
 .lk.fiber{stroke:var(--fiber);stroke-width:2.8}
+.lk.fc{stroke:var(--fc);stroke-width:3}
+.ml.fc{fill:var(--fc-text);font-weight:700}
+.mlb.fc{stroke:var(--fc);stroke-width:1.5}
 .lk.other{stroke:var(--other);stroke-width:2.6;stroke-dasharray:12 4 2 4}
 .ml.other{fill:var(--other);font-weight:700}
 .mlb.other{stroke:var(--other);stroke-width:1.5}
@@ -434,7 +437,8 @@ text{font-family:${F_UI};fill:var(--ink)}
 .stf{fill:var(--stack);fill-opacity:.05;stroke:var(--stack);stroke-width:1.5;stroke-dasharray:7 5}
 .stl{font-size:12px;font-weight:700;fill:var(--stack)}
 .lk.warn{stroke:var(--bad)}
-.link.sel .lk:not(.ha2){stroke:var(--sel)}
+.link.sel .lk:not(.ha2,.fc){stroke:var(--sel)}
+.link.sel .lk.fc{stroke-width:5}
 .lhit{fill:none;stroke:transparent;stroke-width:22}
 .el{font-size:11px;font-family:${F_MONO};fill:var(--mute);text-anchor:middle;dominant-baseline:central}
 .mlb{fill:var(--card);stroke:var(--line)}
@@ -618,7 +622,7 @@ function mirrorLink(l){
   const p=peerOf(n);if(!p)continue;
   const ifn=l[side+'i'];
   if(linkExists(p.id,other.id,ifn||undefined)&&ifn)continue;
-  const t={id:uid('l'),a:side==='a'?p.id:other.id,b:side==='a'?other.id:p.id,ai:'',bi:'',kind:l.kind,label:l.label,twin:l.id};
+  const t={id:uid('l'),a:side==='a'?p.id:other.id,b:side==='a'?other.id:p.id,ai:'',bi:'',kind:l.kind,label:l.label,media:l.media,speed:l.speed,mediaName:l.mediaName,fcNote:l.fcNote,twin:l.id};
   D().links.push(t);
   if(side==='a'){t.ai=ifn?ensureIf(p,ifn).n:autoIf(p,other,t.id);t.bi=autoIf(other,p,t.id)}
   else{t.bi=ifn?ensureIf(p,ifn).n:autoIf(p,other,t.id);t.ai=autoIf(other,p,t.id)}
@@ -746,10 +750,10 @@ function renderTopology(){
  for(const G of linkGeoms()){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
   const dpath=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
-  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.media==='fiber'?' fiber':G.media==='other'?' other':''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
+  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.style?' '+G.style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
   if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x1+ux*ea).toFixed(1)}" y="${(y1+uy*ea).toFixed(1)}">${esc(l.ai)}</text>`;
   if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x2-ux*eb).toFixed(1)}" y="${(y2-uy*eb).toFixed(1)}">${esc(l.bi)}</text>`;
-  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,l.kind==='vpn'?'vpn':G.media==='fiber'?'fiber':G.media==='other'?'other':l.kind)}</g>`;
+  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,G.style||l.kind)}</g>`;
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
@@ -765,13 +769,25 @@ function renderTopology(){
  applyView();
 }
 const FIBER_RE=/^(te|ten|xe|x\d|fo|for|twe|tw|hu|hun|sfp|eth\d+-0\d)/i;
-function linkMedia(l){if(l.kind!=='eth')return '';if(l.media)return l.media;return (FIBER_RE.test(l.ai||'')||FIBER_RE.test(l.bi||''))?'fiber':'rj45'}
-function midText(l){if(l.kind==='vpn')return l.label||'VPN';const md=linkMedia(l);const sp=l.speed||'';const parts=[];if(md==='fiber')parts.push((sp?sp+' ':'')+'光纖');else if(md==='other')parts.push((sp?sp+' ':'')+(l.mediaName||'其他線材'));else if(sp)parts.push(sp);if(l.label)parts.push(l.label);return parts.join(' · ')}
+const FC_RE=/^fc\d/i;
+function linkMedia(l){
+ if(l.kind!=='eth')return '';
+ if(l.media)return l.media;
+ if(FC_RE.test(l.ai)||FC_RE.test(l.bi))return 'fc';
+ return FIBER_RE.test(l.ai)||FIBER_RE.test(l.bi)?'fiber':'rj45'
+}
+function mediaStyle(md){return ['fiber','fc','other'].includes(md)?md:''}
+function mediaText(l,showCopper=false){
+ const md=linkMedia(l);if(!md)return '';
+ const name=md==='other'?(l.mediaName||'其他線材'):md==='rj45'?(showCopper?'RJ45':''):LGN[md];
+ return [[l.speed,name].filter(Boolean).join(' '),md==='fc'&&l.fcNote].filter(Boolean).join(' · ')
+}
+function midText(l){if(l.kind==='vpn')return l.label||'VPN';return [mediaText(l),l.label].filter(Boolean).join(' · ')}
 function pillSVG(t,mx,my,cls){const lock=cls==='vpn';const w=tw(t,FN_SM)+14+(lock?14:0);const x0=mx-w/2;
  return `<rect class="mlb ${cls}" x="${x0}" y="${my-10}" width="${w}" height="20" rx="10"/>`+(lock?`<path class="lock" d="M${x0+9} ${my-1}v-3a3.5 3.5 0 0 1 7 0v3"/><rect class="lockb" x="${x0+7.5}" y="${my-1.5}" width="10" height="7.5" rx="1.5"/>`:'')+`<text class="ml ${cls}" x="${mx+(lock?7:0)}" y="${my}">${esc(t)}</text>`}
-function legendKinds(){const k=new Set();for(const l of D().links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','other','vpn','ha','stack','dash'].filter(x=>k.has(x))}
-const LGN={rj45:'RJ45 銅線',fiber:'光纖',other:'其他線材',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
-function lgLine(k,x1,y,x2){const c=k==='fiber'?'lk fiber':k==='other'?'lk other':'lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'||k==='stack'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
+function legendKinds(){const k=new Set();for(const l of D().links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','fc','other','vpn','ha','stack','dash'].filter(x=>k.has(x))}
+const LGN={rj45:'RJ45 銅線',fiber:'光纖',fc:'FC',other:'其他線材',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
+function lgLine(k,x1,y,x2){const c='lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'||k==='stack'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
 function legendSVG(x,y){const ks=S.legendOn===false?[]:legendKinds();if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
 function renderLegend(){const ks=S.legendOn===false?[]:legendKinds();const el=$('#legend');el.hidden=!ks.length;$('#lgBody').innerHTML=ks.map(k=>`<svg viewBox="0 0 44 14">${lgLine(k,2,7,42)}</svg><span>${LGN[k]}</span>`).join('')}
@@ -789,7 +805,7 @@ function linkGeoms(){const d=D();const out=[];const obs=obstacles();
   const seg=Math.hypot(x2-x1,y2-y1);const ea=ga?18:Math.min(uy>.45?nodeBottom(a)-12:34,seg*0.42),eb=gb?18:Math.min(-uy>.45?nodeBottom(b)-12:34,seg*0.42);
   const ml=midText(l);let mx=(x1+x2)/2,my=(y1+y2)/2;
   if(ml){const w=tw(ml,FN_SM)+14+(l.kind==='vpn'?14:0)+8;for(const tt of [.5,.42,.58,.34,.66,.26,.74,.2,.8]){const cx=x1+(x2-x1)*tt,cy=y1+(y2-y1)*tt;if(!obs.some(o=>cx+w/2>o.x&&cx-w/2<o.x+o.w&&cy+13>o.y&&cy-13<o.y+o.h)){mx=cx;my=cy;break}}obs.push({x:mx-w/2,y:my-12,w,h:24})}
-  out.push({l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,media:linkMedia(l),warn:linkWarn(l)})}
+  out.push({l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
  return out}
 function obstacles(){const out=[];for(const n of D().nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
 function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;const m=modelBy(n.type,n.model);const sub=m?m.n:'';
@@ -1318,7 +1334,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.28';
+const APP_VER='1.0.29';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1439,6 +1455,9 @@ function nodePanel(n){
 }
 function linkPanel(l){
  const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
+ const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
+ const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
+ if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
  const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${n.ifs.map(i=>opt(i.n,i.n+(i.ip?'  '+i.ip:''),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
@@ -1453,7 +1472,8 @@ function linkPanel(l){
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="VLAN 10 / 10.1.1.0/30"></label>
  <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
- ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(linkMedia({...l,media:''})==='fiber'?'光纖':'RJ45')+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['other','其他']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label><label class="f"><span>速率</span><select class="sel" data-f="speed">${['','100M','1G','2.5G','10G','25G','40G','100G'].map(x=>opt(x,x||'—',l.speed||'')).join('')}</select></label></div>${l.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}`:''}
+ ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(LGN[autoMedia])+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['fc','FC'],['other','其他']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label><label class="f"><span>速率</span><select class="sel" data-f="speed">${speeds.map(x=>opt(x,x||'—',l.speed||'')).join('')}</select></label></div>${l.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}`:''}
+ ${isFC?`<label class="f"><span>FC 備註</span><input class="in" data-f="fcNote" value="${esc(l.fcNote||'')}" placeholder="例如 Fabric A、跳線編號 A01"></label>`:''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
  ${l.twin?`<div class="hint">這條線與 HA 另一台的對應連線同步，刪除時會一起刪除。</div>`:''}
  <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button><button class="btn sm warn" data-a="del">刪除連線</button></div>`;
@@ -1492,6 +1512,7 @@ const SYNTAX=`<div class="syn">
 <div><code>FW1[eth1]=203.0.113.2/29 - ISP</code><span class="hint">指定介面與 IP/Mask</span></div>
 <div><code>Branch:fg60f ~ HQ-FW #IPsec</code><span class="hint"><code>~</code> 是 VPN，<code>#</code> 後面是連線標籤</span></div>
 <div><code>FW1 - Core #10G 光纖</code><span class="hint"><code>#</code> 裡寫 光纖 / RJ45 / DAC 等線材與速率，線會用顏色區分</span></div>
+<div><code>SAN-SW1 - Storage1 #32G FC</code><span class="hint">FC 使用粉紅色實線，點選線路可填寫 FC 備註。</span></div>
 <div><code>FW1 sn CP0000123456</code><span class="hint">填設備序號</span></div><div><code>FW1 ver R81.20</code><span class="hint">填設備版本</span></div>
 <div><code>Core:l3 stack3</code><span class="hint">建立 3 台堆疊的核心交換器（stack 預設 2 台）</span></div>
 <div><code>PA-A == PA-B</code><span class="hint">把兩台現有防火牆組成 HA</span></div>
@@ -1703,7 +1724,7 @@ function runCommand(text){
    if(prev&&op){
     if(op==='=='){if(prev.type===n.type&&canHA(n.type)&&!prev.group&&!n.group)makeHA(prev,null,n);else errs.push('HA 需要兩台同廠牌、未組 HA 的防火牆')}
     else{const kind=op==='~'?'vpn':op==='--'?'dash':'eth';const pi=prev._pendIf,ni=ifn||'';
-     if(!linkExists(prev.id,n.id,pi||undefined)||pi||ni){let lb=label,media='',speed='',mediaName='';const spm=lb.match(/\b(100M|1G|2\.5G|10G|25G|40G|100G)\b/i);if(spm){speed=spm[1].toUpperCase();lb=lb.replace(spm[0],'')}if(/光纖|fiber|sfp|smf|mmf/i.test(lb)){media='fiber';lb=lb.replace(/光纖|fiber|sfp\+?|smf|mmf/ig,'')}else if(/rj45|銅/i.test(lb)){media='rj45';lb=lb.replace(/rj-?45|銅線?/ig,'')}else if(/\b(DAC|AOC|Twinax|Console|Serial|無線)\b|無線/i.test(lb)){media='other';mediaName=(lb.match(/DAC|AOC|Twinax|Console|Serial|無線(橋接)?/i)||[''])[0];lb=lb.replace(/DAC|AOC|Twinax|Console|Serial|無線(橋接)?/ig,'')}lb=lb.replace(/\s{2,}/g,' ').trim();
+     if(!linkExists(prev.id,n.id,pi||undefined)||pi||ni){let lb=label,media='',speed='',mediaName='';const spm=lb.match(/\b(100M|1G|2G|2\.5G|4G|8G|10G|16G|25G|32G|40G|64G|100G|128G)\b/i);if(spm){speed=spm[1].toUpperCase();lb=lb.replace(spm[0],'')}if(kind==='eth'&&/^\s*fc(?=\s|$)/i.test(lb)){media='fc';lb=lb.replace(/^\s*fc/i,'')}else if(/光纖|fiber|sfp|smf|mmf/i.test(lb)){media='fiber';lb=lb.replace(/光纖|fiber|sfp\+?|smf|mmf/ig,'')}else if(/rj45|銅/i.test(lb)){media='rj45';lb=lb.replace(/rj-?45|銅線?/ig,'')}else if(/\b(DAC|AOC|Twinax|Console|Serial|無線)\b|無線/i.test(lb)){media='other';mediaName=(lb.match(/DAC|AOC|Twinax|Console|Serial|無線(橋接)?/i)||[''])[0];lb=lb.replace(/DAC|AOC|Twinax|Console|Serial|無線(橋接)?/ig,'')}lb=lb.replace(/\s{2,}/g,' ').trim();
      const nl=addLink(prev.id,n.id,kind,{ai:pi||undefined,bi:ni||undefined,label:lb});if(nl){nl.media=media;nl.speed=speed;if(mediaName)nl.mediaName=mediaName;const t=nl.twin&&byId(nl.twin);if(t){t.media=media;t.speed=speed;t.label=lb;if(mediaName)t.mediaName=mediaName}}nL++}}
    }
    if(prev)delete prev._pendIf;
@@ -1990,8 +2011,8 @@ async function exportPPTX(){
   sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
  // links
  const geos=linkGeoms();
- for(const G of geos){const {l,x1,y1,x2,y2}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='stack'?P.stack:l.kind==='dash'?P.mute:G.media==='fiber'?P.fiber:G.media==='other'?P.other:P.ink;
-  const w=l.kind==='ha'||l.kind==='stack'?4.5:(l.kind==='vpn'||G.media==='fiber'||G.media==='other')?2.7:2;const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
+ for(const G of geos){const {l,x1,y1,x2,y2}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='stack'?P.stack:l.kind==='dash'?P.mute:P[G.style]||P.ink;
+  const w=l.kind==='ha'||l.kind==='stack'?4.5:(l.kind==='vpn'||G.style)?2.7:2;const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
   if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'?'dash':'sysDot';
   sl.addShape(ST.line,o)}
  // nodes
@@ -2017,7 +2038,7 @@ async function exportPPTX(){
  for(const G of geos){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
   const lbl=(t,x,y)=>{const w=tw(t,'11px '+F_MONO)+8;T(t,X(x-w/2),Y(y-8),L(w),L(16),{fill:{color:'FFFFFF'},fontFace:MF,color:hx(P.mute),fontSize:PT(11)})};
   if(l.ai&&seg>60)lbl(l.ai,x1+ux*ea,y1+uy*ea);if(l.bi&&seg>60)lbl(l.bi,x2-ux*eb,y2-uy*eb);
-  if(ml){const t=l.kind==='vpn'?'🔒 '+ml:ml;const w=tw(t,FN_SM)+18;const cc=l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:G.media==='fiber'?P.fiber:G.media==='other'?P.other:null;T(t,X(mx-w/2),Y(my-10),L(w),L(20),{shape:ST.roundRect,rectRadius:L(10),fill:{color:'FFFFFF'},line:{color:hx(cc||P.line),width:cc?1.2:0.75},color:hx(cc||P.ink),bold:!!cc,fontSize:PT(11.5)})}
+  if(ml){const t=l.kind==='vpn'?'🔒 '+ml:ml;const w=tw(t,FN_SM)+18;const cc=l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:P[G.style];T(t,X(mx-w/2),Y(my-10),L(w),L(20),{shape:ST.roundRect,rectRadius:L(10),fill:{color:'FFFFFF'},line:{color:hx(cc||P.line),width:cc?1.2:0.75},color:hx(G.style==='fc'?P['fc-text']:cc||P.ink),bold:!!cc,fontSize:PT(11.5)})}
   if(warn){const wy=my+(ml?-22:0);T('!',X(mx-9),Y(wy-9),L(18),L(16),{shape:ST.triangle,fill:{color:hx(P.bad)},color:'FFFFFF',bold:true,fontSize:PT(10),valign:'bottom'})}
  }
  // notes
@@ -2040,9 +2061,9 @@ async function exportPPTX(){
    T(String(p.num),X(x-12.5),Y(y-12.5),L(25),L(25),{shape:ST.ellipse,fill:{color:hx(col)},line:{color:'FFFFFF',width:1},color:'FFFFFF',bold:true,fontSize:PT(12)})}
  }
  // legend (slide coordinates)
- {const ks=S.legendOn===false?[]:legendKinds();if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='fiber'?P.fiber:k==='other'?P.other:k==='vpn'?P.vpn:k==='ha'?P.ha:k==='stack'?P.stack:k==='dash'?P.mute:P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ {const ks=S.legendOn===false?[]:legendKinds();if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
  // detail slides
- const mdTag=l=>{const m=linkMedia(l);return m?`（${(l.speed?l.speed+' ':'')+(m==='fiber'?'光纖':m==='other'?(l.mediaName||'其他線材'):'RJ45')}）`:''};
+ const mdTag=l=>{const text=mediaText(l,true);return text?'（'+text+'）':''};
  const hdr=t=>({text:t,options:{bold:true,fill:{color:'F3F4F6'},color:hx(P.ink)}});
  const tblOpt=cw=>({x:0.4,y:0.8,w:12.53,colW:cw,fontFace:FF,fontSize:11,color:hx(P.ink),border:{type:'solid',pt:0.5,color:hx(P.line)},autoPage:true,autoPageRepeatHeader:true,autoPageHeaderRows:1,newSlideStartY:0.8,margin:0.05,valign:'middle'});
  const titled=t=>{const s2=pptx.addSlide();s2.addText(t,{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});return s2};

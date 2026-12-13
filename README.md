@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.28
+# 網路架構速繪 v1.0.29
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -19,6 +19,8 @@
 選「端點」→「Storage」可加入儲存設備。也可以在快速輸入列輸入 `SW1 - Storage1`，或用 `Backup:storage` 指定設備名稱。
 
 選「其他」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
+
+點選實體線路，在「線材」選擇「FC」即可輸入「FC 備註」。連到 `fc1/1` 等 FC 介面時會自動使用粉紅色實線。也可快速輸入 `SAN-SW1 - Storage1 #32G FC`，再點選線路補上備註。
 
 ### 查看機櫃與標記設備
 
