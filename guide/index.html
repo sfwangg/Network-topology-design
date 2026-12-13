@@ -148,7 +148,16 @@
       </div>
       <p>點空白處取消選取，這條線會變成橘色並標出「1G 光纖」。在側欄「檢查」查看有沒有重複 IP、網段不符或路由下一跳錯誤。這些檢查只使用圖面資料，無法確認實際設備是否連通。</p>
       <h3 id="bond">用兩個實體介面接一組 LACP</h3>
-      <p>點設備，新增介面並命名為 <code>bond1</code>，在這列填寫 IP。移到下方的「LACP 成員」，輸入 <code>eth1-05+eth5</code> 後按 Enter。工具會沿用同名介面，並補上缺少的埠。</p>
+      <p>點設備，新增介面並命名為 <code>bond1</code>。若有設定聚合介面的 IP，請填在這列。移到下方的「LACP 成員」，輸入 <code>eth1-05+eth5</code> 後按 Enter。工具會沿用同名介面，並補上缺少的埠。</p>
+      <h3>在 Check Point 的 Bond 下新增 VLAN</h3>
+      <p><code>bond1.11</code> 代表 <code>bond1</code> 下的 VLAN 11。每個 VLAN 子介面可以有自己的 IP、遮罩和註記。若只在子介面設定 IP，<code>bond1</code> 的 IP 可留白。</p>
+      <ol>
+        <li>在 <code>bond1</code> 的成員欄旁按「＋ VLAN」，輸入 <code>11</code> 並按「新增子介面」。</li>
+        <li>在 <code>bond1.11</code> 填入 IP 和遮罩。工具會將空白的 VLAN/Zone 欄填為 <code>VLAN 11</code>，你也可以改填自訂 Zone。</li>
+        <li>點「bond1 · VLAN 子介面」可收合或展開整組。若將 <code>bond1</code> 改名為 <code>bond5</code>，子介面會一起改名為 <code>bond5.11</code> 等。</li>
+      </ol>
+      <p>匯入 Gaia 設定檔或開啟舊圖時，工具會依名稱辨識 VLAN 編號並保留既有 Zone。路由可指定 VLAN 子介面，實體接線請選擇聚合成員埠。</p>
+      <h3>連接實體成員埠</h3>
       <p>拉兩條線到交換器，逐條點選連線。在設備端分別選 <code>eth1-05 · LACP bond1</code> 與 <code>eth5 · LACP bond1</code>，再選交換器端的埠。同一個 Bond 至少有兩個成員埠接線時，設備旁會出現一個黑色橢圓，圈住這組線。即使分接到堆疊中的兩台交換器，也會在設備端一起圈起來。移除成員時，實體介面與既有接線仍會保留。</p>
       <p>聚合線路上方會顯示 Bond 名稱、IP、VLAN/Zone 與註記，例如 <code>bond1 · 203.0.113.5/24 · External</code>。即使關閉 IP 表，這一行仍會顯示。可到「顯示」取消勾選「Bond 資訊」，單獨隱藏這一行。黑色聚合圈會保留，匯出拓撲圖時會沿用此設定。</p>
     </section>

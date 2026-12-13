@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.40</title>
+<title>網路架構速繪 v1.0.41</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -116,6 +116,20 @@ textarea.in{min-height:72px;resize:vertical}
 .ift{display:grid;gap:4px}
 .bond-field{display:flex;align-items:center;gap:8px;margin:0 28px 3px 12px;font-size:12px;font-weight:650;color:var(--accent)}
 .bond-field .in{flex:1;min-width:0;padding:7px 6px}
+.bond-field .add-vlan{font-size:12px;min-height:30px;padding:0 7px;color:var(--accent)}
+.bond-vlans{margin:0 0 6px}
+#insp .bond-vlans>summary{font-size:13px;color:var(--accent);padding:6px 10px;margin:0 28px 4px 12px}
+.bond-vlans .ift{position:relative}
+.bond-vlans .ift:before{content:"";position:absolute;left:3px;top:0;bottom:18px;width:1px;background:var(--accent);opacity:.35;pointer-events:none}
+.bond-vlans .dot{position:relative}
+.bond-vlans .dot:after{content:"";position:absolute;left:3px;top:50%;width:9px;height:1px;background:var(--accent);opacity:.35}
+.bond-vlans [data-ff="vlan"]{color:var(--accent)}
+@media(min-width:360px){
+ .bond-vlans .ifr:not(.vip){grid-template-columns:8px minmax(74px,1fr) 1.8fr 68px minmax(50px,1.15fr) 24px}
+ .bond-vlans .ifr:has([data-ff="ip"]:focus){grid-template-columns:8px 74px 1fr 68px 50px 24px}
+ .bond-vlans .ifr:has([data-ff="note"]:focus){grid-template-columns:8px 74px 1fr 68px 1.75fr 24px}
+ .bond-vlans .ifr:has([data-ff="n"]:focus){grid-template-columns:8px 96px 1fr 68px 1fr 24px}
+}
 .ifh,.ifr{display:grid;grid-template-columns:8px minmax(58px,1fr) 1.8fr 64px minmax(60px,1.15fr) 24px;gap:4px;align-items:center}
 .ifr .in{padding:7px 4px;text-overflow:ellipsis}
 .ifr .x{width:24px;padding:0}
@@ -323,7 +337,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.40</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.41</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -384,7 +398,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-13" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-14" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -688,10 +702,40 @@ function pasteNodes(snapshot,point){
 function usedIfs(id,exceptLink){const s=new Set();for(const l of D().links){if(l.id===exceptLink)continue;if(l.a===id&&l.ai)s.add(l.ai);if(l.b===id&&l.bi)s.add(l.bi)}return s}
 const canHA=t=>!!(TYPES[t]&&(TYPES[t].fw||TYPES[t].ha));
 const RESV=/^(mgmt|mgt|sync|ha\d?|ha\d-[ab]|hsci|a|b)$/i;
-function nextIfName(n){const last=n.ifs[n.ifs.length-1];if(!last)return 'eth1';const m=last.n.match(/^(.*?)(\d+)$/);return m?m[1]+(+m[2]+1):last.n+'-2'}
-function ensureIf(n,name){if(!name)return null;let f=n.ifs.find(i=>i.n.toLowerCase()===name.toLowerCase());if(!f){f={n:name,ip:'',vlan:''};n.ifs.push(f)}return f}
+function nextIfName(n){const last=n.ifs[n.ifs.length-1];
+ if(n.type==='cp'&&last&&(isBond(last.n)||bondVlan(last.n))){
+  let k=1;while(n.ifs.some(i=>i.n.toLowerCase()==='eth'+k))k++;return 'eth'+k;
+ }
+ if(!last)return 'eth1';const m=last.n.match(/^(.*?)(\d+)$/);return m?m[1]+(+m[2]+1):last.n+'-2'}
+function ensureIf(n,name){if(!name)return null;let f=n.ifs.find(i=>i.n.toLowerCase()===name.toLowerCase());if(!f){f={n:name,ip:'',vlan:''};syncBondVlan(n,f);n.ifs.push(f)}return f}
 // Bond is the logical IP interface. Each member is an ordinary, independently wired port.
 const isBond=name=>/^bond(?:[-_]?\d+)?$/i.test(String(name).trim());
+// Gaia derives a VLAN subinterface's parent and tag from its name. Keep the
+// original interface objects and indices for routes, VIPs, links and editing.
+function bondVlan(name){
+ const m=/^(bond\d+)\.(\d{1,4})$/i.exec(name);
+ return m&&+m[2]>=1&&+m[2]<=4094?{parent:m[1],id:+m[2]}:null;
+}
+function syncBondVlan(n,i,old){
+ if(n.type!=='cp')return;
+ const sub=bondVlan(i.n),prev=old&&bondVlan(old);
+ if(!sub&&!prev)return;
+ if(!String(i.vlan||'').trim()||i.vlan==='VLAN '||(prev&&i.vlan==='VLAN '+prev.id))
+  i.vlan=sub?'VLAN '+sub.id:'';
+}
+function interfaceGroups(n){
+ const rows=n.ifs.map((i,ix)=>({i,ix,children:[]}));
+ if(n.type!=='cp')return rows;
+ const parents=new Map(rows.filter(r=>isBond(r.i.n)).map(r=>[r.i.n.toLowerCase(),r]));
+ const top=rows.filter(row=>{
+  const sub=bondVlan(row.i.n),parent=sub&&parents.get(sub.parent.toLowerCase());
+  if(!parent)return true;
+  row.tag=sub.id;parent.children.push(row);return false;
+ });
+ for(const row of top)row.children.sort((a,b)=>a.tag-b.tag);
+ return top;
+}
+const orderedIfs=n=>n.type==='cp'?interfaceGroups(n).flatMap(r=>[r.i,...r.children.map(c=>c.i)]):n.ifs;
 const bondPorts=i=>Array.isArray(i.members)&&isBond(i.n)?i.members:[];
 const hasBond=i=>Array.isArray(i.members)&&i.members.length>0&&isBond(i.n);
 const bondType=i=>!i.bondMode||/^(?:802\.?3ad|lacp|4)$/i.test(i.bondMode)?'LACP':'Bond';
@@ -708,7 +752,7 @@ function setBondPorts(n,i,names){
  for(const name of names){
   if(typeof name!=='string')continue;
   const key=name.toLowerCase();
-  if(!name||isBond(name)||taken.has(key))continue;
+  if(!name||isBond(name)||bondVlan(name)||taken.has(key))continue;
   i.members.push(ensureIf(n,name).n);taken.add(key);
  }
 }
@@ -722,13 +766,18 @@ function readBondList(n,i){
  setBondPorts(n,i,names);i.vlan='';return true;
 }
 function hydrateBonds(n){
+ if(n.type==='cp')for(const i of n.ifs)syncBondVlan(n,i);
  for(const i of n.ifs.filter(i=>isBond(i.n))){
   if(Array.isArray(i.members))setBondPorts(n,i,i.members);
   else readBondList(n,i);
  }
 }
-function renameBondPort(n,old,name){
- for(const i of n.ifs)if(hasBond(i))i.members=i.members.map(p=>p===old?name:p);
+function renameInterface(n,i,name){
+ const old=i.n;i.n=name;
+ syncBondVlan(n,i,old);
+ for(const f of n.ifs)if(hasBond(f))f.members=f.members.map(p=>p===old?name:p);
+ for(const l of D().links){if(l.a===n.id&&l.ai===old)l.ai=name;if(l.b===n.id&&l.bi===old)l.bi=name}
+ for(const r of n.routes||[])if(r.ifn===old)r.ifn=name;
 }
 function autoIf(n,peer,exceptLink){
  if(!n.ifs.length)return '';
@@ -892,7 +941,7 @@ const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(
 const ifNote=i=>String(i.note??'').trim();
 const ifFilled=(i,notes=true)=>!!(i.ip||i.vlan||hasBond(i)||(notes&&ifNote(i)));
 const ifValue=(i,note)=>[i.ip||'—',ifInfo(i)].filter(Boolean).join('  ')+(note?' · '+note:'');
-function shownIfs(n,used){const d=D();if(d.ifMode==='none')return[];if(d.ifMode==='all')return n.ifs;return n.ifs.filter(i=>ifFilled(i,d.ifNoteShow!==false)||used.has(i.n))}
+function shownIfs(n,used){const d=D();if(d.ifMode==='none')return[];const rows=orderedIfs(n);if(d.ifMode==='all')return rows;return rows.filter(i=>ifFilled(i,d.ifNoteShow!==false)||used.has(i.n))}
 function renderWorld(){
  if(S.mode==='rack'){renderRacks();return}
  renderTopology();
@@ -1678,7 +1727,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.40';
+const APP_VER='1.0.41';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1697,7 +1746,7 @@ function pinPanel(p){const [st,col]=PIN_ST[p.status]||PIN_ST.open;
  <div class="row2"><label class="f"><span>狀態</span><select class="sel" data-dp="status">${Object.entries(PIN_ST).map(([k,v])=>opt(k,v[0],p.status)).join('')}</select></label><label class="f"><span>負責人</span><input class="in" data-dp="owner" value="${esc(p.owner)}" placeholder="客戶 / 我方"></label></div>
  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="pinlist">← 回討論紀錄</button><button class="btn sm warn" data-a="del">刪除討論點</button></div>`}
 function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.target===o.id).sort((a,b)=>a.num-b.num);let body='';
- if(k==='node'){const m=modelBy(o.type,o.model);const r=roleOf(o);const notes=D().ifNoteShow!==false;const ifs=o.ifs.filter(i=>ifFilled(i,notes));const nl=Math.max(4,...ifs.map(i=>i.n.length));
+ if(k==='node'){const m=modelBy(o.type,o.model);const r=roleOf(o);const notes=D().ifNoteShow!==false;const ifs=orderedIfs(o).filter(i=>ifFilled(i,notes));const nl=Math.max(4,...ifs.map(i=>i.n.length));
   const placement=[o.location&&'位置 '+o.location,o.rackId&&'機櫃編號 '+o.rackId,o.rackUnit&&'機櫃層位 '+o.rackUnit,o.rackSide&&'擺放位置 '+o.rackSide].filter(Boolean).join(' · ');
   body=`<h2>${esc(o.name)}</h2><div class="hint">${esc(TYPES[o.type].label)}${m?' · '+esc(m.n):''}${o.sn?' · S/N '+esc(o.sn):''}${o.ver?' · 版本 '+esc(o.ver):''}${r?' · '+esc(groupOf(o).name+' '+r.label):''}</div>
   ${placement?`<div class="hint" style="overflow-wrap:anywhere">${esc(placement)}</div>`:''}
@@ -1727,36 +1776,92 @@ insp.addEventListener('submit',e=>{
  if(tags.includes(tag)){toast('這台設備已有相同的 TAG');input.select();return}
  setTags(n,[...tags,tag]);input.value='';input.focus();
 });
-function bondField(i,ix){
+function bondField(n,i,ix){
  const label=bondType(i)+' 成員';
- return `<label class="bond-field"><span>${label}</span><input class="in mono" data-bond="${ix}" aria-label="${esc(i.n+' '+label)}" value="${esc(bondPorts(i).join('+'))}" placeholder="例：eth1-05+eth5" title="以 + 分隔實體介面，按 Enter 或離開欄位後建立"></label>`;
+ const add=n.type==='cp'&&/^bond\d+$/i.test(i.n)?`<button class="btn add-vlan" data-a="bondvlan" data-if="${ix}" aria-label="在 ${esc(i.n)} 新增 VLAN">＋ VLAN</button>`:'';
+ return `<div class="bond-field"><label for="bond-members-${ix}">${label}</label><input class="in mono" id="bond-members-${ix}" data-bond="${ix}" aria-label="${esc(i.n+' '+label)}" value="${esc(bondPorts(i).join('+'))}" placeholder="例：eth1-05+eth5" title="以 + 分隔實體介面，按 Enter 或離開欄位後建立">${add}</div>`;
 }
 function interfaceRows(n,start=0){
- let h='';
  const g=groupOf(n);const used=usedIfs(n.id);
  const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
  const showVip=g&&g.vendor==='cp';
- n.ifs.forEach((i,ix)=>{if(ix<start)return;const p=parseIP(i.ip);const bad=p&&p.bad;const peer=linkPeer.get(i.n);
+ const row=({i,ix})=>{if(ix<start)return '';let h='';const p=parseIP(i.ip);const bad=p&&p.bad;const peer=linkPeer.get(i.n);
   h+=`<div class="ifr"><span class="dot${used.has(i.n)?' on':''}" title="${esc(peer?'連到 '+peer:'')}"></span><input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱"><input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP"><input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone"><input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}"><button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button></div>`;
-  if(isBond(i.n))h+=bondField(i,ix);
+  if(isBond(i.n))h+=bondField(n,i,ix);
   if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
- });
- return h;
+  return h;
+ };
+ return interfaceGroups(n).map(r=>{
+  let h=row(r);
+  if(r.children.length&&r.ix>=start){
+   h+=`<details class="bond-vlans" open><summary>${esc(r.i.n)} · VLAN 子介面（${r.children.length}）</summary><div class="ift">${r.children.map(row).join('')}</div></details>`;
+  }
+  return h;
+ }).join('');
 }
 // Keep the other input elements in place when Tab moves to the next field.
 function refreshBondFields(n,ix,start){
  const table=insp.querySelector('.ift');
  const i=n.ifs[ix],row=table.querySelector('[data-ff="n"][data-if="'+ix+'"]').closest('.ifr');
  const current=table.querySelector('[data-bond="'+ix+'"]');
- if(current)current.closest('label').remove();
- if(isBond(i.n))row.insertAdjacentHTML('afterend',bondField(i,ix));
+ if(current)current.closest('.bond-field').remove();
+ if(isBond(i.n))row.insertAdjacentHTML('afterend',bondField(n,i,ix));
  row.querySelector('[data-ff="vlan"]').value=i.vlan||'';
  for(const input of table.querySelectorAll('[data-bond]'))input.value=bondPorts(n.ifs[+input.dataset.bond]).join('+');
  if(n.ifs.length>start)table.insertAdjacentHTML('beforeend',interfaceRows(n,start));
 }
+function newBondVlan(anchor,n,parent){
+ openPop(anchor,`<form class="vlan-form">
+  <label class="f"><span>${esc(parent.n)} 的 VLAN ID</span><input class="in" required type="number" min="1" max="4094" step="1" inputmode="numeric" placeholder="1–4094"></label>
+  <div class="acts"><button class="btn pri sm">新增子介面</button><button type="button" class="btn sm">取消</button></div>
+ </form>`);
+ const form=$('form',pop),field=$('input',form);
+ $('button[type="button"]',form).onclick=closePop;
+ form.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closePop();anchor.focus()}};
+ field.oninput=()=>field.setCustomValidity('');
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const name=parent.n+'.'+field.valueAsNumber,sub=bondVlan(name);
+  if(!sub||nodeBy(n.id)!==n||!n.ifs.includes(parent))return;
+  if(n.ifs.some(i=>{
+   const other=bondVlan(i.n);return other&&other.parent.toLowerCase()===sub.parent.toLowerCase()&&other.id===sub.id;
+  })){
+   field.setCustomValidity(name+' 已存在');field.reportValidity();return;
+  }
+  pushUndo();const i=ensureIf(n,name);closePop();changed();
+  focusLast('[data-ff="ip"][data-if="'+n.ifs.indexOf(i)+'"]');
+ };
+ field.focus();
+}
+// Wait for the browser to move focus before regrouping rows after a rename.
+function regroupVlanRows(n,el){
+ requestAnimationFrame(()=>{
+  if(!insp.contains(el)||nodeBy(n.id)!==n)return;
+  const table=$('.ift',insp),focus=document.activeElement;
+  const restore=table.contains(focus)&&focus.dataset.ff;
+  table.innerHTML=interfaceRows(n);
+  if(restore)$('[data-ff="'+restore+'"][data-if="'+focus.dataset.if+'"]',table)?.focus();
+ });
+}
 function commitBond(n,el){
  const ix=+(el.dataset.bond??el.dataset.if),i=n.ifs[ix],start=n.ifs.length;
  if(!i)return;
+ if(el.dataset.ff==='n'&&n.type==='cp'&&/^bond\d+$/i.test(el.defaultValue)){
+  const name=el.value.trim(),parent=i.n.toLowerCase();
+  const moves=[[i,name]];
+  if(/^bond\d+$/i.test(name)){
+   for(const f of n.ifs)if(bondVlan(f.n)?.parent.toLowerCase()===parent)moves.push([f,name+f.n.slice(parent.length)]);
+  }
+  const used=new Set(n.ifs.map(f=>f.n.toLowerCase()));
+  if(moves.some(([f,to])=>f.n.toLowerCase()!==to.toLowerCase()&&used.has(to.toLowerCase()))){
+   el.value=i.n;toast('已有同名介面，保留原本的 Bond 和 VLAN');return;
+  }
+  for(const [f,to] of moves){
+   const old=f.n;renameInterface(n,f,to);syncPeerIf(n,f,'n',old);
+  }
+ }
+ const sub=n.type==='cp'&&bondVlan(i.n);
+ const regroup=el.dataset.ff==='n'&&n.type==='cp'&&(sub||bondVlan(el.defaultValue)||isBond(i.n)||isBond(el.defaultValue));
  if(el.dataset.bond!=null){
   const names=memberList(el.value);
   const other=names&&n.ifs.find(b=>b!==i&&bondPorts(b).some(p=>names.some(name=>name.toLowerCase()===p.toLowerCase())));
@@ -1765,17 +1870,24 @@ function commitBond(n,el){
   }
   pushUndo();setBondPorts(n,i,names);
  }else if(el.dataset.ff==='n'){
+  if(sub)ensureIf(n,sub.parent);
+  if(sub||isBond(i.n)){
+   for(const f of n.ifs)if(hasBond(f))f.members=f.members.filter(p=>p!==i.n);
+  }
   if(!isBond(i.n)){
    delete i.members;delete i.bondMode;
-   if(!n.ifs.some(hasBond)&&!insp.querySelector('[data-bond="'+ix+'"]'))return;
+   if(!regroup&&!n.ifs.some(hasBond)&&!insp.querySelector('[data-bond="'+ix+'"]'))return;
   }
   else if(!hasBond(i))readBondList(n,i);
+ }else if(sub){
+  syncBondVlan(n,i);el.value=i.vlan;changed(false);return;
  }else if(!readBondList(n,i))return;
  const peer=groupOf(n)?.sync&&peerOf(n);
  if(peer&&isBond(i.n)){
   const pi=ensureIf(peer,i.n);pi.vlan=i.vlan;setBondPorts(peer,pi,bondPorts(i));
  }
- refreshBondFields(n,ix,start);changed(false);
+ if(regroup)regroupVlanRows(n,el);else refreshBondFields(n,ix,start);
+ changed(false);
 }
 function nodePanel(n){
  const t=TYPES[n.type];const g=groupOf(n);
@@ -1831,11 +1943,11 @@ function nodePanel(n){
  h+=`</div><div class="acts"><button class="btn sm" data-a="addif">＋新增介面</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
  <div class="hint" style="margin-top:6px">IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。</div>`;
  // routes
- const ri=routeIssues(n);
+ const ri=routeIssues(n),routeIfs=orderedIfs(n);
  h+=`<details class="route-details" data-node="${esc(n.id)}"${sectionOpen('.route-details')}>
  <summary>路由表<span class="hint${ri.length?' warn':''}">${n.routes?.length||0} 筆${ri.length?' · '+ri.length+' 筆異常':''}</span></summary>
  <div class="rth"><span>目的網段</span><span>下一跳</span><span>介面</span><span></span></div><div class="ift">`;
- (n.routes||[]).forEach((r,ix)=>{const bad=ri.some(x=>x.r===r);h+=`<div class="rtr"><input class="in mono" data-rt="${ix}" data-rf="dst" value="${esc(r.dst)}" placeholder="0.0.0.0/0"><input class="in mono${bad?' bad':''}" data-rt="${ix}" data-rf="gw" value="${esc(r.gw)}" placeholder="next-hop"><select class="sel" data-rt="${ix}" data-rf="ifn" style="padding:7px 4px">${opt('','—',r.ifn)}${n.ifs.map(i=>opt(i.n,i.n,r.ifn)).join('')}${r.ifn&&!n.ifs.some(i=>i.n===r.ifn)?opt(r.ifn,r.ifn,r.ifn):''}</select><button class="x" data-a="delrt" data-rt="${ix}" aria-label="刪除路由">×</button></div>`});
+ (n.routes||[]).forEach((r,ix)=>{const bad=ri.some(x=>x.r===r);h+=`<div class="rtr"><input class="in mono" data-rt="${ix}" data-rf="dst" value="${esc(r.dst)}" placeholder="0.0.0.0/0"><input class="in mono${bad?' bad':''}" data-rt="${ix}" data-rf="gw" value="${esc(r.gw)}" placeholder="next-hop"><select class="sel" data-rt="${ix}" data-rf="ifn" style="padding:7px 4px">${opt('','—',r.ifn)}${routeIfs.map(i=>opt(i.n,i.n,r.ifn)).join('')}${r.ifn&&!n.ifs.some(i=>i.n===r.ifn)?opt(r.ifn,r.ifn,r.ifn):''}</select><button class="x" data-a="delrt" data-rt="${ix}" aria-label="刪除路由">×</button></div>`});
  h+=`</div>${ri.length?`<div class="hint" style="color:var(--bad);margin-top:4px">${ri.map(x=>esc(x.r.dst+'：'+x.msg)).join('<br>')}</div>`:''}
  <div class="acts"><button class="btn sm" data-a="addrt">＋新增路由</button><button class="btn sm" data-a="pastert">貼上 show route…</button><label class="chk" style="min-height:36px"><input type="checkbox" data-f="rtShow"${n.rtShow!==false?' checked':''}>顯示在圖上</label></div>
  <div id="rtPaste" hidden><textarea class="in mono" id="rtText" placeholder="直接貼上 show route / ip route / get router info routing-table all 的輸出，或每行：目的網段 下一跳 介面" style="min-height:120px;margin-top:8px"></textarea><div class="acts"><button class="btn sm pri" data-a="parsert">解析加入</button></div></div>
@@ -1850,8 +1962,9 @@ function linkPanel(l){
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
  if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
- const ifLabel=(n,i)=>{const b=bondOf(n,i.n);return i.n+(b?' · '+bondType(b)+' '+b.n:hasBond(i)?' · 聚合介面':'')+(i.ip?'  '+i.ip:'')};
- const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${n.ifs.map(i=>opt(i.n,ifLabel(n,i),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
+ const ifLabel=(n,i)=>{const b=bondOf(n,i.n),sub=n.type==='cp'&&bondVlan(i.n);return i.n+(b?' · '+bondType(b)+' '+b.n:sub?' · VLAN '+sub.id:hasBond(i)?' · 聚合介面':'')+(i.ip?'  '+i.ip:'')};
+ const portChoices=(n,cur)=>orderedIfs(n).filter(i=>n.type!=='cp'||l.kind!=='eth'||cur===i.n||(!isBond(i.n)&&!bondVlan(i.n)));
+ const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${portChoices(n,cur).map(i=>opt(i.n,ifLabel(n,i),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
@@ -1982,8 +2095,10 @@ insp.addEventListener('input',e=>{
  if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed','stackn'].includes(f))return;o[f]=el.value;
   if(f==='location')showLocations(el,el.value);
   if(f==='name'&&kindOf(o)==='node'){} renderWorld();scheduleSave();return}
- if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;i[ff]=el.value;
-  if(ff==='n'){renameBondPort(o,old,i.n);for(const l of D().links){if(l.a===o.id&&l.ai===old)l.ai=el.value;if(l.b===o.id&&l.bi===old)l.bi=el.value}for(const r of o.routes||[])if(r.ifn===old)r.ifn=el.value}
+ if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;
+  // Rename a Bond and its VLANs together only once the new name is complete.
+  if(ff==='n'&&o.type==='cp'&&/^bond\d+$/i.test(el.defaultValue))return;
+  if(ff==='n')renameInterface(o,i,el.value);else i[ff]=el.value;
   if(ff==='ip'){const p=parseIP(el.value);el.classList.toggle('bad',!!(p&&p.bad))}
   if(ff==='note')el.title=el.value;
   else syncPeerIf(o,i,ff,old);
@@ -1994,7 +2109,7 @@ insp.addEventListener('input',e=>{
  if(el.dataset.lip&&o){const n=nodeBy(el.dataset.lip==='a'?o.a:o.b);const i=n.ifs.find(x=>x.n===(el.dataset.lip==='a'?o.ai:o.bi));if(i){i.ip=el.value;syncPeerIf(n,i,'ip')}renderWorld();scheduleSave();return}
 });
 function syncPeerIf(n,i,ff,old){const g=groupOf(n);if(!g)return;const p=peerOf(n);if(!p)return;
- if(ff==='n'){const pi=p.ifs.find(x=>x.n===old);if(pi&&g.sync){renameBondPort(p,old,i.n);pi.n=i.n;for(const l of D().links){if(l.a===p.id&&l.ai===old)l.ai=i.n;if(l.b===p.id&&l.bi===old)l.bi=i.n}}return}
+ if(ff==='n'){const pi=p.ifs.find(x=>x.n===old);if(pi&&g.sync)renameInterface(p,pi,i.n);return}
  if(ff==='ip'&&!g.sync)return;if(ff==='vlan'&&!g.sync)return;
  const pi=ensureIf(p,i.n);pi[ff]=i[ff]}
 insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
@@ -2004,7 +2119,7 @@ insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
   if(el.dataset.rf==='dst'||el.dataset.rf==='gw'){/* refresh warnings */setTimeout(()=>{if(!insp.contains(document.activeElement)||document.activeElement.tagName==='BODY')renderInsp()},0)}}
 });
 insp.addEventListener('keydown',e=>{
- if(e.target.dataset.bond!=null&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
+ if((e.target.dataset.bond!=null||e.target.dataset.ff==='n')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
 });
 insp.addEventListener('change',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
@@ -2077,7 +2192,7 @@ function extendGroup(n,key){
  const {x,y,k}=S.view,{width,height}=cv.getBoundingClientRect();
  if(added.some(m=>m.x*k+x+32>width||m.x*k+x<32||m.y*k+y+32>height||m.y*k+y<32))fit();
 }
-function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||{n:k,ip:'',vlan:''});for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||used.has(i.n)||bondOf(n,i.n)))out.push(i);n.ifs=out}
+function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||{n:k,ip:'',vlan:''});for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||used.has(i.n)||bondOf(n,i.n)||(n.type==='cp'&&isBond(i.n))))out.push(i);n.ifs=out;if(n.type==='cp')hydrateBonds(n)}
 insp.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const o=byId([...S.sel][0]);
  switch(a){
@@ -2100,8 +2215,9 @@ insp.addEventListener('click',e=>{
   case 'stackall':S.sel=new Set(groupOf(o).members);renderWorld();renderInsp();break;
   case 'swap':{pushUndo();const g=groupOf(o);g.swap=!g.swap;changed();toast(`Failover：${nodeBy(g.members[g.swap?1:0]).name} 成為 ${HAV[g.vendor].roles[g.mode][0]}`);break}
   case 'selpeer':{const p=peerOf(o);if(p){S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
+  case 'bondvlan':newBondVlan(b,o,o.ifs[+b.dataset.if]);break;
   case 'addif':pushUndo();o.ifs.push({n:nextIfName(o),ip:'',vlan:''});changed();focusLast('[data-ff=n]');break;
-  case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
+  case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n)&&!i.n.includes('.'))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
   case 'delif':{pushUndo();const i=o.ifs[+b.dataset.if];o.ifs.splice(+b.dataset.if,1);for(const f of o.ifs)if(hasBond(f))f.members=f.members.filter(p=>p!==i.n);for(const l of D().links){if(l.a===o.id&&l.ai===i.n)l.ai='';if(l.b===o.id&&l.bi===i.n)l.bi=''}changed();break}
   case 'savetpl':{const name=(modelBy(o.type,o.model)||{}).n;const tn=(name?name+'（自訂）':TYPES[o.type].label+' 自訂')+' '+(TPL.filter(t=>t.type===o.type).length+1);const t={k:uid('tpl'),type:o.type,n:tn,ifs:o.ifs.map(i=>i.n)};TPL.push(t);o.model=t.k;saveTpl();changed();toast(`已存成範本「${tn}」，之後在型號選單可選`);break}
   case 'addrt':pushUndo();(o.routes=o.routes||[]).push({dst:'',gw:'',ifn:'',note:''});changed();focusLast('[data-rf=dst]');break;
@@ -2285,7 +2401,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-13" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-14" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2613,7 +2729,7 @@ async function exportPPTX(){
  if(hasNotes)ifRows[0].push(hdr('註記'));
  for(const n of d.nodes){const m=modelBy(n.type,n.model);const peer=new Map();for(const l of d.links){if(l.a===n.id&&l.ai)peer.set(l.ai,(nodeBy(l.b)||{}).name+(l.bi?' '+l.bi:'')+mdTag(l));if(l.b===n.id&&l.bi)peer.set(l.bi,(nodeBy(l.a)||{}).name+(l.ai?' '+l.ai:'')+mdTag(l))}
   const g=groupOf(n);
-  for(const i of n.ifs){if(!(ifFilled(i)||peer.has(i.n)))continue;ifRows.push([n.name,m?m.n:TYPES[n.type].label,i.n,{text:i.ip||'',options:{fontFace:MF}},ifInfo(i),peer.get(i.n)||'',...(hasNotes?[ifNote(i)]:[])])}
+  for(const i of orderedIfs(n)){if(!(ifFilled(i)||peer.has(i.n)))continue;ifRows.push([n.name,m?m.n:TYPES[n.type].label,i.n,{text:i.ip||'',options:{fontFace:MF}},ifInfo(i),peer.get(i.n)||'',...(hasNotes?[ifNote(i)]:[])])}
   if(g&&g.vendor==='cp'&&g.members[0]===n.id)for(const [k,v] of Object.entries(g.vips||{}))if(v)ifRows.push([g.name+'（叢集 VIP）','ClusterXL',k,{text:v,options:{fontFace:MF}},'VIP','',...(hasNotes?['']:[])])}
  if(ifRows.length>1)titled('介面與 IP 一覽').addTable(ifRows,tblOpt(hasNotes?[1.7,1.75,1.35,2,1.33,2.2,2.2]:[2.2,2.3,1.6,2.2,1.6,2.63]));
  if(d.groups.length){const rows=[[hdr('叢集'),hdr('技術'),hdr('模式'),hdr('成員與角色'),hdr('HA 連線')]];
@@ -2799,7 +2915,7 @@ async function exportXLSX(){
 
 /* ---------- device config import (Check Point Gaia clish) ---------- */
 const cfgClean=t=>String(t).replace(/\r/g,'').replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/\x1b\][^\x07]*\x07/g,'').replace(/-- ?More ?--\s*/g,'');
-function cfgVendor(t){if(/^!Version ArubaOS-CX/m.test(t))return 'aoscx';if(/^\s*set\s+interface\s+\S+\s+(?:ipv4-address|comments)\s+/im.test(t)||/^\s*add\s+bonding\s+group\s+\d+\b/im.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
+function cfgVendor(t){if(/^!Version ArubaOS-CX/m.test(t))return 'aoscx';if(/^\s*set\s+interface\s+\S+\s+(?:ipv4-address|comments)\s+/im.test(t)||/^\s*add\s+(?:bonding\s+group\s+\d+|interface\s+bond\d+\s+vlan\s+\d+)\b/im.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
 function parseCP(text,file){
  const t=cfgClean(text);const maestro=/\[Global\]/.test(t);
  const secs=[];let cur=null;
@@ -2818,7 +2934,7 @@ function parseCP(text,file){
     continue;
    }
    if((m=l.match(/^set interface (\S+) state (on|off)/))){if(m[1]!=='lo')ifc(m[1]).state=m[2];continue}
-   if((m=l.match(/^add interface (\S+) vlan (\d+)/))){ifc(m[1]+'.'+m[2]);continue}
+   if((m=l.match(/^add\s+interface\s+(\S+)\s+vlan\s+(\d+)\b/i))){ifc(m[1]+'.'+m[2]);any=true;continue}
    if((m=l.match(/^add\s+bonding\s+group\s+(\d+)\b(?:\s+interface\s+(\S+))?/i))){
     const b=ifc('bond'+m[1]);any=true;
     if(m[2]){const f=ifc(m[2]);f.bondOf=b.n;(b.members??=[]).push(f.n)}
@@ -2833,10 +2949,12 @@ function parseCP(text,file){
    if((m=l.match(/^(\S+) \(S\)\s+\S+/))){sync=m[1];continue}
   }
   if(!any)continue;
+  // A partial export can contain tagged interfaces without a bonding group declaration.
+  for(const i of ifm.values()){const sub=bondVlan(i.n);if(sub)ifc(sub.parent)}
   const ifs=[...ifm.values()].filter(i=>i.ip||i.note||isBond(i.n)||i.bondOf||i.n.includes('.')||i.state==='on'||i.n===sync).map(i=>({
    n:i.n,ip:i.ip,vlan:i.n===sync?'Sync':'',note:i.note,...(i.members?{members:i.members}:{}),...(i.bondMode?{bondMode:i.bondMode}:{})
   }));
-  hydrateBonds({ifs});
+  hydrateBonds({type:'cp',ifs});
   const nets=ifs.map(i=>({n:i.n,p:parseIP(i.ip)})).filter(x=>x.p&&!x.p.bad&&x.p.len!=null);
   const rts=[...routes.values()].map(r=>{if(!r.ifn&&r.gw){const g=ip2n(r.gw);const hit=g!=null&&nets.find(x=>inNet(g,x.p));if(hit)r.ifn=hit.n}return r});
   const v2={};for(const [k,v] of Object.entries(vips)){const i=ifs.find(x=>x.n===k);const p=i&&parseIP(i.ip);v2[k]=v+(p&&p.len!=null?'/'+p.len:'')}

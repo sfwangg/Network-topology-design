@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.0.41（2026-12-13）
+- Check Point 的 `bondX.Y` 會列在 `bondX` 下方，按 VLAN 編號排序，可整組收合。匯入設定檔和開啟舊圖時會自動補上空白的 VLAN/Zone 欄，保留自訂 Zone、IP 和註記。
+- 在聚合介面旁按「＋ VLAN」可指定編號新增子介面，並檢查是否重複。修改 Bond 編號時會一併更新所屬子介面的名稱及路由參照。
+- Check Point 的實體接線選單會略過 Bond 與 VLAN 子介面，既有連線保留。IP 表及 PowerPoint 介面清單會依所屬 Bond 排列子介面。
+
 ## v1.0.40（2026-12-13）
 - 「匯入 LLDP／CDP」支援 Check Point Gaia `show lldp peers`，可辨識本機防火牆、鄰居設備及兩端埠號，同一台設備的多條實體連線會分別保留。
 - 「LLDP 對端資訊」可預覽每條線的埠號、對端描述、管理 IP 與 PVID。缺少鄰居識別資訊或 PortID 時會顯示略過筆數。
