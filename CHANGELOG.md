@@ -1,5 +1,8 @@
 # 變更記錄
 
+## v1.0.28（2026-12-13）
+- 「其他」新增 SAN Switch，預設 24 埠 FC，可切換成 48 埠 FC。快速輸入支援 `SAN-SW1`、`FabricA:sansw` 和 `FabricB:san48`。
+
 ## v1.0.27（2026-12-13）
 - 「端點」新增 Storage 儲存設備，預設提供 `eth0`、`eth1` 兩個介面。快速輸入支援 `Storage1` 和 `Backup:storage`。
 

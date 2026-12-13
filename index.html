@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.27</title>
+<title>網路架構速繪 v1.0.28</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -295,7 +295,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.27</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.28</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -481,6 +481,7 @@ const TYPES={
  router:{label:'Router',color:'#0b7a75',prefix:'R'},
  l3:{label:'L3 Core',color:'#0b4f8a',prefix:'Core-SW'},
  sw:{label:'L2 Switch',color:'#3d6fa3',prefix:'SW'},
+ sansw:{label:'SAN Switch',color:'#08768c',prefix:'SAN-SW'},
  internet:{label:'Internet',color:'#2f7fd1',prefix:'Internet'},
  wan:{label:'MPLS/WAN',color:'#2f7fd1',prefix:'MPLS'},
  cloud:{label:'雲端/VPC',color:'#4b8fd8',prefix:'Cloud'},
@@ -501,6 +502,7 @@ const MODELS={
  fw:[{k:'fwgen',n:'通用防火牆',ifs:['mgmt',...rng('eth',1,6)]}],
  router:[{k:'rt4',n:'通用 4 埠',ifs:rng('Gi0/0/',0,3)},{k:'isr4331',n:'Cisco ISR 4331',ifs:rng('Gi0/0/',0,2)}],
  l3:SWM, sw:SWM,
+ sansw:[24,48].map(count=>({k:'san'+count,n:count+' 埠 FC',ifs:rng('fc1/',1,count)})),
  server:[{k:'srv',n:'伺服器',ifs:['eth0','eth1']}],
  storage:[{k:'storage',n:'儲存設備',ifs:['eth0','eth1']}],
  lb:[{k:'lb',n:'通用 LB',ifs:['mgmt','1.1','1.2','1.3','1.4']}],
@@ -510,7 +512,7 @@ const MODELS={
  ap:[{k:'ap',n:'AP',ifs:['eth0']}],
  internet:[],wan:[],cloud:[],users:[]
 };
-const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',server:'srv',storage:'storage',lb:'lb',mgmt:'mgmt',ap:'ap',mho:'mho140',sms:'smart1'};
+const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',sansw:'san24',server:'srv',storage:'storage',lb:'lb',mgmt:'mgmt',ap:'ap',mho:'mho140',sms:'smart1'};
 let TPL=[]; // custom templates {k,type,n,ifs}
 function modelsOf(type){return [...(MODELS[type]||[]),...TPL.filter(t=>t.type===type)]}
 function modelBy(type,k){return modelsOf(type).find(m=>m.k===k)}
@@ -525,7 +527,8 @@ function glyph(type){
  let g='';
  switch(type){
   case 'router':g=`<circle cx="0" cy="0" r="15"/><path d="M-5 -5l-6 -6m0 0h5m-5 0v5M5 5l6 6m0 0h-5m5 0v-5M5 -5l6 -6m0 0h-5m5 0v5M-5 5l-6 6m0 0h5m-5 0v-5"/>`;break;
-  case 'l3':g=`<rect x="-17" y="-6" width="34" height="20" rx="3"/><path d="M-10 1h18l-4 -3M10 8h-18l4 3"/><text x="0" y="-15" text-anchor="middle" dominant-baseline="central" style="fill:${c};font-size:11px;font-weight:800;stroke:none">L3</text>`;break;
+  case 'l3':
+  case 'sansw':g=`<rect x="-17" y="-6" width="34" height="20" rx="3"/><path d="M-10 1h18l-4 -3M10 8h-18l4 3"/><text x="0" y="-15" text-anchor="middle" dominant-baseline="central" style="fill:${c};font-size:11px;font-weight:800;stroke:none">${type==='l3'?'L3':'SAN'}</text>`;break;
   case 'sw':g=`<rect x="-17" y="-10" width="34" height="20" rx="3"/><path d="M-10 -3h18l-4 -3M10 4h-18l4 3"/>`;break;
   case 'internet':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z"/><path d="M-6 3h12M0 -3v12" opacity=".0"/>`;break;
   case 'wan':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z" stroke-dasharray="4 3"/>`;break;
@@ -857,7 +860,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['mho','sms'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','storage','users','mgmt'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb','ap']},{k:'oth',h:'其他',ts:['mho','sms','sansw'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','storage','users','mgmt'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -1085,7 +1088,7 @@ function autoLayout(){
  const adj=new Map(units.map(u=>[u,new Set()]));
  for(const l of d.links){if(l.kind==='ha'||l.kind==='stack')continue;const a=unitOf.get(l.a),b=unitOf.get(l.b);if(a&&b&&a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
  /* 3. 分層：外部（Internet/WAN/Cloud）在最上層，其餘依連線往下 */
- const RK={internet:0,wan:0,cloud:0,cp:1,pa:1,fg:1,fw:1,router:2,lb:3,l3:3,mho:3,sw:4,ap:5,server:5,storage:5,users:5,mgmt:5,sms:5};const rank=u=>RK[u.ms[0].type]??4;
+ const RK={internet:0,wan:0,cloud:0,cp:1,pa:1,fg:1,fw:1,router:2,lb:3,l3:3,mho:3,sw:4,sansw:4,ap:5,server:5,storage:5,users:5,mgmt:5,sms:5};const rank=u=>RK[u.ms[0].type]??4;
  const layer=new Map();const layers=[];
  const bfs=roots=>{const q=[...roots];roots.forEach(r=>layer.set(r,0));while(q.length){const u=q.shift();const L=layer.get(u);(layers[L]=layers[L]||[]).push(u);for(const v of adj.get(u))if(!layer.has(v)){layer.set(v,L+1);q.push(v)}}};
  const rmin=Math.min(...units.map(rank));let roots=rmin<3?units.filter(u=>rank(u)===rmin&&adj.get(u).size):[];if(!roots.length)roots=units.filter(u=>rank(u)===0);if(!roots.length)roots=[[...units].sort((a,b)=>a.oy-b.oy||adj.get(b).size-adj.get(a).size)[0]];bfs(roots);
@@ -1315,7 +1318,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.27';
+const APP_VER='1.0.28';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1645,7 +1648,7 @@ insp.addEventListener('click',e=>{
 function focusLast(sel){setTimeout(()=>{const els=$$(sel,insp);const el=els[els.length-1];if(el){el.focus();el.scrollIntoView({block:'center'})}},20)}
 
 /* ---------- command bar ---------- */
-const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(sms|smart1|smartcenter)$/,'sms'],[/^(mgmt|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
+const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^san(sw|switch)$/,'sansw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(pc|user|users)$/,'users'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(sms|smart1|smartcenter)$/,'sms'],[/^(mgmt|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
 function resolveSpec(tok){
  const t=tok.toLowerCase().replace(/[-_\s]/g,'');
  for(const [re,ty] of ALIAS)if(re.test(t))return{type:ty,model:DEFMODEL[ty]||''};
@@ -1656,6 +1659,7 @@ function resolveSpec(tok){
 }
 function inferType(name){const s=name.toLowerCase();
  if(/^storage(?:$|[-_\d])/.test(s))return 'storage';
+ if(/^san[-_]?sw(?:itch)?(?:$|[-_\d])/.test(s))return 'sansw';
  if(/^(internet|inet|isp)/.test(s))return 'internet';if(/(mpls|wan)/.test(s)&&!/fw|fg/.test(s))return 'wan';if(/(aws|azure|gcp|cloud|vpc)/.test(s))return 'cloud';
  if(/^(cp|chk|ckp)|checkpoint/.test(s))return 'cp';if(/^pa\b|^pa[-_\d]|palo/.test(s))return 'pa';if(/^(fg|fgt|forti)/.test(s))return 'fg';if(/fw|firewall/.test(s))return 'cp';
  if(/core/.test(s))return 'l3';if(/sw|switch/.test(s))return 'sw';if(/^(r|rt|rtr|router)[-_\d]|router/.test(s))return 'router';
