@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.33</title>
+<title>網路架構速繪 v1.0.34</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -97,10 +97,13 @@ textarea.in{min-height:72px;resize:vertical}
 .device-tag{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:600;background:var(--hover);color:var(--accent)}
 .device-tag button{flex:none;width:28px;height:28px;margin:-3px -9px -3px 2px}
 .device-tag button:hover{background:var(--accent);color:var(--accent-ink)}
-.device-details>summary{cursor:pointer;touch-action:manipulation;padding:9px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;font-weight:600}
-.device-details>summary::marker{color:var(--accent)}
-.device-details>summary:hover{background:var(--hover)}
-.device-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+#insp details>summary{cursor:pointer;touch-action:manipulation;padding:9px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;font-weight:600}
+#insp details>summary::marker{color:var(--accent)}
+#insp details>summary:hover{background:var(--hover)}
+#insp details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.route-details{margin-top:18px}
+.route-details>summary .hint{float:right;font-weight:500}
+.route-details>summary .warn{color:var(--bad)}
 .rack-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;column-gap:8px}
 .location-field{position:relative}
 #locationOptions{position:absolute;z-index:3;left:0;top:calc(100% - 6px);width:min(290px,83vw);overflow-y:auto;overscroll-behavior:contain;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgb(0 0 0 / 15%)}
@@ -318,7 +321,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.33</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.34</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -379,7 +382,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-6" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-7" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1472,7 +1475,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.33';
+const APP_VER='1.0.34';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1525,14 +1528,14 @@ function nodePanel(n){
  const t=TYPES[n.type];const g=groupOf(n);const used=usedIfs(n.id);
  const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
  const ms=modelsOf(n.type);
- const detailsOpen=insp.querySelector('.device-details[open]')?.dataset.node===String(n.id);
+ const sectionOpen=selector=>insp.querySelector(selector+'[open]')?.dataset.node===String(n.id)?' open':'';
  let h=`<div class="node-heading"><h2>${esc(t.label)}</h2>
  <form id="deviceTagForm"><input id="tagInput" aria-label="新增設備 TAG" placeholder="新增 TAG" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" aria-label="加入 TAG" title="加入 TAG（Enter）">＋</button></form></div>
  <div class="device-tags" aria-live="polite">${tagChips(n,true)}</div>
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>版本</span><input class="in mono" data-f="ver" value="${esc(n.ver||'')}" placeholder="例：R81.20 Take 89" autocapitalize="off"></label></div>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
  <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>
- <details class="device-details" data-node="${esc(n.id)}"${detailsOpen?' open':''}>
+ <details class="device-details" data-node="${esc(n.id)}"${sectionOpen('.device-details')}>
   <summary>序號與位置</summary>
   <label class="f"><span>序號 S/N</span><input class="in mono" data-f="sn" value="${esc(n.sn||'')}" placeholder="例：CP0000123456" autocapitalize="characters"></label>
   <div class="rack-fields">
@@ -1581,11 +1584,14 @@ function nodePanel(n){
  <div class="hint" style="margin-top:6px">IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。</div>`;
  // routes
  const ri=routeIssues(n);
- h+=`<h3>路由表</h3><div class="rth"><span>目的網段</span><span>下一跳</span><span>介面</span><span></span></div><div class="ift">`;
+ h+=`<details class="route-details" data-node="${esc(n.id)}"${sectionOpen('.route-details')}>
+ <summary>路由表<span class="hint${ri.length?' warn':''}">${n.routes?.length||0} 筆${ri.length?' · '+ri.length+' 筆異常':''}</span></summary>
+ <div class="rth"><span>目的網段</span><span>下一跳</span><span>介面</span><span></span></div><div class="ift">`;
  (n.routes||[]).forEach((r,ix)=>{const bad=ri.some(x=>x.r===r);h+=`<div class="rtr"><input class="in mono" data-rt="${ix}" data-rf="dst" value="${esc(r.dst)}" placeholder="0.0.0.0/0"><input class="in mono${bad?' bad':''}" data-rt="${ix}" data-rf="gw" value="${esc(r.gw)}" placeholder="next-hop"><select class="sel" data-rt="${ix}" data-rf="ifn" style="padding:7px 4px">${opt('','—',r.ifn)}${n.ifs.map(i=>opt(i.n,i.n,r.ifn)).join('')}${r.ifn&&!n.ifs.some(i=>i.n===r.ifn)?opt(r.ifn,r.ifn,r.ifn):''}</select><button class="x" data-a="delrt" data-rt="${ix}" aria-label="刪除路由">×</button></div>`});
  h+=`</div>${ri.length?`<div class="hint" style="color:var(--bad);margin-top:4px">${ri.map(x=>esc(x.r.dst+'：'+x.msg)).join('<br>')}</div>`:''}
  <div class="acts"><button class="btn sm" data-a="addrt">＋新增路由</button><button class="btn sm" data-a="pastert">貼上 show route…</button><label class="chk" style="min-height:36px"><input type="checkbox" data-f="rtShow"${n.rtShow!==false?' checked':''}>顯示在圖上</label></div>
- <div id="rtPaste" hidden><textarea class="in mono" id="rtText" placeholder="直接貼上 show route / ip route / get router info routing-table all 的輸出，或每行：目的網段 下一跳 介面" style="min-height:120px;margin-top:8px"></textarea><div class="acts"><button class="btn sm pri" data-a="parsert">解析加入</button></div></div>`;
+ <div id="rtPaste" hidden><textarea class="in mono" id="rtText" placeholder="直接貼上 show route / ip route / get router info routing-table all 的輸出，或每行：目的網段 下一跳 介面" style="min-height:120px;margin-top:8px"></textarea><div class="acts"><button class="btn sm pri" data-a="parsert">解析加入</button></div></div>
+ </details>`;
  h+=`<h3>問題 / 備註</h3><label class="chk"><input type="checkbox" data-f="issue"${n.issue?' checked':''}>標記為問題點（紅色）</label>
  <textarea class="in" data-f="note" placeholder="客戶描述的狀況、待確認事項…">${esc(n.note)}</textarea>
  <div class="acts" style="margin-top:14px"><button class="btn sm" data-a="dup">複製設備</button><button class="btn sm warn" data-a="del">刪除</button></div>`;
@@ -2024,7 +2030,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-6" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-7" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();

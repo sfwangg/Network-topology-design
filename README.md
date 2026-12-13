@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.33
+# 網路架構速繪 v1.0.34
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -27,6 +27,10 @@
 點選設備，在「介面與 IP / Mask」的「註記」欄填寫用途或跳線編號，例如「會議室 AP」或「A01-12」。每個介面都能分別填寫，HA 成員也各自保留註記。
 
 「顯示」→「IP 表」下的「顯示介面註記」預設開啟。取消勾選會隱藏畫布和匯出拓撲圖上的註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
+
+### 編輯路由表
+
+設備屬性中的「路由表」預設收合，標題會顯示路由筆數。點開後可新增路由、貼上路由資料或切換「顯示在圖上」。收合面板不會隱藏畫布上的路由表。
 
 ### 用右鍵新增設備或刪除物件
 
