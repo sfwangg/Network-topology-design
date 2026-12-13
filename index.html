@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.48</title>
+<title>網路架構速繪 v1.0.49</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -275,6 +275,36 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-nav,.rack-scroll{overflow:auto;overscroll-behavior:contain}
 .rack-nav{background:var(--chrome);border-right:1px solid var(--line);padding:20px 14px}
 .rack-nav h2,.rack-title h2{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+#rackPorts{width:min(660px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 18px 60px #0004}
+#rackPorts[open]{display:flex;flex-direction:column}
+#rackPorts::backdrop{background:rgba(9,17,30,.48)}
+#rackPorts header,#rackPorts footer,.port-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+#rackPorts header{padding:18px 20px 4px;align-items:flex-start}
+#rackPorts h2{margin:0 0 4px;font-size:19px}
+#rackPorts header div{overflow-wrap:anywhere}
+#rackPorts .tb{font-size:25px;justify-content:center;min-height:36px;min-width:36px;color:var(--mute)}
+.port-tools{padding:0 20px 6px;color:var(--mute);flex-wrap:wrap;font-size:13px}
+.port-tools .chk{font-size:14px;color:var(--ink);cursor:pointer}
+.port-scroll{min-height:68px;overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--line);-webkit-user-select:text;user-select:text}
+.port-scroll table{width:100%;border-spacing:0;table-layout:fixed;text-align:left;font-size:14px}
+.port-scroll th,.port-scroll td{padding:11px 20px;overflow-wrap:anywhere}
+.port-scroll thead th{position:sticky;top:0;background:var(--chrome);font-weight:650;color:var(--mute);border-bottom:1px solid var(--line);font-size:13px}
+.port-scroll thead th:nth-child(2){width:40%}
+.port-scroll tbody tr+tr>*{border-top:1px solid var(--line)}
+.port-scroll tbody tr:hover{background:var(--hover)}
+.port-scroll tbody th,.port-scroll .port-no{font:600 14px/1.45 ui-monospace,Consolas,monospace}
+.port-scroll tbody th:before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 2px 0;border-radius:50%;background:var(--line)}
+.port-scroll .wired th:before{background:var(--ok)}
+.port-scroll small{display:block;color:var(--mute);margin-top:3px;font:12px/1.45 system-ui}
+.port-scroll .idle,.port-scroll .missing{color:var(--mute)}
+.port-scroll .missing{text-align:center;padding:22px}
+#rackPorts footer{padding:14px 20px;justify-content:flex-end}
+@media(max-width:520px){
+ #rackPorts header,#rackPorts footer,.port-tools{padding-inline:12px}
+ .port-scroll th,.port-scroll td{padding:10px 8px}
+ .port-scroll tbody th,.port-scroll .port-no{font-size:13px}
+ .port-scroll tbody th:before{display:none}
+}
 .rack-nav h2{justify-content:space-between;padding:0 8px}
 .rack-nav h2 span,.rack-title h2 span{font-size:13px;font-weight:500;color:var(--mute);flex:none;letter-spacing:0}
 .rack-nav h3{margin:20px 8px 6px;overflow-wrap:anywhere}
@@ -422,7 +452,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.48</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.49</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -483,10 +513,11 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-21" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-22" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
+<dialog id="rackPorts" aria-labelledby="rackPortsTitle"></dialog>
 <div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div></div>
 <input type="file" id="cfgIn" multiple hidden>
 <div id="fly" hidden></div>
@@ -1841,7 +1872,7 @@ function rackDevice(item,face,conflict,excluded){
  const {n,index,span}=item,kind=rackKind(n),model=rackModel(n),units=rackUnitLabel(span.lo,span.hi);
  if(excluded?.has(n.id))return `<div class="rack-occupied">已占用（TAG 隱藏）${conflict?'<strong>重疊</strong>':''}</div>`;
  const label=[n.name,model,units,n.rackSide||rackFaces[face],conflict?'層位重疊':'',n.sn?'S/N '+n.sn:'',...deviceTags(n)].filter(Boolean).join(' · ');
- return `<button class="rack-device${conflict?' clash':''}" data-rack-edit="${index}" ${kind?'data-kind="'+esc(n.rackKind)+'"':''} style="--device:${kind?.color||TYPES[n.type]?.color||'var(--accent)'}" title="${esc(label)}" aria-label="${esc(label)}，${kind?'管理機櫃項目':'回繪圖編輯'}">
+ return `<button class="rack-device${conflict?' clash':''}" data-rack-edit="${index}" ${kind?'data-kind="'+esc(n.rackKind)+'"':''} style="--device:${kind?.color||TYPES[n.type]?.color||'var(--accent)'}" title="${esc(label)}" aria-label="${esc(label)}，${kind?'管理機櫃項目':'查看孔位對接表'}">
   ${kind?rackIcon(kind):''}
   <span class="rack-identity"><span class="rack-name"><b>${esc(n.name)}</b>${model?`<small>${esc(model)}</small>`:''}</span>${rackTags(n)}</span>
   ${conflict?'<strong>重疊</strong>':n.rackSide==='前+後'?'<em>前+後</em>':''}
@@ -1903,7 +1934,7 @@ function rackContent(rack,pending,hasRacks,excluded,full=S.rackFull){
   <div><div class="rack-location">${esc(rack.location||'未填位置')}</div><h2>${esc(rack.id)} <span>${rackSummary(items,excluded)}已定位</span></h2></div>
   ${items.length?`<div class="seg" role="group" aria-label="顯示層位"><button class="tb" data-rack-full="0" aria-pressed="${!full}">精簡</button><button class="tb" data-rack-full="1" aria-pressed="${!!full}">全部 ${rack.top}U</button></div>`:''}
  </div>
- <p class="rack-tip">在設備上按右鍵可移動，左鍵可回繪圖編輯。在空位按右鍵可新增層板、保留位、其他設備或「禁止/無法 放置」。${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
+ <p class="rack-tip">點選設備可查看孔位對接表，按右鍵可移動或回繪圖編輯。在空位按右鍵可新增層板、保留位、其他設備或「禁止/無法 放置」。${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
  ${overlaps.length?`<div class="rack-warning" role="status"><b>層位重疊</b>　${overlaps.slice(0,6).join('、')}${overlaps.length>6?' 等 '+overlaps.length+' 處':''}</div>`:''}
  ${items.length?rackElevation(rack,full,excluded):''}
  ${missing.length?`<h3>待補層位（${rackCount(missing,excluded)}）</h3><div class="rack-list">${rackPending(missing,excluded)}</div>`:''}`;
@@ -1930,6 +1961,67 @@ function renderRacks(full=S.rackFull){
  rackView.innerHTML=`<nav class="rack-nav" aria-label="機櫃清單"><h2>機櫃一覽 <span>${racks.length} 座</span></h2>${nav}</nav>
  <select class="sel rack-picker" aria-label="選擇機櫃">${options}</select>
  <div class="rack-scroll"><div class="rack-sheet">${rackContent(active,pending,racks.length>0,excluded,full)}</div></div>`;
+}
+// Preserve the configured port order, including unused ports. A single
+// interface may occur on either end of several links in the same diagram.
+function rackPortRows(n,doc=D()){
+ const nodes=new Map(doc.nodes.map(item=>[item.id,item]));
+ const ports=new Map(),unassigned=[];
+ function port(name){
+  const key=name.trim().toLowerCase();
+  if(!ports.has(key))ports.set(key,{name,links:[]});
+  return ports.get(key);
+ }
+ for(const i of orderedIfs(n)){
+  if(!i.n?.trim())continue;
+  const row=port(i.n);
+  if(isBond(i.n))row.logical=bondText(i)||'Bond';
+  else if(bondVlan(i.n))row.logical='VLAN 子介面';
+ }
+ for(const l of doc.links){
+  const a=l.a===n.id;if(!a&&l.b!==n.id)continue;
+  const local=rackText(a?l.ai:l.bi);
+  const link={peer:nodes.get(a?l.b:l.a),remote:rackText(a?l.bi:l.ai),kind:l.kind};
+  if(local)port(local).links.push(link);
+  else unassigned.push(link);
+ }
+ const rows=[];
+ for(const {name,logical,links} of ports.values()){
+  if(!links.length)rows.push({name,logical});
+  else for(const link of links)rows.push({name,link});
+ }
+ for(const link of unassigned)rows.push({name:'未指定',link});
+ return rows;
+}
+function rackPortTable(rows){
+ if(!rows.length)return '<div class="missing">尚無孔位資料，可回繪圖新增介面。</div>';
+ return `<table aria-label="孔位對接表"><thead><tr><th scope="col">本機孔位</th><th scope="col">對接設備</th><th scope="col">對接孔位</th></tr></thead>
+ <tbody>${rows.map(({name,logical,link})=>{
+  if(!link)return `<tr class="idle"><th scope="row">${esc(name)}</th><td colspan="2">${esc(logical||'未接線')}</td></tr>`;
+  const {peer,remote,kind}=link;
+  const placement=peer&&[peer.location,peer.rackId,peer.rackUnit,peer.rackSide].filter(Boolean).join(' · ');
+  const type=kind==='vpn'?'VPN':kind==='stack'?'堆疊':kind==='ha'?'HA':'';
+  return `<tr class="wired"><th scope="row">${esc(name)}${type?'<small>'+type+'</small>':''}</th>
+   <td><b>${esc(peer?peer.name||'未命名設備':'找不到設備')}</b>${placement?'<small>'+esc(placement)+'</small>':''}</td>
+   <td class="port-no">${esc(remote||'未指定')}</td></tr>`;
+ }).join('')}</tbody></table>`;
+}
+function showRackPorts(n){
+ const dialog=$('#rackPorts'),rows=rackPortRows(n),wired=rows.filter(r=>r.link);
+ const meta=[rackModel(n),n.location,n.rackId,n.rackUnit,n.rackSide].filter(Boolean).join(' · ');
+ closePop();
+ dialog.innerHTML=`<header><div><h2 id="rackPortsTitle">${esc(n.name||'未命名設備')} · 孔位對接表</h2>
+  <div class="hint">${esc(meta)}</div></div><button class="tb" aria-label="關閉孔位對接表" autofocus>×</button></header>
+  <div class="port-tools"><span>${wired.length} 條連線</span>
+   <label class="chk"><input type="checkbox"${wired.length?'':' disabled'}>只看已連線</label></div>
+  <div class="port-scroll" tabindex="0">${rackPortTable(rows)}</div>
+  <footer><button class="btn sm">回繪圖編輯</button><button class="btn sm pri">關閉</button></footer>`;
+ const list=$('.port-scroll',dialog);
+ $('input',dialog).onchange=e=>{list.innerHTML=rackPortTable(e.target.checked?wired:rows);list.scrollTop=0};
+ $('header button',dialog).onclick=$('footer .pri',dialog).onclick=()=>dialog.close();
+ $('footer button',dialog).onclick=()=>{dialog.close();rackEdit(n)};
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.showModal();
 }
 function rackEdit(n){
  setMode('draw');showPanel(true);
@@ -2261,7 +2353,12 @@ rackView.addEventListener('click',e=>{
  if(!b)return;
  const {rackKey:key,rackFull:full,rackEdit:edit,rackDraw:draw}=b.dataset;
  if(b.dataset.rackSample!=null){openSample();return}
- if(edit!=null){if(b.hasAttribute('data-kind'))openRackActions(b);else rackEdit(D().nodes[+edit]);return}
+ if(edit!=null){
+  if(b.hasAttribute('data-kind'))openRackActions(b);
+  else if(b.matches('.rack-device'))showRackPorts(D().nodes[+edit]);
+  else rackEdit(D().nodes[+edit]);
+  return;
+ }
  if(draw!=null){setMode('draw');return}
  if(key!=null)S.rackKey=key;
  else if(full!=null)S.rackFull=full==='1';
@@ -2293,7 +2390,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.48';
+const APP_VER='1.0.49';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3114,7 +3211,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-21" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-22" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -4071,6 +4168,7 @@ let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.class
 document.addEventListener('keydown',e=>{
  if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();$('#viewB').focus();return}
  if(S.mode==='rack'){
+  if($('#rackPorts').open)return;
   if(rackDrag&&e.key==='Escape'){e.preventDefault();cancelRackDrag();return}
   if((e.metaKey||e.ctrlKey)&&!editingText(e.target)&&/^[zy]$/i.test(e.key)){
    e.preventDefault();closePop();
