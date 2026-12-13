@@ -1,15 +1,15 @@
 {
  "v": 2,
- "id": "dakj37hql",
+ "id": "dcecrbrwy",
  "name": "辦公室網路",
  "nodes": [
   {
-   "id": "nakj4ku8i",
+   "id": "ncecs2qyt",
    "name": "Internet",
    "type": "internet",
    "model": "",
-   "x": 0,
-   "y": 132,
+   "x": 132,
+   "y": 156,
    "ifs": [],
    "routes": [],
    "note": "",
@@ -17,12 +17,12 @@
    "group": null
   },
   {
-   "id": "nakj5i3mo",
+   "id": "ncectvdcl",
    "name": "FW1",
    "type": "cp",
    "model": "cpgaia",
-   "x": 0,
-   "y": 382,
+   "x": 132,
+   "y": 406,
    "ifs": [
     {
      "n": "Mgmt",
@@ -42,7 +42,8 @@
     {
      "n": "eth2",
      "ip": "10.10.10.1/30",
-     "vlan": ""
+     "vlan": "",
+     "note": "主線 A"
     },
     {
      "n": "eth3",
@@ -68,15 +69,22 @@
    "routes": [],
    "note": "",
    "issue": false,
-   "group": null
+   "group": null,
+   "tags": [
+    "防火牆"
+   ],
+   "location": "辦公室",
+   "rackId": "A-01",
+   "rackUnit": "U22",
+   "rackSide": "前"
   },
   {
-   "id": "nakj7r297",
+   "id": "ncecvw7e9",
    "name": "Core",
    "type": "l3",
    "model": "sw24",
-   "x": 0,
-   "y": 632,
+   "x": 132,
+   "y": 656,
    "ifs": [
     {
      "n": "Gi1/0/1",
@@ -222,15 +230,22 @@
    "routes": [],
    "note": "",
    "issue": false,
-   "group": null
+   "group": null,
+   "tags": [
+    "核心"
+   ],
+   "location": "辦公室",
+   "rackId": "A-01",
+   "rackUnit": "U20",
+   "rackSide": "前"
   },
   {
-   "id": "nakj9hufj",
+   "id": "ncecxq2qr",
    "name": "SW1",
    "type": "sw",
    "model": "sw24",
-   "x": 0,
-   "y": 882,
+   "x": 132,
+   "y": 906,
    "ifs": [
     {
      "n": "Gi1/0/1",
@@ -376,15 +391,22 @@
    "routes": [],
    "note": "",
    "issue": false,
-   "group": null
+   "group": null,
+   "tags": [
+    "接入"
+   ],
+   "location": "辦公室",
+   "rackId": "A-01",
+   "rackUnit": "U18",
+   "rackSide": "前"
   },
   {
-   "id": "nakjb24so",
+   "id": "nceczzci8",
    "name": "AP1",
    "type": "ap",
    "model": "ap",
-   "x": 396,
-   "y": 876,
+   "x": 480,
+   "y": 900,
    "ifs": [
     {
      "n": "eth0",
@@ -400,9 +422,9 @@
  ],
  "links": [
   {
-   "id": "lakj657i1",
-   "a": "nakj4ku8i",
-   "b": "nakj5i3mo",
+   "id": "lcecu5ohl",
+   "a": "ncecs2qyt",
+   "b": "ncectvdcl",
    "ai": "",
    "bi": "eth1",
    "kind": "eth",
@@ -412,21 +434,22 @@
    "speed": ""
   },
   {
-   "id": "lakj8ug6f",
-   "a": "nakj5i3mo",
-   "b": "nakj7r297",
+   "id": "lcecw126x",
+   "a": "ncectvdcl",
+   "b": "ncecvw7e9",
    "ai": "eth2",
    "bi": "Gi1/0/1",
    "kind": "eth",
    "label": "",
    "twin": null,
    "media": "fiber",
-   "speed": "1G"
+   "speed": "1G",
+   "route": "arc1"
   },
   {
-   "id": "lakja3xqr",
-   "a": "nakj7r297",
-   "b": "nakj9hufj",
+   "id": "lcecytmaf",
+   "a": "ncecvw7e9",
+   "b": "ncecxq2qr",
    "ai": "Gi1/0/2",
    "bi": "Gi1/0/1",
    "kind": "eth",
@@ -436,9 +459,9 @@
    "speed": ""
   },
   {
-   "id": "lakjcnme0",
-   "a": "nakj9hufj",
-   "b": "nakjb24so",
+   "id": "lced03gyv",
+   "a": "ncecxq2qr",
+   "b": "nceczzci8",
    "ai": "Gi1/0/2",
    "bi": "eth0",
    "kind": "eth",
@@ -457,21 +480,39 @@
   "summary": "",
   "pins": [
    {
-    "id": "pakjenfwz",
+    "id": "pced1pqcn",
     "num": 1,
     "text": "確認會議室的 Wi-Fi 涵蓋範圍，並標出 AP1 的安裝位置。",
     "status": "todo",
     "owner": "小林",
-    "ts": 1797079049850,
-    "target": "nakjb24so",
-    "ox": 0,
-    "oy": 1
+    "ts": 1797185623551,
+    "target": "nceczzci8",
+    "ox": 1,
+    "oy": 0
    }
   ],
   "ink": []
  },
  "ifMode": "filled",
+ "ifNoteShow": true,
+ "bondShow": true,
+ "vipShow": true,
  "rtShow": true,
- "updated": 1797079049932,
+ "updated": 1797185631772,
+ "fileInfo": {
+  "version": "v1.1.0",
+  "editor": "網路教學小組",
+  "notes": "辦公室網路練習圖，含機櫃位置與無線基地台待辦。",
+  "fileName": "辦公室網路.json",
+  "editedAt": 1797185631772,
+  "exportedAt": 1797185635577,
+  "nodeCount": 5,
+  "tags": [
+   "防火牆",
+   "核心",
+   "接入"
+  ]
+ },
+ "rackExtras": [],
  "templates": []
 }

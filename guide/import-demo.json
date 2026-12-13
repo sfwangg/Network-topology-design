@@ -1,10 +1,10 @@
 {
  "v": 2,
- "id": "dkmqzmj0f",
+ "id": "dcedlrimk",
  "name": "匯入練習",
  "nodes": [
   {
-   "id": "nkmr0cfea",
+   "id": "ncedmp9ld",
    "name": "Core-A",
    "type": "l3",
    "model": "",
@@ -42,10 +42,11 @@
    ],
    "note": "ArubaOS-CX PL.10.13.1000",
    "issue": false,
-   "group": null
+   "group": null,
+   "ver": "ArubaOS-CX PL.10.13.1000"
   },
   {
-   "id": "nkmr134n8",
+   "id": "ncednwuyy",
    "name": "Access-1",
    "type": "sw",
    "model": "",
@@ -64,12 +65,12 @@
    "group": null
   },
   {
-   "id": "nkmr2rbdp",
+   "id": "ncedo531l",
    "name": "Access-2",
    "type": "sw",
    "model": "",
    "x": -180,
-   "y": 528,
+   "y": 552,
    "ifs": [
     {
      "n": "1/1/24",
@@ -85,9 +86,9 @@
  ],
  "links": [
   {
-   "id": "lkmr31k5f",
-   "a": "nkmr0cfea",
-   "b": "nkmr134n8",
+   "id": "lcedp1mrg",
+   "a": "ncedmp9ld",
+   "b": "ncednwuyy",
    "ai": "1/1/1",
    "bi": "1/1/24",
    "kind": "eth",
@@ -95,9 +96,9 @@
    "twin": null
   },
   {
-   "id": "lkmr4qg6u",
-   "a": "nkmr0cfea",
-   "b": "nkmr2rbdp",
+   "id": "lcedqucsx",
+   "a": "ncedmp9ld",
+   "b": "ncedo531l",
    "ai": "1/1/2",
    "bi": "1/1/24",
    "kind": "eth",
@@ -118,7 +119,21 @@
   "ink": []
  },
  "ifMode": "filled",
+ "ifNoteShow": true,
+ "bondShow": true,
+ "vipShow": true,
  "rtShow": true,
- "updated": 1797093497597,
+ "updated": 1797185726926,
+ "fileInfo": {
+  "version": "v1.1.0",
+  "editor": "網路教學小組",
+  "notes": "Aruba CX 與 LLDP 練習完成圖。",
+  "fileName": "匯入練習.json",
+  "editedAt": 1797185726926,
+  "exportedAt": 1797185726929,
+  "nodeCount": 3,
+  "tags": []
+ },
+ "rackExtras": [],
  "templates": []
 }

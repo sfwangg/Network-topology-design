@@ -615,9 +615,10 @@
      "note": ""
     }
    ],
-   "note": "客戶反映：VPN 每天下午偶發斷線，待確認 Phase 2 proxy-id 與 NAT-T",
+   "note": "",
    "issue": true,
-   "group": null
+   "group": null,
+   "issueText": "客戶反映：VPN 每天下午偶發斷線，待確認 Phase 2 proxy-id 與 NAT-T"
   },
   {
    "id": "n6ml6lkap",
@@ -784,7 +785,7 @@
    "id": "t6mla9ai0",
    "x": -460,
    "y": -300,
-   "text": "範例資料：可用左上「圖面」新增空白圖。\n底部輸入列可以直接打指令畫圖。"
+   "text": "範例資料：可用上方「圖面」新增空白圖。\n底部輸入列可以直接打指令畫圖。"
   }
  ],
  "ink": [],
@@ -818,6 +819,17 @@
  },
  "ifMode": "filled",
  "rtShow": true,
- "updated": 1,
+ "updated": 1797185772395,
+ "fileInfo": {
+  "version": "v1.1.0",
+  "editor": "網路教學小組",
+  "notes": "總部 HA 與分點 VPN 範例，含台北 A-01 及高雄 B-01 機櫃。",
+  "fileName": "範例 總部 分點 可刪除.json",
+  "editedAt": 1797185772395,
+  "exportedAt": 1797185772398,
+  "nodeCount": 9,
+  "tags": []
+ },
+ "rackExtras": [],
  "templates": []
 }
