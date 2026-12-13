@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.34</title>
+<title>網路架構速繪 v1.0.35</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -321,7 +321,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.34</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.35</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -346,7 +346,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <button class="tb" id="clearB" title="快速清空畫布"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
     </div>
     <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
-    <button class="tb plain" id="viewB" title="顯示 / 隱藏 IP 表、介面註記與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
+    <button class="tb plain" id="viewB" title="顯示 / 隱藏 IP 表、介面註記、叢集 VIP 與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
     <button class="tb plain" id="themeB" title="切換淺色 / 深色 / 跟隨系統"><svg viewBox="0 0 24 24"></svg><span class="lbl">外觀</span></button>
     <div class="sp"></div>
     <button class="tb plain" id="layoutB" title="自動整理排版"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="lbl">整理</span></button>
@@ -382,7 +382,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-7" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-8" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -594,7 +594,7 @@ const len2mask=l=>n2ip(maskOf(l));
 
 /* ---------- state ---------- */
 const S={doc:null,sel:new Set(),tool:'select',armed:null,view:{x:0,y:0,k:1},penMode:false,penManual:false,penSeen:false,inkColor:'red',undo:[],redo:[],panel:true,hover:null,pendingLink:null};
-const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',ifNoteShow:true,rtShow:true,updated:Date.now()});
+const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',ifNoteShow:true,vipShow:true,rtShow:true,updated:Date.now()});
 const D=()=>S.doc;
 const byId=id=>{const d=D();return d.nodes.find(x=>x.id===id)||d.links.find(x=>x.id===id)||d.zones.find(x=>x.id===id)||d.notes.find(x=>x.id===id)||d.groups.find(x=>x.id===id)||d.ink.find(x=>x.id===id)||(d.disc&&(d.disc.pins.find(x=>x.id===id)||d.disc.ink.find(x=>x.id===id)))};
 const kindOf=o=>!o?null:('num' in o)?'pin':('pts' in o)?(o.dl?'dink':'ink'):('members' in o)?'group':('a' in o&&'b' in o)?'link':('w' in o&&'h' in o)?'zone':('text' in o)?'note':'node';
@@ -848,6 +848,9 @@ function renderWorld(){
  if(S.mode==='rack'){renderRacks();return}
  renderTopology();
 }
+function visibleVips(d,g){
+ return d.vipShow!==false&&g.vendor==='cp'?Object.entries(g.vips||{}).filter(([,ip])=>ip):[];
+}
 function renderTopology(){
  const d=D(),sel=S.sel;let h='';
  const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
@@ -859,7 +862,7 @@ function renderTopology(){
   const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
   const ml=g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];
   h+=`<g class="hagrp" data-k="group" data-id="${g.id}"><rect class="${g.vendor==='stack'?'stf':'haf'}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="18" pointer-events="none"/><text class="${g.vendor==='stack'?'stl':'hal'} halo" x="${x0+12}" y="${y0-10}">${esc(v.term+' · '+ml+' · '+g.name)}</text>`;
-  if(g.vendor==='cp'){const vs=Object.entries(g.vips||{}).filter(v=>v[1]);vs.forEach(([k,val],i)=>{h+=`<text class="hav halo" x="${x0+12}" y="${y0-26-(vs.length-1-i)*15}">VIP ${esc(k)}  ${esc(val)}</text>`})}
+  const vs=visibleVips(d,g);vs.forEach(([k,val],i)=>{h+=`<text class="hav halo" x="${x0+12}" y="${y0-26-(vs.length-1-i)*15}">VIP ${esc(k)}  ${esc(val)}</text>`})
   h+=`</g>`}
  // links
  let lh='',lab='';
@@ -1230,6 +1233,13 @@ $('#panelB').onclick=()=>showPanel(!S.panel);
 
 function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
  const d=D();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
+ // Include the VIP labels above the highest cluster in the fit bounds.
+ for(const g of d.groups){
+  const vs=visibleVips(d,g);if(!vs.length)continue;
+  const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;
+  const left=Math.min(...ms.map(m=>m.x))-46,top=Math.min(...ms.map(m=>m.y))-85-vs.length*15;
+  pts.push([left+Math.max(...vs.map(([k,ip])=>tw('VIP '+k+'  '+ip,'11px '+F_MONO))),top]);
+ }
  const r=cv.getBoundingClientRect();if(!pts.length){S.view={x:r.width/2,y:r.height/3,k:1};applyView();return}
  const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
  const k=clamp(Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)),.2,1.4);S.view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-(y1-y0)*k)/2-y0*k};applyView()}
@@ -1257,7 +1267,7 @@ function autoLayout(){
   for(const m of u.ms){const ib=ifGeom(m,usedIfs(m.id)),rg=rtGeom(m),nw=Math.max(50,tw(m.name,FN_NAME)/2+8);
    l=Math.min(l,m.x-nw,ib?m.x+ib.x:Infinity,rg?m.x+rg.x:Infinity);r=Math.max(r,m.x+nw,ib?m.x+ib.x+ib.W:-Infinity,rg?m.x+rg.x+rg.W:-Infinity);
    t=Math.min(t,m.y-50);bt=Math.max(bt,m.y+nodeBottom(m),ib?m.y+ib.y+ib.H:-Infinity)}
-  if(u.g&&!u.st){const nv=Object.values(u.g.vips||{}).filter(Boolean).length;t-=30+nv*14}
+  if(u.g&&!u.st)t-=30+visibleVips(d,u.g).length*15;
   u.l=l;u.r=r;u.t=t;u.b=bt;u.w=r-l}
  /* 5. 通用排列：逐層往下，每個項目盡量放在上一層相連項目的正下方，不重疊 */
  const GAP=70,VGAP=110;
@@ -1475,7 +1485,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.34';
+const APP_VER='1.0.35';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2025,18 +2035,20 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="if"${ifOn?' checked':''}>IP 表（介面與 IP）</label>
  <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifall"${d.ifMode==='all'?' checked':''}${ifOn?'':' disabled'}>連空白介面也列出</label>
  <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifnote"${d.ifNoteShow!==false?' checked':''}${ifOn?'':' disabled'}>顯示介面註記</label>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="vip"${d.vipShow!==false?' checked':''}>叢集 VIP（虛擬 IP）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="rt"${d.rtShow?' checked':''}>路由表</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="disc"${S.discShow!==false?' checked':''}>討論點與標註（繪圖模式時）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-7" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-8" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
  if(v==='if'){pushUndo();if(e.target.checked)d.ifMode=d.ifModeLast||'filled';else{d.ifModeLast=d.ifMode==='none'?'filled':d.ifMode;d.ifMode='none'}changed();viewPop($('#viewB'))}
  else if(v==='ifall'){pushUndo();d.ifMode=e.target.checked?'all':'filled';changed()}
  else if(v==='ifnote'){pushUndo();d.ifNoteShow=e.target.checked;changed()}
+ else if(v==='vip'){pushUndo();d.vipShow=e.target.checked;changed(false)}
  else if(v==='rt'){pushUndo();d.rtShow=e.target.checked;changed()}
  else if(v==='disc'){S.discShow=e.target.checked;LS.set('nds:disc',S.discShow?'1':'0');renderWorld()}
  else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}
@@ -2264,7 +2276,7 @@ async function exportPPTX(){
   const fc=g.vendor==='stack'?P.stack:P.ha;sl.addShape(ST.roundRect,{x:X(x0),y:Y(y0),w:L(x1-x0),h:L(y1-y0),fill:{color:hx(fc),transparency:95},line:{color:hx(fc),width:LW(1.5),dashType:'dash'},rectRadius:L(18)});
   const ml=g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];const lab=v.term+' · '+ml+' · '+g.name;
   T(lab,X(x0+10),Y(y0-24),L(tw(lab,'700 12px '+F_UI)+20),L(18),{align:'left',color:hx(fc),bold:true,fontSize:PT(12)});
-  if(g.vendor==='cp'){const vs=Object.entries(g.vips||{}).filter(v=>v[1]);vs.forEach(([k,val],i)=>{const t='VIP '+k+'  '+val;T(t,X(x0+10),Y(y0-40-(vs.length-1-i)*15),L(tw(t,FN_MONO)+20),L(15),{align:'left',color:hx(P.ha),fontFace:MF,fontSize:PT(11)})})}
+  const vs=visibleVips(d,g);vs.forEach(([k,val],i)=>{const t='VIP '+k+'  '+val;T(t,X(x0+10),Y(y0-40-(vs.length-1-i)*15),L(tw(t,FN_MONO)+20),L(15),{align:'left',color:hx(P.ha),fontFace:MF,fontSize:PT(11)})})
  }
  // table backgrounds under the links
  const used0=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));

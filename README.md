@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.34
+# 網路架構速繪 v1.0.35
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -27,6 +27,10 @@
 點選設備，在「介面與 IP / Mask」的「註記」欄填寫用途或跳線編號，例如「會議室 AP」或「A01-12」。每個介面都能分別填寫，HA 成員也各自保留註記。
 
 「顯示」→「IP 表」下的「顯示介面註記」預設開啟。取消勾選會隱藏畫布和匯出拓撲圖上的註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
+
+### 顯示叢集 VIP
+
+在「顯示」選單切換「叢集 VIP（虛擬 IP）」，可單獨控制 ClusterXL 上方的虛擬 IP。預設開啟，設定會隨圖面儲存。PNG、SVG 和 PowerPoint 拓撲圖會套用這項設定，JSON 和 PowerPoint 的「介面與 IP 一覽」仍保留 VIP。
 
 ### 編輯路由表
 
