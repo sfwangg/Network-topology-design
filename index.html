@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.47</title>
+<title>網路架構速繪 v1.0.48</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -339,6 +339,10 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-device[data-kind=custom]:not(.rack-moving,.clash){background:#dbeafe;color:#16497a}
 .rack-device[data-kind] .rack-vents,.rack-device[data-kind].rack-moving svg{display:none}
 .rack-custom{padding:6px;width:min(260px,calc(100vw - 55px))}
+.rack-size{display:grid;grid-template-columns:94px 1fr;gap:14px}
+.rack-size strong{align-self:center;color:var(--accent);font-size:15px}
+.rack-custom .hint.error{color:var(--bad)}
+.rack-custom button:disabled{opacity:.5;cursor:default}
 .rack-custom .acts{justify-content:flex-end;margin-top:12px}
 @media(max-width:800px){.rack-device[data-kind] svg{display:none}}
 .rack-drag-bar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:6px 2px;text-align:left;color:var(--ink);font-size:14px}
@@ -418,7 +422,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.47</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.48</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -479,7 +483,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-20" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-21" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2104,25 +2108,72 @@ for(const type of ['pointercancel','lostpointercapture'])rackView.addEventListen
  if(rackDrag&&e.pointerId===rackDrag.pointer)cancelRackDrag();
 });
 addEventListener('blur',()=>{if(rackDrag&&rackDrag.pointer!=null)cancelRackDrag()});
-function editRackName(menu,x,y,name,save){
- menu.innerHTML=`<form class="rack-custom"><label class="f"><span>其他設備名稱</span><input class="in" placeholder="輸入設備名稱" required></label>
- <div class="acts"><button type="button" class="btn sm" data-cancel>取消</button><button class="btn sm pri" type="submit">${name?'儲存':'新增'}</button></div></form>`;
- const form=$('form',menu),input=$('input',form);
- input.value=name;
+// The clicked unit is the bottom of the device. Include hidden occupants.
+function rackExtraRange(rack,face,u,height,existing){
+ if(!rack||!visibleRackFaces(rack).includes(face)||!Number.isInteger(u)||u<1||u>rack.top)return {error:'請重新選擇層位'};
+ if(!Number.isInteger(height)||height<1)return {error:'U 數請輸入正整數'};
+ const hi=u+height-1;
+ const faces=existing?rackDeviceFaces(existing):[face];
+ for(let i=u;i<=hi;i++){
+  if(i>rack.top)return {error:'超出機櫃頂端 U'+rack.top+'，最多 '+(rack.top-u+1)+'U'};
+  const slot=rack.slots.get(i);
+  if(slot&&faces.some(f=>slot[f].some(item=>item.n!==existing))){
+   return {error:'U'+i+' 已占用'+(i>u?'，最多 '+(i-u)+'U':'')};
+  }
+ }
+ return {label:rackUnitLabel(u,hi)};
+}
+function rackCustomForm(menu,x,y,rack,face,u,existing){
+ const doc=D(),span=existing&&rackSpan(existing.rackUnit);
+ menu.innerHTML=`<form class="rack-custom" novalidate>
+  <label class="f"><span>其他設備名稱</span><input class="in" placeholder="輸入設備名稱" required></label>
+  <div class="rack-size">
+   <label class="f"><span>占用 U 數</span><input type="number" class="in" inputmode="numeric" min="1" max="${rack.top-u+1}" step="1" value="${span?span.hi-span.lo+1:1}" aria-describedby="rackRangeHint" required></label>
+   <div class="f"><span>${rackFaces[face]}層位</span><strong data-range></strong></div>
+  </div>
+  <div class="hint" id="rackRangeHint" role="status"></div>
+  <div class="acts"><button type="button" class="btn sm" data-cancel>取消</button><button class="btn sm pri" type="submit">${existing?'儲存':'新增'}</button></div>
+ </form>`;
+ const form=$('form',menu),input=$('input',form),size=$('input[type=number]',form),submit=$('[type=submit]',form);
+ const hint=$('#rackRangeHint',form),range=$('[data-range]',form);
+ input.value=existing?.name||'';
+ function update(){
+  const result=rackExtraRange(rack,face,u,size.valueAsNumber,existing);
+  range.textContent=result.label||'—';
+  hint.textContent=result.error||'從 U'+u+' 開始，往上占用連續層位';
+  submit.disabled=!!result.error;
+  size.setAttribute('aria-invalid',String(submit.disabled));
+  size.classList.toggle('bad',submit.disabled);
+  hint.classList.toggle('error',submit.disabled);
+  return result.label;
+ }
+ size.oninput=update;update();
  positionPopAt(x,y);input.focus();input.select();
  form.onsubmit=e=>{
   e.preventDefault();
-  const text=input.value.trim();
-  if(!text){input.focus();toast('請輸入設備名稱');return}
-  save(text);
+  if(pop.hidden||!form.isConnected||doc!==D()||S.mode!=='rack'||S.rackKey!==rack.key)return;
+  const name=input.value.trim();
+  if(!name){input.focus();toast('請輸入設備名稱');return}
+  if(existing){
+   const current=rackInventory(rackEntries()).racks.find(r=>r.key===rack.key);
+   if(!current||!doc.rackExtras.includes(existing)){closePop();return}
+   rack=current;
+  }
+  const label=update();if(!label){size.focus();return}
+  if(!existing){addRackExtra(rack,face,u,'custom',name,size.valueAsNumber);return}
+  closePop();
+  if(existing.name===name&&existing.rackUnit===label)return;
+  pushUndo();existing.name=name;existing.rackUnit=label;
+  refreshRackEdit(()=>changed(),existing,face);
  };
 }
-function addRackExtra(rack,face,u,kind,name){
+function addRackExtra(rack,face,u,kind,name,height=1){
  if(S.mode!=='rack'||S.rackKey!==rack.key||!Object.hasOwn(rackKinds,kind))return;
  const current=rackInventory(rackEntries()).racks.find(r=>r.key===rack.key);
- if(!current||!visibleRackFaces(current).includes(face)||!Number.isInteger(u)||u<1||u>current.top||current.slots.get(u)?.[face].length)return;
+ const {label}=rackExtraRange(current,face,u,kind==='custom'?height:1);
+ if(!label)return;
  const n={id:uid('r'),rackKind:kind,name:name||rackKinds[kind].label,location:rack.location,rackId:rack.id,
-  rackUnit:'U'+u,rackSide:face==='front'?'前':face==='back'?'後':''};
+  rackUnit:label,rackSide:face==='front'?'前':face==='back'?'後':''};
  pushUndo();(D().rackExtras??=[]).push(n);closePop();
  refreshRackEdit(()=>changed(),n,face);
  toast('已新增 '+n.name+' · '+rackFaces[face]+' '+n.rackUnit);
@@ -2141,9 +2192,7 @@ function openEmptyBay(source,x,y){
   const b=e.target.closest('button');if(!b||pop.hidden||!source.isConnected||doc!==D())return;
   if(b.hasAttribute('data-cancel')){closePop();return}
   const kind=b.dataset.extra;
-  if(kind==='custom')editRackName(menu,x,y,'',name=>{
-   if(!pop.hidden&&source.isConnected&&doc===D())addRackExtra(rack,face,u,kind,name);
-  });
+  if(kind==='custom')rackCustomForm(menu,x,y,rack,face,u);
   else if(kind)addRackExtra(rack,face,u,kind);
  };
  $('button',menu).focus({preventScroll:true});
@@ -2175,7 +2224,7 @@ function openRackActions(source,clientX,clientY){
  menu.innerHTML=`<div class="ctx-title">${esc(n.name)} · ${esc(n.rackUnit)}</div>
   <button class="mi ctx-action" data-move><span>移動</span><small aria-hidden="true">拖拉</small></button>
   <button class="mi ctx-action" data-pick><span>選擇層位</span><span aria-hidden="true">›</span></button>
-  ${n.rackKind==='custom'?'<button class="mi" data-rename>重新命名</button>':''}
+  ${n.rackKind==='custom'?'<button class="mi" data-rename>修改名稱與 U 數</button>':''}
   ${rackKind(n)?'<button class="mi ctx-delete" data-remove>刪除</button>':'<button class="mi" data-edit>回繪圖編輯</button>'}`;
  pop.replaceChildren(menu);pop.hidden=false;positionPopAt(x,y);
  const cancel=()=>{closePop();source.focus({preventScroll:true})};
@@ -2186,11 +2235,8 @@ function openRackActions(source,clientX,clientY){
   if(b.hasAttribute('data-cancel')){cancel();return}
   if(b.hasAttribute('data-remove')){removeRackExtra(n);return}
   if(b.hasAttribute('data-rename')){
-   editRackName(menu,x,y,n.name,name=>{
-    if(pop.hidden||!source.isConnected||doc!==D())return;
-    closePop();if(n.name===name)return;
-    pushUndo();n.name=name;refreshRackEdit(()=>changed(),n,face);
-   });
+   const rack=rackInventory(rackEntries()).racks.find(r=>r.key===S.rackKey);
+   if(rack)rackCustomForm(menu,x,y,rack,face,rackSpan(n.rackUnit).lo,n);
    return;
   }
   if(b.hasAttribute('data-edit')){closePop();rackEdit(n);return}
@@ -2247,7 +2293,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.47';
+const APP_VER='1.0.48';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3068,7 +3114,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-20" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-21" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
