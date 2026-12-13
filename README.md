@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.51
+# 網路架構速繪 v1.0.52
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -13,6 +13,10 @@
 ### 第一次使用
 
 從右下角或「顯示」選單開啟「使用說明」。選「圖面」→「＋ 新增空白架構圖」，在底部輸入 `Internet - FW1 - Core - SW1`，再按「加入」即可建立第一張圖。若已隱藏底部輸入列，點畫布後按 `/` 即可叫回。
+
+在繪圖模式點選連線，可在右側的「走線」切換直線、上下緩彎、左右緩彎或弧線。對齊的設備適合用直線，想讓線繞過中間的文字時，可選兩個方向的弧線。每條連線的設定會隨 JSON 一起儲存。
+
+工具列保留復原和重做。清空畫布或討論標註的功能在「圖面」選單中，選好範圍後須再按一次確認。
 
 [![使用快速輸入建立 4 台設備和 3 條連線](guide/images/overview.png)](https://sfwangg.github.io/Network-topology-design/guide/#start)
 
@@ -128,7 +132,7 @@ Check Point Gaia 可匯入 `show lldp peers` 輸出。請保留第一行的設�
 
 工具也支援 Check Point、Palo Alto、FortiGate 設定檔、交換器堆疊、HA、VSX、討論模式及 Apple Pencil。可匯出 PNG、SVG、JSON、PowerPoint 與 Excel。
 
-直接打開 [index.html](index.html) 或透過 GitHub Pages 使用。圖面儲存在目前的瀏覽器。換裝置或清除網站資料前，請先匯出 JSON 備份。離線閱讀可開啟 [guide/index.html](guide/index.html)，並保留整個 guide 資料夾。
+直接打開 [index.html](index.html) 或透過 GitHub Pages 使用。圖面儲存在目前的瀏覽器。換裝置或清除網站資料前，請先選「匯出」→「JSON 檔」備份。離線閱讀可開啟 [guide/index.html](guide/index.html)，並保留整個 guide 資料夾。
 
 版本規則：之後每次更新依序為 1.0.1、1.0.2、1.0.3…，變更記錄見 CHANGELOG.md。
 

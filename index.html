@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.51</title>
+<title>網路架構速繪 v1.0.52</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -464,7 +464,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.51</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.52</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -486,7 +486,6 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <div class="seg" id="editTools">
       <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
       <button class="tb" id="redoB" title="重做 (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
-      <button class="tb" id="clearB" title="快速清空畫布"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
     </div>
     <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
     <button class="tb plain" id="viewB" title="顯示 / 隱藏設備 TAG、IP 表、介面註記、Bond 資訊、叢集 VIP 與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
@@ -1111,7 +1110,7 @@ function renderTopology(){
  let lh='',lab='';const {geos,rings,labels}=linkLayout(d);
  for(const G of geos){const {l,pa,pb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
-  const dpath='M'+cablePoints(G).map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L');
+  const dpath=cablePath(G);
   lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.style?' '+G.style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
   if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${pa[0].toFixed(1)}" y="${pa[1].toFixed(1)}">${esc(l.ai)}</text>`;
   if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${pb[0].toFixed(1)}" y="${pb[1].toFixed(1)}">${esc(l.bi)}</text>`;
@@ -1158,6 +1157,62 @@ function legendSVG(x,y){const ks=S.legendOn===false?[]:legendKinds();if(!ks.leng
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
 function renderLegend(d){const ks=S.legendOn===false?[]:legendKinds(d);const el=$('#legend');el.hidden=!ks.length;$('#lgBody').innerHTML=ks.map(k=>`<svg viewBox="0 0 44 14">${lgLine(k,2,7,42)}</svg><span>${LGN[k]}</span>`).join('')}
 function groupFrame(g,ms=g.members.map(nodeBy).filter(Boolean)){const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;return{x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,hx:(x1-x0)/2,hy:(y1-y0)/2}}
+// A curve can keep short straight ends for LACP rings. The editor and SVG use
+// the cubic directly. Labels, hit bounds and editable PPT lines share its samples.
+const CABLE_ROUTES=[['','直線'],['v','上下緩彎'],['h','左右緩彎'],['arc1','弧線（上／左）'],['arc2','弧線（下／右）']];
+function cableCurve(l,from,to,ax,ay,bx,by,offset){
+ const route=l.route;
+ if(!route||!CABLE_ROUTES.some(([id])=>id===route))return null;
+ const dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy);
+ if(len<48)return null;
+ const vertical=route==='v',sBend=vertical||route==='h';
+ if(sBend&&(Math.abs(vertical?dy:dx)<55||Math.abs(vertical?dx:dy)<2))return null;
+ const keepA=!!bondOf(nodeBy(l.a),l.ai),keepB=!!bondOf(nodeBy(l.b),l.bi);
+ const end=(p,x,y,sign,hold)=>{
+  // Keep the native edge anchors for arcs and cluster VPNs.
+  if(hold){
+   const t=sign*Math.min(0.26,115/len);
+   return [p[0]+dx*t,p[1]+dy*t];
+  }
+  if(!sBend||l.kind==='vpn')return p;
+  const spread=sign*Math.min(21,Math.abs(vertical?dx:dy)*.15);
+  const edge=clamp(offset+spread*Math.sign(vertical?dx:dy),-26,26);
+  return vertical?[x+edge,y+31*sign*Math.sign(dy)]:
+                  [x+31*sign*Math.sign(dx),y+edge];
+ };
+ const a=end(from,ax,ay,1,keepA),b=end(to,bx,by,-1,keepB);
+ const w=b[0]-a[0],h=b[1]-a[1];
+ let c,d;
+ if(sBend){
+  const u=vertical?0:w*.53,v=vertical?h*.53:0;
+  // At a bonded end keep the tangent aligned with the lead through the ring.
+  const t=Math.hypot(u,v)/len;
+  c=keepA?[a[0]+dx*t,a[1]+dy*t]:[a[0]+u,a[1]+v];
+  d=keepB?[b[0]-dx*t,b[1]-dy*t]:[b[0]-u,b[1]-v];
+ }else{
+  const mag=(route==='arc1'?-1:1)*Math.min(108,len*.155);
+  const scale=mag*Math.sign(Math.abs(dx)>=Math.abs(dy)?dx:-dy)/len;
+  c=[a[0]+w/3-dy*scale,a[1]+h/3+dx*scale];
+  d=[b[0]-w/3-dy*scale,b[1]-h/3+dx*scale];
+ }
+ const at=t=>{
+  const s=1-t;
+  return [0,1].map(i=>a[i]*s*s*s+3*c[i]*t*s*s+3*d[i]*s*t*t+b[i]*t*t*t);
+ };
+ const steps=clamp(Math.ceil(len/26),10,40);
+ const samples=Array.from({length:steps+1},(_,i)=>at(i/steps));
+ function port(reverse,dist){
+  let i=reverse?steps:0;
+  const step=reverse?-1:1;
+  for(;i+step>=0&&i+step<=steps;i+=step){
+   const p=samples[i],q=samples[i+step],ds=Math.hypot(q[0]-p[0],q[1]-p[1]);
+   if(ds>=dist&&ds>0)return [p[0]+(q[0]-p[0])*dist/ds,p[1]+(q[1]-p[1])*dist/ds];
+   dist-=ds;
+  }
+  return at(.5);
+ }
+ return {a,b,c,d,keepA,keepB,at,port,samples};
+}
 function linkGeoms(obs,d=visibleTopology()){
  obs=obs||obstacles(d);
  const vpnFrame=n=>{const g=n.group&&d.groups.find(g=>g.id===n.group);return g?groupFrame(g):null};
@@ -1172,8 +1227,10 @@ function linkGeoms(obs,d=visibleTopology()){
   const ta=Math.min(trim(ga),len/2-2),tb=Math.min(trim(gb),len/2-2);
   const x1=ax+nx*off+ux*ta,y1=ay+ny*off+uy*ta,x2=bx+nx*off-ux*tb,y2=by+ny*off-uy*tb;
   const seg=Math.hypot(x2-x1,y2-y1);const ea=ga?18:Math.min(uy>.45?nodeBottom(a)-12:34,seg*0.42),eb=gb?18:Math.min(-uy>.45?nodeBottom(b)-12:34,seg*0.42);
-  const ml=midText(l);let mx=(x1+x2)/2,my=(y1+y2)/2;
-  if(ml){const w=tw(ml,FN_SM)+14+(l.kind==='vpn'?14:0)+8;for(const tt of [.5,.42,.58,.34,.66,.26,.74,.2,.8]){const cx=x1+(x2-x1)*tt,cy=y1+(y2-y1)*tt;if(!obs.some(o=>cx+w/2>o.x&&cx-w/2<o.x+o.w&&cy+13>o.y&&cy-13<o.y+o.h)){mx=cx;my=cy;break}}obs.push({x:mx-w/2,y:my-12,w,h:24})}
+  const curve=cableCurve(l,[x1,y1],[x2,y2],ax,ay,bx,by,off);
+  const at=curve?curve.at:t=>[x1+(x2-x1)*t,y1+(y2-y1)*t];
+  const ml=midText(l);let [mx,my]=at(.5);
+  if(ml){const w=tw(ml,FN_SM)+14+(l.kind==='vpn'?14:0)+8;for(const tt of [.5,.42,.58,.34,.66,.26,.74,.2,.8]){const [cx,cy]=at(tt);if(!obs.some(o=>cx+w/2>o.x&&cx-w/2<o.x+o.w&&cy+13>o.y&&cy-13<o.y+o.h)){mx=cx;my=cy;break}}obs.push({x:mx-w/2,y:my-12,w,h:24})}
   // Put labels on opposite sides of parallel cables instead of overprinting them.
   const portPos=(t,x,y,direction)=>{
    if(!t||cnt<2||l.kind!=='eth'||seg<=60)return [x,y];
@@ -1193,8 +1250,10 @@ function linkGeoms(obs,d=visibleTopology()){
    }
    placed.push({x,y,half});return [x,y];
   };
-  const pa=portPos(l.ai,x1+ux*ea,y1+uy*ea,1),pb=portPos(l.bi,x2-ux*eb,y2-uy*eb,-1);
-  out.push({l,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
+  const start=curve&&!curve.keepA?curve.port(false,ea):[x1+ux*ea,y1+uy*ea];
+  const end=curve&&!curve.keepB?curve.port(true,eb):[x2-ux*eb,y2-uy*eb];
+  const pa=portPos(l.ai,...start,1),pb=portPos(l.bi,...end,-1);
+  out.push({l,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,curve,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
  return out}
 function obstacles(d=visibleTopology()){const out=[];for(const n of d.nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
 // Store the table's top-left corner in device coordinates, independent of zoom.
@@ -1412,9 +1471,19 @@ function linkLayout(d=visibleTopology()){
  }
  return {geos,rings,labels};
 }
-function cablePoints(g){
+function cableEnds(g){
  const a=g.leadA||[[g.x1,g.y1]],b=g.leadB||[[g.x2,g.y2]];
- return a.concat(b.slice().reverse());
+ return [g.curve&&!g.curve.keepA?[]:a,g.curve&&!g.curve.keepB?[]:b.slice().reverse()];
+}
+function cablePoints(g){
+ const [a,b]=cableEnds(g);
+ return a.concat(g.curve?.samples||[],b);
+}
+function cablePath(g){
+ const fmt=([x,y])=>x.toFixed(1)+' '+y.toFixed(1);
+ if(!g.curve)return 'M'+cablePoints(g).map(fmt).join('L');
+ const [start,end]=cableEnds(g),{a,b,c,d}=g.curve;
+ return 'M'+[...start,a].map(fmt).join('L')+'C'+[c,d,b].map(fmt).join(' ')+end.map(p=>'L'+fmt(p)).join('');
 }
 function nodeBottom(n){const rg=rtGeom(n);if(rg)return rg.y+rg.H+6;return deviceCaptionY(n)+16}
 function ifGrips({x,y,W,H}){
@@ -1732,8 +1801,10 @@ $('#panelB').onclick=()=>showPanel(!S.panel);
 
 function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
  const d=visibleTopology();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
- if(d.bondShow!==false&&d.nodes.some(n=>n.ifs.some(hasBond))){
-  for(const {x,y,w,h} of linkLayout(d).labels)pts.push([x,y],[x+w,y+h]);
+ if(d.links.some(l=>l.route)||(d.bondShow!==false&&d.nodes.some(n=>n.ifs.some(hasBond)))){
+  const {geos,labels}=linkLayout(d);
+  for(const g of geos)if(g.curve)pts.push(...g.curve.samples);
+  for(const {x,y,w,h} of labels)pts.push([x,y],[x+w,y+h]);
  }
  // Include the VIP labels above the highest cluster in the fit bounds.
  for(const g of d.groups){
@@ -2418,7 +2489,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.51';
+const APP_VER='1.0.52';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2716,6 +2787,7 @@ function nodePanel(n){
  return h;
 }
 function linkPanel(l){
+ const routeField=`<label class="f"><span>走線</span><select class="sel" data-f="route">${CABLE_ROUTES.map(([id,name])=>opt(id,name,l.route||'')).join('')}</select></label><div class="hint">設備在同一行或同一列時，選「弧線」可繞開中間的文字。</div>`;
  const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
@@ -2729,6 +2801,7 @@ function linkPanel(l){
   return `<h2>VPN 連線</h2>${side(a,'ai')}${side(b,'bi')}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="IPsec S2S"></label>
  <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
+ ${routeField}
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
  return `<h2>連線</h2>
  <div class="card"><b>${esc(a.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(a,l.ai,'ai')}</label>${ia?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="a" value="${esc(ia.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
@@ -2736,6 +2809,7 @@ function linkPanel(l){
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="VLAN 10 / 10.1.1.0/30"></label>
  <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
+ ${routeField}
  ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(LGN[autoMedia])+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['fc','FC'],['other','其他']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label><label class="f"><span>速率</span><select class="sel" data-f="speed">${speeds.map(x=>opt(x,x||'—',l.speed||'')).join('')}</select></label></div>${l.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}`:''}
  ${isFC?`<label class="f"><span>FC 備註</span><input class="in" data-f="fcNote" value="${esc(l.fcNote||'')}" placeholder="例如 Fabric A、跳線編號 A01"></label>`:''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
@@ -2920,6 +2994,9 @@ insp.addEventListener('change',e=>{
  if(f==='rtShow'){pushUndo();o[f]=el.checked;changed();return}
  if(f==='type'){pushUndo();const g=groupOf(o);if(g&&g.vendor!=='stack'&&!canHA(el.value))dissolve(g);if(g&&g.vendor==='stack'&&!stackable(el.value))dissolve(g);o.type=el.value;if(!modelBy(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
  if(f==='model'){pushUndo();o.model=el.value;mergeModel(o);const p=peerOf(o);if(p){p.model=o.model;mergeModel(p)}changed();return}
+ if(f==='route'&&kindOf(o)==='link'){
+  pushUndo();if(el.value)o.route=el.value;else delete o.route;changed();return;
+ }
  if(f==='kind'||f==='media'||f==='speed'){pushUndo();o[f]=el.value;const t=o.twin&&byId(o.twin);if(t&&f!=='kind')t[f]=el.value;changed();return}
  if(el.dataset.g==='mode'){pushUndo();groupOf(o).mode=el.value;changed();return}
  if(el.dataset.g==='mirror'||el.dataset.g==='sync'){pushUndo();groupOf(o)[el.dataset.g]=el.checked;changed();return}
@@ -3181,7 +3258,7 @@ function openCanvasMenu(x,y,target,onBackground){
 }
 
 function closePop(){pop.hidden=true}
-document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB,#clearB'))closePop()});
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB'))closePop()});
 function clearPop(anchor){const d=D();const nDraw=rackEntries(d).length+d.zones.length+d.notes.length+d.ink.length,nDisc=d.disc.pins.length+d.disc.ink.length;
  const item=(k,t,sub,dis)=>`<button class="mi" data-clr="${k}"${dis?' disabled style="opacity:.4"':''}><span>${t}</span><small>${sub}</small></button>`;
  openPop(anchor,`<div style="min-width:280px"><b style="display:block;padding:4px 10px 6px">快速清空</b>
@@ -3195,7 +3272,6 @@ pop.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b||b
  if(k==='all'){delete d.hiddenTags;d.nodes=[];d.rackExtras=[];d.links=[];d.zones=[];d.notes=[];d.ink=[];d.groups=[];d.disc={topic:'',date:'',people:'',summary:'',pins:[],ink:[]}}
  else if(k==='ink')d.ink=[];else if(k==='disc'){d.disc.pins=[];d.disc.ink=[]}else if(k==='dink')d.disc.ink=[];
  S.sel.clear();closePop();changed();toast('已清空，可按「復原」還原')});
-$('#clearB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-clr]')){closePop();return}clearPop(e.currentTarget)};
 function tagOptions(d){
  const rows=tagCounts(d),off=hiddenTags(d);
  if(!rows.length||(!rows[0][0]&&!off.has('')))return '<div class="tag-view"><b style="padding:0 6px">設備 TAG</b><div class="hint">在設備側欄新增 TAG 後，就能在這裡勾選要顯示的設備。</div></div>';
@@ -3279,7 +3355,7 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
  try{if(data.length>240000){toast('這張圖太大，無法同步到帳號（仍存在本機）')}else{await cloud.db.doc(cloud.col+'/'+d.id).set({name:d.name,updated:d.updated,data});const it=cloudList.find(x=>x.id===d.id);if(it){it.updated=d.updated;it.name=d.name}else cloudList.push({id:d.id,name:d.name,updated:d.updated})}}
  catch(e){cloud.err=true}
  cloudBusy=false;updSync();if(cloudDirty)pushCloud()}
-function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
+function syncText(){return '圖面會自動儲存在這台裝置。換裝置前，請選「匯出」→「JSON 檔」備份，再到另一台選「圖面」→「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
 function normalize(d){normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
@@ -3296,7 +3372,6 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="new"><span>＋ 新增空白架構圖</span></button>
  <button class="mi" data-p="sample"><span>開啟範例圖</span><small>總部 HA＋分點 VPN</small></button>
  <button class="mi" data-p="copy"><span>複製目前這張</span></button>
- <button class="mi" data-p="json"><span>匯出 JSON</span><small>帶到其他裝置</small></button>
  <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
  <div class="sep"></div>
  ${window.claude?'':`<a class="mi" href="guide/hq-branch.json" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
@@ -3305,11 +3380,13 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <div class="sep"></div>`}
  ${docs.map(x=>`<button class="mi${x.id===D().id?' cur':''}" data-p="open" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><small>${fmtT(x.updated)}</small></button>`).join('')}
  <div class="sep"></div>
+ ${S.mode==='rack'?'':`<button class="mi" data-p="clear"><span>${S.mode==='disc'?'清空討論標註…':'清空畫布…'}</span><small>選擇清空範圍</small></button>`}
  <button class="mi" data-p="del" style="color:var(--bad)"><span>刪除目前這張</span></button>
  <div class="hint" style="padding:6px 10px">${esc(syncText())}</div></div>`)};
 pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
  if(p==='new'){saveLocal();loadDoc(blank());saveLocal();closePop()}
  else if(p==='sample')openSample();
+ else if(p==='clear'){clrArm={k:null,t:0};clearPop($('#projB'))}
  else if(p==='copy'){saveLocal();const c=JSON.parse(JSON.stringify(D()));c.id=uid('d');c.name=D().name+' 副本';c.updated=Date.now();loadDoc(c);saveLocal();scheduleSave();closePop()}
  else if(p==='import'){$('#fileIn').click();closePop()}
  else if(p==='cfg'){closePop();openCfg()}
