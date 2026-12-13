@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.50
+# 網路架構速繪 v1.0.51
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -16,9 +16,13 @@
 
 [![使用快速輸入建立 4 台設備和 3 條連線](guide/images/overview.png)](https://sfwangg.github.io/Network-topology-design/guide/#start)
 
-選「端點」→「Storage」可加入儲存設備。也可以在快速輸入列輸入 `SW1 - Storage1`，或用 `Backup:storage` 指定設備名稱。
+選「端點」可加入「一般PC」（桌機圖示）、「移動裝置」（筆電圖示）或「平板/手機」。快速輸入 `Laptop1 - AP1 - Mobile1` 可將筆電和平板或手機接到同一台 AP。
 
-選「其他」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
+選「儲存」→「NAS」可加入網路附加儲存設備，預設有 `eth0` 和 `eth1`。輸入 `PC1 - SW1 - NAS1` 可將一般PC 和 NAS 接到同一台交換器，或用 `Backup:nas` 自訂 NAS 名稱。
+
+選「儲存」→「Storage」可加入儲存設備。也可以在快速輸入列輸入 `SW1 - Storage1`，或用 `Backup:storage` 指定設備名稱。
+
+選「儲存」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
 
 點選實體線路，在「線材」選擇「FC」即可輸入「FC 備註」。連到 `fc1/1` 等 FC 介面時會自動使用粉紅色實線。也可快速輸入 `SAN-SW1 - Storage1 #32G FC`，再點選線路補上備註。
 
@@ -68,7 +72,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 ### 用右鍵新增設備或刪除物件
 
-在「繪圖」模式的空白處或物件上按右鍵，從「新增設備」下方的「網路、其他、外部、端點、防火牆」選擇設備類型。新設備會出現在點擊處或附近空位，不會自動連線。Maestro MHO 和 Check Point SMS 位於「防火牆」，SAN Switch 和 Wi-Fi AP 位於「其他」。
+在「繪圖」模式的空白處或物件上按右鍵，從「新增設備」下方的「網路、其他、外部、端點、儲存、防火牆」選擇設備類型。新設備會出現在點擊處或附近空位，不會自動連線。Maestro MHO 和 Check Point SMS 位於「防火牆」，NAS、Storage 和 SAN Switch 位於「儲存」，Wi-Fi AP 位於「其他」。
 
 在 L2 Switch 或 L3 Core 上按右鍵選「建立堆疊」，預設共兩台。之後可在任一成員上按右鍵選「增加堆疊成員」。在支援 HA 的防火牆或 Maestro MHO 上按右鍵選「新增 HA 設備」，即可加入第二台並建立同步連線。若已在該設備的屬性面板選好堆疊台數或 HA 模式，右鍵選單會沿用這項設定。
 
