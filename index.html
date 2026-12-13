@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.31</title>
+<title>網路架構速繪 v1.0.32</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -62,6 +62,7 @@ button{font:inherit;color:inherit}
 #fly .fh{font-size:12px;color:var(--mute);font-weight:650;padding:0 2px 4px}
 #fly .fr{display:flex;gap:4px;max-width:calc(100vw - 38px)}
 #fly .pi{width:84px;touch-action:none}
+@media(max-width:560px){#fly .fr:has(>.pi:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr)}#fly .fr:has(>.pi:nth-child(6)) .pi{width:100%}}
 .ph{font-size:11px;color:var(--mute);padding:8px 4px 2px;text-align:center}
 #stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--bg);touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
@@ -151,7 +152,10 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .canvas-menu svg{width:25px;height:25px;flex:none}
 .canvas-menu .ctx-title{padding:6px 10px 4px;color:var(--mute);font-size:12px}
 .canvas-menu .ctx-next{margin-left:auto;color:var(--mute)}
-.canvas-menu .ctx-delete{color:var(--bad);justify-content:space-between}
+.canvas-menu .ctx-action{justify-content:space-between}
+.canvas-menu .ctx-action span{flex:none}
+.canvas-menu .ctx-delete{color:var(--bad)}
+.canvas-menu .mi:disabled{opacity:.55;cursor:default;background:transparent}
 .canvas-menu small{overflow:hidden;text-overflow:ellipsis}
 .sep{height:1px;background:var(--line);margin:6px 0}
 #modal{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.45);display:grid;place-items:center;padding:16px}
@@ -302,7 +306,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.31</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.32</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -363,7 +367,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-4" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-5" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -599,31 +603,46 @@ function addNode(type,x,y,o={}){
 }
 // Keep the device snapshot in this tab, separate from the text clipboard.
 let copiedNodes=null;
+function nodesForCopy(target){
+ if(target&&!S.sel.has(target.id))return [target];
+ return D().nodes.filter(n=>S.sel.has(n.id));
+}
+function copyLabel(nodes){
+ return nodes.length===1?(nodes[0].name||TYPES[nodes[0].type].label):nodes.length+' 台設備';
+}
+function copyNodes(nodes,metaKey=false){
+ copiedNodes={snapshot:JSON.stringify(nodes),label:copyLabel(nodes)};
+ toast(`已複製 ${nodes.length} 台設備，可在空白處按右鍵貼上或按 ${metaKey?'⌘':'Ctrl+'}V`);
+}
 function editingText(target){
  return ['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable;
 }
 function nodeClipboard(e,key){
  if(S.mode!=='draw'||act||!$('#modal').hidden||editingText(e.target)||editingText(document.activeElement))return;
  if(key==='c'){
-  const nodes=D().nodes.filter(n=>S.sel.has(n.id));
+  const nodes=nodesForCopy();
   if(!nodes.length)return;
-  e.preventDefault();copiedNodes=JSON.stringify(nodes);
-  toast(`已複製 ${nodes.length} 台設備，按 ${e.metaKey?'⌘':'Ctrl+'}V 貼上`);
+  e.preventDefault();copyNodes(nodes,e.metaKey);
  }else if(key==='v'&&copiedNodes){
-  e.preventDefault();pasteNodes(copiedNodes);
+  e.preventDefault();pasteNodes(copiedNodes.snapshot);
  }
 }
 // Some browsers send the clipboard command without a preceding shortcut keydown.
 document.addEventListener('copy',e=>nodeClipboard(e,'c'));
 document.addEventListener('paste',e=>nodeClipboard(e,'v'));
-function nearbyOffset(nodes){
+function nearbyOffset(nodes,point){
  const {width,height}=cv.getBoundingClientRect(),{x,y,k}=S.view;
  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
  const visible=(px,py,pad=32)=>px*k+x>=pad&&px*k+x<=width-pad&&py*k+y>=pad&&py*k+y<=height-pad;
  // Allow half a grid cell for snapping at the edge. Recenter only after panning away.
- const near=visible(cx,cy,-6*k);
- const dx=near?0:snap((width/2-x)/k-cx),dy=near?0:snap((height/2-y)/k-cy);
+ let dx=0,dy=0;
+ if(point){
+  // Translate the whole selection once so spacing survives a paste at the cursor.
+  dx=Math.round(snap(point.x)-cx);dy=Math.round(snap(point.y)-cy);
+ }else if(!visible(cx,cy,-6*k)){
+  dx=snap((width/2-x)/k-cx);dy=snap((height/2-y)/k-cy);
+ }
  for(let ring=0;ring<=6;ring++){
   for(let col=ring;col>=-ring;col--)for(let row=ring;row>=-ring;row--){
    if(Math.max(Math.abs(col),Math.abs(row))!==ring)continue;
@@ -634,8 +653,8 @@ function nearbyOffset(nodes){
  }
  return {ox:dx+48,oy:dy+48};
 }
-function pasteNodes(snapshot){
- const nodes=JSON.parse(snapshot),{ox,oy}=nearbyOffset(nodes);
+function pasteNodes(snapshot,point){
+ const nodes=JSON.parse(snapshot),{ox,oy}=nearbyOffset(nodes,point);
  pushUndo();
  for(const n of nodes){
   n.id=uid('n');n.name=nextName(n.type);n.x+=ox;n.y+=oy;
@@ -954,7 +973,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['mho','sms','sansw','ap'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','storage','users','mgmt'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw','mho','sms'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['sansw','ap'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','storage','users','mgmt'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -1131,6 +1150,7 @@ cv.addEventListener('contextmenu',e=>{
  if(act||S.mode==='rack')return;
  const {clientX:x,clientY:y}=e;
  let target=byId(hitInfo(e.target).id);
+ const onBackground=!target;
  // Zone and cluster backgrounds normally let left-clicks pass through for panning.
  if(!target){
   const bg=$$('.zone > .zb,.hagrp > rect',world).reverse().find(el=>{
@@ -1139,7 +1159,7 @@ cv.addEventListener('contextmenu',e=>{
   });
   if(bg)target=byId(hitInfo(bg).id);
  }
- if(S.mode==='draw'||canDelete(target))openCanvasMenu(x,y,target);
+ if(S.mode==='draw'||canDelete(target))openCanvasMenu(x,y,target,onBackground);
 });
 
 function openEdit(id){S.sel=new Set([id]);showPanel(true);renderWorld();renderInsp();setTimeout(()=>{const f=$('#insp [data-focus]');if(f){f.focus();f.select&&f.select()}},30)}
@@ -1427,7 +1447,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.31';
+const APP_VER='1.0.32';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1848,11 +1868,12 @@ function contextAdd(type,point){
  if(S.tool!=='select')setTool('select');
  changed();
 }
-function openCanvasMenu(x,y,target){
+function openCanvasMenu(x,y,target,onBackground){
  const point=toWorld(x,y),doc=D();
  const groups=['net','oth','ext','end','fw'].map(k=>PALETTE.find(g=>g.k===k));
  const icon=t=>`<svg viewBox="-31 -31 62 62" aria-hidden="true">${glyph(t)}</svg>`;
  const kind=kindOf(target);
+ const sources=kind==='node'&&S.mode==='draw'?nodesForCopy(target):[];
  const label=target&&({
   node:target.name,zone:target.name||'區域',group:'群組（保留設備）',
   link:target.twin?'連線及同步線路':'連線',note:'文字便條',ink:'手寫筆跡',
@@ -1866,7 +1887,9 @@ function openCanvasMenu(x,y,target){
    html=`<button class="mi" data-back aria-label="返回新增設備">‹　${group.h}</button><div class="sep"></div>`;
    html+=group.ts.map(t=>`<button class="mi" data-add="${t}">${icon(t)}${TYPES[t].label}</button>`).join('');
   }else{
-   if(canDelete(target))html=`<button class="mi ctx-delete" data-remove><span>刪除</span><small>${esc(label)}</small></button>`;
+   if(sources.length)html+=`<button class="mi ctx-action" data-copy><span>複製</span><small>${esc(copyLabel(sources))}</small></button>`;
+   if(onBackground&&S.mode==='draw')html+=`<button class="mi ctx-action" data-paste${copiedNodes?'':' disabled'}><span>貼上</span><small>${copiedNodes?esc(copiedNodes.label):'先複製設備'}</small></button>`;
+   if(canDelete(target))html+=`<button class="mi ctx-action ctx-delete" data-remove><span>刪除</span><small>${esc(label)}</small></button>`;
    if(S.mode==='draw'){
     if(html)html+='<div class="sep"></div>';
     html+='<div class="ctx-title">新增設備</div>';
@@ -1880,7 +1903,11 @@ function openCanvasMenu(x,y,target){
  }
  menu.onclick=e=>{
   const b=e.target.closest('button');if(!b||pop.hidden||D()!==doc)return;
-  if(b.hasAttribute('data-remove')){
+  if(b.hasAttribute('data-copy')&&sources.length&&S.mode==='draw'){
+   closePop();copyNodes(sources);
+  }else if(b.hasAttribute('data-paste')&&onBackground&&copiedNodes&&S.mode==='draw'){
+   closePop();pasteNodes(copiedNodes.snapshot,point);
+  }else if(b.hasAttribute('data-remove')){
    closePop();
    if(canDelete(target)&&byId(target.id)===target)deleteSel([target.id]);
   }else if(b.dataset.add&&S.mode==='draw'){
@@ -1915,7 +1942,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-4" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-5" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();

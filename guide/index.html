@@ -235,7 +235,7 @@
         </figure>
       </div>
       <h3>加入 Check Point Maestro 與管理伺服器</h3>
-      <p>展開設備列的「其他」，選 MHO（Maestro Orchestrator）或 SMS（Security Management Server），再點畫布放置。MHO 有 140、170、175 三種型號。要畫雙機備援，可在 MHO 屬性按「建立 HA 第二台」。</p>
+      <p>展開設備列的「防火牆」，選 Maestro MHO（Maestro Orchestrator）或 Check Point SMS（Security Management Server），再點畫布放置。MHO 有 140、170、175 三種型號。要畫雙機備援，可在 MHO 屬性按「建立 HA 第二台」。</p>
       <p>在空白圖面輸入下列指令，會建立兩台 MHO-170 和一台 SMS。兩台 MHO 之間會自動畫出 Sync 線，SMS 的連線可依實際架構補上。</p>
       <div class="command"><code>MHO:mho170 ha; SMS:sms</code></div>
       <figure>
@@ -346,6 +346,7 @@
       <h3>指令沒畫出預期的圖？</h3>
       <p>確認底部按鈕是「加入」。若顯示「記下」，代表仍在討論模式。短橫線兩側要留空格，例如 <code>FW1 - Core</code>。同名設備會沿用，想重練可另開空白圖。</p>
       <h3>畫布右鍵選單</h3>
+      <p>在設備上按右鍵選「複製」，再到空白處按右鍵選「貼上」。若已選取多台設備，在其中一台上按右鍵即可整批複製，貼上時會保留相對位置。右鍵選單和鍵盤快捷鍵可交替使用。</p>
       <p>在「繪圖」畫布按右鍵，從「網路、其他、外部、端點、防火牆」選擇要新增的設備。在物件上按右鍵還可選「刪除」。刪除群組會保留成員設備。按 Esc 收起選單，按 Ctrl+Z 復原操作。</p>
       <h3>常用鍵盤操作</h3>
       <p>先點畫布離開輸入欄位。Mac 可用 <kbd>⌘</kbd> 取代 <kbd>Ctrl</kbd>。</p>
