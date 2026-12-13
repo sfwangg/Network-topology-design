@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.41</title>
+<title>網路架構速繪 v1.0.42</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -67,6 +67,12 @@ button{font:inherit;color:inherit}
 #stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--bg);touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
 #cv.panning{cursor:grabbing}
+#cv.ip-movable [data-h="iptable"]{cursor:grab}
+#cv.ip-movable rect[data-h="iptable"]:hover,#cv rect.ip-dragging{stroke:var(--sel);stroke-width:1.5}
+#cv:has(.ip-dragging),#cv:has(.ip-dragging) [data-h="iptable"]{cursor:grabbing!important}
+.if-heading{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.if-heading button{background:none;border:0;border-radius:6px;padding:5px;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;margin-left:auto}
+.if-heading button:hover{background:var(--hover)}
 #insp{grid-row:2;grid-column:3;width:min(clamp(380px,34vw,440px),100vw);border-left:1px solid var(--line);background:var(--chrome);overflow-y:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 24px 16px;-webkit-overflow-scrolling:touch}
 #insp.closed{display:none}
 #cmd{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--chrome)}
@@ -337,7 +343,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.41</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.42</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -398,7 +404,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-14" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-15" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -950,6 +956,8 @@ function visibleVips(d,g){
  return d.vipShow!==false&&g.vendor==='cp'?Object.entries(g.vips||{}).filter(([,ip])=>ip):[];
 }
 function renderTopology(){
+ cv.classList.toggle('ip-movable',S.mode==='draw'&&S.tool==='select');
+ const draggingIP=act?.type==='move'&&act.moved&&act.hi.h==='iptable'?act.hi.id:null;
  const d=D(),sel=S.sel;let h='';
  const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
  for(const z of d.zones){const c=ZC[z.color]||ZC.blue;const s=sel.has(z.id);const tw_=tw(z.name,'700 13px '+F_UI)+20;
@@ -974,7 +982,7 @@ function renderTopology(){
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
- for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
+ for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib${draggingIP===n.id?' ip-dragging':''}" data-h="iptable" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
  h+=lh;
  for(const {x,y,rx,ry,angle} of rings)h+=`<ellipse class="bond-ring" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${angle} ${x} ${y})" fill="none" stroke="${BOND_COLOR}" stroke-width="2.4" pointer-events="none"/>`;
  for(const n of d.nodes)h+=nodeSVG(n,sel.has(n.id),used.get(n.id));
@@ -1049,7 +1057,13 @@ function linkGeoms(obs=obstacles()){const d=D();const out=[];const portLabels=ne
   out.push({l,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
  return out}
 function obstacles(){const out=[];for(const n of D().nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
-function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;const m=modelBy(n.type,n.model);const sub=m?m.n:'';
+// Store the table's top-left corner in device coordinates, independent of zoom.
+const hasIfPosition=n=>Number.isFinite(n.ifX)&&Number.isFinite(n.ifY);
+function resetIfPosition(n){
+ if(S.mode!=='draw'||!hasIfPosition(n))return;
+ pushUndo();delete n.ifX;delete n.ifY;changed();
+}
+function ifGeom(n,used,automatic=false){const rows=shownIfs(n,used);if(!rows.length)return null;const m=modelBy(n.type,n.model);const sub=m?m.n:'';
  const nameW=Math.max(tw(n.name,FN_NAME),sub?tw(sub,FN_SM):0);let bx=Math.max(44,nameW/2+10);const gp=groupOf(n)&&groupOf(n).vendor!=='stack'?peerOf(n):null;
  // Count interfaces before wrapping notes so a long note doesn't displace other ports.
  const shown=rows.slice(0,14),more=rows.length-shown.length;
@@ -1063,9 +1077,11 @@ function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;
  const cw=Math.max(...shown.map(i=>tw(i.n,FN_SM)))+10;
  const iw=Math.max(...list.map(i=>tw(i.text,FN_MONO)));
  const W=cw+iw+18,H=list.length*17+(more?17:0)+8;if(gp&&gp.x>n.x)bx=-bx-W;
- return{x:bx,y:-30,W,H,list,more,cw,iw}}
+ const placed=!automatic&&hasIfPosition(n);
+ return{x:placed?n.ifX:bx,y:placed?n.ifY:-30,W,H,list,more,cw,iw}}
 function rtGeom(n){const rts=(n.routes||[]).filter(r=>r.dst);if(!rts.length||!D().rtShow||n.rtShow===false)return null;
- const max=8,list=rts.slice(0,max);let by=deviceCaptionY(n)+12;{const ib=ifGeom(n,usedIfs(n.id));if(ib&&ib.x<40&&ib.x+ib.W>-40||ib&&ib.y+ib.H+10>by&&ib.x<200)by=Math.max(by,ib.y+ib.H+10)}const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
+ // Moving just the IP table must not drag the routing table with it.
+ const max=8,list=rts.slice(0,max);let by=deviceCaptionY(n)+12;{const ib=ifGeom(n,usedIfs(n.id),true);if(ib&&ib.x<40&&ib.x+ib.W>-40||ib&&ib.y+ib.H+10>by&&ib.x<200)by=Math.max(by,ib.y+ib.H+10)}const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
  const W=Math.max(tw('路由表',FN_SM),...list.map(r=>tw(txt(r),'11px '+F_MONO)))+16,H=18+list.length*15+(rts.length>max?15:0)+4;
  return{x:-W/2,y:by,W,H,list,more:rts.length-list.length,txt}}
 const PIN_ST={open:['討論中','#2563eb'],todo:['待辦','#c026d3'],done:['已確認','#16a34a']};
@@ -1129,7 +1145,7 @@ function bondRings(geos){
   const d=straight?distance:42;
   const x=n.x+u*d+v*center,y=n.y+v*d-u*center,ry=(hi-lo)/2+10;
   const rx=5;
-  rings.push({bond,x,y,rx,ry,u,v,angle:v?90:0});
+  rings.push({n,bond,x,y,rx,ry,u,v,angle:v?90:0});
   // Keep the port names outside the ring, including the longer names on optical ports.
   for(const {g,a,dx,dy} of legs){
    const pos=a?g.pa:g.pb,name=a?g.l.ai:g.l.bi;
@@ -1143,6 +1159,22 @@ function bondRings(geos){
   }
  }
  return rings;
+}
+// Match the complete parent name, so bond10.11 does not appear under bond1.
+// Wrap only between IDs. Include all subinterfaces, even those beyond the IP table preview.
+function bondVlanLines(n,bond,font){
+ const parent=bond.n.toLowerCase(),ids=new Set();
+ for(const i of n.ifs){
+  const sub=bondVlan(i.n);
+  if(sub&&sub.parent.toLowerCase()===parent)ids.add(sub.id);
+ }
+ const lines=[];let line='';
+ for(const id of [...ids].sort((a,b)=>a-b)){
+  if(line&&tw(line+'、'+id,font)>300){lines.push(line);line=''}
+  line+=line?'、'+id:'VLAN '+id;
+ }
+ if(line)lines.push(line);
+ return lines;
 }
 // Bond captions are independent of the interface table. Share positions across
 // the canvas, image export, PowerPoint and fit-to-screen.
@@ -1160,10 +1192,11 @@ function linkLayout(){
   }
  }
  for(const r of rings)reserve(r.x,r.y,2*(r.angle?r.ry:r.rx),2*(r.angle?r.rx:r.ry));
- for(const {bond,x,y,rx,ry,u,v} of rings){
+ for(const {n,bond,x,y,rx,ry,u,v} of rings){
   const note=D().ifNoteShow!==false?ifNote(bond):'';
   const text=[bond.n,bond.ip,bond.vlan,note].map(s=>String(s||'').trim()).filter(Boolean).join(' · ');
   const font='600 '+FN_MONO,lines=tw(text,font)<=300?[text]:wrapText(text,300,font);
+  lines.push(...bondVlanLines(n,bond,font));
   const w=Math.max(...lines.map(t=>tw(t,font)))+12,h=lines.length*16+2;
   // Extend away from the device, above the ring. For vertical runs, try both sides.
   const gap=(v?ry:rx)+6,top=y-(v?rx:ry)-6-h;
@@ -1209,11 +1242,11 @@ function nodeSVG(n,s,used){
  if(r){const w=tw(r.label,'700 10.5px '+F_UI)+14;h+=`<rect class="rb ${r.active?'act':'stb'}" x="${-w/2}" y="-45" width="${w}" height="17" rx="8.5"/><text class="role rl ${r.active?'act':'stb'}" y="-36.5">${esc(r.label)}</text>`}
  if(n.issue)h+=`<circle class="ibad" cx="-28" cy="-28" r="10"/><text class="ibadt" x="-28" y="-27.5">!</text>`;
  const ib=ifGeom(n,used);
- if(ib){const {x:bx,list,more,cw}=ib;
-  h+=`<g>`;
-  list.forEach((i,k)=>{const y=-30+4+k*17+12;const p=parseIP(i.ip);const bad=p&&p.bad;
+ if(ib){const {x:bx,y:by,list,more,cw}=ib;
+  h+=`<g data-h="iptable">`;
+  list.forEach((i,k)=>{const y=by+16+k*17;const p=parseIP(i.ip);const bad=p&&p.bad;
    h+=`<text class="in th" x="${bx+8}" y="${y}">${esc(i.n)}</text><text class="ip th${bad?' bad':''}${i.empty?' empty':''}" x="${bx+8+cw}" y="${y}">${esc(i.text)}</text>`});
- if(more)h+=`<text class="in th" x="${bx+8}" y="${-30+4+list.length*17+12}">+${more} 個介面</text>`;
+ if(more)h+=`<text class="in th" x="${bx+8}" y="${by+16+list.length*17}">+${more} 個介面</text>`;
   h+=`</g>`}
  const rg=rtGeom(n);
  if(rg){const {x,y:by,W,H,list,more,txt}=rg;
@@ -1335,6 +1368,13 @@ function startAct(e){
  if(tool==='zone'){act={...base,type:'zone'};return}
  if(tool==='text'){act={...base,type:'text'};return}
  if(hi.h==='handle'||(tool==='link'&&hi.k==='node')){const nid=hi.id||[...S.sel][0];act={...base,type:'link',from:nid};return}
+ if(tool==='select'&&hi.h==='iptable'){
+  const n=nodeBy(hi.id),ib=ifGeom(n,usedIfs(n.id));
+  if(!ib)return;
+  S.sel=new Set([n.id]);
+  act={...base,type:'move',tapId:n.id,items:[{o:n,x:ib.x,y:ib.y,kx:'ifX',ky:'ifY'}]};
+  renderWorld();renderInsp();return;
+ }
  if(hi.h==='zresize'){const z=byId(hi.id);act={...base,type:'zresize',z,ow:z.w,oh:z.h};return}
  if(tool==='select'&&hi.k&&hi.k!=='ink'&&(hi.k!=='zone'||hi.h==='zmove')){
   let id=hi.id;if(hi.k==='group'){const g=byId(id);S.sel=new Set(g.members);}
@@ -1508,7 +1548,7 @@ function autoLayout(){
  for(const u of units){let l=Infinity,r=-Infinity,t=Infinity,bt=-Infinity;
   for(const m of u.ms){const ib=ifGeom(m,usedIfs(m.id)),rg=rtGeom(m),nw=Math.max(50,tw(m.name,FN_NAME)/2+8);
    l=Math.min(l,m.x-nw,ib?m.x+ib.x:Infinity,rg?m.x+rg.x:Infinity);r=Math.max(r,m.x+nw,ib?m.x+ib.x+ib.W:-Infinity,rg?m.x+rg.x+rg.W:-Infinity);
-   t=Math.min(t,m.y-50);bt=Math.max(bt,m.y+nodeBottom(m),ib?m.y+ib.y+ib.H:-Infinity)}
+   t=Math.min(t,m.y-50,ib?m.y+ib.y:Infinity);bt=Math.max(bt,m.y+nodeBottom(m),ib?m.y+ib.y+ib.H:-Infinity)}
   if(u.g&&!u.st)t-=30+visibleVips(d,u.g).length*15;
   u.l=l;u.r=r;u.t=t;u.b=bt;u.w=r-l}
  /* 5. 通用排列：逐層往下，每個項目盡量放在上一層相連項目的正下方，不重疊 */
@@ -1727,7 +1767,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.41';
+const APP_VER='1.0.42';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1937,7 +1977,7 @@ function nodePanel(n){
    <div class="acts"><button class="btn sm" data-a="swap">切換主備（模擬 failover）</button><button class="btn sm" data-a="selpeer">選取另一台</button><button class="btn sm warn" data-a="unha">解除 HA</button></div></div>`}
  }
  // interfaces
- h+=`<h3>介面與 IP / Mask <span class="hint">（藍點＝已接線）</span></h3>
+ h+=`<h3 class="if-heading">介面與 IP / Mask <span class="hint">（藍點＝已接線）</span>${hasIfPosition(n)?'<button data-a="resetip">重設 IP 表位置</button>':''}</h3>
  <div class="ifh"><span></span><span>介面</span><span>IP / Mask</span><span>VLAN/Zone</span><span class="if-note-head">註記</span><span></span></div><div class="ift">`;
  h+=interfaceRows(n);
  h+=`</div><div class="acts"><button class="btn sm" data-a="addif">＋新增介面</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
@@ -2215,6 +2255,7 @@ insp.addEventListener('click',e=>{
   case 'stackall':S.sel=new Set(groupOf(o).members);renderWorld();renderInsp();break;
   case 'swap':{pushUndo();const g=groupOf(o);g.swap=!g.swap;changed();toast(`Failover：${nodeBy(g.members[g.swap?1:0]).name} 成為 ${HAV[g.vendor].roles[g.mode][0]}`);break}
   case 'selpeer':{const p=peerOf(o);if(p){S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
+  case 'resetip':resetIfPosition(o);break;
   case 'bondvlan':newBondVlan(b,o,o.ifs[+b.dataset.if]);break;
   case 'addif':pushUndo();o.ifs.push({n:nextIfName(o),ip:'',vlan:''});changed();focusLast('[data-ff=n]');break;
   case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n)&&!i.n.includes('.'))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
@@ -2341,6 +2382,7 @@ function openCanvasMenu(x,y,target,onBackground){
    html+=group.ts.map(t=>`<button class="mi" data-add="${t}">${icon(t)}${TYPES[t].label}</button>`).join('');
   }else{
    if(sources.length)html+=`<button class="mi ctx-action" data-copy><span>複製</span><small>${esc(copyLabel(sources))}</small></button>`;
+   if(kind==='node'&&S.mode==='draw'&&hasIfPosition(target))html+=`<button class="mi ctx-action" data-reset-ip><span>重設 IP 表位置</span><small>${esc(label)}</small></button>`;
    if(option)html+=`<button class="mi ctx-action" data-extend="${option.key}"><span>${option.label}</span><small>${esc(option.detail)}</small></button>`;
    if(onBackground&&S.mode==='draw')html+=`<button class="mi ctx-action" data-paste${copiedNodes?'':' disabled'}><span>貼上</span><small>${copiedNodes?esc(copiedNodes.label):'先複製設備'}</small></button>`;
    if(canDelete(target))html+=`<button class="mi ctx-action ctx-delete" data-remove><span>刪除</span><small>${esc(label)}</small></button>`;
@@ -2359,6 +2401,8 @@ function openCanvasMenu(x,y,target,onBackground){
   const b=e.target.closest('button');if(!b||pop.hidden||D()!==doc)return;
   if(b.hasAttribute('data-copy')&&sources.length&&S.mode==='draw'){
    closePop();copyNodes(sources);
+  }else if(b.hasAttribute('data-reset-ip')&&kind==='node'){
+   closePop();resetIfPosition(target);
   }else if(option&&b.dataset.extend===option.key){
    closePop();extendGroup(target,option.key);
   }else if(b.hasAttribute('data-paste')&&onBackground&&copiedNodes&&S.mode==='draw'){
@@ -2393,7 +2437,7 @@ $('#clearB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-clr]')){closeP
 function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor,`<div style="padding:2px 4px;min-width:250px"><b style="display:block;padding:4px 6px 6px">圖上顯示</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="if"${ifOn?' checked':''}>IP 表（介面與 IP）</label>
  <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifall"${d.ifMode==='all'?' checked':''}${ifOn?'':' disabled'}>連空白介面也列出</label>
- <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="bond"${d.bondShow!==false?' checked':''}>Bond 資訊（名稱、IP、VLAN/Zone）</label>
+ <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="bond"${d.bondShow!==false?' checked':''}>Bond 資訊（名稱、IP、VLAN/Zone、子介面 VLAN）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="ifnote"${d.ifNoteShow!==false?' checked':''}>顯示介面註記（IP 表與 Bond）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="vip"${d.vipShow!==false?' checked':''}>叢集 VIP（虛擬 IP）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="rt"${d.rtShow?' checked':''}>路由表</label>
@@ -2401,7 +2445,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-14" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-15" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
