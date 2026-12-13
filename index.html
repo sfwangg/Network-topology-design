@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.1.0</title>
+<title>網路架構速繪 v1.1.1</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -295,6 +295,39 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 #app.rack :is(#editTools,#penModeB,#layoutB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
 #app.rack #stage.measuring{display:block;position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app.rack #top .sp{display:block}
+/* Keep a single row of touch targets for the active mode and its history. */
+#toolRow,#actionGroup,#topActions{display:contents}
+#moreB,#panelB .lbl{display:none}
+@media (max-width:640px),(max-width:959px) and (max-height:540px){
+ #top{padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px));gap:4px}
+ #top .tb{justify-content:center}
+ #docName{flex:1 1 0;text-overflow:ellipsis;font-size:16px}
+ #toolRow{display:flex;align-items:stretch;gap:4px;flex:0 0 100%;order:1}
+ #toolRow .seg{flex:3 1 0;padding:2px;gap:0}
+ #toolRow #editTools{flex:1 1 0}
+ #toolRow .tb{flex:1 1 0;min-width:0;min-height:44px}
+ #app:not(.rack) #actionGroup{display:block;position:relative}
+ #app:not(.rack) #moreB{display:inline-flex;min-height:44px}
+ #moreB[aria-expanded=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+ #app:not(.rack) #topActions{display:none}
+ #app:not(.rack) #moreB[aria-expanded=true]+#topActions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;position:absolute;z-index:20;right:0;top:calc(100% + 6px);
+  width:min(288px,calc(100vw - 24px));max-height:70vh;overflow:auto;overscroll-behavior:contain;
+  padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 12px 32px rgba(0,0,0,.18)
+ }
+ #app:not(.rack) #topActions .tb{justify-content:flex-start;padding-inline:12px;gap:10px;min-height:46px;border-color:transparent}
+ #app:not(.rack) #topActions .tb:not([aria-pressed=true]):hover{background:var(--hover);color:var(--ink)}
+ #app.rack #toolRow,#app.rack #top .sp{display:none}
+ #app.rack #topActions{display:flex;gap:4px;flex:0 0 100%}
+ #app.rack #topActions .tb{flex:1 1 auto;min-height:44px}
+ #app #topActions .lbl{display:inline}
+}
+@media (max-width:339px){#app.rack #themeB .lbl{display:none}}
+@media (min-width:641px) and (max-width:959px) and (max-height:540px){
+ #top{flex-wrap:nowrap}
+ #docName{flex:0 1 18%}
+ #toolRow,#app.rack #topActions{flex:1 1 0;order:0}
+}
 #rackView{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:clamp(232px,21vw,310px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg)}
 #rackView button{cursor:pointer;touch-action:manipulation}
 #rackView button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
@@ -489,9 +522,10 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.1.0</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.1.1</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
+    <div id="toolRow">
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
       <button class="tb" data-tool="select" title="查看 / 選取 (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="lbl">查看</span></button>
       <button class="tb" data-tool="pin" title="討論點 (N)：點設備或任意位置加上編號筆記"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><path d="M10 9.5h4M12 7.5v4"/></svg><span class="lbl">討論點</span></button>
@@ -512,6 +546,10 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
       <button class="tb" id="redoB" title="重做 (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
     </div>
+    </div>
+    <div id="actionGroup">
+    <button class="tb plain" id="moreB" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="topActions"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg></button>
+    <div id="topActions" role="group" aria-label="圖面工具">
     <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
     <button class="tb plain" id="viewB" title="顯示 / 隱藏設備 TAG、IP 表、介面註記、Bond 資訊、叢集 VIP 與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
     <button class="tb plain" id="themeB" title="切換淺色 / 深色 / 跟隨系統"><svg viewBox="0 0 24 24"></svg><span class="lbl">外觀</span></button>
@@ -520,7 +558,9 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <button class="tb plain" id="fitB" title="全覽"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">全覽</span></button>
     <button class="tb plain" id="exportB" title="匯出"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">匯出</span></button>
     <button class="tb plain" id="projB" title="圖面清單"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="lbl">圖面</span></button>
-    <button class="tb plain" id="panelB" title="顯示 / 隱藏側欄" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    <button class="tb plain" id="panelB" title="顯示 / 隱藏側欄" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">側欄</span></button>
+    </div>
+    </div>
   </header>
 
   <nav id="pal" aria-label="設備"></nav>
@@ -2531,7 +2571,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.1.0';
+const APP_VER='1.1.1';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3287,7 +3327,23 @@ $('#cmdHelp').onclick=e=>openPop(e.currentTarget,`<div style="padding:4px 6px"><
 
 /* ---------- popovers ---------- */
 const pop=$('#pop');
-function openPop(anchor,html){pop.innerHTML=html;pop.hidden=false;const r=anchor.getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
+const moreB=$('#moreB'),actions=$('#topActions');
+function showMore(on){moreB.setAttribute('aria-expanded',on)}
+function toolbarAnchor(button){return actions.contains(button)&&moreB.offsetWidth?moreB:button}
+moreB.onclick=()=>{
+ closePop();
+ showMore(moreB.getAttribute('aria-expanded')!=='true');
+};
+actions.addEventListener('click',e=>{
+ if(e.target.closest('button')&&moreB.offsetWidth){showMore(false);moreB.focus({preventScroll:true})}
+},true);
+function dismissMore(e){
+ if(moreB.getAttribute('aria-expanded')==='true'&&!e.target.closest('#actionGroup'))showMore(false);
+}
+document.addEventListener('pointerdown',dismissMore);
+document.addEventListener('focusin',dismissMore);
+addEventListener('resize',()=>showMore(false));
+function openPop(anchor,html){pop.innerHTML=html;pop.hidden=false;const r=toolbarAnchor(anchor).getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
 function contextAdd(type,point){
  const pos={x:snap(point.x),y:snap(point.y)};
  const {ox,oy}=nearbyOffset([pos]);
@@ -3511,7 +3567,7 @@ function confirmJsonImport(d,duplicate){
  dialog.returnValue='';
  dialog.showModal();body.scrollTop=0;
  return new Promise(resolve=>dialog.addEventListener('close',()=>{
-  body.replaceChildren();$('#projB').focus();
+  body.replaceChildren();toolbarAnchor($('#projB')).focus();
   resolve(dialog.returnValue==='import');
  },{once:true}));
 }
@@ -4471,7 +4527,8 @@ function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){t
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
  if($('#jsonPreview').open)return;
- if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();$('#viewB').focus();return}
+ if(e.key==='Escape'&&moreB.getAttribute('aria-expanded')==='true'){e.preventDefault();showMore(false);moreB.focus();return}
+ if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();toolbarAnchor($('#viewB')).focus();return}
  if(S.mode==='rack'){
   if($('#rackPorts').open)return;
   if(rackDrag&&e.key==='Escape'){e.preventDefault();cancelRackDrag();return}
