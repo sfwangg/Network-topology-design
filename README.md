@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.0.35
+# 網路架構速繪 v1.0.36
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.0.15](https://sfwangg.github.io/Network-topology-design/guide/) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/#import)
 
@@ -21,6 +21,12 @@
 選「其他」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
 
 點選實體線路，在「線材」選擇「FC」即可輸入「FC 備註」。連到 `fc1/1` 等 FC 介面時會自動使用粉紅色實線。也可快速輸入 `SAN-SW1 - Storage1 #32G FC`，再點選線路補上備註。
+
+### Bond 與 LACP
+
+在設備的「介面與 IP / Mask」將介面命名為 `bond1`，把 IP 填在這一列。在下方「LACP 成員」輸入 `eth1-05+eth5` 後按 Enter，工具會補上缺少的實體介面，並沿用同名介面和既有連線。分別拉兩條線，在連線屬性選取 `eth1-05` 和 `eth5`。設備下方會顯示 LACP 符號，連到同一台設備的相鄰成員線會用藍色橢圓圈在一起。
+
+Check Point 設定檔會自動帶入 Bond 成員。舊圖把 `eth1-05+eth5` 這類成員清單填在「VLAN/Zone」時，開啟圖面就會轉入成員欄。未指定模式的 Bond 預設標為 LACP，明確指定其他模式時標為 Bond。
 
 ### 介面註記
 

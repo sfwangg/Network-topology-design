@@ -147,6 +147,9 @@
         </div>
       </div>
       <p>點空白處取消選取，這條線會變成橘色並標出「1G 光纖」。在側欄「檢查」查看有沒有重複 IP、網段不符或路由下一跳錯誤。這些檢查只使用圖面資料，無法確認實際設備是否連通。</p>
+      <h3 id="bond">用兩個實體介面接一組 LACP</h3>
+      <p>點設備，新增介面並命名為 <code>bond1</code>，在這列填寫 IP。移到下方的「LACP 成員」，輸入 <code>eth1-05+eth5</code> 後按 Enter。工具會沿用同名介面，並補上缺少的埠。</p>
+      <p>拉兩條線到交換器，逐條點選連線。在設備端分別選 <code>eth1-05 · LACP bond1</code> 與 <code>eth5 · LACP bond1</code>，再選交換器端的埠。設備下方會出現 LACP 符號，平行的成員線會由藍色橢圓圈起。移除成員時，實體介面與既有接線仍會保留。</p>
     </section>
     <section id="meeting">
       <h2><span>04</span>記錄討論與待辦</h2>
@@ -284,7 +287,7 @@
       <h3>使用自己的設定檔</h3>
       <p>同一批設備可多選檔案。若要讓工具自動配對，請一次選取兩台成員的檔案，保留「自動組成 HA」勾選，並核對預覽中的配對名稱。</p>
       <dl class="vendors">
-        <dt>Check Point</dt><dd>Gaia clish 的 <code>show configuration</code> 文字。包含 <code>cphaprob -a if</code> 時可讀取 VIP 與 Sync，依 VIP 配對 ClusterXL。Maestro gclish 的多個成員段落會合併為一台 Security Group。</dd>
+        <dt>Check Point</dt><dd>Gaia clish 的 <code>show configuration</code> 文字。可讀取 Bond 成員並建立實體介面。未指定模式時預設標為 LACP，指定其他模式時標為 Bond。包含 <code>cphaprob -a if</code> 時可讀取 VIP 與 Sync，依 VIP 配對 ClusterXL。Maestro gclish 的多個成員段落會合併為一台 Security Group。</dd>
         <dt>Palo Alto</dt><dd><code>running-config.xml</code> 可讀取介面、Zone 與靜態路由。HA 配對會比對群組和對端 IP。</dd>
         <dt>FortiGate</dt><dd>設定備份 <code>.conf</code> 或 <code>show full-configuration</code> 文字。可讀取 VLAN、Zone、路由與心跳介面，依 HA 群組名稱和 ID 配對。</dd>
         <dt>Aruba CX</dt><dd><code>show running-config</code> 文字，請保留開頭的 <code>!Version ArubaOS-CX</code>。VSX 依 system-mac 成對並畫出 ISL，VSF 的成員數會記在備註。</dd>

@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.0.35</title>
+<title>網路架構速繪 v1.0.36</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -114,6 +114,8 @@ textarea.in{min-height:72px;resize:vertical}
 .rack-side{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:12px}
 .rack-side .tb{flex:1;justify-content:center;min-height:36px;padding:0 6px;font-size:14px}
 .ift{display:grid;gap:4px}
+.bond-field{display:flex;align-items:center;gap:8px;margin:0 28px 3px 12px;font-size:12px;font-weight:650;color:var(--accent)}
+.bond-field .in{flex:1;min-width:0;padding:7px 6px}
 .ifh,.ifr{display:grid;grid-template-columns:8px minmax(58px,1fr) 1.8fr 64px minmax(60px,1.15fr) 24px;gap:4px;align-items:center}
 .ifr .in{padding:7px 4px;text-overflow:ellipsis}
 .ifr .x{width:24px;padding:0}
@@ -321,7 +323,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.0.35</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.0.36</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
@@ -382,7 +384,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-8" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?rev=1.0.15-9" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.0.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -685,15 +687,59 @@ const canHA=t=>!!(TYPES[t]&&(TYPES[t].fw||TYPES[t].ha));
 const RESV=/^(mgmt|mgt|sync|ha\d?|ha\d-[ab]|hsci|a|b)$/i;
 function nextIfName(n){const last=n.ifs[n.ifs.length-1];if(!last)return 'eth1';const m=last.n.match(/^(.*?)(\d+)$/);return m?m[1]+(+m[2]+1):last.n+'-2'}
 function ensureIf(n,name){if(!name)return null;let f=n.ifs.find(i=>i.n.toLowerCase()===name.toLowerCase());if(!f){f={n:name,ip:'',vlan:''};n.ifs.push(f)}return f}
+// Bond is the logical IP interface. Each member is an ordinary, independently wired port.
+const isBond=name=>/^bond(?:[-_]?\d+)?$/i.test(String(name).trim());
+const bondPorts=i=>Array.isArray(i.members)&&isBond(i.n)?i.members:[];
+const hasBond=i=>Array.isArray(i.members)&&i.members.length>0&&isBond(i.n);
+const bondType=i=>!i.bondMode||/^(?:802\.?3ad|lacp|4)$/i.test(i.bondMode)?'LACP':'Bond';
+const bondOf=(n,port)=>port?n.ifs.find(i=>hasBond(i)&&i.members.includes(port)):undefined;
+const bondText=i=>hasBond(i)?bondType(i)+' '+i.members.join('+'):'';
+const ifInfo=i=>[i.vlan,bondText(i)].filter(Boolean).join(' · ');
+function memberList(value){
+ const names=value.split(/[+＋,，\s]+/).filter(Boolean);
+ return names.every(p=>/^[\w/:-]+$/.test(p)&&!isBond(p))?names:null;
+}
+function setBondPorts(n,i,names){
+ const taken=new Set(n.ifs.filter(f=>f!==i).flatMap(bondPorts).map(p=>String(p).toLowerCase()));
+ i.members=[];
+ for(const name of names){
+  if(typeof name!=='string')continue;
+  const key=name.toLowerCase();
+  if(!name||isBond(name)||taken.has(key))continue;
+  i.members.push(ensureIf(n,name).n);taken.add(key);
+ }
+}
+// Earlier drawings stored the exact "eth1-05+eth5" expression in VLAN/Zone.
+// Leave ordinary descriptions and VLAN combinations alone.
+function readBondList(n,i){
+ if(!isBond(i.n)||!/[+＋]/.test(i.vlan))return false;
+ const names=memberList(i.vlan);
+ if(!names||names.length<2||!names.every(p=>/^(?:eth(?:ernet)?|ge|gi|te|xe|en|em|port|lan|wan|swp)[\w/:-]*\d$/i.test(p)||n.ifs.some(f=>f.n===p)))return false;
+ if(names.some(p=>{const b=bondOf(n,p);return b&&b!==i}))return false;
+ setBondPorts(n,i,names);i.vlan='';return true;
+}
+function hydrateBonds(n){
+ for(const i of n.ifs.filter(i=>isBond(i.n))){
+  if(Array.isArray(i.members))setBondPorts(n,i,i.members);
+  else readBondList(n,i);
+ }
+}
+function renameBondPort(n,old,name){
+ for(const i of n.ifs)if(hasBond(i))i.members=i.members.map(p=>p===old?name:p);
+}
 function autoIf(n,peer,exceptLink){
  if(!n.ifs.length)return '';
  const used=usedIfs(n.id,exceptLink);
- const free=n.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n));
+ const free=n.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n)&&!isBond(i.n)&&!/^bond\d+\./i.test(i.n));
  const wanSide=peer&&['internet','wan','cloud'].includes(peer.type);
  let f=wanSide?free.find(i=>/wan|ext|untrust/i.test(i.n))||free[0]:free.find(i=>!/^wan/i.test(i.n))||free[0];
  if(f)return f.n;
  if(['internet','wan','cloud','users'].includes(n.type))return '';
- const nn=nextIfName(n);n.ifs.push({n:nn,ip:'',vlan:''});return nn;
+ let nn=nextIfName(n);
+ if(isBond(nn)||/^bond\d+\./i.test(nn)||n.ifs.some(i=>i.n===nn)){
+  let k=1;while(n.ifs.some(i=>i.n==='eth'+k))k++;nn='eth'+k;
+ }
+ return ensureIf(n,nn).n;
 }
 function linkExists(a,b,ai){return D().links.some(l=>((l.a===a&&l.b===b)||(l.a===b&&l.b===a))&&(!ai||(l.a===a?l.ai:l.bi)===ai))}
 function addLink(aId,bId,kind='eth',o={}){
@@ -764,13 +810,13 @@ function makeHA(n,mode,peerExisting){
  let p=peerExisting;
  if(!p){
   const base=n.name;n.name=suffixed(base,'A');
-  p={id:uid('n'),name:suffixed(base,'B'),type:n.type,model:n.model,x:n.x+340,y:n.y,sn:'',ifs:n.ifs.map(i=>({n:i.n,ip:g.sync?i.ip:'',vlan:i.vlan})),routes:(n.routes||[]).map(r=>({...r})),note:'',issue:false,group:null};
+  p={id:uid('n'),name:suffixed(base,'B'),type:n.type,model:n.model,x:n.x+340,y:n.y,sn:'',ifs:n.ifs.map(i=>({n:i.n,ip:g.sync?i.ip:'',vlan:i.vlan,...(hasBond(i)?{members:[...i.members],bondMode:i.bondMode}:{})})),routes:(n.routes||[]).map(r=>({...r})),note:'',issue:false,group:null};
   D().nodes.push(p);
   if(n.type==='cp'){for(const i of n.ifs)if(i.ip&&!/^(mgmt|sync)$/i.test(i.n))g.vips[i.n]=''}
  }else{g.name=n.name.replace(/[-_ ]?(n?[12]|[AaBb])$/,'')||n.name}
  g.members=[n.id,p.id];n.group=g.id;p.group=g.id;D().groups.push(g);
  // HA links
- const pick=(node,re,fallbackName)=>{const res=Array.isArray(re)?re:[re];let f=null;for(const r of res){f=node.ifs.find(i=>r.test(i.n))||node.ifs.find(i=>r.test(i.vlan||''));if(f)break}if(f)return f.n;const used=usedIfs(node.id);const free=node.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n));const last=free[free.length-1];return last?last.n:ensureIf(node,fallbackName).n};
+ const pick=(node,re,fallbackName)=>{const res=Array.isArray(re)?re:[re];let f=null;for(const r of res){f=node.ifs.find(i=>r.test(i.n))||node.ifs.find(i=>r.test(i.vlan||''));if(f)break}if(f)return f.n;const used=usedIfs(node.id);const free=node.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n)&&!isBond(i.n)&&!bondOf(node,i.n));const last=free[free.length-1];return last?last.n:ensureIf(node,fallbackName).n};
  const mk=(re,fb,label,role)=>{const ai=pick(n,re,fb);const bi=p.ifs.find(i=>i.n===ai)?ai:pick(p,re,fb);const l=addLink(n.id,p.id,'ha',{ai,bi,label,noMirror:true});for(const [node,ifn] of [[n,ai],[p,bi]]){const f=ensureIf(node,ifn);if(!f.vlan&&role)f.vlan=role}return l};
  if(n.type==='cp')mk(/^sync$/i,'Sync','Sync','');
  else if(n.type==='pa'){mk(/^ha1(-a)?$/i,'HA1','HA1','HA1');mk([/^ha2$/i,/^ha1-b$/i],'HA2','HA2','HA2')}
@@ -841,8 +887,8 @@ const world=$('#world'),over=$('#over'),cv=$('#cv');
 const ZC={blue:'#2f7fd1',green:'#1f9d55',amber:'#d08a00',red:'#d23a3a',purple:'#7a4fd6',gray:'#7a8596'};
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
 const ifNote=i=>String(i.note??'').trim();
-const ifFilled=(i,notes=true)=>!!(i.ip||i.vlan||(notes&&ifNote(i)));
-const ifValue=(i,note)=>(i.ip||'—')+(i.vlan?'  '+i.vlan:'')+(note?' · '+note:'');
+const ifFilled=(i,notes=true)=>!!(i.ip||i.vlan||hasBond(i)||(notes&&ifNote(i)));
+const ifValue=(i,note)=>[i.ip||'—',ifInfo(i)].filter(Boolean).join('  ')+(note?' · '+note:'');
 function shownIfs(n,used){const d=D();if(d.ifMode==='none')return[];if(d.ifMode==='all')return n.ifs;return n.ifs.filter(i=>ifFilled(i,d.ifNoteShow!==false)||used.has(i.n))}
 function renderWorld(){
  if(S.mode==='rack'){renderRacks();return}
@@ -859,25 +905,26 @@ function renderTopology(){
   `<g data-h="zmove"><rect x="${z.x+10}" y="${z.y-13}" width="${tw_}" height="26" rx="13" fill="${c}"/><text class="zt" x="${z.x+20}" y="${z.y+1}" dominant-baseline="central" style="fill:#fff">${esc(z.name)}</text></g>`+
   (s?`<rect class="zr" data-h="zresize" x="${z.x+z.w-11}" y="${z.y+z.h-11}" width="22" height="22" rx="6"/>`:'')+`</g>`}
  for(const g of d.groups){const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;const v=HAV[g.vendor];
-  const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
+  const {x0,x1,y0,y1}=groupFrame(g,ms);
   const ml=g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];
   h+=`<g class="hagrp" data-k="group" data-id="${g.id}"><rect class="${g.vendor==='stack'?'stf':'haf'}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="18" pointer-events="none"/><text class="${g.vendor==='stack'?'stl':'hal'} halo" x="${x0+12}" y="${y0-10}">${esc(v.term+' · '+ml+' · '+g.name)}</text>`;
   const vs=visibleVips(d,g);vs.forEach(([k,val],i)=>{h+=`<text class="hav halo" x="${x0+12}" y="${y0-26-(vs.length-1-i)*15}">VIP ${esc(k)}  ${esc(val)}</text>`})
   h+=`</g>`}
  // links
- let lh='',lab='';
- for(const G of linkGeoms()){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
+ let lh='',lab='';const geos=linkGeoms();
+ for(const G of geos){const {l,x1,y1,x2,y2,pa,pb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
   const dpath=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
   lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.style?' '+G.style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
-  if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x1+ux*ea).toFixed(1)}" y="${(y1+uy*ea).toFixed(1)}">${esc(l.ai)}</text>`;
-  if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${(x2-ux*eb).toFixed(1)}" y="${(y2-uy*eb).toFixed(1)}">${esc(l.bi)}</text>`;
+  if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${pa[0].toFixed(1)}" y="${pa[1].toFixed(1)}">${esc(l.ai)}</text>`;
+  if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${pb[0].toFixed(1)}" y="${pb[1].toFixed(1)}">${esc(l.bi)}</text>`;
   if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,G.style||l.kind)}</g>`;
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
  for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
  h+=lh;
+ for(const {x,y,ry,angle} of bondRings(geos))h+=`<ellipse class="bond-ring" cx="${x}" cy="${y}" rx="6" ry="${ry}" transform="rotate(${angle} ${x} ${y})" fill="none" stroke="var(--sel)" stroke-width="2.4" pointer-events="none"/>`;
  for(const n of d.nodes)h+=nodeSVG(n,sel.has(n.id),used.get(n.id));
  h+=lab;
  for(const no of d.notes)h+=noteSVG(no,sel.has(no.id));
@@ -910,8 +957,8 @@ function lgLine(k,x1,y,x2){const c='lk '+(k==='rj45'?'eth':k);return `<path clas
 function legendSVG(x,y){const ks=S.legendOn===false?[]:legendKinds();if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
 function renderLegend(){const ks=S.legendOn===false?[]:legendKinds();const el=$('#legend');el.hidden=!ks.length;$('#lgBody').innerHTML=ks.map(k=>`<svg viewBox="0 0 44 14">${lgLine(k,2,7,42)}</svg><span>${LGN[k]}</span>`).join('')}
-function groupFrame(g){const ms=g.members.map(nodeBy).filter(Boolean);const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;return{x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,hx:(x1-x0)/2,hy:(y1-y0)/2}}
-function linkGeoms(){const d=D();const out=[];const obs=obstacles();
+function groupFrame(g,ms=g.members.map(nodeBy).filter(Boolean)){const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y+(bondHeight(m)?deviceCaptionY(m)+30:74)));return{x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,hx:(x1-x0)/2,hy:(y1-y0)/2}}
+function linkGeoms(){const d=D();const out=[];const obs=obstacles(),portLabels=new Map();
  const pairs=new Map();for(const l of d.links){const k=[l.a,l.b].sort().join('|');if(!pairs.has(k))pairs.set(k,[]);pairs.get(k).push(l)}
  for(const l of d.links){const a=nodeBy(l.a),b=nodeBy(l.b);if(!a||!b)continue;
   const arr=pairs.get([l.a,l.b].sort().join('|'));const idx=arr.indexOf(l),cnt=arr.length;
@@ -924,7 +971,27 @@ function linkGeoms(){const d=D();const out=[];const obs=obstacles();
   const seg=Math.hypot(x2-x1,y2-y1);const ea=ga?18:Math.min(uy>.45?nodeBottom(a)-12:34,seg*0.42),eb=gb?18:Math.min(-uy>.45?nodeBottom(b)-12:34,seg*0.42);
   const ml=midText(l);let mx=(x1+x2)/2,my=(y1+y2)/2;
   if(ml){const w=tw(ml,FN_SM)+14+(l.kind==='vpn'?14:0)+8;for(const tt of [.5,.42,.58,.34,.66,.26,.74,.2,.8]){const cx=x1+(x2-x1)*tt,cy=y1+(y2-y1)*tt;if(!obs.some(o=>cx+w/2>o.x&&cx-w/2<o.x+o.w&&cy+13>o.y&&cy-13<o.y+o.h)){mx=cx;my=cy;break}}obs.push({x:mx-w/2,y:my-12,w,h:24})}
-  out.push({l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
+  // Put labels on opposite sides of parallel cables instead of overprinting them.
+  const portPos=(t,x,y,direction)=>{
+   if(!t||cnt<2||l.kind!=='eth'||seg<=60)return [x,y];
+   const half=tw(t,'11px '+F_MONO)/2+4;
+   if(Math.abs(uy)<.5)y+=Math.sign(ny*off)*4;
+   else{
+    const side=off<0?-1:1;
+    x+=nx*(side*(cnt-1)*8-off)+side*Math.sign(nx)*(half+1);
+   }
+   const node=direction>0?a:b;
+   if(!portLabels.has(node))portLabels.set(node,[]);
+   const placed=portLabels.get(node);
+   // Multiple bundles may terminate on the same switch.
+   for(let step=0;step<Math.min(seg*.25,72);step+=18){
+    if(!placed.some(p=>Math.abs(x-p.x)<half+p.half&&Math.abs(y-p.y)<16))break;
+    x+=direction*ux*18;y+=direction*uy*18;
+   }
+   placed.push({x,y,half});return [x,y];
+  };
+  const pa=portPos(l.ai,x1+ux*ea,y1+uy*ea,1),pb=portPos(l.bi,x2-ux*eb,y2-uy*eb,-1);
+  out.push({l,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
  return out}
 function obstacles(){const out=[];for(const n of D().nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
 function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;const m=modelBy(n.type,n.model);const sub=m?m.n:'';
@@ -933,7 +1000,7 @@ function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;
  const shown=rows.slice(0,14),more=rows.length-shown.length;
  const list=shown.flatMap(i=>{
   const note=D().ifNoteShow!==false&&ifNote(i),text=ifValue(i,note);
-  const line={n:i.n,ip:i.ip,text,empty:!i.ip&&!note};
+  const line={n:i.n,ip:i.ip,text,empty:!i.ip&&!note&&!hasBond(i)};
   if(!note||tw(text,FN_MONO)<=220)return [line];
   line.text=ifValue(i);
   return [line,...wrapText('· '+note,220,FN_MONO).map(text=>({n:'',text}))];
@@ -943,7 +1010,7 @@ function ifGeom(n,used){const rows=shownIfs(n,used);if(!rows.length)return null;
  const W=cw+iw+18,H=list.length*17+(more?17:0)+8;if(gp&&gp.x>n.x)bx=-bx-W;
  return{x:bx,y:-30,W,H,list,more,cw,iw}}
 function rtGeom(n){const rts=(n.routes||[]).filter(r=>r.dst);if(!rts.length||!D().rtShow||n.rtShow===false)return null;
- const max=8,list=rts.slice(0,max);let by=(modelBy(n.type,n.model)?62:46)+(snLine(n)?16:0)+12;{const ib=ifGeom(n,usedIfs(n.id));if(ib&&ib.x<40&&ib.x+ib.W>-40||ib&&ib.y+ib.H+10>by&&ib.x<200)by=Math.max(by,ib.y+ib.H+10)}const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
+ const max=8,list=rts.slice(0,max);let by=deviceCaptionY(n)+bondHeight(n)+12;{const ib=ifGeom(n,usedIfs(n.id));if(ib&&ib.x<40&&ib.x+ib.W>-40||ib&&ib.y+ib.H+10>by&&ib.x<200)by=Math.max(by,ib.y+ib.H+10)}const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
  const W=Math.max(tw('路由表',FN_SM),...list.map(r=>tw(txt(r),'11px '+F_MONO)))+16,H=18+list.length*15+(rts.length>max?15:0)+4;
  return{x:-W/2,y:by,W,H,list,more:rts.length-list.length,txt}}
 const PIN_ST={open:['討論中','#2563eb'],todo:['待辦','#c026d3'],done:['已確認','#16a34a']};
@@ -954,7 +1021,50 @@ function pinSVG(p,sel){const {x,y}=pinPos(p);const [,col]=PIN_ST[p.status]||PIN_
 const HLS=['hl','hlg','hlp','hlb'];const HLN={hl:'黃',hlg:'綠',hlp:'粉紅',hlb:'藍'};const hlColOf=c=>({hl:'#f5d000',hlg:'#3ddc6a',hlp:'#ff5fb0',hlb:'#38b6ff'}[c]||'#f5d000');
 function dinkSVG(s){if(s.hl){const pts=unflat(s.pts);const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');return `<path data-k="dink" data-id="${s.id}" d="${d}" fill="none" stroke="${hlColOf(s.c)}" stroke-opacity=".45" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round"/>`}return `<path data-k="dink" data-id="${s.id}" d="${inkPath(unflat(s.pts),s.w)}" fill="${inkCol(s.c)}"/>`}
 const snLine=n=>[n.sn?'S/N '+n.sn:'',n.ver?'版本 '+n.ver:''].filter(Boolean).join(' · ');
-function nodeBottom(n){const rg=rtGeom(n);if(rg)return rg.y+rg.H+6;return (modelBy(n.type,n.model)?72:56)+(snLine(n)?16:0)+6}
+const deviceCaptionY=n=>(modelBy(n.type,n.model)?62:46)+(snLine(n)?16:0);
+const bondHeight=n=>n.ifs.some(hasBond)?22:0;
+function bondBadge(n){
+ const bonds=n.ifs.filter(hasBond);
+ if(!bonds.length)return null;
+ const label=bonds.some(i=>bondType(i)==='LACP')?'LACP':'Bond';
+ return {label,y:deviceCaptionY(n)+15,title:bonds.map(i=>i.n+' · '+bondText(i)).join('\n')};
+}
+// Mark contiguous physical links with a shared ring, even if drawn in opposite directions.
+function bondRings(geos){
+ const groups=[],last=new Map();
+ for(const g of geos){
+  const l=g.l,rev=l.a>l.b;
+  const key=rev?l.b+'|'+l.a:l.a+'|'+l.b;
+  const a=bondOf(nodeBy(l.a),l.ai),b=bondOf(nodeBy(l.b),l.bi);
+  if(l.kind!=='eth'||(!a&&!b)||g.seg<32){last.delete(key);continue}
+  const left=rev?b:a,right=rev?a:b;
+  let group=last.get(key);
+  if(!group||group.left!==left||group.right!==right){
+   group={left,right,lines:[]};groups.push(group);last.set(key,group);
+  }
+  group.lines.push(g);
+ }
+ return groups.map(({lines})=>{
+  const first=lines[0],end=lines[lines.length-1];
+  const cx=(first.x1+first.x2+end.x1+end.x2)/4,cy=(first.y1+first.y2+end.y1+end.y2)/4;
+  const ry=8*lines.length+2,{ux,uy,seg}=first;
+  const angle=(Math.atan2(uy,ux)*180/Math.PI+180)%180;
+  // Prefer the center. Leave the existing media and port labels readable.
+  const offsets=[0,.12,-.12,.21,-.21,.3,-.3].map(k=>k*seg);
+  const blocked=lines.flatMap(g=>{
+   const dist=(x,y)=>(x-cx)*ux+(y-cy)*uy;
+   const marks=g.ml?[[dist(g.mx,g.my),Math.abs(ux)*tw(g.ml,FN_SM)/2+17]]:[];
+   if(seg>60){
+    if(g.l.ai)marks.push([dist(...g.pa),18]);
+    if(g.l.bi)marks.push([dist(...g.pb),18]);
+   }
+   return marks;
+  });
+  const off=offsets.find(d=>blocked.every(([p,w])=>Math.abs(d-p)>w))??0;
+  return {x:cx+off*ux,y:cy+off*uy,ry,angle};
+ });
+}
+function nodeBottom(n){const rg=rtGeom(n);if(rg)return rg.y+rg.H+6;return deviceCaptionY(n)+bondHeight(n)+16}
 function nodeSVG(n,s,used){
  const t=TYPES[n.type]||TYPES.server;const m=modelBy(n.type,n.model);
  const hv=S.hover===n.id;
@@ -966,6 +1076,11 @@ function nodeSVG(n,s,used){
  h+=`<text class="nm halo" y="46">${esc(n.name)}</text>`;
  const sub=m?m.n:'';if(sub)h+=`<text class="md halo" y="62">${esc(sub)}</text>`;
  if(snLine(n))h+=`<text class="sn halo" y="${sub?78:62}">${esc(snLine(n))}</text>`;
+ const badge=bondBadge(n);
+ if(badge)h+=`<g transform="translate(0 ${badge.y})"><title>${esc(badge.title)}</title>
+  <rect x="-34" y="-9" width="68" height="18" rx="9" fill="var(--card)" stroke="var(--sel)"/>
+  <g fill="none" stroke="var(--sel)" stroke-width="1.6"><path d="M-27 -2H-11M-27 2H-11"/><ellipse cx="-19" rx="3" ry="6"/></g>
+  <text class="ml" style="fill:var(--accent);font-weight:700" x="10" y="0">${badge.label}</text></g>`;
  const r=roleOf(n);
  if(r){const w=tw(r.label,'700 10.5px '+F_UI)+14;h+=`<rect class="rb ${r.active?'act':'stb'}" x="${-w/2}" y="-45" width="${w}" height="17" rx="8.5"/><text class="role rl ${r.active?'act':'stb'}" y="-36.5">${esc(r.label)}</text>`}
  if(n.issue)h+=`<circle class="ibad" cx="-28" cy="-28" r="10"/><text class="ibadt" x="-28" y="-27.5">!</text>`;
@@ -1485,7 +1600,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.0.35';
+const APP_VER='1.0.36';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=D(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -1534,9 +1649,58 @@ insp.addEventListener('submit',e=>{
  if(tags.includes(tag)){toast('這台設備已有相同的 TAG');input.select();return}
  setTags(n,[...tags,tag]);input.value='';input.focus();
 });
-function nodePanel(n){
- const t=TYPES[n.type];const g=groupOf(n);const used=usedIfs(n.id);
+function bondField(i,ix){
+ const label=bondType(i)+' 成員';
+ return `<label class="bond-field"><span>${label}</span><input class="in mono" data-bond="${ix}" aria-label="${esc(i.n+' '+label)}" value="${esc(bondPorts(i).join('+'))}" placeholder="例：eth1-05+eth5" title="以 + 分隔實體介面，按 Enter 或離開欄位後建立"></label>`;
+}
+function interfaceRows(n,start=0){
+ let h='';
+ const g=groupOf(n);const used=usedIfs(n.id);
  const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
+ const showVip=g&&g.vendor==='cp';
+ n.ifs.forEach((i,ix)=>{if(ix<start)return;const p=parseIP(i.ip);const bad=p&&p.bad;const peer=linkPeer.get(i.n);
+  h+=`<div class="ifr"><span class="dot${used.has(i.n)?' on':''}" title="${esc(peer?'連到 '+peer:'')}"></span><input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱"><input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP"><input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone"><input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}"><button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button></div>`;
+  if(isBond(i.n))h+=bondField(i,ix);
+  if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
+ });
+ return h;
+}
+// Keep the other input elements in place when Tab moves to the next field.
+function refreshBondFields(n,ix,start){
+ const table=insp.querySelector('.ift');
+ const i=n.ifs[ix],row=table.querySelector('[data-ff="n"][data-if="'+ix+'"]').closest('.ifr');
+ const current=table.querySelector('[data-bond="'+ix+'"]');
+ if(current)current.closest('label').remove();
+ if(isBond(i.n))row.insertAdjacentHTML('afterend',bondField(i,ix));
+ row.querySelector('[data-ff="vlan"]').value=i.vlan||'';
+ for(const input of table.querySelectorAll('[data-bond]'))input.value=bondPorts(n.ifs[+input.dataset.bond]).join('+');
+ if(n.ifs.length>start)table.insertAdjacentHTML('beforeend',interfaceRows(n,start));
+}
+function commitBond(n,el){
+ const ix=+(el.dataset.bond??el.dataset.if),i=n.ifs[ix],start=n.ifs.length;
+ if(!i)return;
+ if(el.dataset.bond!=null){
+  const names=memberList(el.value);
+  const other=names&&n.ifs.find(b=>b!==i&&bondPorts(b).some(p=>names.some(name=>name.toLowerCase()===p.toLowerCase())));
+  if(!names||other){
+   el.value=bondPorts(i).join('+');toast(other?'介面已屬於 '+other.n:'請用 + 分隔實體介面，例如 eth1-05+eth5');return;
+  }
+  pushUndo();setBondPorts(n,i,names);
+ }else if(el.dataset.ff==='n'){
+  if(!isBond(i.n)){
+   delete i.members;delete i.bondMode;
+   if(!n.ifs.some(hasBond)&&!insp.querySelector('[data-bond="'+ix+'"]'))return;
+  }
+  else if(!hasBond(i))readBondList(n,i);
+ }else if(!readBondList(n,i))return;
+ const peer=groupOf(n)?.sync&&peerOf(n);
+ if(peer&&isBond(i.n)){
+  const pi=ensureIf(peer,i.n);pi.vlan=i.vlan;setBondPorts(peer,pi,bondPorts(i));
+ }
+ refreshBondFields(n,ix,start);changed(false);
+}
+function nodePanel(n){
+ const t=TYPES[n.type];const g=groupOf(n);
  const ms=modelsOf(n.type);
  const sectionOpen=selector=>insp.querySelector(selector+'[open]')?.dataset.node===String(n.id)?' open':'';
  let h=`<div class="node-heading"><h2>${esc(t.label)}</h2>
@@ -1583,13 +1747,9 @@ function nodePanel(n){
    <div class="acts"><button class="btn sm" data-a="swap">切換主備（模擬 failover）</button><button class="btn sm" data-a="selpeer">選取另一台</button><button class="btn sm warn" data-a="unha">解除 HA</button></div></div>`}
  }
  // interfaces
- const showVip=g&&g.vendor==='cp';
  h+=`<h3>介面與 IP / Mask <span class="hint">（藍點＝已接線）</span></h3>
  <div class="ifh"><span></span><span>介面</span><span>IP / Mask</span><span>VLAN/Zone</span><span class="if-note-head">註記</span><span></span></div><div class="ift">`;
- n.ifs.forEach((i,ix)=>{const p=parseIP(i.ip);const bad=p&&p.bad;const peer=linkPeer.get(i.n);
-  h+=`<div class="ifr"><span class="dot${used.has(i.n)?' on':''}" title="${esc(peer?'連到 '+peer:'')}"></span><input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱"><input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP"><input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone"><input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}"><button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button></div>`;
-  if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
- });
+ h+=interfaceRows(n);
  h+=`</div><div class="acts"><button class="btn sm" data-a="addif">＋新增介面</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
  <div class="hint" style="margin-top:6px">IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。</div>`;
  // routes
@@ -1612,7 +1772,8 @@ function linkPanel(l){
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
  if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
- const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${n.ifs.map(i=>opt(i.n,i.n+(i.ip?'  '+i.ip:''),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
+ const ifLabel=(n,i)=>{const b=bondOf(n,i.n);return i.n+(b?' · '+bondType(b)+' '+b.n:hasBond(i)?' · 聚合介面':'')+(i.ip?'  '+i.ip:'')};
+ const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${n.ifs.map(i=>opt(i.n,ifLabel(n,i),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
@@ -1735,7 +1896,7 @@ insp.addEventListener('keydown',e=>{
 let typing=false;
 insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
- if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput')return;
+ if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
  if(!typing){pushUndo();typing=true}
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
@@ -1744,7 +1905,7 @@ insp.addEventListener('input',e=>{
   if(f==='location')showLocations(el,el.value);
   if(f==='name'&&kindOf(o)==='node'){} renderWorld();scheduleSave();return}
  if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;i[ff]=el.value;
-  if(ff==='n'){for(const l of D().links){if(l.a===o.id&&l.ai===old)l.ai=el.value;if(l.b===o.id&&l.bi===old)l.bi=el.value}for(const r of o.routes||[])if(r.ifn===old)r.ifn=el.value}
+  if(ff==='n'){renameBondPort(o,old,i.n);for(const l of D().links){if(l.a===o.id&&l.ai===old)l.ai=el.value;if(l.b===o.id&&l.bi===old)l.bi=el.value}for(const r of o.routes||[])if(r.ifn===old)r.ifn=el.value}
   if(ff==='ip'){const p=parseIP(el.value);el.classList.toggle('bad',!!(p&&p.bad))}
   if(ff==='note')el.title=el.value;
   else syncPeerIf(o,i,ff,old);
@@ -1755,7 +1916,7 @@ insp.addEventListener('input',e=>{
  if(el.dataset.lip&&o){const n=nodeBy(el.dataset.lip==='a'?o.a:o.b);const i=n.ifs.find(x=>x.n===(el.dataset.lip==='a'?o.ai:o.bi));if(i){i.ip=el.value;syncPeerIf(n,i,'ip')}renderWorld();scheduleSave();return}
 });
 function syncPeerIf(n,i,ff,old){const g=groupOf(n);if(!g)return;const p=peerOf(n);if(!p)return;
- if(ff==='n'){const pi=p.ifs.find(x=>x.n===old);if(pi&&g.sync){pi.n=i.n;for(const l of D().links){if(l.a===p.id&&l.ai===old)l.ai=i.n;if(l.b===p.id&&l.bi===old)l.bi=i.n}}return}
+ if(ff==='n'){const pi=p.ifs.find(x=>x.n===old);if(pi&&g.sync){renameBondPort(p,old,i.n);pi.n=i.n;for(const l of D().links){if(l.a===p.id&&l.ai===old)l.ai=i.n;if(l.b===p.id&&l.bi===old)l.bi=i.n}}return}
  if(ff==='ip'&&!g.sync)return;if(ff==='vlan'&&!g.sync)return;
  const pi=ensureIf(p,i.n);pi[ff]=i[ff]}
 insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
@@ -1764,8 +1925,12 @@ insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
  if(el.dataset.ff==='ip'||el.dataset.vip!=null||el.dataset.lip||(el.dataset.rf&&el.dataset.rf!=='ifn')){const nv=el.dataset.rf==='gw'?el.value.trim():norm(el.value);if(nv!==el.value){el.value=nv;typing=true;el.dispatchEvent(new Event('input',{bubbles:true}));typing=false}
   if(el.dataset.rf==='dst'||el.dataset.rf==='gw'){/* refresh warnings */setTimeout(()=>{if(!insp.contains(document.activeElement)||document.activeElement.tagName==='BODY')renderInsp()},0)}}
 });
+insp.addEventListener('keydown',e=>{
+ if(e.target.dataset.bond!=null&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
+});
 insp.addEventListener('change',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
+ if(o?.ifs&&(el.dataset.bond!=null||el.dataset.ff==='n'||el.dataset.ff==='vlan')){commitBond(o,el);return}
  if(el.dataset.d==='rtShow'){pushUndo();D().rtShow=el.checked;changed(false);return}
  if(el.dataset.dm==='date'){D().disc.date=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){pushUndo();o[el.dataset.dp]=el.value;changed();return}
@@ -1834,7 +1999,7 @@ function extendGroup(n,key){
  const {x,y,k}=S.view,{width,height}=cv.getBoundingClientRect();
  if(added.some(m=>m.x*k+x+32>width||m.x*k+x<32||m.y*k+y+32>height||m.y*k+y<32))fit();
 }
-function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||{n:k,ip:'',vlan:''});for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||used.has(i.n)))out.push(i);n.ifs=out}
+function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||{n:k,ip:'',vlan:''});for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||used.has(i.n)||bondOf(n,i.n)))out.push(i);n.ifs=out}
 insp.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const o=byId([...S.sel][0]);
  switch(a){
@@ -1859,7 +2024,7 @@ insp.addEventListener('click',e=>{
   case 'selpeer':{const p=peerOf(o);if(p){S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
   case 'addif':pushUndo();o.ifs.push({n:nextIfName(o),ip:'',vlan:''});changed();focusLast('[data-ff=n]');break;
   case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
-  case 'delif':{pushUndo();const i=o.ifs[+b.dataset.if];o.ifs.splice(+b.dataset.if,1);for(const l of D().links){if(l.a===o.id&&l.ai===i.n)l.ai='';if(l.b===o.id&&l.bi===i.n)l.bi=''}changed();break}
+  case 'delif':{pushUndo();const i=o.ifs[+b.dataset.if];o.ifs.splice(+b.dataset.if,1);for(const f of o.ifs)if(hasBond(f))f.members=f.members.filter(p=>p!==i.n);for(const l of D().links){if(l.a===o.id&&l.ai===i.n)l.ai='';if(l.b===o.id&&l.bi===i.n)l.bi=''}changed();break}
   case 'savetpl':{const name=(modelBy(o.type,o.model)||{}).n;const tn=(name?name+'（自訂）':TYPES[o.type].label+' 自訂')+' '+(TPL.filter(t=>t.type===o.type).length+1);const t={k:uid('tpl'),type:o.type,n:tn,ifs:o.ifs.map(i=>i.n)};TPL.push(t);o.model=t.k;saveTpl();changed();toast(`已存成範本「${tn}」，之後在型號選單可選`);break}
   case 'addrt':pushUndo();(o.routes=o.routes||[]).push({dst:'',gw:'',ifn:'',note:''});changed();focusLast('[data-rf=dst]');break;
   case 'delrt':pushUndo();o.routes.splice(+b.dataset.rt,1);changed();break;
@@ -2041,7 +2206,7 @@ function viewPop(anchor){const d=D();const ifOn=d.ifMode!=='none';openPop(anchor
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?rev=1.0.15-8" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?rev=1.0.15-9" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('[data-v]')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -2068,7 +2233,7 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
 function syncText(){return '自動儲存在這台裝置。要換到 iPad 或電腦，請用「匯出 JSON」存檔，再到另一台用「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
-function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];return d}
+function normalize(d){d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{n.ifs=n.ifs||[];hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];return d}
 function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
@@ -2272,7 +2437,7 @@ async function exportPPTX(){
   const w=tw(z.name,'700 13px '+F_UI)+22;T(z.name,X(z.x+10),Y(z.y-13),L(w),L(26),{shape:ST.roundRect,fill:{color:hx(c)},color:'FFFFFF',bold:true,fontSize:PT(13),rectRadius:L(13)})}
  // HA frames
  for(const g of d.groups){const ms=g.members.map(nodeBy).filter(Boolean);if(ms.length<2)continue;const v=HAV[g.vendor];
-  const x0=Math.min(...ms.map(m=>m.x))-58,x1=Math.max(...ms.map(m=>m.x))+58,y0=Math.min(...ms.map(m=>m.y))-62,y1=Math.max(...ms.map(m=>m.y))+74;
+  const {x0,x1,y0,y1}=groupFrame(g,ms);
   const fc=g.vendor==='stack'?P.stack:P.ha;sl.addShape(ST.roundRect,{x:X(x0),y:Y(y0),w:L(x1-x0),h:L(y1-y0),fill:{color:hx(fc),transparency:95},line:{color:hx(fc),width:LW(1.5),dashType:'dash'},rectRadius:L(18)});
   const ml=g.vendor==='stack'?`${ms.length} 台堆疊`:(v.modes.find(m=>m[0]===g.mode)||v.modes[0])[1];const lab=v.term+' · '+ml+' · '+g.name;
   T(lab,X(x0+10),Y(y0-24),L(tw(lab,'700 12px '+F_UI)+20),L(18),{align:'left',color:hx(fc),bold:true,fontSize:PT(12)});
@@ -2289,6 +2454,8 @@ async function exportPPTX(){
   const w=l.kind==='ha'||l.kind==='stack'?4.5:(l.kind==='vpn'||G.style)?2.7:2;const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
   if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'?'dash':'sysDot';
   sl.addShape(ST.line,o)}
+ const ring=(x,y,rx,ry,rotate=0)=>sl.addShape(ST.ellipse,{x:X(x-rx),y:Y(y-ry),w:L(2*rx),h:L(2*ry),rotate,fill:{type:'none'},line:{color:hx(P.sel),width:LW(2)}});
+ for(const {x,y,ry,angle} of bondRings(geos))ring(x,y,6,ry,angle);
  // nodes
  const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
  for(const n of d.nodes){const m=modelBy(n.type,n.model);
@@ -2297,6 +2464,14 @@ async function exportPPTX(){
   const nw=tw(n.name,FN_NAME)+24;T(n.name,X(n.x-nw/2),Y(n.y+36),L(nw),L(16),{bold:true,fontSize:PT(13)});
   if(m){const mw=tw(m.n,FN_SM)+24;T(m.n,X(n.x-mw/2),Y(n.y+53),L(mw),L(14),{color:hx(P.mute),fontSize:PT(11.5)})}
   if(snLine(n)){const t=snLine(n);const sw=tw(t,'11px '+F_MONO)+24;T(t,X(n.x-sw/2),Y(n.y+(m?69:53)),L(sw),L(14),{color:hx(P.mute),fontFace:MF,fontSize:PT(11)})}
+  const badge=bondBadge(n);
+  if(badge){
+   const y=n.y+badge.y;
+   sl.addShape(ST.roundRect,{x:X(n.x-34),y:Y(y-9),w:L(68),h:L(18),rectRadius:L(9),fill:{color:'FFFFFF'},line:{color:hx(P.sel),width:LW(1)}});
+   for(const dy of [-2,2])sl.addShape(ST.line,{x:X(n.x-27),y:Y(y+dy),w:L(16),h:0,line:{color:hx(P.sel),width:LW(1.6)}});
+   ring(n.x-19,y,3,6);
+   T(badge.label,X(n.x-9),Y(y-9),L(38),L(18),{bold:true,fontSize:PT(11),color:hx(P.accent)});
+  }
   const r=roleOf(n);if(r){const w=tw(r.label,'700 10.5px '+F_UI)+14;T(r.label,X(n.x-w/2),Y(n.y-45),L(w),L(17),{shape:ST.roundRect,rectRadius:L(8.5),fill:{color:hx(r.active?P.ok:P.stby)},color:r.active?'FFFFFF':hx(P.stbyink),bold:true,fontSize:PT(10.5)})}
   if(n.issue)T('!',X(n.x-38),Y(n.y-38),L(20),L(20),{shape:ST.ellipse,fill:{color:hx(P.bad)},color:'FFFFFF',bold:true,fontSize:PT(12)});
   const ib=ifGeom(n,used.get(n.id));
@@ -2309,9 +2484,9 @@ async function exportPPTX(){
    sl.addText(lines,{x:X(n.x+rg.x),y:Y(n.y+rg.y),w:L(rg.W+12),h:L(rg.H),fontFace:MF,fontSize:PT(11),color:hx(P.ink),margin:[L(8)*72,L(3)*72,L(3)*72,L(8)*72].map(v=>+v.toFixed(1)),valign:'top',align:'left',lineSpacing:PT(15),wrap:false})}
  }
  // link labels on top
- for(const G of geos){const {l,x1,y1,x2,y2,ux,uy,ea,eb,seg,mx,my,ml,warn}=G;
+ for(const G of geos){const {l,pa,pb,seg,mx,my,ml,warn}=G;
   const lbl=(t,x,y)=>{const w=tw(t,'11px '+F_MONO)+8;T(t,X(x-w/2),Y(y-8),L(w),L(16),{fill:{color:'FFFFFF'},fontFace:MF,color:hx(P.mute),fontSize:PT(11)})};
-  if(l.ai&&seg>60)lbl(l.ai,x1+ux*ea,y1+uy*ea);if(l.bi&&seg>60)lbl(l.bi,x2-ux*eb,y2-uy*eb);
+  if(l.ai&&seg>60)lbl(l.ai,...pa);if(l.bi&&seg>60)lbl(l.bi,...pb);
   if(ml){const t=l.kind==='vpn'?'🔒 '+ml:ml;const w=tw(t,FN_SM)+18;const cc=l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:P[G.style];T(t,X(mx-w/2),Y(my-10),L(w),L(20),{shape:ST.roundRect,rectRadius:L(10),fill:{color:'FFFFFF'},line:{color:hx(cc||P.line),width:cc?1.2:0.75},color:hx(G.style==='fc'?P['fc-text']:cc||P.ink),bold:!!cc,fontSize:PT(11.5)})}
   if(warn){const wy=my+(ml?-22:0);T('!',X(mx-9),Y(wy-9),L(18),L(16),{shape:ST.triangle,fill:{color:hx(P.bad)},color:'FFFFFF',bold:true,fontSize:PT(10),valign:'bottom'})}
  }
@@ -2357,7 +2532,7 @@ async function exportPPTX(){
  if(hasNotes)ifRows[0].push(hdr('註記'));
  for(const n of d.nodes){const m=modelBy(n.type,n.model);const peer=new Map();for(const l of d.links){if(l.a===n.id&&l.ai)peer.set(l.ai,(nodeBy(l.b)||{}).name+(l.bi?' '+l.bi:'')+mdTag(l));if(l.b===n.id&&l.bi)peer.set(l.bi,(nodeBy(l.a)||{}).name+(l.ai?' '+l.ai:'')+mdTag(l))}
   const g=groupOf(n);
-  for(const i of n.ifs){if(!(ifFilled(i)||peer.has(i.n)))continue;ifRows.push([n.name,m?m.n:TYPES[n.type].label,i.n,{text:i.ip||'',options:{fontFace:MF}},i.vlan||'',peer.get(i.n)||'',...(hasNotes?[ifNote(i)]:[])])}
+  for(const i of n.ifs){if(!(ifFilled(i)||peer.has(i.n)))continue;ifRows.push([n.name,m?m.n:TYPES[n.type].label,i.n,{text:i.ip||'',options:{fontFace:MF}},ifInfo(i),peer.get(i.n)||'',...(hasNotes?[ifNote(i)]:[])])}
   if(g&&g.vendor==='cp'&&g.members[0]===n.id)for(const [k,v] of Object.entries(g.vips||{}))if(v)ifRows.push([g.name+'（叢集 VIP）','ClusterXL',k,{text:v,options:{fontFace:MF}},'VIP','',...(hasNotes?['']:[])])}
  if(ifRows.length>1)titled('介面與 IP 一覽').addTable(ifRows,tblOpt(hasNotes?[1.7,1.75,1.35,2,1.33,2.2,2.2]:[2.2,2.3,1.6,2.2,1.6,2.63]));
  if(d.groups.length){const rows=[[hdr('叢集'),hdr('技術'),hdr('模式'),hdr('成員與角色'),hdr('HA 連線')]];
@@ -2543,23 +2718,27 @@ async function exportXLSX(){
 
 /* ---------- device config import (Check Point Gaia clish) ---------- */
 const cfgClean=t=>String(t).replace(/\r/g,'').replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/\x1b\][^\x07]*\x07/g,'').replace(/-- ?More ?--\s*/g,'');
-function cfgVendor(t){if(/^!Version ArubaOS-CX/m.test(t))return 'aoscx';if(/^\s*set interface \S+ ipv4-address /m.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
+function cfgVendor(t){if(/^!Version ArubaOS-CX/m.test(t))return 'aoscx';if(/^\s*set interface \S+ ipv4-address /m.test(t)||/^\s*add\s+bonding\s+group\s+\d+\b/im.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';if(/^\s*config system (interface|global)/m.test(t))return 'fg';return null}
 function parseCP(text,file){
  const t=cfgClean(text);const maestro=/\[Global\]/.test(t);
  const secs=[];let cur=null;
  for(const raw of t.split('\n')){const l=raw.trim();const m=l.match(/^# Configuration of (\S+)/);if(m){cur={hdr:m[1],lines:[]};secs.push(cur);continue}if(!cur){cur={hdr:'',lines:[]};secs.push(cur)}cur.lines.push(l)}
  const devs=[];
  for(const sec of secs){
-  const ifm=new Map();const ifc=n=>{if(!ifm.has(n))ifm.set(n,{n,ip:'',cm:'',state:'',bondOf:''});return ifm.get(n)};
-  const bonds={};const routes=new Map();const vips={};let host='',sync='',inVip=false,any=false;
+  const ifm=new Map();const ifc=n=>{const k=n.toLowerCase();if(!ifm.has(k))ifm.set(k,{n,ip:'',cm:'',state:'',bondOf:''});return ifm.get(k)};
+  const routes=new Map();const vips={};let host='',sync='',inVip=false,any=false;
   for(const l of sec.lines){let m;
    if((m=l.match(/^set hostname (\S+)/))){host=m[1];any=true;continue}
    if((m=l.match(/^set interface (\S+) ipv4-address (\d+\.\d+\.\d+\.\d+) (mask-length|subnet-mask) (\S+)/))){const len=m[3]==='mask-length'?+m[4]:mask2len(m[4]);if(m[1]!=='lo')ifc(m[1]).ip=m[2]+(len!=null?'/'+len:'');any=true;continue}
    if((m=l.match(/^set interface (\S+) comments "?(.*?)"?\s*$/))){ifc(m[1]).cm=m[2];continue}
    if((m=l.match(/^set interface (\S+) state (on|off)/))){if(m[1]!=='lo')ifc(m[1]).state=m[2];continue}
    if((m=l.match(/^add interface (\S+) vlan (\d+)/))){ifc(m[1]+'.'+m[2]);continue}
-   if((m=l.match(/^add bonding group (\S+) interface (\S+)/))){(bonds[m[1]]=bonds[m[1]]||[]).push(m[2]);continue}
-   if((m=l.match(/^add bonding group (\S+)/))){ifc('bond'+m[1]);continue}
+   if((m=l.match(/^add\s+bonding\s+group\s+(\d+)\b(?:\s+interface\s+(\S+))?/i))){
+    const b=ifc('bond'+m[1]);any=true;
+    if(m[2]){const f=ifc(m[2]);f.bondOf=b.n;(b.members??=[]).push(f.n)}
+    continue;
+   }
+   if((m=l.match(/^set\s+bonding\s+group\s+(\d+)\s+mode\s+(\S+)/i))){ifc('bond'+m[1]).bondMode=m[2];continue}
    if((m=l.match(/^set static-route (\S+) comment "?(.*?)"?\s*$/))){const d=m[1]==='default'?'0.0.0.0/0':m[1];const r=routes.get(d)||{dst:d,gw:'',ifn:'',note:''};r.note=m[2];routes.set(d,r);continue}
    if((m=l.match(/^set static-route (\S+) nexthop (?:gateway (?:address (\d+\.\d+\.\d+\.\d+)|logical (\S+))|(blackhole|reject))/))){const d=m[1]==='default'?'0.0.0.0/0':m[1];const key=d+'|'+(m[2]||m[3]||m[4]);const old=routes.get(d);const r=(old&&!old.gw)?old:{dst:d,gw:'',ifn:'',note:old?old.note:''};r.gw=m[2]||m[4]||'';if(m[3])r.ifn=m[3];routes.set(old&&old.gw&&old.gw!==r.gw?key:d,r);any=true;continue}
    if(/^Virtual cluster interfaces/.test(l)){inVip=true;continue}
@@ -2568,8 +2747,10 @@ function parseCP(text,file){
    if((m=l.match(/^(\S+) \(S\)\s+\S+/))){sync=m[1];continue}
   }
   if(!any)continue;
-  for(const [g,mem] of Object.entries(bonds)){const b=ifc('bond'+g);for(const x of mem)ifc(x).bondOf='bond'+g;b.members=mem}
-  const ifs=[...ifm.values()].filter(i=>i.ip||/^bond/.test(i.n)||i.bondOf||i.n.includes('.')||i.state==='on'||i.n===sync).map(i=>({n:i.n,ip:i.ip,vlan:i.n===sync?'Sync':(i.cm||(i.members?i.members.join('+'):''))}));
+  const ifs=[...ifm.values()].filter(i=>i.ip||isBond(i.n)||i.bondOf||i.n.includes('.')||i.state==='on'||i.n===sync).map(i=>({
+   n:i.n,ip:i.ip,vlan:i.n===sync?'Sync':i.cm,...(i.members?{members:i.members}:{}),...(i.bondMode?{bondMode:i.bondMode}:{})
+  }));
+  hydrateBonds({ifs});
   const nets=ifs.map(i=>({n:i.n,p:parseIP(i.ip)})).filter(x=>x.p&&!x.p.bad&&x.p.len!=null);
   const rts=[...routes.values()].map(r=>{if(!r.ifn&&r.gw){const g=ip2n(r.gw);const hit=g!=null&&nets.find(x=>inNet(g,x.p));if(hit)r.ifn=hit.n}return r});
   const v2={};for(const [k,v] of Object.entries(vips)){const i=ifs.find(x=>x.n===k);const p=i&&parseIP(i.ip);v2[k]=v+(p&&p.len!=null?'/'+p.len:'')}
@@ -2874,7 +3055,7 @@ $('#modal').addEventListener('change',e=>{if(e.target.id==='nbNic'){const c=e.ta
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeCfg()});
 function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){toast('沒有勾選任何設備');return}
  pushUndo();const pairOn=$('#cfgPair')?$('#cfgPair').checked:true;const into=$('#cfgInto')&&$('#cfgInto').checked;
- const fill=(n,d)=>{n.ifs=d.ifs.map(i=>({...i}));n.routes=d.routes.map(r=>({...r}));if(d.note)n.note=d.note;if(d.ver)n.ver=d.ver;n.model=d.model||''};
+ const fill=(n,d)=>{n.ifs=d.ifs.map(i=>({...i}));hydrateBonds(n);n.routes=d.routes.map(r=>({...r}));if(d.note)n.note=d.note;if(d.ver)n.ver=d.ver;n.model=d.model||''};
  if(into){const n=[...S.sel].map(byId).find(o=>kindOf(o)==='node');fill(n,devs[0]);n.name=devs[0].name;closeCfg();changed();toast(`已把 ${devs[0].name} 的設定寫入`);return}
  const done=new Set();let base=freeSpot(null);let x=base.x,y=base.y;const made=[];
  for(let d of devs){if(done.has(d))continue;let mate=pairOn&&d.pair!=null?cfgState.devs[d.pair]:null;const useMate=mate&&mate.on&&!done.has(mate);
