@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.12｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.12 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.13｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.13 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.12</span></h1>
+      <h1>使用說明 <span>v1.2.13</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -417,12 +417,13 @@
   <figcaption><b>圖 20</b> 「匯出」選單最下方是 JSON 檔。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
-      <p>在「機櫃」模式可匯出 PowerPoint、Excel 和 JSON。若要匯出 PNG 或 SVG，先切回「繪圖」或「討論」。要在簡報保留完整空位，在機櫃切到「全部」後再匯出。</p>
+      <p>PowerPoint 每座機櫃占一張投影片，正背面並排。即使畫面選「精簡」，簡報仍會逐層顯示 U42 到 U1，包含所有空位。若設備放在 U43 以上，會從最高層位開始，在同一張投影片顯示整櫃。</p>
+      <p>在「機櫃」模式可匯出 PowerPoint、Excel 和 JSON。若要在 Excel 逐層列出空位，請先切到「全部」。若要匯出 PNG 或 SVG，請先切回「繪圖」或「討論」。</p>
       <h3 id="examples">下載範例，比對匯出結果</h3>
       <p>下列三個檔案來自同一張辦公室網路圖。打開簡報第 2 頁，可對照 Excel「辦公室」工作表中的 A-01 機櫃，以及<a href="#rack">機櫃教學</a>中的三台設備。</p>
       <div class="downloads">
         <a href="office.json?v=1.2.12" download="辦公室網路.json">↓ 原始圖面 JSON</a>
-        <a href="office.pptx?v=1.2.12" download="辦公室網路.pptx">↓ 簡報 PowerPoint</a>
+        <a href="office.pptx?v=1.2.13" download="辦公室網路.pptx">↓ 簡報 PowerPoint</a>
         <a href="office-rack.xlsx?v=1.2.12" download="辦公室網路-機櫃.xlsx">↓ 機櫃清單 Excel</a>
       </div>
       <p>其他可編輯範例也能從「圖面」選單下載。想了解檔案怎麼產生，可查看<a href="#import">Aruba 匯入練習</a>與<a href="#cisco">Cisco 雙線聚合練習</a>。</p>
@@ -675,7 +676,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.12 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.13 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

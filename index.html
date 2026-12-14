@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.12</title>
+<title>網路架構速繪 v1.2.13</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -708,7 +708,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.12</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.13</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -782,7 +782,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.12" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.13" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.13" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3038,7 +3038,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.12';
+const APP_VER='1.2.13';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4113,7 +4113,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.12" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.13" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -4301,88 +4301,62 @@ let pptxP=null;
 function loadScript(src,integrity){return new Promise((res,rej)=>{const sc=document.createElement('script');if(integrity){sc.integrity=integrity;sc.crossOrigin='anonymous'}sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 function loadPptx(){if(window.PptxGenJS)return Promise.resolve();if(!pptxP)pptxP=loadScript('https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/4.0.1/pptxgen.bundle.js').catch(()=>loadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js')).catch(e=>{pptxP=null;throw e});return pptxP}
 function iconPNG(type){return new Promise(res=>{const P=PAL.light;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 60 60" width="240" height="240"><style>${SVGCSS}</style>${glyph(type)}</svg>`.replace(/var\(--([\w-]+)\)/g,(m,k)=>P[k]||m);const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=240;c.getContext('2d').drawImage(img,0,0,240,240);res(c.toDataURL('image/png'))};img.onerror=()=>res(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
-// Budget one line per occupant, including collisions. Split an overcrowded U
-// across slides rather than shrinking all labels to fit a single elevation.
-function rackSlidePages(rack,full){
- const limit=16,faces=visibleRackFaces(rack),rows=[];
- for(const row of rackRows(rack,full)){
-  if(!row.slot){rows.push({...row,weight:full?1:.6});continue}
-  const count=Math.max(...faces.map(f=>row.slot[f].length));
-  for(let start=0;start<count;start+=limit){
-   const slot=Object.fromEntries(faces.map(f=>[f,row.slot[f].slice(start,start+limit)]));
-   rows.push({u:row.u,slot,weight:Math.min(limit,count-start)});
-  }
- }
- const pages=[];
- let remaining=rows.reduce((s,r)=>s+r.weight,0),page=[],used=0;
- for(const row of rows){
-  const target=remaining/Math.ceil((remaining-1e-6)/limit);
-  const prev=page[page.length-1];
-  const continuous=prev?.slot&&row.slot&&faces.some(f=>prev.slot[f].some(a=>row.slot[f].includes(a)));
-  if(page.length&&(used+row.weight>limit+1e-6||(!continuous&&remaining>limit+1e-6&&used>=target))){
-   pages.push(page);remaining-=used;page=[];used=0;
-  }
-  page.push(row);used+=row.weight;
- }
- if(page.length)pages.push(page);
- return pages;
-}
-function addRackSlides(pptx,rack,full,fontFace){
- const pages=rackSlidePages(rack,full),faces=visibleRackFaces(rack);
- const W=12.53,left=.4,axis=1.16,gap=.12,rail=.095,col=(W-axis)/faces.length-gap;
- const navy='263445',ink='142438',muted='52657C',red='A11C2E';
+// A rack always occupies one slide. Use the same U scale across all faces,
+// regardless of the compact/full setting used by the editor and Excel.
+function addRackSlide(pptx,rack,fontFace){
+ const rows=rackRows(rack,true),faces=visibleRackFaces(rack);
+ const W=12.53,left=.4,axis=.66,gap=.1,rail=.075,col=(W-axis)/faces.length-gap;
+ const y0=.9,bottom=7.27,dy=(bottom-y0)/rows.length,pad=Math.min(.004,dy*.04);
+ const navy='263445',ink='142438',muted='46596F',red='A11C2E';
  const units=(lo,hi)=>lo===hi?'U'+lo:`U${lo}–U${hi}`;
- pages.forEach((rows,pageIndex)=>{
-  const slide=pptx.addSlide();slide.background={color:'FFFFFF'};
-  const box=(x,y,w,h,color,name)=>slide.addShape(pptx.ShapeType.rect,{x,y,w,h,objectName:name,fill:{color},line:{type:'none'}});
-  const text=(s,x,y,w,h,fontSize,options={})=>slide.addText(s,{x,y,w,h,fontSize,fontFace,margin:0,color:ink,align:'center',valign:'middle',wrap:false,fit:'shrink',paraSpaceBefore:0,paraSpaceAfter:0,...options});
-  const title=`機櫃配置圖　${rack.location||'未填位置'} / ${rack.id}`;
-  const page=pages.length>1?`　${pageIndex+1} / ${pages.length}`:'';
-  text(title,left,.18,W-2.8,.48,20,{objectName:'Title',align:'left',bold:true});
-  text(`${rackSummary(rack.items)}${page}`,left+W-2.8,.2,2.8,.44,13,{align:'right',color:muted});
-  const y0=1.28,dy=5.82/rows.reduce((total,r)=>total+r.weight,0);
-  const edges=[y0];
-  for(const row of rows)edges.push(edges[edges.length-1]+dy*row.weight);
-  text('層位',left,.8,axis,.48,13,{color:muted,bold:true});
-  rows.forEach(({u,low},i)=>{
-   const y=edges[i],h=edges[i+1]-y;
-   text(low?units(u,low):'U'+u,left,y+.008,axis,h-.016,low?10:11.5,{bold:!low,color:muted,fill:{color:low?'E2E8F0':'F1F5F9'}});
-  });
-  faces.forEach((face,j)=>{
-   const x=left+axis+gap+(col+gap)*j,inner=x+rail,w=col-2*rail;
-   const label=rackFaces[face],sideName=face==='unknown'?label:label+'　'+rack.used[face]+'U';
-   text(sideName,x,.8,col,.48,15,{objectName:'Panel heading',bold:true,fill:{color:navy},color:face==='unknown'?'FFDA95':'FFFFFF'});
-   box(x,y0,rail,5.82,'46596F',label+'左立柱');
-   box(x+col-rail,y0,rail,5.82,'46596F',label+'右立柱');
-   box(x,7.1,col,.07,navy,label+'底座');
-   rows.forEach(({u,low,slot},i)=>{
-    const occupants=slot?.[face]||[],run=rackRun(rows,i,face);
-    if(!run)return;
-    const y=edges[i],h=edges[i+run]-y;
-    if(!occupants.length){
-     if(low)text(`空位 ${u-low+1}U`,inner,y+.007,w,h-.014,10,{color:'D5DFEB',fill:{color:'35465B'}});
-     else box(inner,y+.007,w,h-.014,'1B293A',label+'空位 U'+u);
-     return;
-    }
-    const conflict=face!=='unknown'&&rack.slots.get(u)[face].length>1;
-    const deviceH=h/occupants.length;
-    occupants.forEach(({n,span},k)=>{
-     const top=y+k*deviceH+.012,height=deviceH-.024;
-     const accent=conflict?red:(rackKind(n)?.color||TYPES[n.type]?.color||'#475569').slice(1);
-     const fill={color:conflict?'FFE4E6':'E2EAF3'},range=units(span.lo,span.hi);
-     const status=conflict?'重疊':n.rackSide==='前+後'?'前+後':'';
-     const right=[status,range].filter(Boolean).join('  '),rightW=Math.min(w*.46,tw(right,'bold 14px "'+fontFace+'"')/96+.22);
-     const labelW=w-rightW-.075,name=String(n.name||TYPES[n.type].label),model=rackModel(n);
-     const fontSize=faces.length===3?12:13.5;
-     const fits=tw(name+'　'+model,'bold 18px "'+fontFace+'"')<(labelW-.22)*96;
-     const content=[{text:name,options:{bold:true}}];
-     if(model&&model!==name&&fits)content.push({text:'　'+model,options:{fontSize:10.5,color:muted}});
-     box(inner,top,.075,height,accent,label+' '+range+' 設備色標');
-     // PptxGenJS 4.0.1 uses left, right, bottom, top for text box margins.
-     text(content,inner+.075,top,labelW,height,fontSize,{objectName:label+' '+name,align:'left',margin:[7,4,0,0],fill,color:conflict?red:ink});
-     text(right,inner+w-rightW,top,rightW,height,10.5,{bold:true,color:conflict?red:muted,fill,objectName:label+' '+range});
-    });
-   });
+ const slide=pptx.addSlide();slide.background={color:'FFFFFF'};
+ const box=(x,y,w,h,color,name,line={type:'none'})=>slide.addShape(pptx.ShapeType.rect,{x,y,w,h,objectName:name,fill:{color},line});
+ const text=(s,x,y,w,h,fontSize,options={})=>slide.addText(s,{x,y,w,h,fontSize,fontFace,margin:0,color:ink,align:'center',valign:'middle',wrap:false,fit:'shrink',paraSpaceBefore:0,paraSpaceAfter:0,...options});
+ const measure=(s,pt)=>tw(s,'bold '+pt+'pt "'+fontFace+'"')/96;
+ const sizeToFit=(s,pt,w)=>Math.max(1,Math.floor(2*pt*Math.min(1,w/measure(s,pt)))/2);
+ const title=`機櫃配置圖　${rack.location||'未填位置'} / ${rack.id}`;
+ text(title,left,.06,W-3,.42,sizeToFit(title,19,W-3.2),{objectName:'Title',align:'left',bold:true});
+ text(`${rack.top}U　${rackSummary(rack.items)}`,left+W-3,.08,3,.38,12,{align:'right',color:muted});
+ text('層位',left,.54,axis,.36,11,{color:muted,bold:true});
+ const rowFont=Math.max(1,Math.min(8.5,Math.floor(dy*72*1.6)/2));
+ rows.forEach(({u},i)=>{
+  const mark=u%5===0||i===0||u===1;
+  text('U'+u,left,y0+i*dy+pad,axis,dy-2*pad,rowFont,{objectName:'層位 U'+u,bold:mark,color:mark?ink:muted,fill:{color:mark?'D4E1F0':u%2?'F3F6FA':'E9EFF6'}});
+ });
+ faces.forEach((face,j)=>{
+  const x=left+axis+gap+(col+gap)*j,inner=x+rail,w=col-2*rail;
+  const label=rackFaces[face],sideName=face==='unknown'?label:label+'　'+rack.used[face]+'U';
+  text(sideName,x,.54,col,.36,12,{objectName:'Panel heading',bold:true,fill:{color:navy},color:face==='unknown'?'FFDA95':'FFFFFF'});
+  box(x,y0,rail,bottom-y0,muted,label+'左立柱');
+  box(x+col-rail,y0,rail,bottom-y0,muted,label+'右立柱');
+  box(x,bottom,col,.06,navy,label+'底座');
+  rows.forEach(({u,slot},i)=>{
+   const run=rackRun(rows,i,face);
+   if(!run)return;
+   const occupants=slot?.[face]||[],y=y0+i*dy+pad,h=dy*run-2*pad;
+   if(!occupants.length){
+    // Draw the grid explicitly. Subpixel white gaps disappear at slideshow scale.
+    box(inner,y-pad,w,dy,u%2?'223245':'1B293A',label+'空位 U'+u,{color:muted,width:.5});
+    return;
+   }
+   // Keep collisions on the same line so they cannot push later U positions down.
+   const {n,span}=occupants[0],multiple=occupants.length>1,conflict=face!=='unknown'&&multiple;
+   const accent=conflict?red:(rackKind(n)?.color||TYPES[n.type]?.color||'#475569').slice(1);
+   const fill={color:conflict?'FFE4E6':u%2?'EFF4FA':'E2EAF3'},range=multiple?units(u-run+1,u):units(span.lo,span.hi);
+   const status=conflict?'重疊':n.rackSide==='前+後'?'前+後':'';
+   const right=[status,range].filter(Boolean).join('  ');
+   const name=occupants.map(({n})=>n.name||rackKind(n)?.label||TYPES[n.type]?.label||'未命名設備').join('、');
+   const model=multiple?'':rackModel(n),size=run>1?Math.min(10,rowFont*run):rowFont,small=Math.min(8,size);
+   const rightW=Math.min(w*.45,measure(right,small)+.2),labelW=w-rightW-.06;
+   const available=labelW-.18;
+   const fontSize=sizeToFit(name,size,available);
+   const content=[{text:name,options:{bold:true}}];
+   if(model&&model!==name&&measure(name,size)+measure('　'+model,small)<available)
+    content.push({text:'　'+model,options:{fontSize:small,color:muted}});
+   box(inner,y,.06,h,accent,label+' '+range+' 設備色標');
+   // PptxGenJS 4.0.1 uses left, right, bottom, top for text box margins.
+   text(content,inner+.06,y,labelW,h,fontSize,{objectName:label+' '+name,align:'left',margin:[6,3,0,0],fill,color:conflict?red:ink});
+   text(right,inner+w-rightW,y,rightW,h,small,{bold:true,color:conflict?red:muted,fill,objectName:label+' '+range});
   });
  });
 }
@@ -4416,7 +4390,7 @@ async function exportPPTX(){
  try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
  try{
  const P=PAL.light,hx=c=>String(c).replace('#','').toUpperCase();const FF='Microsoft JhengHei',MF='Consolas';
- const {bb}=captureTopology(),fullRacks=S.mode==='rack'&&S.rackFull;
+ const {bb}=captureTopology();
  const view=visibleTopology(d);
  const pad=24,bx0=bb.x-pad,by0=bb.y-pad,bw=bb.width+pad*2,bh=bb.height+pad*2;
  const SW=13.333,SH=7.5,TOP=0.62;const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
@@ -4520,7 +4494,7 @@ async function exportPPTX(){
  const tblOpt=cw=>({x:0.4,y:0.8,w:12.53,colW:cw,fontFace:FF,fontSize:11,color:hx(P.ink),border:{type:'solid',pt:0.5,color:hx(P.line)},autoPage:true,autoPageRepeatHeader:true,autoPageHeaderRows:1,newSlideStartY:0.8,margin:0.05,valign:'middle'});
  const titled=t=>{const s2=pptx.addSlide();s2.addText(t,{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});return s2};
  const {racks,pending}=rackInventory(rackEntries(d));
- for(const rack of racks)if(rack.items.length)addRackSlides(pptx,rack,fullRacks,FF);
+ for(const rack of racks)if(rack.items.length)addRackSlide(pptx,rack,FF);
  const incomplete=pending.filter(({n})=>rackText(n.rackId)||rackText(n.rackUnit)||rackText(n.rackSide));
  if(incomplete.length){
   const rows=[['設備','位置','機櫃編號','層位','擺放位置','待補項目'].map(hdr)];
@@ -5588,7 +5562,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.12');
+  liveModule??=import('./live/client.mjs?v=1.2.13');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
