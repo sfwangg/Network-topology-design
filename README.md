@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.1.1
+# 網路架構速繪 v1.1.2
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.1.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#import)
 
@@ -45,6 +45,8 @@
 ### 設備備註與問題描述
 
 在「繪圖」選取設備，側欄的「備註」可記錄一般設備資訊。一般備註在討論模式可供查閱。
+
+在「討論紀錄」的「參與者」下方可查看與繪圖模式相同的「檢查」清單。點選項目可定位設備或連線，按「回討論紀錄」可返回清單。
 
 在「討論」模式用「查看」點選設備，可在「問題描述」選擇紅色或黃色。紅色是白色驚嘆號的圓形圖示，黃色是黑色驚嘆號的三角形圖示。圖示會閃爍，同色虛線會沿設備外框繞行。若系統啟用「減少動態效果」，則保留靜態標記。選擇顏色會自動勾選「標記為問題點」並列入檢查。取消勾選後仍保留描述和上次選的顏色。舊圖的問題點預設為紅色。
 

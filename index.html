@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.1.1</title>
+<title>網路架構速繪 v1.1.2</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -195,7 +195,7 @@ textarea.in{min-height:72px;resize:vertical}
 .credit{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);letter-spacing:.02em}
 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--hover);color:var(--mute);font-weight:600}
 .issue-list{display:grid;gap:6px}
-.issue-list button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:14px;color:var(--ink)}
+.issue-list button{overflow-wrap:anywhere;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:14px;color:var(--ink)}
 .issue-list b{color:var(--bad)}
 .issue-choice{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
 .issue-choice .tb{min-height:34px;padding-inline:9px;font-size:14px;font-weight:600}
@@ -522,7 +522,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.1.1</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.1.2</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -2560,8 +2560,9 @@ function renderInsp(){
  const ids=[...S.sel];const objs=ids.map(byId).filter(Boolean);
  if(S.mode==='disc'){
   const o=objs.length===1?objs[0]:null,k=kindOf(o);
+  const returning=!$('[data-dm="date"]',insp);
   insp.innerHTML=k==='pin'?pinPanel(o):(k==='node'||k==='link')?discObjPanel(o):discPanel();
-  if(k==='node')insp.scrollTop=0;
+  if(returning||k==='node'||k==='link')insp.scrollTop=0;
   return;
  }
  if(!objs.length){const returning=!$('.file-info',insp);insp.innerHTML=docPanel();if(returning)insp.scrollTop=0;return}
@@ -2571,12 +2572,13 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.1.1';
+const APP_VER='1.1.2';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
  <div class="row2"><label class="f"><span>日期</span><input class="in" type="date" data-dm="date" value="${esc(c.date)}"></label><label class="f"><span>主題</span><input class="in" data-dm="topic" value="${esc(c.topic)}" placeholder="例：分點 VPN 斷線檢討"></label></div>
  <label class="f"><span>參與者</span><input class="in" data-dm="people" value="${esc(c.people)}" placeholder="客戶 IT、我方 SE…"></label>
+ ${checkPanel(d)}
  <h3>討論點（${pins.length}）</h3>
  ${pins.length?pinRows(pins):`<div class="hint">用「討論點」工具點一下設備、連線或任意位置，就會加上編號筆記；也可以先點選設備，再用底下輸入列打字記下。</div>`}
  <h3>結論 / 下一步</h3><textarea class="in" data-dm="summary" style="min-height:110px" placeholder="這次確認的事項、待辦與負責人…">${esc(c.summary)}</textarea>
@@ -2966,16 +2968,20 @@ function refreshFileInfo(d){
  $('#fileEdited',insp).textContent=fileTime(d.fileInfo?.editedAt,'尚未編輯');
  $('#fileExported',insp).textContent=fileTime(d.fileInfo?.exportedAt,'尚未匯出');
 }
+function checkPanel(d){
+ const cs=checks(d);
+ return `<h3>檢查（${cs.length}）</h3>
+ ${cs.length?`<div class="issue-list">${cs.map(c=>`<button data-a="goto" data-id="${esc(c.id)}">${c.flag?issueSymbol(c.color)+(c.color==='yellow'?'黃色問題 ':'紅色問題 '):''}${esc(c.t)}</button>`).join('')}</div>`:`<div class="hint">沒有發現網段不符、IP 重複或路由下一跳錯誤。</div>`}`;
+}
 function docPanel(){
- const d=visibleTopology();const cs=checks(d);
+ const d=visibleTopology();
  return `<h2 id="docTitle">${esc(d.name)}</h2>
  <div class="hint">${d.nodes.length} 台設備・${d.links.length} 條連線・${d.groups.length} 組 HA</div>
  ${fileInfoPanel(D())}
  <h3>圖上顯示的介面</h3>
  <div class="seg" style="width:max-content">${[['filled','有填或有接線'],['all','全部（含空位）'],['none','隱藏']].map(([k,l])=>`<button class="tb" data-a="ifmode" data-m="${k}" aria-pressed="${d.ifMode===k}">${l}</button>`).join('')}</div>
  <label class="chk"><input type="checkbox" data-d="rtShow"${d.rtShow?' checked':''}>圖上顯示路由表</label>
- <h3>檢查（${cs.length}）</h3>
- ${cs.length?`<div class="issue-list">${cs.map(c=>`<button data-a="goto" data-id="${c.id}">${c.flag?issueSymbol(c.color)+(c.color==='yellow'?'黃色問題 ':'紅色問題 '):''}${esc(c.t)}</button>`).join('')}</div>`:`<div class="hint">沒有發現網段不符、IP 重複或路由下一跳錯誤。</div>`}
+ ${checkPanel(d)}
  <h3>手寫筆顏色</h3>
  <div class="inkc">${INKS.map(c=>`<button data-a="inkc" data-c="${c}" style="background:${inkCol(c)}" aria-pressed="${S.inkColor===c}" aria-label="${INKN[c]}" title="${INKN[c]}"></button>`).join('')}</div>
  ${S.cmdOn!==false?`<h3>快速輸入語法</h3>${SYNTAX}`:''}
@@ -3216,7 +3222,20 @@ insp.addEventListener('click',e=>{
    pushUndo();o.rackSide=next;
    $$('[data-a="rackSide"]',insp).forEach(btn=>btn.setAttribute('aria-pressed',btn.value===o.rackSide));
    changed(false);break}
-  case 'goto':{const id=b.dataset.id;S.sel=new Set([id]);const t=byId(id);const n=kindOf(t)==='link'?nodeBy(t.a):t;if(n&&n.x!=null){const r=cv.getBoundingClientRect();S.view.x=r.width/2-n.x*S.view.k;S.view.y=r.height/2-n.y*S.view.k}renderWorld();renderInsp();break}
+  case 'goto':{
+   const id=b.dataset.id,t=byId(id);if(!t)break;
+   S.sel=new Set([id]);
+   const g=kindOf(t)==='link'?linkGeoms().find(item=>item.l===t):null;
+   const r=cv.getBoundingClientRect(),panel=insp.getBoundingClientRect();
+   // On phones and tablets the inspector covers part of the canvas.
+   const w=narrow()&&innerWidth>640?panel.left-r.left:r.width;
+   const h=innerWidth<=640?panel.top-r.top:r.height;
+   if(g||t.x!=null){
+    S.view.x=w/2-(g?g.mx:t.x)*S.view.k;
+    S.view.y=h/2-(g?g.my:t.y)*S.view.k;
+   }
+   renderWorld();renderInsp();break
+  }
   case 'inkc':S.inkColor=b.dataset.c;LS.set('nds:ink',S.inkColor);setTool('pen');renderInsp();break;
   case 'hlc':S.hlColor=b.dataset.c;LS.set('nds:hl',S.hlColor);setTool('hl');renderInsp();break;
   case 'mkha':case 'mkstack':case 'stackadd':extendGroup(o,a);break;
