@@ -162,7 +162,9 @@ export class DiagramRoom {
        typeof m.name!=='string' || !m.name.trim() || m.name.length>30 ||
        typeof m.pin!=='string' || !/^\d{6}$/.test(m.pin)) return stop(ws,'invalid');
     if(a.create && !this.room) {
-      const until=Date.now()+([30,60,120,240].includes(m.minutes)?m.minutes:60)*60000;
+      // Cap requests from older clients that still offer four hours.
+      const minutes=Number.isFinite(m.minutes)?Math.min(m.minutes,120):60;
+      const until=Date.now()+([30,60,120].includes(minutes)?minutes:60)*60000;
       const data=validate(m.data);
       this.room={until,ticket:m.ticket,pin:m.pin,data,rev:0,users:[]};
       this.ctx.waitUntil(this.ctx.storage.setAlarm(until));

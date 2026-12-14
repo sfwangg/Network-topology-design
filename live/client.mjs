@@ -58,7 +58,7 @@ export function createLive(ui) {
         <div class="live-grid">
           <label>顯示名稱<input name="name" class="in" required maxlength="30" autocomplete="off" placeholder="讓其他人辨認你" autofocus></label>
           ${joining?'<label>會議碼<input class="in mono" name="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 位數" autocomplete="one-time-code"></label>':
-          '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option><option value="240">4 小時</option></select></label>'}
+          '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option></select></label>'}
         </div>
         ${joining?'':'<p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
         <div role="alert">${esc(error)}</div>

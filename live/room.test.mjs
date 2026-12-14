@@ -56,20 +56,30 @@ function harness(){
       async deleteAll(){db.exec('DROP TABLE session; DROP TABLE versions');}
     }};
   let room=new DiagramRoom(ctx);
-  function client(create,key,pin='123456',canPresent=true){
+  function client(create,key,pin='123456',canPresent=true,minutes){
     let state={create,time:Date.now()};
     const socket={readyState:1,events:[],serializeAttachment(v){state=v;},deserializeAttachment(){return state;},
       send(raw){this.events.push(JSON.parse(raw));},close(){this.readyState=3;},
       post(m){return room.webSocketMessage(this,JSON.stringify(m));},
       last(t){return this.events.filter(m=>m.type===t).at(-1);}};
     clients.push(socket);
-    socket.post({type:'hello',canPresent,key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
+    socket.post({type:'hello',canPresent,minutes,key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
     return socket;
   }
   return {client,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},alarmAt:()=>alarm,
     fire(due=false){if(due)room.room.due=Date.now()-1;return room.alarm();},
     failWrite(){fail=true;},empty:()=>!alarm&&!db.prepare("SELECT name FROM sqlite_master WHERE name IN ('session','versions')").get()};
 }
+
+test('room expiry is capped at two hours, including legacy requests',()=>{
+  for(const [minutes,expected] of [[30,30],[60,60],[120,120],[240,120],[121,120],[undefined,60],[-1,60]]){
+    const h=harness(),start=Date.now();
+    const owner=h.client(true,'a',undefined,true,minutes);
+    const {until}=owner.last('sync');
+    assert.ok(until>=start+expected*60000 && until<=Date.now()+expected*60000);
+    assert.equal(h.alarmAt(),until);
+  }
+});
 
 test('admission, ACL, reconnect, conflicting writes, revocation and end',async()=>{
   const h=harness(), owner=h.client(true,'a');
