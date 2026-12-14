@@ -47,17 +47,17 @@ function harness(){
       async setAlarm(t){alarm=t;}, async deleteAlarm(){alarm=null;},async deleteAll(){body=null;}
     }};
   let room=new DiagramRoom(ctx);
-  function client(create,key,pin='123456'){
+  function client(create,key,pin='123456',canPresent=true){
     let state={create,time:Date.now()};
     const socket={readyState:1,events:[],serializeAttachment(v){state=v;},deserializeAttachment(){return state;},
       send(raw){this.events.push(JSON.parse(raw));},close(){this.readyState=3;},
       post(m){return room.webSocketMessage(this,JSON.stringify(m));},
       last(t){return this.events.filter(m=>m.type===t).at(-1);}};
     clients.push(socket);
-    socket.post({type:'hello',key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
+    socket.post({type:'hello',canPresent,key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
     return socket;
   }
-  return {client,reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},empty:()=>!body&&!alarm};
+  return {client,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},empty:()=>!body&&!alarm};
 }
 
 test('admission, ACL, reconnect, conflicting writes, revocation and end',async()=>{
@@ -126,6 +126,71 @@ test('a reconnect after a lost acknowledgement does not apply a transaction twic
   assert.equal(owner.last('edit').mode,'undo');
   assert.equal(owner.last('edit').rev,2);
 });
+function meeting(){
+  const h=harness(),owner=h.client(true,'a'),editor=h.client(false,'b'),viewer=h.client(false,'c');
+  const user=name=>owner.last('members').users.find(p=>p.name===name);
+  const grant=(name,role)=>owner.post({type:'access',role,id:user(name).id});
+  const present=name=>owner.post({type:'presenter',id:name?user(name).id:null});
+  grant('b','edit');grant('c','view');
+  return {h,owner,editor,viewer,user,grant,present};
+}
+
+test('only a host can delegate and only the presenter can move the camera',()=>{
+  const {h,owner,editor,viewer,user,present}=meeting();
+  const waiting=h.client(false,'d');
+  h.client(false,'e','123456',false);
+  owner.post({type:'access',role:'edit',id:user('e').id});
+  for(const name of ['c','d','e'])present(name);
+  editor.post({type:'presenter',id:user('b').id});
+  assert(user('a').presenting);
+  present('b');
+  assert(user('b').presenting && !user('a').presenting);
+  assert.equal(user('b').role,'edit');
+  const camera=[50,100,600,400];
+  owner.post({type:'presence',camera});
+  assert(!viewer.last('presence'));
+  editor.post({type:'presence',camera});
+  assert.deepEqual(viewer.last('presence').camera,camera);
+  assert(!waiting.last('presence'));
+  editor.post({type:'access',role:'remove',id:user('c').id});
+  editor.post({type:'end'});
+  assert(!viewer.last('closed'));
+  h.reload();
+  viewer.post({type:'presenter',id:null});
+  editor.post({type:'presence',camera:[0,0,60,40]});
+  assert.equal(viewer.last('presence').camera[2],60);
+  editor.post({type:'presenter',id:null});
+  assert(user('a').presenting);
+  present('b');present(null);
+  assert(user('a').presenting);
+});
+
+test('leaving, disconnecting, demotion and removal return presentation to host',()=>{
+  for(const event of ['leave','disconnect','view','remove']){
+    const {h,editor,user,grant,present}=meeting();
+    present('b');assert(user('b').presenting);
+    if(event==='leave')editor.post({type:'leave'});
+    else if(event==='disconnect')h.disconnect(editor);
+    else grant('b',event);
+    assert(user('a').presenting,event);
+  }
+});
+
+test('editing signals only carry real device IDs and never change the diagram',()=>{
+  const {h,owner,editor,viewer}=meeting(),waiting=h.client(false,'d');
+  const id=editor.last('sync').data.nodes[0].id;
+  viewer.post({type:'presence',editing:id});
+  editor.post({type:'presence',editing:'not-an-id'});
+  assert(!owner.last('presence'));
+  editor.post({type:'presence',editing:id,field:'private',by:'fake'});
+  assert.deepEqual(viewer.last('presence'),{type:'presence',by:editor.last('sync').id,editing:id});
+  assert(!waiting.last('presence'));
+  editor.post({type:'presence',editing:null});
+  assert.equal(viewer.last('presence').editing,null);
+  h.disconnect(viewer);h.reload();
+  assert.equal(h.client(false,'c').last('sync').rev,0);
+});
+
 test('expiration clears state and closes the session',async()=>{
   const h=harness(), owner=h.client(true,'a');
   await h.expire();assert(h.empty());assert.equal(owner.last('closed').reason,'expired');

@@ -10,15 +10,17 @@ function stop(ws,reason) {
 }
 
 // These frames are deliberately transient. Identity comes from the socket,
-// and only the host may publish a camera. Never persist them as room edits.
-function presence(m,u) {
+// and only the current presenter may publish a camera. Never persist them as room edits.
+function presence(m,u,room) {
   const event={type:'presence',by:u.id};
   const point=v=>Array.isArray(v) && v.every(n=>Number.isFinite(n)&&Math.abs(n)<=2e7);
   if(m.cursor===null || (point(m.cursor)&&m.cursor.length===3&&[0,1].includes(m.cursor[2])))
     event.cursor=m.cursor;
-  if(u.role==='host' && (m.camera===null || (point(m.camera)&&m.camera.length===4&&
+  if(m.editing===null || (typeof m.editing==='string' && room.data.nodes.some(n=>n.id===m.editing)))
+    event.editing=m.editing;
+  if((room.presenter ? room.presenter===u.id : u.role==='host') && (m.camera===null || (point(m.camera)&&m.camera.length===4&&
      m.camera[2]>0&&m.camera[3]>0)))event.camera=m.camera;
-  return 'cursor' in event || 'camera' in event ? event : null;
+  return 'cursor' in event || 'camera' in event || 'editing' in event ? event : null;
 }
 
 export default {
@@ -77,10 +79,18 @@ export class DiagramRoom {
   members() {
     const online=this.peers();
     const active=new Set(online.map(([,p])=>p.id));
+    const room=this.room;
+    if(!room)return;
+    // A delegation ends as soon as the named editor is no longer eligible.
+    if(room.presenter&&!online.some(([,p])=>p.id===room.presenter&&p.role==='edit'&&p.canPresent)){
+      delete room.presenter;this.save();
+    }
+    const presenter=room.presenter||room.users.find(p=>p.role==='host')?.id;
     for(const [ws,u] of online) if(u.role!=='pending') {
       const users=this.room.users
         .filter(p=>active.has(p.id) ? p.role!=='pending'||u.role==='host' : u.role==='host' && p.role!=='pending')
-        .map(p=>({id:p.id,name:p.name,role:p.role,offline:!active.has(p.id)}));
+        .map(p=>({id:p.id,name:p.name,role:p.role,offline:!active.has(p.id),
+          presenting:p.id===presenter,canPresent:!!p.canPresent}));
       send(ws,{type:'members',users});
     }
   }
@@ -111,7 +121,7 @@ export class DiagramRoom {
     } else {
       for(const [s,p] of this.peers()) if(p===u) stop(s,'replaced');
     }
-    u.conn=conn;
+    u.conn=conn;u.canPresent=m.canPresent===true;
     ws.serializeAttachment({uid:u.id,conn});
     this.save();
     if(u.role==='pending') send(ws,{type:'waiting',until:r.until});
@@ -137,6 +147,18 @@ export class DiagramRoom {
         if(u.role==='host') return this.finish();
         r.users=r.users.filter(p=>p!==u);this.save();stop(ws,'left');this.members();return;
       }
+      if(m.type==='presenter'){
+        if(m.id===null){
+          if(u.role!=='host'&&r.presenter!==u.id)return;
+          delete r.presenter;
+        }else{
+          if(u.role!=='host')return;
+          const target=this.peers().find(([,p])=>p.id===m.id&&p.role==='edit'&&p.canPresent);
+          if(!target)return;
+          r.presenter=target[1].id;
+        }
+        this.save();this.members();return;
+      }
       if(m.type==='access' && u.role==='host' && ['view','edit','remove'].includes(m.role)) {
         const p=r.users.find(p=>p.id===m.id && p!==u);
         if(!p)return;
@@ -149,7 +171,7 @@ export class DiagramRoom {
       if(!['host','edit'].includes(u.role)) return;
       if(m.type==='presence'){
         if(raw.length>400)return;
-        const message=presence(m,u);
+        const message=presence(m,u,r);
         if(!message)return;
         for(const [s,p] of this.peers())if(p!==u && p.role!=='pending')send(s,message);
         return;

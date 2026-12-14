@@ -14,6 +14,9 @@ export function createPresence(ui,session,send,open,remember) {
   let sentView='',drawing=false,frame=0;
   const active=()=>{const s=session();return s?.ready&&s.role!=='pending'&&s.base;};
   const online=()=>session()?.users.filter(p=>!p.offline&&p.role!=='pending')||[];
+  const presenter=()=>online().find(p=>p.presenting);
+  const presenting=()=>presenter()?.id===session()?.uid;
+  let presenterId=null;
   const maySend=()=>active()&&session().role!=='view'&&online().length>1;
   const onCanvas=()=>!ui.inRack()&&canvas.clientWidth&&canvas.clientHeight;
   function queue(patch){
@@ -31,7 +34,7 @@ export function createPresence(ui,session,send,open,remember) {
     },Math.max(0,100+last-performance.now()));
   }
   function publish(force=false){
-    if(!maySend()||!session().host)return;
+    if(!maySend()||!presenting())return;
     const {x,y,k}=view(),w=canvas.clientWidth,h=canvas.clientHeight;
     const rect=onCanvas()?[(w/2-x)/k,(h/2-y)/k,w/k,h/k]:null;
     const signature=JSON.stringify(rect);
@@ -88,6 +91,77 @@ export function createPresence(ui,session,send,open,remember) {
     position(c);
     clearTimeout(c.timer);c.timer=setTimeout(()=>drop(id),laser?900:5000);
   }
+  // Only device IDs go over the wire. Names and positions come from the local view.
+  const editing=new Map(),marks=new Map();
+  let localEditing=null;
+  function signal(id){
+    if(!id&&!localEditing)return;
+    localEditing=id;
+    if(sharing&&maySend())queue({editing:id});
+  }
+  function showEditors(){
+    const groups=new Map();
+    for(const [uid,entry] of editing){
+      const user=online().find(p=>p.id===uid);
+      if(!user)continue;
+      if(!groups.has(entry.id))groups.set(entry.id,[]);
+      groups.get(entry.id).push(user);
+    }
+    for(const [id,el] of marks)if(!groups.has(id)){el.remove();marks.delete(id);}
+    for(const [id,users] of groups){
+      let el=marks.get(id);
+      if(!el){
+        el=document.createElement('div');
+        el.className='peer-edit';
+        el.append(document.createElement('span'));
+        overlay.prepend(el);marks.set(id,el);
+      }
+      el.style.setProperty('--peer',tint(users[0].id));
+      el.firstChild.textContent=users.map(p=>p.name).join('、')+' 編輯中';
+    }
+    positionEditors();editorLabels();
+  }
+  function positionEditors(){
+    if(!marks.size)return;
+    const {x,y,k}=view(),nodes=ui.visibleDevices();
+    for(const [id,el] of marks){
+      const n=nodes.find(n=>n.id===id);
+      el.hidden=!n||!onCanvas();
+      if(el.hidden)continue;
+      const w=Math.max(21,62*k);
+      el.style.width=el.style.height=w+'px';
+      el.style.transform='translate('+(x+n.x*k-w/2)+'px,'+(y+n.y*k-w/2)+'px)';
+    }
+  }
+  function editorLabels(){
+    for(const el of document.querySelectorAll('#livePeople [data-editor]')){
+      const id=editing.get(el.dataset.editor)?.id;
+      const n=id&&ui.doc().nodes.find(p=>p.id===id);
+      el.hidden=!n;
+      if(n){
+        el.dataset.device=id;
+        el.textContent='編輯中 · '+(n.name||'未命名設備');
+      }else{delete el.dataset.device;el.textContent='';}
+    }
+  }
+  function editSignal(uid,id){
+    clearTimeout(editing.get(uid)?.timer);
+    editing.delete(uid);
+    if(id&&show)editing.set(uid,{id,timer:setTimeout(()=>editSignal(uid,null),6500)});
+    showEditors();
+  }
+  function clearEditors(){
+    for(const entry of editing.values())clearTimeout(entry.timer);
+    editing.clear();showEditors();
+  }
+  const inspector=$('#insp');
+  function editingField(e){
+    if(!sharing||!maySend()||!e.target.matches('input,textarea,select'))return;
+    signal(ui.selectedDevice());
+  }
+  for(const name of ['focusin','input','change'])inspector.addEventListener(name,editingField);
+  inspector.addEventListener('focusout',()=>signal(null));
+  addEventListener('blur',()=>signal(null));
   function align(){
     if(!followOn||!camera||drawing||!onCanvas())return;
     const [x,y,w,h]=camera;
@@ -102,11 +176,14 @@ export function createPresence(ui,session,send,open,remember) {
     const n=online().length,waiting=s.dirty||s.queue.length>0;
     people.textContent=n+' 人 · '+(waiting?'同步中':s.role==='view'?'僅檢視':'已同步');
     people.classList.toggle('busy',!!waiting);
-    follow.hidden=s.host;
+    const speaker=presenter();
+    const label=speaker?.role==='host'?'主持人':speaker?.name||'簡報者';
+    if(presenting()&&!s.host&&!waiting)people.textContent=n+' 人 · 簡報中';
+    follow.hidden=presenting()||!speaker;
     follow.disabled=!camera;
-    follow.textContent=followOn?'停止跟隨':'跟隨主持人';
+    follow.textContent=followOn?'停止跟隨':'跟隨'+label;
     follow.setAttribute('aria-pressed',String(followOn));
-    follow.title=followOn?'停止跟隨，保留目前視角':camera?'跟隨主持人平移及縮放':'等待主持人回到畫布';
+    follow.title=followOn?'停止跟隨'+label:camera?'跟隨'+label+'平移及縮放':'等待'+label+'回到畫布';
     const input=$('#shareCursor');
     if(input){input.checked=sharing;input.closest('label').hidden=s.role==='view';}
     if($('#showCursors'))$('#showCursors').checked=show;
@@ -117,21 +194,32 @@ export function createPresence(ui,session,send,open,remember) {
   }
   function changedView(){
     if(!active())return;
-    if(ui.inRack()){stop();clear();}
+    if(ui.inRack()){stop();clear();signal(null);}
+    positionEditors();
     for(const c of cursors.values())position(c);
     publish();
   }
   function roster(){
     const users=online();
     for(const id of cursors.keys())if(!users.some(u=>u.id===id&&u.role!=='view'))drop(id);
-    if(!users.some(u=>u.role==='host')){camera=null;stop();}
+    for(const id of editing.keys())if(!users.some(u=>u.id===id&&u.role!=='view'))editSignal(id,null);
+    const speaker=presenter();
+    if(presenterId!==speaker?.id){
+      const prior=presenterId;
+      presenterId=speaker?.id;
+      camera=null;sentView='';delete outgoing.camera;
+      if(!speaker||presenting())stop();
+      if(prior&&speaker)ui.toast(presenting()?'現在由你簡報，成員可跟隨你的畫布':'現在由 '+speaker.name+' 簡報');
+    }
+    if(!maySend()){outgoing={};localEditing=null;}
     publish(true);controls();
   }
   function receive(m){
     if(!active())return;
     const user=online().find(p=>p.id===m.by);
     if(!user||user.role==='view')return;
-    if(user.role==='host'&&'camera' in m){
+    if('editing' in m)editSignal(user.id,m.editing);
+    if(user.presenting&&'camera' in m){
       const wasAvailable=!!camera;
       camera=m.camera;
       if(!camera)stop();
@@ -143,20 +231,21 @@ export function createPresence(ui,session,send,open,remember) {
   function reset(full=false){
     clearTimeout(timer);timer=0;sentView='';outgoing={};camera=null;
     if(full){sharing=true;show=true;}
+    presenterId=null;localEditing=null;clearEditors();
     followOn=false;clear();controls();
   }
   people.onclick=open;
   follow.onclick=()=>{
     followOn=!followOn&&!!camera;
     align();controls();
-    if(followOn)ui.toast('已跟隨主持人，手動平移或縮放即可退出');
+    if(followOn)ui.toast('已跟隨 '+presenter().name+'，手動平移或縮放即可退出');
   };
   ui.dialog.addEventListener('change',e=>{
     if(e.target.id==='shareCursor'){
-      if(!e.target.checked)hide();
+      if(!e.target.checked){hide();signal(null);}
       sharing=e.target.checked;remember();
     }
-    if(e.target.id==='showCursors'){show=e.target.checked;if(!show)clear();remember();}
+    if(e.target.id==='showCursors'){show=e.target.checked;if(!show){clear();clearEditors();}remember();}
   });
   canvas.addEventListener('pointermove',point);
   canvas.addEventListener('pointerdown',e=>{stop();point(e);},true);
@@ -170,7 +259,7 @@ export function createPresence(ui,session,send,open,remember) {
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{align();changedView();});
   }).observe(canvas);
-  return {roster,controls,receive,reset,changedView,stop,tint,
+  return {roster,controls,receive,reset,changedView,stop,tint,editorLabels,
     settings:()=>({shareCursor:sharing,showCursors:show}),
     restore:opts=>{sharing=opts.shareCursor!==false;show=opts.showCursors!==false;}
   };

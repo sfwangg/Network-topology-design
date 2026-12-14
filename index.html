@@ -13,6 +13,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>html,body{margin:0}[hidden]{display:none!important}
 /* Temporary collaboration */
+#liveBar #liveFollow{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(160px,40vw)}
+#shareDialog .live-buttons{flex-wrap:wrap}
+#shareDialog .live-buttons .present{color:var(--accent);border-color:var(--accent)}
+#shareDialog .present-tag{display:inline-block;padding:2px 6px;margin-left:6px;border-radius:6px;font-size:12px;background:var(--accent);color:var(--accent-ink)}
+#livePeople [data-editor],#liveLog [data-live=locate]{display:flex;align-items:center;gap:8px;margin-top:4px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--chrome);color:var(--accent);font-size:13px;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+#liveLog [data-live=locate] span{color:var(--ink);max-width:min(190px,35vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#livePeople [data-editor]:hover,#liveLog [data-live=locate]:hover{border-color:var(--accent)}
+.peer-edit{position:absolute;top:0;left:0;border:2px dashed var(--peer);border-radius:22%;box-shadow:0 0 0 1px var(--card)}
+.peer-edit span{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);background:var(--peer);color:white;padding:3px 8px;font-size:12px;line-height:1.4;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;box-shadow:0 1px 3px #0003}
+#rackView .live-located{outline:3px solid var(--accent);outline-offset:-3px;box-shadow:0 0 0 3px var(--card)}
 #liveBar{display:flex;align-items:center;gap:3px;position:absolute;right:12px;top:12px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 2px 8px #0001}
 #liveBar button{display:flex;align-items:center;gap:6px;background:transparent;min-height:32px;border:0;border-radius:9px;font-size:13px;line-height:1.3;color:var(--ink);padding:0 10px;cursor:pointer;touch-action:manipulation}
 #liveBar button:hover{background:var(--hover)}
@@ -90,7 +100,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.1</title>
+<title>網路架構速繪 v1.2.2</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -603,7 +613,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.1</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.2</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -2820,7 +2830,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.1';
+const APP_VER='1.2.2';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4954,6 +4964,55 @@ function roomRefresh(first,reset,diff=[]){
  if(first&&!live.host)requestAnimationFrame(fit);
  if(!live.guest)saveLocal();
 }
+function roomTargetName({kind,id}){
+ const o=kind==='rackExtras'?D().rackExtras?.find(n=>n.id===id):byId(id);
+ if(!o)return '';
+ if(kind==='links')return (nodeBy(o.a)?.name||'?')+' ↔ '+(nodeBy(o.b)?.name||'?');
+ if(kind==='pins')return '討論點 #'+o.num;
+ if(kind==='ink'||kind==='marks')return '筆跡';
+ if(kind==='notes')return '文字方塊';
+ return o.name||'未命名項目';
+}
+function roomLocate({kind,id,rack}){
+ const o=kind==='rackExtras'?D().rackExtras?.find(n=>n.id===id):byId(id);
+ if(!o){toast('找不到此項目');return}
+ const visible=visibleTopology();
+ if(visible.excluded?.has(id)){toast('此項目已由 TAG 篩選隱藏，請先調整「顯示」');return}
+ if(rack){
+  S.sel.clear();S.rackKey=rackKey(o);setMode('rack');
+  const item=$('[data-rack-edit="'+rackEntries().indexOf(o)+'"]',rackView);
+  if(item){
+   item.focus({preventScroll:true});item.scrollIntoView({block:'center',inline:'nearest'});
+   item.classList.add('live-located');setTimeout(()=>item.classList.remove('live-located'),2400);
+  }else toast('此項目尚未配置到機櫃');
+  return;
+ }
+ const discussion=kind==='pins'||kind==='marks';
+ if(S.mode==='rack')S.fitOnExit=false;
+ if(S.mode==='rack'||(discussion&&S.mode!=='disc'))setMode(discussion?'disc':'draw');
+ S.armed=null;S.sel=new Set(kind==='groups'?visibleMembers(o):[id]);setTool('select');
+ if(kind==='pins'&&o.noPos){showPanel(true);return}
+ if(narrow())showPanel(false);
+ let {x,y}=o;
+ if(kind==='pins')({x,y}=pinPos(o));
+ else if(kind==='links'){
+  const g=linkGeoms().find(g=>g.l.id===id);
+  if(!g)return;
+  x=g.mx;y=g.my;
+ }else if(kind==='zones'){x+=o.w/2;y+=o.h/2;}
+ else if(kind==='groups'||kind==='ink'||kind==='marks'){
+  const item=world.querySelector('[data-id="'+CSS.escape(id)+'"]');
+  if(!item)return;
+  const b=item.getBBox();x=b.x+b.width/2;y=b.y+b.height/2;
+ }
+ if(!Number.isFinite(x)||!Number.isFinite(y))return;
+ const k=Math.max(S.view.k,1);
+ S.view={x:cv.clientWidth/2-x*k,y:cv.clientHeight/2-y*k,k};applyView();
+ const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ for(const [attr,val] of Object.entries({cx:x,cy:y,r:34,fill:'none',stroke:'var(--accent)','stroke-width':2,'stroke-dasharray':'6 4'}))marker.setAttribute(attr,val);
+ $('#liveMotion').append(marker);
+ setTimeout(()=>marker.remove(),1800);
+}
 function roomMotion(by,name,points){
  const layer=$('#liveMotion');
  for(const item of [...layer.children])if(item.dataset.user===by)item.remove();
@@ -4975,9 +5034,11 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.1');
+  liveModule??=import('./live/client.mjs?v=1.2.2');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
+    targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
+    selectedDevice:()=>S.sel.size===1?nodeBy([...S.sel][0])?.id||null:null,
     canvas:cv,view:()=>S.view,toWorld,inRack:()=>S.mode==='rack',laser:()=>S.mode==='disc'&&S.tool==='laser',
     focusView:(x,y,scale)=>{
      const k=clamp(scale,.04,3);

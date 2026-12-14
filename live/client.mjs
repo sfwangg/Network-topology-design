@@ -1,4 +1,4 @@
-import {createPresence} from './presence.mjs';
+import {createPresence} from './presence.mjs?v=1.2.2';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
 
 const endpoint = 'wss://network-sketch-live.sfwangg.workers.dev/v1/';
@@ -50,7 +50,7 @@ export function createLive(ui) {
     const joining=!!invite;
     frame(joining?'加入共享圖面':'共享目前圖面',`
       <form id="liveForm">
-        ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面。可編輯成員預設分享游標，可在會議中關閉。未送達的修改會暫存在此分頁，原圖保留在本機。</p>':
+        ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面。可編輯成員預設分享游標及正在編輯的設備，主持人可指定編輯者簡報。未送達的修改會暫存在此分頁，原圖保留在本機。</p>':
         '<div class="live-file"><strong>'+esc(doc().name)+'</strong><span>'+doc().nodes.length+' 台設備 · '+doc().links.length+' 條連線</span></div>'}
         <div class="live-grid">
           <label>顯示名稱<input name="name" class="in" required maxlength="30" autocomplete="off" placeholder="讓其他人辨認你" autofocus></label>
@@ -64,16 +64,30 @@ export function createLive(ui) {
     dialog.querySelector('[name=name]').value=invite?.name||(!joining&&doc().fileInfo?.editor)||'';
   }
   function members() {
-    if(!$('#livePeople'))return;
+    const panel=$('#livePeople');
+    if(!panel)return;
     const host=s.role==='host';
-    $('#livePeople').innerHTML='<h3>成員（'+s.users.length+'）</h3>'+s.users.slice().sort((a,b)=>(b.role==='pending')-(a.role==='pending')).map(p=>{
+    const online=s.users.filter(u=>u.role!=='pending'&&!u.offline).length;
+    panel.innerHTML='<h3>成員（'+online+' 人在線）</h3>'+s.users.slice().sort((a,b)=>(b.role==='pending')-(a.role==='pending')).map(p=>{
       const wait=p.role==='pending',me=p.id===s.uid;
       const action=(role,label,cls='')=>'<button class="btn '+cls+'" data-live="'+role+'" data-for="'+esc(p.id)+'">'+label+'</button>';
-      return `<div class="live-person${wait?' waiting':''}"><div class="live-name" style="--peer:${presence.tint(p.id)}"><div><strong>${esc(p.name)}${me?'（你）':''}</strong><small>${roles[p.role]}${p.offline?' · 離線':''}</small></div></div>${host&&!me?'<div class="live-buttons">'+
-        (p.role!=='view'?action('view',wait?'僅檢視':'改為檢視'):'')+
-        (p.role!=='edit'?action('edit',wait?'可編輯':'允許編輯','pri'):'')+
-        action('remove',wait?'拒絕':'移除','danger')+'</div>':''}</div>`;
+      const buttons=[];
+      if(host&&!me){
+        if(p.role==='edit'&&!p.offline&&p.canPresent&&!p.presenting)buttons.push(action('present','指定簡報','present'));
+        if(p.presenting)buttons.push(action('reclaim','收回簡報','present'));
+        if(p.role!=='view')buttons.push(action('view',wait?'僅檢視':'改為檢視'));
+        if(p.role!=='edit')buttons.push(action('edit',wait?'可編輯':'允許編輯','pri'));
+        buttons.push(action('remove',wait?'拒絕':'移除','danger'));
+      } else if(!host&&me&&p.presenting)buttons.push(action('reclaim','交還簡報','present'));
+      return `<div class="live-person${wait?' waiting':''}">
+        <div class="live-name" style="--peer:${presence.tint(p.id)}"><div>
+          <strong>${esc(p.name)}${me?'（你）':''}</strong>${p.presenting&&!p.offline?'<span class="present-tag">簡報中</span>':''}
+          <small>${roles[p.role]}${p.offline?' · 離線':''}</small>
+          ${me?'':'<button type="button" data-live="device" data-editor="'+esc(p.id)+'" hidden></button>'}
+        </div></div>
+        ${buttons.length?'<div class="live-buttons">'+buttons.join('')+'</div>':''}</div>`;
     }).join('');
+    presence.editorLabels();
   }
   // A short, in-memory activity list. No field values, secrets or cursor traffic.
   function activity(m) {
@@ -91,14 +105,25 @@ export function createLive(ui) {
       count>1?verb+' '+count+' 個項目':!key?(to.length?'新增':'刪除')+label:
       kind==='info'?'修改'+(key==='name'?'圖面名稱':['topic','people','date','summary'].includes(key)?'討論紀錄':'圖面資訊'):
       ['x','y'].includes(key)?'移動'+label:'修改'+label+(verbs[key]||'');
-    s.log.unshift({who,action,time:new Date(m.at||Date.now()).toLocaleTimeString('zh-TW',{hour12:false})});
+    // Retain references, not a second copy of the device data.
+    const targets=new Map();
+    for(const [kind,id,field] of m.ops){
+      if(!id||kind==='info')continue;
+      const rack=kind==='rackExtras'||(kind==='nodes'&&['rackUnit','rackSide','rackId','location'].includes(field));
+      if(!targets.has(id)||rack)targets.set(id,{kind,id,rack});
+    }
+    s.log.unshift({who,action,rev:m.rev,targets:[...targets.values()],time:new Date(m.at||Date.now()).toLocaleTimeString('zh-TW',{hour12:false})});
     if(s.log.length>20)s.log.pop();
-    renderActivity();
   }
   function renderActivity(){
     const el=$('#liveLog ol');
     if(!el)return;
-    el.innerHTML=s.log.map(r=>'<li><time>'+esc(r.time)+'</time><div><b>'+esc(r.who)+'</b> · '+esc(r.action)+'</div></li>').join('')||'<li>加入後還沒有圖面變更。</li>';
+    el.innerHTML=s.log.map(r=>{
+      const target=r.targets.find(t=>ui.targetName(t));
+      const name=target&&ui.targetName(target);
+      const label=name?'<button type="button" data-live="locate" data-rev="'+r.rev+'" title="定位至 '+esc(name)+'"><span>'+esc(name)+'</span>定位</button>':'';
+      return '<li><time>'+esc(r.time)+'</time><div><b>'+esc(r.who)+'</b> · '+esc(r.action)+label+'</div></li>';
+    }).join('')||'<li>加入後還沒有圖面變更。</li>';
   }
   function paint() {
     if(!s) {form();return;}
@@ -115,8 +140,8 @@ export function createLive(ui) {
         <div class="live-code">會議碼 <b id="livePin">${s.pin}</b><span>請分開傳送</span></div>`:
         '<p>你的原圖仍保留在本機。會議結束後會回到原圖，可先匯出備份。</p>'}
       <div class="live-prefs">
-        <label><input type="checkbox" id="shareCursor">分享我的游標與雷射筆</label>
-        <label><input type="checkbox" id="showCursors">顯示成員指標</label>
+        <label><input type="checkbox" id="shareCursor">分享我的游標、雷射筆與編輯狀態</label>
+        <label><input type="checkbox" id="showCursors">顯示成員指標與編輯狀態</label>
       </div>
       <section id="livePeople"></section>
       <details id="liveLog"><summary>最近變更</summary><ol></ol></details>
@@ -152,6 +177,18 @@ export function createLive(ui) {
     const type=b.dataset.live;
     if(type==='close'){dialog.close();return;}
     if(!s)return;
+    if(type==='present'||type==='reclaim'){
+      send({type:'presenter',id:type==='present'?b.dataset.for:null});return;
+    }
+    if(type==='locate'||type==='device'){
+      const targets=type==='device'?[{kind:'nodes',id:b.dataset.device}]:
+        s.log.find(r=>r.rev===Number(b.dataset.rev))?.targets;
+      if(!targets)return;
+      const target=targets.find(t=>ui.targetName(t));
+      dialog.close();presence.stop();
+      if(target)ui.locate(target);else toast('找不到這個項目，可能已刪除');
+      return;
+    }
     if(type==='copy'){
       const input=$('#liveUrl');
       try {await navigator.clipboard.writeText(input.value);b.textContent='已複製';}
@@ -197,7 +234,7 @@ export function createLive(ui) {
     let last=Date.now();
     function hello(){
       const {key,ticket,pin,name,minutes,host,base}=s;
-      send({type:'hello',key,ticket,pin,name,minutes,...(host&&!base&&!s.resume?{data:capture(doc())}:{})});
+      send({type:'hello',canPresent:true,key,ticket,pin,name,minutes,...(host&&!base&&!s.resume?{data:capture(doc())}:{})});
     }
     s.timeout=setTimeout(()=>{if(current()&&!s.ready)ws.close();},15000);
     ws.onopen=()=>{if(current() && room.id)hello();};
@@ -303,6 +340,7 @@ export function createLive(ui) {
         install(doc(),next);ui.refresh(first,reset,diff);
       }
       s.drawn=next;remember();status();pump();
+      if(dialog.open){renderActivity();presence.editorLabels();}
       if(s.leave&&!s.queue.length)leave();
     }
   }
