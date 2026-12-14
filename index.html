@@ -152,7 +152,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.6</title>
+<title>網路架構速繪 v1.2.7</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -223,8 +223,15 @@ button{font:inherit;color:inherit}
 #cv .ip-grip .mark{fill:var(--sel);stroke:var(--card);stroke-width:1.5}
 #cv .ip-grip:hover .mark{stroke:var(--sel);fill:var(--card)}
 .if-heading{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.if-heading button{background:none;border:0;border-radius:6px;padding:5px;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;margin-left:auto}
+.if-heading button:not(.if-toggle){background:none;border:0;border-radius:6px;padding:5px;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;margin-left:auto}
 .if-heading button:hover{background:var(--hover)}
+.if-toggle{margin-left:auto;padding:5px 10px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.if-heading .if-toggle[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.if-heading .hint{font-size:12px}
+.if-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.if-actions .hint{font-size:12px}
+#insp{--grip:8px;--remove:0px}
+#insp.if-editing{--grip:22px;--remove:24px}
 #insp{grid-row:2;grid-column:3;width:min(clamp(380px,34vw,440px),100vw);border-left:1px solid var(--line);background:var(--chrome);overflow-y:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 24px 16px;-webkit-overflow-scrolling:touch}
 #insp.closed{display:none}
 #cmd{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--chrome)}
@@ -295,12 +302,12 @@ textarea.in{min-height:72px;resize:vertical}
 .bond-vlans .ift:before{content:"";position:absolute;left:-8px;top:0;bottom:18px;width:1px;background:var(--accent);opacity:.35;pointer-events:none}
 .bond-vlans [data-ff="vlan"]{color:var(--accent)}
 @media(min-width:360px){
- .bond-vlans .ifr:not(.vip){grid-template-columns:22px minmax(74px,1fr) 1.8fr 68px minmax(50px,1.15fr) 24px}
- .bond-vlans .ifr:has([data-ff="ip"]:focus){grid-template-columns:22px 74px 1fr 68px 50px 24px}
- .bond-vlans .ifr:has([data-ff="note"]:focus){grid-template-columns:22px 74px 1fr 68px 1.75fr 24px}
- .bond-vlans .ifr:has([data-ff="n"]:focus){grid-template-columns:22px 96px 1fr 68px 1fr 24px}
+ .bond-vlans .ifr:not(.vip){grid-template-columns:var(--grip) minmax(74px,1fr) 1.8fr 68px minmax(50px,1.15fr) var(--remove)}
+ .bond-vlans .ifr:has([data-ff="ip"]:focus){grid-template-columns:var(--grip) 74px 1fr 68px 50px var(--remove)}
+ .bond-vlans .ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 74px 1fr 68px 1.75fr var(--remove)}
+ .bond-vlans .ifr:has([data-ff="n"]:focus){grid-template-columns:var(--grip) 96px 1fr 68px 1fr var(--remove)}
 }
-.ifh,.ifr{display:grid;grid-template-columns:22px minmax(58px,1fr) 1.8fr 64px minmax(60px,1.15fr) 24px;gap:4px;align-items:center}
+.ifh,.ifr{display:grid;grid-template-columns:var(--grip) minmax(58px,1fr) 1.8fr 64px minmax(60px,1.15fr) var(--remove);gap:4px;align-items:center}
 .ifr .in{padding:7px 4px;text-overflow:ellipsis}
 .if-grip{display:grid;place-items:center;position:relative;width:22px;min-height:32px;align-self:stretch;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--mute);border:0;border-radius:6px;padding:0;background:transparent}
 .if-grip:before{content:"";width:10px;height:15px;background:radial-gradient(circle,currentColor 1.2px,transparent 1.5px) 0 0/5px 5px}
@@ -316,8 +323,8 @@ textarea.in{min-height:72px;resize:vertical}
 .ifr .x{width:24px;padding:0}
 .ifr .in:focus{text-overflow:clip}
 @media(min-width:360px){
- .ifr:has([data-ff="note"]:focus){grid-template-columns:22px 58px 1fr 50px 1.85fr 24px}
- .ifr:has([data-ff="ip"]:focus){grid-template-columns:22px 58px 2.6fr 50px 1fr 24px}
+ .ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 58px 1fr 50px 1.85fr var(--remove)}
+ .ifr:has([data-ff="ip"]:focus){grid-template-columns:var(--grip) 58px 2.6fr 50px 1fr var(--remove)}
 }
 .ifr.vip .in{grid-column:3/6}
 .ifr .vl{font-size:12px;color:var(--ha);text-align:right;font-weight:650}
@@ -327,7 +334,7 @@ textarea.in{min-height:72px;resize:vertical}
 .x:hover{background:var(--hover);color:var(--bad)}
 .ifh{font-size:12px;color:var(--mute);padding:0 0 2px}
 @media(max-width:359px){
- .ifh,.ifr{grid-template-columns:22px 1fr 1.55fr 64px 24px}
+ .ifh,.ifr{grid-template-columns:var(--grip) 1fr 1.55fr 64px var(--remove)}
  .ifh .if-note-head{display:none}
  .ifr [data-ff="note"]{grid-row:2;grid-column:2/5}
  .ifr.vip .in{grid-column:3/5}
@@ -674,7 +681,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.6</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.7</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -2201,7 +2208,7 @@ $('#themeB').onclick=()=>{themePref={auto:'light',light:'dark',dark:'auto'}[them
 updThemeB();
 $('#layoutB').onclick=()=>{pushUndo();autoLayout(visibleTopology());changed();fit()};
 const narrow=()=>matchMedia('(max-width:1099px)').matches;
-function showPanel(on){S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
+function showPanel(on){if(!on&&ifEditTarget){ifEditTarget=null;renderInsp()}S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
 $('#panelB').onclick=()=>showPanel(!S.panel);
 
 function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
@@ -2879,8 +2886,20 @@ rackView.addEventListener('click',e=>{
 /* ---------- inspector ---------- */
 const insp=$('#insp');
 function opt(v,l,cur){return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`}
+// This is local to the current selection, never part of the saved or shared diagram.
+let ifEditTarget=null;
+function editingInterfaces(o){
+ return !!o&&ifEditTarget===o&&S.mode==='draw'&&!live?.readonly&&S.sel.size===1&&S.sel.has(o.id);
+}
+function interfaceToggle(o){
+ if(live?.readonly)return '';
+ const editing=editingInterfaces(o);
+ return `<button type="button" class="if-toggle" data-a="toggleInterfaces" aria-pressed="${editing}" title="${kindOf(o)==='link'?'在連線端點新增介面':'新增、排序或刪除介面'}">${editing?'完成編輯':'編輯模式'}</button>`;
+}
 function renderInsp(){
  endIfDrag();
+ if(!editingInterfaces(ifEditTarget))ifEditTarget=null;
+ insp.classList.toggle('if-editing',!!ifEditTarget);
  if(S.mode==='rack')return;
  const ids=[...S.sel];const objs=ids.map(byId).filter(Boolean);
  if(S.mode==='disc'){
@@ -2897,7 +2916,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.6';
+const APP_VER='1.2.7';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3014,15 +3033,15 @@ insp.addEventListener('submit',e=>{
 });
 function bondField(n,i,ix){
  const label=bondType(i)+' 成員';
- const add=n.type==='cp'&&/^bond\d+$/i.test(i.n)?`<button class="btn add-vlan" data-a="bondvlan" data-if="${ix}" aria-label="在 ${esc(i.n)} 新增 VLAN">＋ VLAN</button>`:'';
- return `<div class="bond-field"><label for="bond-members-${ix}">${label}</label><input class="in mono" id="bond-members-${ix}" data-bond="${ix}" aria-label="${esc(i.n+' '+label)}" value="${esc(bondPorts(i).join('+'))}" placeholder="例：eth1-05+eth5" title="以 + 分隔實體介面，按 Enter 或離開欄位後建立">${add}</div>`;
+ const add=editingInterfaces(n)&&n.type==='cp'&&/^bond\d+$/i.test(i.n)?`<button class="btn add-vlan" data-a="bondvlan" data-if="${ix}" aria-label="在 ${esc(i.n)} 新增 VLAN">＋ VLAN</button>`:'';
+ return `<div class="bond-field"><label for="bond-members-${ix}">${label}</label><input class="in mono" id="bond-members-${ix}" data-bond="${ix}" ${editingInterfaces(n)?'':'readonly'} aria-label="${esc(i.n+' '+label)}" value="${esc(bondPorts(i).join('+'))}" placeholder="例：eth1-05+eth5" title="${editingInterfaces(n)?'以 + 分隔實體介面，按 Enter 或離開欄位後建立':'請先開啟編輯模式以調整成員'}">${add}</div>`;
 }
 // The visual order includes auxiliary rows (VIP, members), so only use
 // sibling handles as drop targets. Interface identities are unchanged.
 let ifDrag=null;
 function moveInterface(handle,to,keyboard=false){
  const n=nodeBy([...S.sel][0]);
- if(!n||live?.readonly||S.mode!=='draw'||!insp.contains(handle))return;
+ if(!editingInterfaces(n)||!insp.contains(handle))return;
  const ix=+handle.dataset.ifGrip,groups=interfaceGroups(n);
  const parent=groups.find(r=>r.children.some(c=>c.ix===ix));
  const list=parent?parent.children:groups,from=list.findIndex(r=>r.ix===ix);
@@ -3086,7 +3105,7 @@ function scrollIfDrag(d){
 }
 insp.addEventListener('pointerdown',e=>{
  const handle=e.target.closest('[data-if-grip]');
- if(!handle||e.button!==0||!e.isPrimary||live?.readonly||ifDrag)return;
+ if(!handle||e.button!==0||!e.isPrimary||!editingInterfaces(ifEditTarget)||ifDrag)return;
  e.preventDefault();
  handle.focus({preventScroll:true});
  const table=handle.closest('.ift');
@@ -3128,9 +3147,12 @@ insp.addEventListener('keydown',e=>{
 function interfaceRows(n,start=0){
  const g=groupOf(n);const used=usedIfs(n.id);
  const linkPeer=new Map();for(const l of D().links){if(l.a===n.id&&l.ai)linkPeer.set(l.ai,nodeBy(l.b)?.name);if(l.b===n.id&&l.bi)linkPeer.set(l.bi,nodeBy(l.a)?.name)}
- const showVip=g&&g.vendor==='cp';
+ const editing=editingInterfaces(n),showVip=g&&g.vendor==='cp';
  const row=({i,ix})=>{if(ix<start)return '';let h='';const p=parseIP(i.ip);const bad=p&&p.bad;const peer=linkPeer.get(i.n);
-  h+=`<div class="ifr"><button type="button" class="if-grip" data-if-grip="${ix}" aria-label="移動 ${esc(i.n)} 介面順序" aria-keyshortcuts="ArrowUp ArrowDown" title="拖曳排序，也可按 ↑ ↓ 移動${peer?' · 連到 '+esc(peer):''}"><span class="dot${used.has(i.n)?' on':''}" title="${esc(peer?'連到 '+peer:'')}"></span></button><input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱"><input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP"><input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone"><input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}"><button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button></div>`;
+  const dot=`<span class="dot${used.has(i.n)?' on':''}" title="${esc(peer?'連到 '+peer:'')}"></span>`;
+  const handle=editing?`<button type="button" class="if-grip" data-if-grip="${ix}" aria-label="移動 ${esc(i.n)} 介面順序" aria-keyshortcuts="ArrowUp ArrowDown" title="拖曳排序，也可按 ↑ ↓ 移動${peer?' · 連到 '+esc(peer):''}">${dot}</button>`:dot;
+  const remove=editing?`<button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button>`:'';
+  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱"><input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP"><input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone"><input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
   if(isBond(i.n))h+=bondField(n,i,ix);
   if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
   return h;
@@ -3166,7 +3188,7 @@ function newBondVlan(anchor,n,parent){
  form.onsubmit=e=>{
   e.preventDefault();
   const name=parent.n+'.'+field.valueAsNumber,sub=bondVlan(name);
-  if(!sub||nodeBy(n.id)!==n||!n.ifs.includes(parent))return;
+  if(!editingInterfaces(n)||!sub||nodeBy(n.id)!==n||!n.ifs.includes(parent))return;
   if(n.ifs.some(i=>{
    const other=bondVlan(i.n);return other&&other.parent.toLowerCase()===sub.parent.toLowerCase()&&other.id===sub.id;
   })){
@@ -3207,6 +3229,7 @@ function commitBond(n,el){
  const sub=n.type==='cp'&&bondVlan(i.n);
  const regroup=el.dataset.ff==='n'&&n.type==='cp'&&(sub||bondVlan(el.defaultValue)||isBond(i.n)||isBond(el.defaultValue));
  if(el.dataset.bond!=null){
+  if(!editingInterfaces(n))return;
   const names=memberList(el.value);
   const other=names&&n.ifs.find(b=>b!==i&&bondPorts(b).some(p=>names.some(name=>name.toLowerCase()===p.toLowerCase())));
   if(!names||other){
@@ -3225,7 +3248,7 @@ function commitBond(n,el){
   else if(!hasBond(i))readBondList(n,i);
  }else if(sub){
   syncBondVlan(n,i);el.value=i.vlan;changed(false);return;
- }else if(!readBondList(n,i))return;
+ }else if(!editingInterfaces(n)||!readBondList(n,i))return;
  const peer=groupOf(n)?.sync&&peerOf(n);
  if(peer&&isBond(i.n)){
   const pi=ensureIf(peer,i.n);pi.vlan=i.vlan;setBondPorts(peer,pi,bondPorts(i));
@@ -3270,10 +3293,11 @@ function nodePanel(n){
    <div class="acts"><button class="btn sm" data-a="stackall">選取整組</button><button class="btn sm warn" data-a="unha">解除群組</button></div></div>`}
  }
  // interfaces
- h+=`<h3 class="if-heading">介面與 IP / Mask <span class="hint">（拖曳排序，藍點＝已接線）</span>${hasIfPosition(n)?'<button data-a="resetip">重設 IP 表位置</button>':''}${hasIfSize(n)?'<button data-a="resetipsize">重設 IP 表大小</button>':''}</h3>
+ h+=`<h3 class="if-heading">介面與 IP / Mask <span class="hint">（藍點＝已接線）</span>${interfaceToggle(n)}${hasIfPosition(n)?'<button data-a="resetip">重設 IP 表位置</button>':''}${hasIfSize(n)?'<button data-a="resetipsize">重設 IP 表大小</button>':''}</h3>
+ ${editingInterfaces(n)?'<div class="if-actions"><button class="btn sm" data-a="addif">＋新增介面</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button><span class="hint">拖曳左側把手排序</span></div>':''}
  <div class="ifh"><span></span><span>介面</span><span>IP / Mask</span><span>VLAN/Zone</span><span class="if-note-head">註記</span><span></span></div><div class="ift">`;
  h+=interfaceRows(n);
- h+=`</div><div class="acts"><button class="btn sm" data-a="addif">＋新增介面</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
+ h+=`</div><div class="acts"><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
  <div class="hint" style="margin-top:6px">IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。</div>`;
  // routes
  const ri=routeIssues(n),routeIfs=orderedIfs(n);
@@ -3313,16 +3337,16 @@ function linkPanel(l){
  if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
  const ifLabel=(n,i)=>{const b=bondOf(n,i.n),sub=n.type==='cp'&&bondVlan(i.n);return i.n+(b?' · '+bondType(b)+' '+b.n:sub?' · VLAN '+sub.id:hasBond(i)?' · 聚合介面':'')+(i.ip?'  '+i.ip:'')};
  const portChoices=(n,cur)=>orderedIfs(n).filter(i=>n.type!=='cp'||l.kind!=='eth'||cur===i.n||(!isBond(i.n)&&!bondVlan(i.n)));
- const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${portChoices(n,cur).map(i=>opt(i.n,ifLabel(n,i),cur)).join('')}${opt('__new','＋新增介面…','')}</select>`;
+ const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${portChoices(n,cur).map(i=>opt(i.n,ifLabel(n,i),cur)).join('')}${editingInterfaces(l)?opt('__new','＋新增介面…',''):''}</select>`;
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
-  return `<h2>VPN 連線</h2>${side(a,'ai')}${side(b,'bi')}
+  return `<h2 class="if-heading">VPN 連線${vg(a)&&vg(b)?'':interfaceToggle(l)}</h2>${side(a,'ai')}${side(b,'bi')}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="IPsec S2S"></label>
  <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
  ${routeField}
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
- return `<h2>連線</h2>
+ return `<h2 class="if-heading">連線${interfaceToggle(l)}</h2>
  <div class="card"><b>${esc(a.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(a,l.ai,'ai')}</label>${ia?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="a" value="${esc(ia.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
  <div class="card"><b>${esc(b.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(b,l.bi,'bi')}</label>${ib?`<label class="f"><span>IP / Mask</span><input class="in mono" data-lip="b" value="${esc(ib.ip)}" inputmode="decimal" placeholder="IP/Mask"></label>`:''}</div>
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
@@ -3585,7 +3609,7 @@ insp.addEventListener('change',e=>{
  if(el.dataset.g==='mode'){pushUndo();groupOf(o).mode=el.value;changed();return}
  if(el.dataset.g==='mirror'||el.dataset.g==='sync'){pushUndo();groupOf(o)[el.dataset.g]=el.checked;changed();return}
  if(el.dataset.rf==='ifn'){pushUndo();o.routes[+el.dataset.rt].ifn=el.value;changed();return}
- if(el.dataset.l){pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;if(v==='__new'){v=nextIfName(n);n.ifs.push({n:v,ip:'',vlan:''})}o[side]=v;
+ if(el.dataset.l){if(el.value==='__new'&&!editingInterfaces(o))return;pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;if(v==='__new'){v=nextIfName(n);n.ifs.push({n:v,ip:'',vlan:''})}o[side]=v;
   if(o.twin){const t=byId(o.twin);if(t){const g=groupOf(n);if(g){const p=peerOf(n);if(t.a===p.id)t.ai=v&&ensureIf(p,v).n;else if(t.b===p.id)t.bi=v&&ensureIf(p,v).n}}}
   changed();return}
 });
@@ -3644,7 +3668,19 @@ function extendGroup(n,key){
 function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||{n:k,ip:'',vlan:''});for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||used.has(i.n)||bondOf(n,i.n)||(n.type==='cp'&&isBond(i.n))))out.push(i);n.ifs=out;if(n.type==='cp')hydrateBonds(n)}
 insp.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const o=byId([...S.sel][0]);
+ if(['addif','addsub','delif','bondvlan'].includes(a)&&!editingInterfaces(o))return;
  switch(a){
+  case 'toggleInterfaces':{
+   if(live?.readonly||S.mode!=='draw'||S.sel.size!==1||!['node','link'].includes(kindOf(o)))return;
+   const scroll=insp.scrollTop;
+   const closed=$$('.bond-vlans:not([open])',insp).map(d=>d.dataset.parent);
+   ifEditTarget=editingInterfaces(o)?null:o;
+   renderInsp();
+   for(const d of $$('.bond-vlans',insp))if(closed.includes(d.dataset.parent))d.open=false;
+   insp.scrollTop=scroll;
+   $('.if-toggle',insp)?.focus({preventScroll:true});
+   break;
+  }
   case 'selpin':S.sel=new Set([b.dataset.id]);renderWorld();renderInsp();break;
   case 'pinlist':S.sel.clear();renderWorld();renderInsp();break;
   case 'addpin':{pushUndo();const p=addPinFor(o);S.sel=new Set([p.id]);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40);break}
@@ -5075,6 +5111,7 @@ const liveDialog=$('#shareDialog');
 let liveModule, priorLive=null, returnUntouched=false;
 function updateLive(){
  const read=!!live?.readonly;
+ if(read&&ifEditTarget){ifEditTarget=null;renderInsp()}
  $('#app').classList.toggle('live-read',read);
  $('#projB').disabled=!!live?.active;
  $('#exportB').disabled=!!live?.viewing;
@@ -5231,7 +5268,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.6');
+  liveModule??=import('./live/client.mjs?v=1.2.7');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
