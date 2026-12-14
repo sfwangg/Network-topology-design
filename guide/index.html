@@ -164,7 +164,8 @@
       <p>在上方「顯示」選單裡，取消勾選「顯示介面註記（IP 表與 Bond）」即可隱藏 IP 表和聚合線路上的註記。即使關閉 IP 表，仍可獨立切換此選項。設定會隨圖面儲存。</p>
       <p class="note">下方的聚合與 VLAN 是選做練習。若想繼續完成辦公室網路，可直接前往<a href="#rack">機櫃配置</a>。要測試額外接線，先選「圖面」→「複製目前這張」。</p>
       <h3 id="bond">用兩個實體介面接一組 LACP</h3>
-      <p>點設備，新增介面並命名為 <code>bond1</code>。若有設定聚合介面的 IP，請填在這列。移到下方的「LACP 成員」，輸入 <code>eth1-05+eth5</code> 後按 Enter。工具會沿用同名介面，並補上缺少的埠。</p>
+      <p>選取設備，在「介面與 IP / Mask」按「編輯模式」→「＋LACP」。交換器與路由器會建立 <code>Port-channel1</code>，其他設備會建立 <code>bond1</code>，已有的編號會自動跳過。若有聚合介面的 IP，請填在這列。</p>
+      <p>在「LACP 成員」輸入兩個實體埠名稱，用 <code>+</code> 分隔後按 Enter，例如交換器的 <code>Gi1/0/1+Gi1/0/2</code> 或 Check Point 的 <code>eth1-05+eth5</code>。工具會沿用同名介面，並補上缺少的埠。</p>
       <h3>在 Check Point 的 Bond 下新增 VLAN</h3>
       <p><code>bond1.11</code> 代表 <code>bond1</code> 下的 VLAN 11。每個 VLAN 子介面可以有自己的 IP、遮罩和註記。若只在子介面設定 IP，<code>bond1</code> 的 IP 可留白。</p>
       <ol>
@@ -377,7 +378,7 @@
       <div class="pair">
         <div>
           <h3>將三台交換器組成一組</h3>
-          <p>在空白圖面放一台「L3 Core」或「L2 Switch」。選取設備，在側欄的「堆疊（Stack）」選「3 台」，再按「建立堆疊」。台數包含原本的設備。</p>
+          <p>在空白圖面放一台「L3 Core」或「L2 Switch」。選取設備，在側欄「路由表」下方找到「堆疊（Stack）」，選「3 台」，再按「建立堆疊」。台數包含原本的設備。</p>
           <p>也可以在另一張空白圖面直接輸入下列指令，按「加入」後選「全覽」。</p>
           <div class="command"><code>Core:l3 stack3</code></div>
           <p>支援 2 到 8 台。第 2 台和第 3 台的介面會依序標為 <code>Gi2/0/x</code>、<code>Gi3/0/x</code>。點任一成員可「＋增加一台」、「選取整組」或「解除堆疊」。</p>
@@ -441,6 +442,7 @@
         <dt>Palo Alto</dt><dd><code>running-config.xml</code> 可讀取介面、Zone 與靜態路由。HA 配對會比對群組和對端 IP。</dd>
         <dt>FortiGate</dt><dd>設定備份 <code>.conf</code> 或 <code>show full-configuration</code> 文字。可讀取 VLAN、Zone、路由與心跳介面，依 HA 群組名稱和 ID 配對。</dd>
         <dt>Aruba CX</dt><dd><code>show running-config</code> 文字，請保留開頭的 <code>!Version ArubaOS-CX</code>。VSX 依 system-mac 成對並畫出 ISL，VSF 的成員數會記在備註。</dd>
+        <dt>Cisco IOS／IOS XE</dt><dd>選取 <code>show running-config</code> 文字備份（可無副檔名）或貼上設定。預覽會列出 Port-channel 和成員埠。<code>channel-group</code> 的 <code>active</code> 和 <code>passive</code> 會標為 LACP。匯入後可查看介面註記、VLAN、trunk、SVI 與 IPv4 靜態路由。</dd>
       </dl>
       <p><b>Check Point 介面註記</b>　匯入時，<code>set interface</code> 的 <code>comments</code> 文字會填在介面的「註記」欄。</p>
       <p>若舊圖將說明放在「VLAN/Zone」，請先選取該台 Check Point 設備，再從「匯入」→「匯入設備」讀取原檔。只勾選對應的一台設備，點「只修正舊版註記」。當介面名稱相同、VLAN/Zone 與原檔說明一致且註記空白時，才會出現這個按鈕。按鈕會列出可修正的筆數，原有接線與其他設定會保留，也可以復原。</p>

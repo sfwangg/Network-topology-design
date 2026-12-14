@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.2.7
+# 網路架構速繪 v1.2.8
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.1.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#import)
 
@@ -101,11 +101,13 @@ IP 表預設最多顯示 8 筆介面。超過可見筆數時，表頭會顯示�
 
 在「繪圖」的「選取」模式下，按住 IP 表的文字或表格空白處拖曳。每台設備的 IP 表都能獨立移動。之後移動設備時，IP 表會保留相對位置。要恢復自動配置，可在表格或設備上按右鍵，選「重設 IP 表位置」，也可在設備側欄的「介面與 IP / Mask」旁重設。
 
-支援 HA 的設備可在側欄「路由表」下方找到「HA 架構」或已建立的叢集設定。
+在側欄「路由表」下方，L2 Switch 與 L3 Core 可設定「堆疊（Stack）」，支援 HA 的設備可設定「HA 架構」或已建立的叢集。
 
 ### Bond 與 LACP
 
-在設備的「介面與 IP / Mask」按「編輯模式」，將介面命名為 `bond1`，把 IP 填在這一列。在下方「LACP 成員」輸入 `eth1-05+eth5` 後按 Enter，工具會補上缺少的實體介面，並沿用同名介面和既有連線。分別拉兩條線，在連線屬性選取 `eth1-05` 和 `eth5`。同一個 Bond 有兩個以上的成員埠接線時，設備端會用一個黑色橢圓圈住這組線。即使兩條線分別接到不同的堆疊交換器，也會合併標示。
+在設備的「介面與 IP / Mask」按「編輯模式」→「＋LACP」。交換器與路由器會建立 `Port-channel1`，其他設備會建立 `bond1`，已有的編號會自動跳過。在「LACP 成員」輸入 `Gi1/0/1+Gi1/0/2` 或 `eth1-05+eth5` 後按 Enter。工具會沿用同名介面和既有連線，並補上缺少的實體介面。聚合介面的 IP 填在 Port-channel 或 Bond 那一列。
+
+分別拉兩條線，在連線屬性選取兩個實體成員埠。同一組有兩個以上的成員埠接線時，設備端會用一個黑色橢圓圈住這組線。即使兩條線分別接到不同的堆疊交換器，也會合併標示。
 
 聚合線路上方會顯示名稱、IP、VLAN/Zone 與註記，例如 `bond1 · 203.0.113.5/24 · External`。若有 VLAN 子介面，名稱下方會依編號列出所屬 VLAN，例如 `VLAN 11、25、36`。此標示預設開啟，與 IP 表分開控制。在「顯示」取消勾選「Bond 資訊」，畫布與匯出拓撲圖就只保留聚合圈和原有接線標示。
 
@@ -184,6 +186,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 兩種格式預設採用精簡層位。若要逐層列出所有空位，請在「機櫃」切到「全部」再匯出。層位多時，PowerPoint 會自動分頁。首次匯出需連網載入工具，檔案在瀏覽器內產生。
 
 ### 從設定檔與鄰居表畫圖
+
+Cisco IOS／IOS XE 可直接選取 `show running-config` 文字備份（可無副檔名）或貼上設定。匯入預覽會列出 Port-channel 與成員。`channel-group` 的 `active`、`passive` 對應 LACP，`on` 對應靜態聚合，`auto`、`desirable` 對應 PAgP。介面說明會填入「註記」，並帶入 VLAN、trunk、SVI 與 IPv4 靜態路由。
 
 在新圖面左側展開「匯入」，先用「匯入設備」讀取 [Aruba CX 練習設定檔](guide/core-a.txt)，再用「匯入 LLDP／CDP」讀取 [LLDP 練習鄰居表](guide/neighbors.txt)，按「畫上連線」。兩份檔案皆為虛構的教學資料。
 
