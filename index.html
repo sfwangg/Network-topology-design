@@ -116,11 +116,25 @@
 #shareDialog .link-tools :is(input,button){height:36px;min-height:36px;font-size:13px}
 #shareDialog .link-tools button{padding:0 8px}
 #shareDialog .link-create button:disabled,#shareDialog .link-tools button:disabled{opacity:.6}
-#shareDialog::backdrop,#endShareDialog::backdrop{background:#09111e75}
-#endShareDialog{width:min(390px,calc(100vw - 28px));max-width:none;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 16px 64px #0003}
+#shareDialog::backdrop,#endShareDialog::backdrop,#deleteLinkDialog::backdrop{background:#09111e75}
+#endShareDialog,#deleteLinkDialog{width:min(390px,calc(100vw - 28px));max-width:none;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 16px 64px #0003}
 #endShareDialog p{font-size:15px;color:var(--mute);line-height:1.6;margin:10px 0 20px}
-#endShareDialog form{display:flex;gap:10px;justify-content:flex-end}
-#endShareDialog [value="end"]{background:#b42328;border-color:#b42328;color:white}
+#endShareDialog form,#deleteLinkDialog form{display:flex;gap:10px;justify-content:flex-end}
+#endShareDialog [value="end"],#deleteLinkDialog [value="both"]{background:#b42328;border-color:#b42328;color:white}
+#deleteLinkDialog{width:min(440px,calc(100vw - 28px))}
+#deleteLinkInfo{max-height:45vh;overflow:auto;margin:14px 0 20px}
+#deleteLinkInfo dl{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+#deleteLinkInfo dl+dl{margin-top:10px}
+#deleteLinkInfo dt{font-size:13px;font-weight:600;color:var(--mute)}
+#deleteLinkInfo dt:first-child{color:var(--accent)}
+#deleteLinkInfo dd{margin:3px 0 0}
+#deleteLinkInfo dd+dt{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#deleteLinkDialog [value="cancel"]{margin-right:auto}
+@media(max-width:439px){
+ #deleteLinkDialog form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #deleteLinkDialog .btn{padding:0 6px;font-size:14px}
+ #deleteLinkDialog [value="cancel"]{grid-column:1/-1;grid-row:2;margin:0}
+}
 #shareDialog .viewer-actions{flex-wrap:wrap}
 #shareDialog .viewer-actions .btn{padding:0 12px}
 #shareDialog .viewer-actions .btn:disabled{opacity:.6;cursor:wait}
@@ -162,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.11</title>
+<title>網路架構速繪 v1.2.12</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -694,7 +708,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.11</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.12</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -779,6 +793,15 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   <form method="dialog">
     <button class="btn" value="cancel" autofocus>取消</button>
     <button class="btn" value="end">確認終止</button>
+  </form>
+</dialog>
+<dialog id="deleteLinkDialog" aria-labelledby="deleteLinkTitle" aria-describedby="deleteLinkInfo">
+  <h2 id="deleteLinkTitle">要如何刪除 HA 配對連線？</h2>
+  <div id="deleteLinkInfo"></div>
+  <form method="dialog">
+    <button class="btn" value="cancel" autofocus>取消</button>
+    <button class="btn warn" value="single">只刪這條</button>
+    <button class="btn" value="both">兩條一起刪</button>
   </form>
 </dialog>
 <button class="btn pri" id="liveNotice" hidden></button>
@@ -1061,7 +1084,7 @@ function editingText(target){
  return ['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable;
 }
 function nodeClipboard(e,key){
- if(live?.readonly||liveDialog.open)return;
+ if(live?.readonly||liveDialog.open||deleteLinkDialog.open)return;
  if(S.mode!=='draw'||act||!$('#modal').hidden||$('#jsonPreview').open||editingText(e.target)||editingText(document.activeElement))return;
  if(key==='c'){
   const nodes=nodesForCopy();
@@ -1250,14 +1273,58 @@ function mirrorLink(l){
   l.twin=t.id;return;
  }
 }
-function removeLink(id,withTwin=true){const d=D();const l=d.links.find(x=>x.id===id);if(!l)return;d.links=d.links.filter(x=>x.id!==id);if(withTwin&&l.twin)removeLink(l.twin,false);for(const x of d.links)if(x.twin===id)x.twin=null}
-function removeNode(id){const d=D();const n=nodeBy(id);if(!n)return;if(n.group)dissolve(groupOf(n));for(const l of d.links.filter(l=>l.a===id||l.b===id))removeLink(l.id,false);d.nodes=d.nodes.filter(x=>x.id!==id)}
+function pairedLink(l){
+ if(!l.twin||l.twin===l.id)return null;
+ return D().links.find(t=>t.id===l.twin&&t.twin===l.id);
+}
+function removeLink(id){const d=D();d.links=d.links.filter(x=>x.id!==id);for(const x of d.links)if(x.twin===id)x.twin=null}
+function removeNode(id){const d=D();const n=nodeBy(id);if(!n)return;if(n.group)dissolve(groupOf(n));for(const l of d.links.filter(l=>l.a===id||l.b===id))removeLink(l.id);d.nodes=d.nodes.filter(x=>x.id!==id)}
 function canDelete(o){
  return !!o&&(S.mode==='draw'||(S.mode==='disc'&&['pin','dink'].includes(kindOf(o))));
 }
+const deleteLinkDialog=$('#deleteLinkDialog');
+deleteLinkDialog.onclose=()=>{
+ if(deleteLinkDialog.open)return;
+ deleteLinkDialog.onsubmit=null;
+ $('#deleteLinkInfo').replaceChildren();
+};
+function linkDescription(l){
+ const end=(id,port)=>[nodeBy(id)?.name||'未命名設備',port].filter(Boolean).join(' ');
+ return end(l.a,l.ai)+' ↔ '+end(l.b,l.bi);
+}
 function deleteSel(ids=[...S.sel]){
+ if(live?.readonly||deleteLinkDialog.open)return;
  const targets=ids.map(byId).filter(canDelete);
  if(!targets.length)return;
+ // Only ask about links that would be removed in addition to the explicit selection.
+ const selected=new Set(targets.map(o=>o.id)),pairs=[];
+ for(const l of targets){
+  if(kindOf(l)!=='link')continue;
+  const twin=pairedLink(l);
+  if(twin&&!selected.has(twin.id)&&!selected.has(twin.a)&&!selected.has(twin.b))pairs.push([l,twin]);
+ }
+ if(!pairs.length)return deleteTargets(targets);
+ const dialog=deleteLinkDialog,multi=targets.length>1;
+ const details=()=>pairs.map(([l,t])=>`<dl><dt>目前選取</dt><dd>${esc(linkDescription(l))}</dd><dt>HA 配對連線</dt><dd>${esc(linkDescription(t))}</dd></dl>`).join('');
+ const preview=details();
+ $('#deleteLinkTitle').textContent=multi?`刪除 ${targets.length} 個項目時，也要刪除 ${pairs.length} 條 HA 配對連線嗎？`:'要如何刪除 HA 配對連線？';
+ $('#deleteLinkInfo').innerHTML=preview;
+ $('[value="single"]',dialog).textContent=multi?'只刪選取項目':'只刪這條';
+ $('[value="both"]',dialog).textContent=multi?'連同配對刪除':'兩條一起刪';
+ dialog.onsubmit=e=>{
+  e.preventDefault();
+  const choice=e.submitter?.value;
+  dialog.close();
+  if(live?.readonly||!['single','both'].includes(choice))return;
+  // A collaborator may have changed a link while the dialog was open.
+  if(targets.some(o=>!canDelete(o)||byId(o.id)!==o)||pairs.some(([l,t])=>pairedLink(l)!==t)||details()!==preview){
+   toast('連線或選取項目已變更，請重新確認');return;
+  }
+  deleteTargets(choice==='both'?targets.concat(pairs.map(([,t])=>t)):targets);
+ };
+ dialog.showModal();
+}
+function deleteTargets(targets){
  pushUndo();const d=D();
  for(const o of targets){
   const id=o.id;
@@ -1324,7 +1391,7 @@ function makeStack(n,count,existing){if(n.group||!stackable(n.type))return null;
  if(existing&&existing.length){let prev=n;for(const m of existing){m.group=g.id;g.members.push(m.id);addLink(prev.id,m.id,'stack',{noMirror:true});prev=m}}
  else for(let i=1;i<Math.max(2,count||2);i++)addStackMember(g);
  return g}
-function dissolve(g){if(!g)return;const d=D();for(const l of d.links.filter(l=>(l.kind==='ha'||l.kind==='stack')&&g.members.includes(l.a)&&g.members.includes(l.b)))removeLink(l.id,false);for(const l of d.links)if(l.twin&&(g.members.includes(l.a)||g.members.includes(l.b))){l.twin=null}for(const m of g.members){const n=nodeBy(m);if(n)n.group=null}d.groups=d.groups.filter(x=>x!==g)}
+function dissolve(g){if(!g)return;const d=D();for(const l of d.links.filter(l=>(l.kind==='ha'||l.kind==='stack')&&g.members.includes(l.a)&&g.members.includes(l.b)))removeLink(l.id);for(const l of d.links)if(l.twin&&(g.members.includes(l.a)||g.members.includes(l.b))){l.twin=null}for(const m of g.members){const n=nodeBy(m);if(n)n.group=null}d.groups=d.groups.filter(x=>x!==g)}
 
 /* ---------- routes ---------- */
 function parseRouteLine(line,n){
@@ -2971,7 +3038,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.11';
+const APP_VER='1.2.12';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3417,7 +3484,7 @@ function linkPanel(l){
  ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(LGN[autoMedia])+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['fc','FC'],['other','其他']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label><label class="f"><span>速率</span><select class="sel" data-f="speed">${speeds.map(x=>opt(x,x||'—',l.speed||'')).join('')}</select></label></div>${l.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}`:''}
  ${isFC?`<label class="f"><span>FC 備註</span><input class="in" data-f="fcNote" value="${esc(l.fcNote||'')}" placeholder="例如 Fabric A、跳線編號 A01"></label>`:''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
- ${l.twin?`<div class="hint">這條線與 HA 另一台的對應連線同步，刪除時會一起刪除。</div>`:''}
+ ${pairedLink(l)?`<div class="hint">這條線與另一台 HA 設備的連線配對。刪除時可選擇只刪這條，或兩條一起刪。</div>`:''}
  <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button><button class="btn sm warn" data-a="del">刪除連線</button></div>`;
 }
 function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(z.name)}"></label>
@@ -3922,7 +3989,7 @@ function openCanvasMenu(x,y,target,onBackground){
  const option=groupOption(target);
  const label=target&&({
   node:target.name,zone:target.name||'區域',group:'群組（保留設備）',
-  link:target.twin?'連線及同步線路':'連線',note:'文字便條',ink:'手寫筆跡',
+  link:pairedLink(target)?'HA 配對連線…':'連線',note:'文字便條',ink:'手寫筆跡',
   pin:'討論點 #'+target.num,dink:target.hl?'螢光筆':'討論筆跡'
  })[kind];
  const menu=document.createElement('div');menu.className='canvas-menu';
@@ -5277,7 +5344,7 @@ function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){t
 /* ---------- toast & keys ---------- */
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
- if($('#jsonPreview').open||liveDialog.open||live?.readonly)return;
+ if($('#jsonPreview').open||liveDialog.open||deleteLinkDialog.open||live?.readonly)return;
  if(e.key==='Escape'&&moreB.getAttribute('aria-expanded')==='true'){e.preventDefault();showMore(false);moreB.focus();return}
  if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();toolbarAnchor($('#viewB')).focus();return}
  if(S.mode==='rack'){
@@ -5367,6 +5434,7 @@ function updateLive(){
  $('#docName').readOnly=read;
  for(const el of $$('#pal,#cmd,#insp,#layoutB,[data-tool]:not([data-tool=select]),#fly'))el.inert=read;
  if(read){
+  if(deleteLinkDialog.open)deleteLinkDialog.close('cancel');
   S.armed=null;S.pendingLink=null;closeFly();closePop();
   if(S.tool!=='select')setTool('select');
   if(rackDrag)cancelRackDrag();
@@ -5386,6 +5454,7 @@ function roomEnter(host){
  }
 }
 function roomExit(host){
+ if(deleteLinkDialog.open)deleteLinkDialog.close('cancel');
  $('#liveMotion').replaceChildren();
  clearTimeout(saveT);
  if(!priorLive)return;
@@ -5442,6 +5511,7 @@ function previewVersion(svg,data){
  svg.setAttribute('viewBox',[b.x-26,b.y-26,Math.max(b.width,20)+52,Math.max(b.height,20)+52].join(' '));
 }
 function beforeRestore(){
+ if(deleteLinkDialog.open)deleteLinkDialog.close('cancel');
  if($('#rackPorts').open)$('#rackPorts').close();
  closePop();closeFly();closeCfg();clearRackDrag();
  S.sel.clear();S.pendingLink=null;S.armed=null;S.hover=null;act=null;
@@ -5517,7 +5587,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.11');
+  liveModule??=import('./live/client.mjs?v=1.2.12');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

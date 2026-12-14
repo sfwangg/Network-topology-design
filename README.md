@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.2.11
+# 網路架構速繪 v1.2.12
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.1.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#import)
 
@@ -145,6 +145,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 在 L2 Switch 或 L3 Core 上按右鍵選「建立堆疊」，預設共兩台。之後可在任一成員上按右鍵選「增加堆疊成員」。在支援 HA 的防火牆或 Maestro MHO 上按右鍵選「新增 HA 設備」，即可加入第二台並建立同步連線。若已在該設備的屬性面板選好堆疊台數或 HA 模式，右鍵選單會沿用這項設定。
 
 在畫布物件上按右鍵選「刪除」，即可移除該物件。刪除設備會一起移除它的連線，刪除區域或群組則會保留設備。按 `Ctrl+Z` 可復原。「討論」模式只允許刪除討論點、討論筆跡和螢光筆標註。
+
+刪除 HA 配對連線中的一條時，視窗會列出兩條線的設備名稱和介面。選「只刪這條」會保留另一條，之後可獨立編輯。選「兩條一起刪」會移除這一對連線，保留兩台設備和 Sync 線。按「取消」或 `Esc` 可保留原狀。
 
 ### 複製與貼上設備
 
