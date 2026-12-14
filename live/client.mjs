@@ -1,4 +1,4 @@
-import {createPresence} from './presence.mjs?v=1.2.2';
+import {createPresence} from './presence.mjs?v=1.2.3';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
 
 const endpoint = 'wss://network-sketch-live.sfwangg.workers.dev/v1/';
@@ -50,7 +50,7 @@ export function createLive(ui) {
     const joining=!!invite;
     frame(joining?'加入共享圖面':'共享目前圖面',`
       <form id="liveForm">
-        ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面。可編輯成員預設分享游標及正在編輯的設備，主持人可指定編輯者簡報。未送達的修改會暫存在此分頁，原圖保留在本機。</p>':
+        ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面。可編輯成員預設分享雷射筆及正在編輯的設備，主持人可指定編輯者簡報。未送達的修改會暫存在此分頁，原圖保留在本機。</p>':
         '<div class="live-file"><strong>'+esc(doc().name)+'</strong><span>'+doc().nodes.length+' 台設備 · '+doc().links.length+' 條連線</span></div>'}
         <div class="live-grid">
           <label>顯示名稱<input name="name" class="in" required maxlength="30" autocomplete="off" placeholder="讓其他人辨認你" autofocus></label>
@@ -89,7 +89,7 @@ export function createLive(ui) {
     }).join('');
     presence.editorLabels();
   }
-  // A short, in-memory activity list. No field values, secrets or cursor traffic.
+  // A short, in-memory activity list. No field values, secrets or laser traffic.
   function activity(m) {
     const names={nodes:'設備',links:'連線',groups:'群組',zones:'區域',notes:'文字',ink:'筆跡',
       rackExtras:'機櫃配置',pins:'討論點',marks:'討論筆跡',info:'圖面資訊'};
@@ -140,8 +140,8 @@ export function createLive(ui) {
         <div class="live-code">會議碼 <b id="livePin">${s.pin}</b><span>請分開傳送</span></div>`:
         '<p>你的原圖仍保留在本機。會議結束後會回到原圖，可先匯出備份。</p>'}
       <div class="live-prefs">
-        <label><input type="checkbox" id="shareCursor">分享我的游標、雷射筆與編輯狀態</label>
-        <label><input type="checkbox" id="showCursors">顯示成員指標與編輯狀態</label>
+        <label><input type="checkbox" id="shareLaser">分享我的雷射筆與編輯狀態</label>
+        <label><input type="checkbox" id="showLasers">顯示成員的雷射筆與編輯狀態</label>
       </div>
       <section id="livePeople"></section>
       <details id="liveLog"><summary>最近變更</summary><ol></ol></details>
@@ -395,7 +395,7 @@ export function createLive(ui) {
   }
   function historyReplace(){window.history.replaceState(null,'',location.pathname+location.search);}
   return {open,boot,dirty,history,lock,preview,flush,
-    changedView:presence.changedView,stopFollowing:presence.stop,get host(){return !!s?.host;},
+    laserPoint:presence.laserPoint,changedView:presence.changedView,stopFollowing:presence.stop,get host(){return !!s?.host;},
     get active(){return !!s;},get guest(){return !!s&&!s.host;},
     get readonly(){return !!s&&!canWrite();},
     canUndo:redo=>canWrite()&&!s.queue.length && !!(redo?s.redo:s.undo).length};

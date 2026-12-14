@@ -1,4 +1,4 @@
-// Coordinates on the wire are in the diagram's coordinate system. Cursors
+// Coordinates on the wire are in the diagram's coordinate system. Laser trails
 // render in a separate screen-space layer so labels stay readable at any zoom.
 const tint=id=>{
   let h=0;
@@ -9,7 +9,7 @@ const tint=id=>{
 export function createPresence(ui,session,send,open,remember) {
   const {$,canvas,view}=ui;
   const overlay=$('#liveOverlay'),bar=$('#liveBar'),people=$('#liveCount'),follow=$('#liveFollow');
-  const cursors=new Map();
+  const lasers=new Map();
   let outgoing={},timer=0,last=0,camera=null,followOn=false,sharing=true,show=true;
   let sentView='',drawing=false,frame=0;
   const active=()=>{const s=session();return s?.ready&&s.role!=='pending'&&s.base;};
@@ -23,7 +23,7 @@ export function createPresence(ui,session,send,open,remember) {
     if(!maySend())return;
     Object.assign(outgoing,patch);
     if(timer)return;
-    // Coalesce pointer and view changes, preserving the trailing sample.
+    // Camera and editing updates are independent of the laser batch.
     timer=setTimeout(()=>{
       timer=0;
       if(maySend()&&Object.keys(outgoing).length){
@@ -42,18 +42,34 @@ export function createPresence(ui,session,send,open,remember) {
       sentView=signature;queue({camera:rect});
     }
   }
-  function point(e){
-    if(!sharing||!maySend()||!onCanvas()||!e.isPrimary)return;
-    const p=ui.toWorld(e.clientX,e.clientY);
-    queue({cursor:[Math.round(p.x*10)/10,Math.round(p.y*10)/10,ui.laser()?1:0]});
+  // Only the drawing tool supplies points. Keep the tip and a few samples
+  // of the stroke so a curve survives the 250 ms interval between packets.
+  let laserTimer=0,tip=null,trail=[],sampledAt=0;
+  function cancelLaser(){
+    clearTimeout(laserTimer);laserTimer=0;tip=null;trail=[];
   }
-  function hide(){if(sharing&&maySend())queue({cursor:null});}
+  function laserPoint(e){
+    if(!sharing||!ui.laser()||!maySend()||!onCanvas())return;
+    const p=ui.toWorld(e.clientX,e.clientY),now=performance.now();
+    if(tip&&now-sampledAt>=50&&trail.length<5){
+      trail.push(tip.slice(0,2));sampledAt=now;
+    }
+    // Keep the laser flag for compatibility with existing meetings.
+    tip=[Math.round(p.x*10)/10,Math.round(p.y*10)/10,1];
+    if(laserTimer)return;
+    sampledAt=now;
+    laserTimer=setTimeout(()=>{
+      if(sharing&&maySend()&&onCanvas()&&ui.laser())
+        send({type:'presence',cursor:tip,...(trail.length?{trail}:{})});
+      cancelLaser();
+    },250);
+  }
   function drop(id){
-    const c=cursors.get(id);
+    const c=lasers.get(id);
     if(!c)return;
-    clearTimeout(c.timer);c.el.remove();c.path?.remove();cursors.delete(id);
+    clearTimeout(c.timer);c.el.remove();c.path.remove();lasers.delete(id);
   }
-  function clear(){for(const id of cursors.keys())drop(id);}
+  function clear(){for(const id of lasers.keys())drop(id);}
   function position(c){
     const {x,y,k}=view();
     const left=x+c.x*k,top=y+c.y*k;
@@ -61,35 +77,30 @@ export function createPresence(ui,session,send,open,remember) {
     c.el.classList.toggle('reverse',left>overlay.clientWidth-150);
     c.el.classList.toggle('above',top>overlay.clientHeight-48);
     c.el.hidden=left<0||top<0||left>overlay.clientWidth||top>overlay.clientHeight;
-    if(c.path)c.path.setAttribute('points',c.trail.map(p=>(x+p.x*k)+','+(y+p.y*k)).join(' '));
+    c.path.setAttribute('points',c.trail.map(p=>(x+p.x*k)+','+(y+p.y*k)).join(' '));
   }
-  function cursor(user,pt){
-    const id=user.id;
-    if(!pt||!show||!onCanvas())return drop(id);
-    const [x,y,laser]=pt;
-    let c=cursors.get(id);
-    if(!c||c.laser!==laser){
-      drop(id);
+  function laser(user,pt,samples=[]){
+    if(!show||!onCanvas()||pt?.[2]!==1)return;
+    const id=user.id,[x,y]=pt;
+    let c=lasers.get(id);
+    if(!c){
       const el=document.createElement('div');
-      el.className='peer-pointer'+(laser?' pointing':'');
+      el.className='peer-laser';
       el.style.setProperty('--peer',tint(id));
-      el.innerHTML='<svg width="20" height="23" viewBox="0 0 20 23"><path d="M2 2L17 13L10 14L6 21Z" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>';
-      el.querySelector('span').textContent=user.name;
+      el.append(document.createElement('span'));
+      el.firstChild.textContent=user.name;
       overlay.append(el);
-      c={el,laser,trail:[]};cursors.set(id,c);
-      if(laser){
-        c.path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-        $('#liveTrails').append(c.path);
-      }
+      const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+      $('#liveTrails').append(path);
+      c={el,path,trail:[]};lasers.set(id,c);
     }
     c.x=x;c.y=y;
-    if(laser){
-      const now=performance.now();
-      c.trail=c.trail.filter(p=>now-p.t<480);
-      c.trail.push({x,y,t:now});
-    }
+    const now=performance.now();
+    c.trail=c.trail.filter(p=>now-p.t<480);
+    for(const [x,y] of samples)c.trail.push({x,y,t:now});
+    c.trail.push({x,y,t:now});
     position(c);
-    clearTimeout(c.timer);c.timer=setTimeout(()=>drop(id),laser?900:5000);
+    clearTimeout(c.timer);c.timer=setTimeout(()=>drop(id),900);
   }
   // Only device IDs go over the wire. Names and positions come from the local view.
   const editing=new Map(),marks=new Map();
@@ -184,9 +195,9 @@ export function createPresence(ui,session,send,open,remember) {
     follow.textContent=followOn?'停止跟隨':'跟隨'+label;
     follow.setAttribute('aria-pressed',String(followOn));
     follow.title=followOn?'停止跟隨'+label:camera?'跟隨'+label+'平移及縮放':'等待'+label+'回到畫布';
-    const input=$('#shareCursor');
+    const input=$('#shareLaser');
     if(input){input.checked=sharing;input.closest('label').hidden=s.role==='view';}
-    if($('#showCursors'))$('#showCursors').checked=show;
+    if($('#showLasers'))$('#showLasers').checked=show;
   }
   function stop(){
     if(!followOn)return;
@@ -194,14 +205,14 @@ export function createPresence(ui,session,send,open,remember) {
   }
   function changedView(){
     if(!active())return;
-    if(ui.inRack()){stop();clear();signal(null);}
+    if(ui.inRack()){stop();cancelLaser();clear();signal(null);}
     positionEditors();
-    for(const c of cursors.values())position(c);
+    for(const c of lasers.values())position(c);
     publish();
   }
   function roster(){
     const users=online();
-    for(const id of cursors.keys())if(!users.some(u=>u.id===id&&u.role!=='view'))drop(id);
+    for(const id of lasers.keys())if(!users.some(u=>u.id===id&&u.role!=='view'))drop(id);
     for(const id of editing.keys())if(!users.some(u=>u.id===id&&u.role!=='view'))editSignal(id,null);
     const speaker=presenter();
     if(presenterId!==speaker?.id){
@@ -211,7 +222,7 @@ export function createPresence(ui,session,send,open,remember) {
       if(!speaker||presenting())stop();
       if(prior&&speaker)ui.toast(presenting()?'現在由你簡報，成員可跟隨你的畫布':'現在由 '+speaker.name+' 簡報');
     }
-    if(!maySend()){outgoing={};localEditing=null;}
+    if(!maySend()){cancelLaser();outgoing={};localEditing=null;}
     publish(true);controls();
   }
   function receive(m){
@@ -226,10 +237,10 @@ export function createPresence(ui,session,send,open,remember) {
       align();
       if(wasAvailable!==!!camera)controls();
     }
-    if('cursor' in m)cursor(user,m.cursor);
+    if(m.cursor?.[2]===1)laser(user,m.cursor,m.trail);
   }
   function reset(full=false){
-    clearTimeout(timer);timer=0;sentView='';outgoing={};camera=null;
+    cancelLaser();clearTimeout(timer);timer=0;sentView='';outgoing={};camera=null;
     if(full){sharing=true;show=true;}
     presenterId=null;localEditing=null;clearEditors();
     followOn=false;clear();controls();
@@ -241,26 +252,23 @@ export function createPresence(ui,session,send,open,remember) {
     if(followOn)ui.toast('已跟隨 '+presenter().name+'，手動平移或縮放即可退出');
   };
   ui.dialog.addEventListener('change',e=>{
-    if(e.target.id==='shareCursor'){
-      if(!e.target.checked){hide();signal(null);}
+    if(e.target.id==='shareLaser'){
+      if(!e.target.checked){cancelLaser();signal(null);}
       sharing=e.target.checked;remember();
     }
-    if(e.target.id==='showCursors'){show=e.target.checked;if(!show){clear();clearEditors();}remember();}
+    if(e.target.id==='showLasers'){show=e.target.checked;if(!show){clear();clearEditors();}remember();}
   });
-  canvas.addEventListener('pointermove',point);
-  canvas.addEventListener('pointerdown',e=>{stop();point(e);},true);
-  canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hide();});
-  for(const type of ['pointerleave','pointercancel'])canvas.addEventListener(type,hide);
+  canvas.addEventListener('pointerdown',stop,true);
   canvas.addEventListener('wheel',stop,{capture:true,passive:true});
   for(const id of ['#zoomCtl','#fitB','#layoutB'])$(id).addEventListener('click',stop,true);
-  addEventListener('blur',hide);
+  addEventListener('blur',cancelLaser);
   new ResizeObserver(()=>{
     if(!active())return;
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{align();changedView();});
   }).observe(canvas);
-  return {roster,controls,receive,reset,changedView,stop,tint,editorLabels,
-    settings:()=>({shareCursor:sharing,showCursors:show}),
-    restore:opts=>{sharing=opts.shareCursor!==false;show=opts.showCursors!==false;}
+  return {roster,controls,receive,reset,changedView,stop,tint,editorLabels,laserPoint,
+    settings:()=>({shareLaser:sharing,showLasers:show}),
+    restore:opts=>{sharing=(opts.shareLaser??opts.shareCursor)!==false;show=(opts.showLasers??opts.showCursors)!==false;}
   };
 }

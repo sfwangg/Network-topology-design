@@ -14,8 +14,12 @@ function stop(ws,reason) {
 function presence(m,u,room) {
   const event={type:'presence',by:u.id};
   const point=v=>Array.isArray(v) && v.every(n=>Number.isFinite(n)&&Math.abs(n)<=2e7);
-  if(m.cursor===null || (point(m.cursor)&&m.cursor.length===3&&[0,1].includes(m.cursor[2])))
+  // Ignore legacy mouse positions without dropping camera or editing fields.
+  if(point(m.cursor)&&m.cursor.length===3&&m.cursor[2]===1){
     event.cursor=m.cursor;
+    if(Array.isArray(m.trail)&&m.trail.length<=5&&m.trail.every(p=>point(p)&&p.length===2))
+      event.trail=m.trail;
+  }
   if(m.editing===null || (typeof m.editing==='string' && room.data.nodes.some(n=>n.id===m.editing)))
     event.editing=m.editing;
   if((room.presenter ? room.presenter===u.id : u.role==='host') && (m.camera===null || (point(m.camera)&&m.camera.length===4&&

@@ -82,15 +82,15 @@ test('admission, ACL, reconnect, conflicting writes, revocation and end',async()
   assert(!h.client(false,'b').last('sync'));
   await owner.post({type:'end'});assert(h.empty());
 });
-test('cursors are ephemeral, the presenter is the host, and viewers only receive',()=>{
+test('laser strokes are ephemeral, the presenter is the host, and viewers only receive',()=>{
   const h=harness(), owner=h.client(true,'a'), editor=h.client(false,'b'), viewer=h.client(false,'c'), waiting=h.client(false,'d');
   const allow=(name,role)=>owner.post({type:'access',role,id:owner.last('members').users.find(p=>p.name===name).id});
   allow('b','edit');allow('c','view');
-  const camera=[0,-50,800,600],cursor=[33,10,1],frame={type:'presence',camera,cursor,by:'fake'};
+  const camera=[0,-50,800,600],cursor=[33,10,1],trail=[[30,3],[32,9]],frame={type:'presence',camera,cursor,trail,by:'fake'};
   viewer.post(frame);
   assert(!owner.last('presence'));
   editor.post(frame);
-  assert.deepEqual(owner.last('presence'),{type:'presence',by:editor.last('sync').id,cursor});
+  assert.deepEqual(owner.last('presence'),{type:'presence',by:editor.last('sync').id,cursor,trail});
   assert(!waiting.last('presence'));
   owner.post(frame);
   assert.deepEqual(viewer.last('presence'),{...frame,by:owner.last('sync').id});
@@ -102,13 +102,27 @@ test('cursors are ephemeral, the presenter is the host, and viewers only receive
   assert(!resumed.last('presence'));
   assert(!('camera' in resumed.last('sync').data));
 });
-test('rejects malformed cursor points and non-positive camera sizes',()=>{
+test('ordinary pointer traffic is ignored even from older editors',()=>{
+  const {owner,viewer}=meeting();
+  for(const cursor of [[33,10,0],null,[],[1,2,2]])owner.post({type:'presence',cursor,trail:[[3,4]]});
+  assert(!viewer.last('presence'));
+  const camera=[1,2,400,300];
+  owner.post({type:'presence',cursor:[1,2,0],camera});
+  assert.deepEqual(viewer.last('presence'),{type:'presence',by:owner.last('sync').id,camera});
+});
+
+test('rejects malformed laser samples and non-positive camera sizes',()=>{
   const h=harness(), owner=h.client(true,'a'),guest=h.client(false,'b');
   owner.post({type:'access',role:'view',id:owner.last('members').users.find(p=>p.name==='b').id});
   owner.post({type:'presence',cursor:['foo',2,1],camera:[0,5,-1,0]});
   assert(!guest.last('presence'));
   owner.post({type:'presence',cursor:null,camera:null});
-  assert.equal(guest.last('presence').cursor,null);
+  assert.equal(guest.last('presence').camera,null);
+  for(const trail of [['bad'],[[2,3,4]],[[0,3e8]],Array(6).fill([1,2])]){
+    owner.post({type:'presence',cursor:[5,6,1],trail});
+    assert.deepEqual(guest.last('presence').cursor,[5,6,1]);
+    assert(!('trail' in guest.last('presence')));
+  }
 });
 
 test('a reconnect after a lost acknowledgement does not apply a transaction twice',()=>{
