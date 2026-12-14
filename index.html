@@ -152,7 +152,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.9</title>
+<title>網路架構速繪 v1.2.10</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -684,7 +684,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.9</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.10</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -2942,7 +2942,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.9';
+const APP_VER='1.2.10';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5001,6 +5001,9 @@ function parseNeighbors(text){
   if(cols){const t=ln.trim();
    if(!t||/^Total\b|^Capability codes|entries displayed|^\s*[A-Z]\s*-\s/i.test(t)){if(!t||/Total|displayed/i.test(t)){cols=null;pend=null}continue}
    if(/^[-=+\s|]+$/.test(t))continue;
+   // Cisco prints a long Device ID on its own line, past the local port column.
+   // Capture it before fixed-width slicing so the full name stays with the next row.
+   if(cols[0].k==='name'&&cols.some(c=>c.k==='platform')&&!/\s/.test(t)){pend=t;continue}
    const row=ln.replace(/\|/g,' ');const v={};cols.forEach((c,ix)=>{const end=ix+1<cols.length?cols[ix+1].i:row.length;let st=c.i;
     // 往左找起點（值可能比表頭早開始一兩格）
     while(st>0&&row[st-1]&&row[st-1]!==' '&&(ix===0||st>cols[ix-1].i+1))st--;
@@ -5070,9 +5073,22 @@ function peerPreview(pl){
  });
  return `<details style="margin:8px 0;overflow-wrap:anywhere" ${peers.length<=3?'open':''}><summary style="cursor:pointer">LLDP 對端資訊（${peers.length} 條）</summary>${lines.join('')}</details>`;
 }
-function renderLldp(){const box=$('#modal .mbox');const st=lldpState;const pl=st.rows.length?lldpPlan():null;
+function refreshLldpPreview(){
+ const pl=lldpPlan();
+ const waiting=lldpState.rows.length-pl.rows-pl.nic;
+ const devices=[...pl.names.values()];
+ const newN=devices.filter(x=>!x.node),oldN=devices.filter(x=>x.node);
+ $('#nbPreview').innerHTML=`<h3>讀到 ${pl.rows+waiting} 筆鄰居、${pl.links.length} 條連線</h3>
+  ${waiting?`<div class="hint">有 ${waiting} 筆缺少本機設備名稱，填寫後才會納入連線。</div>`:''}
+  <div class="hint">圖上已有、會直接接上的設備（${oldN.length}）：${oldN.map(x=>esc(x.node.name)).join('、')||'無'}</div>
+  <div class="hint" style="margin-top:4px">圖上還沒有、會新增的設備（${newN.length}）：${newN.map(x=>esc(x.name)+'<span class="meta">（'+esc(TYPES[x.guess].label)+'）</span>').join('、')||'無'}</div>
+  ${peerPreview(pl)}
+  ${pl.nic?`<div class="hint" style="margin-top:4px">略過 ${pl.nic} 筆伺服器網卡本身送出的 LLDP（同一埠還有主機的鄰居資料）</div>`:''}`;
+ $('#modal [data-n="go"]').disabled=!pl.links.length;
+}
+function renderLldp(){
+ const box=$('#modal .mbox'),st=lldpState;
  const noHost=st.rows.some(r=>!r.host);
- const newN=pl?[...pl.names.values()].filter(x=>!x.node):[];const oldN=pl?[...pl.names.values()].filter(x=>x.node):[];
  box.innerHTML=`<h2 id="mTitle">匯入 LLDP／CDP 鄰居表</h2>
  <div class="hint">把各台設備的鄰居表輸出貼上或選檔（可多台串在同一個檔案），依提示字元判斷是哪一台的輸出，自動建立設備並畫出實體連線、兩端標上埠號。支援：
  <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Check Point Gaia <code>show lldp peers</code>（保留提示字元與指令可自動辨識本機）</li><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備」匯入設定檔，連線會接到既有設備與介面上。</div>
@@ -5080,16 +5096,22 @@ function renderLldp(){const box=$('#modal .mbox');const st=lldpState;const pl=st
  <textarea class="in mono" id="nbText" placeholder="或直接把鄰居表貼在這裡（含提示字元，例如 Core-A# show lldp neighbor-info）" style="min-height:110px;margin-top:8px"></textarea>
  <div class="acts"><button class="btn sm" data-n="parse">解析貼上的文字</button></div>
  ${st.msgs.length?`<div class="hint" style="margin-top:8px;color:var(--bad)">${st.msgs.map(esc).join('<br>')}</div>`:''}
- ${noHost?`<label class="f" style="margin-top:8px"><span>有些輸出沒有提示字元，是哪一台的鄰居表？</span><input class="in" id="nbHost" value="${esc(st.host)}" placeholder="本機設備名稱"></label>`:''}
- ${pl?`<h3>讀到 ${pl.rows} 筆鄰居、${pl.links.length} 條連線</h3>
-  <div class="hint">圖上已有、會直接接上的設備（${oldN.length}）：${oldN.map(x=>esc(x.node.name)).join('、')||'無'}</div>
-  <div class="hint" style="margin-top:4px">圖上還沒有、會新增的設備（${newN.length}）：${newN.map(x=>esc(x.name)+'<span class="meta">（'+esc(TYPES[x.guess].label)+'）</span>').join('、')||'無'}</div>
-  ${peerPreview(pl)}
-  ${pl.nic?`<div class="hint" style="margin-top:4px">略過 ${pl.nic} 筆伺服器網卡本身送出的 LLDP（同一埠還有主機的鄰居資料）</div>`:''}
+ ${noHost?`<label class="f" style="margin-top:8px"><span>本機設備名稱（用於缺少提示字元的紀錄）</span><input class="in" id="nbHost" value="${esc(st.host)}" placeholder="本機設備名稱"></label>`:''}
+ ${st.rows.length?`<div id="nbPreview"></div>
   <label class="chk"><input type="checkbox" id="nbNic" checked>略過伺服器網卡本身送出的 LLDP</label>
   <label class="chk"><input type="checkbox" id="nbNew" checked>建立圖上還沒有的設備</label>
   <label class="chk"><input type="checkbox" id="nbLay" checked>匯入後自動整理排版</label>
-  <div class="acts" style="margin-top:10px"><button class="btn pri" data-n="go">畫上連線</button><button class="btn" data-n="close">取消</button></div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-n="close">關閉</button></div>`}`}
+  <div class="acts" style="margin-top:10px"><button class="btn pri" data-n="go">畫上連線</button><button class="btn" data-n="close">取消</button></div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-n="close">關閉</button></div>`}`;
+ if(st.rows.length){
+  const host=$('#nbHost');
+  if(host)host.oninput=()=>{
+   st.host=host.value.trim();
+   refreshLldpPreview();
+  };
+  $('#nbNic').onchange=refreshLldpPreview;
+  refreshLldpPreview();
+ }
+}
 function lldpAdd(text,file){const r=parseNeighbors(text);
  if(r.incomplete)lldpState.msgs.push(`${file||'貼上的文字'}：略過 ${r.incomplete} 筆缺少鄰居識別資訊或 PortID 的紀錄`);
  if(!r.rows.length&&!r.incomplete){lldpState.msgs.push(`${file||'貼上的文字'}：沒有讀到鄰居表`);return}lldpState.rows.push(...r.rows)}
@@ -5193,7 +5215,10 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){closeCfg();re
  else if(m==='fixnotes')fixCPNotes();
  else if(m==='go')cfgImport();
 });
-$('#modal').addEventListener('change',e=>{if(e.target.id==='nbNic'){const c=e.target.checked;renderLldp();$('#nbNic').checked=c;return}if(e.target.id==='nbHost'){lldpState.host=e.target.value.trim();renderLldp();return}const i=e.target.dataset.ci;if(i!=null){cfgState.devs[+i].on=e.target.checked;$('#cfgNoteAction').innerHTML=cpNoteAction()}});
+$('#modal').addEventListener('change',e=>{
+ const i=e.target.dataset.ci;
+ if(i!=null){cfgState.devs[+i].on=e.target.checked;$('#cfgNoteAction').innerHTML=cpNoteAction()}
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeCfg()});
 function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){toast('沒有勾選任何設備');return}
  pushUndo();const pairOn=$('#cfgPair')?$('#cfgPair').checked:true;const into=$('#cfgInto')&&$('#cfgInto').checked;
@@ -5463,7 +5488,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.9');
+  liveModule??=import('./live/client.mjs?v=1.2.10');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.2.9
+# 網路架構速繪 v1.2.10
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.1.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#import)
 
@@ -188,6 +188,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 ### 從設定檔與鄰居表畫圖
 
 Cisco IOS／IOS XE 可直接選取 `show running-config` 文字備份（可無副檔名）或貼上設定。匯入預覽會列出 Port-channel 與成員。`channel-group` 的 `active`、`passive` 對應 LACP，`on` 對應靜態聚合，`auto`、`desirable` 對應 PAgP。介面說明會填入「註記」，並帶入 VLAN、trunk、SVI 與 IPv4 靜態路由。
+
+在「匯入 LLDP／CDP」選取 Cisco `show cdp neighbors` 文字檔時，請保留 `Switch-A#show cdp neighbors` 這類提示字元與指令，或在預覽填入本機設備名稱。工具會辨識跨行的 Device ID，依兩端設備與埠號合併雙向重複紀錄。
 
 在新圖面左側展開「匯入」，先用「匯入設備」讀取 [Aruba CX 練習設定檔](guide/core-a.txt)，再用「匯入 LLDP／CDP」讀取 [LLDP 練習鄰居表](guide/neighbors.txt)，按「畫上連線」。兩份檔案皆為虛構的教學資料。
 

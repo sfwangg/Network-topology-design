@@ -483,6 +483,9 @@
         </figure>
       </div>
       <p>可讀取 Aruba CX、Aruba OS-S、Cisco、H3C／HPE Comware 和 Juniper 的鄰居表。保留表頭和欄位間距。若兩端都列出相同連線，工具會合併重複紀錄。</p>
+      <h3>Cisco CDP</h3>
+      <p>選取或貼上 <code>show cdp neighbors</code> 的輸出。工具會從 <code>Switch-A#show cdp neighbors</code> 這一行辨識本機名稱。若只複製了表格，請在預覽填入本機設備名稱。不同設備的表格若都缺少提示字元，請分次匯入。</p>
+      <p>長設備名稱和埠號可以分成兩行。同一對設備若有多條線，工具會依兩端埠號分別畫出。</p>
       <h3>Check Point Gaia</h3>
       <p>在「匯入」→「匯入 LLDP／CDP」選擇文字檔，或貼上 <code>show lldp peers</code> 的輸出後按「解析貼上的文字」。保留第一行（例如 <code>FW-A&gt; show lldp peers</code>），工具就能辨識本機名稱及設備類型。若只複製鄰居資料，請先選取圖上的防火牆，或在預覽中填入本機設備名稱。</p>
       <p>展開「LLDP 對端資訊」，核對本機 <code>Interface</code>、對端 <code>SysName</code> 和 <code>PortID</code>。例如 <code>PortID: local 8</code> 代表對端第 8 埠。同一台交換器有多條實體線時，每條會分別畫出。管理 IP、設備描述與 PVID 僅供預覽，原有的介面設定會保留。</p>
