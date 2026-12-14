@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.1.2
+# 網路架構速繪 v1.1.3
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.1.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#import)
 
@@ -85,6 +85,10 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 在「顯示」選單切換「叢集 VIP（虛擬 IP）」，可單獨控制 ClusterXL 上方的虛擬 IP。預設開啟，設定會隨圖面儲存。PNG、SVG 和 PowerPoint 拓撲圖會套用這項設定，JSON 和 PowerPoint 的「介面與 IP 一覽」仍保留 VIP。
 
 ### 編輯路由表
+
+在「繪圖」模式選「選取」，拖曳路由表標題可移動整張表格。選取設備或表格後，拖曳右側、下方或右下角的藍色把手，可分別調整寬度、高度或兩者。表格隨設備移動，位置與大小會存入圖面及 JSON。右鍵選單與設備側欄都能分別重設路由表的位置和大小。
+
+每台設備預設最多顯示 8 筆路由。超過可見筆數時，標題列會顯示目前範圍和總筆數。把游標移到表內使用滾輪，或拖曳右側捲軸、用手指在表內上下滑動，就能查看其他路由。討論模式可用「查看」捲動表格。圖檔和 PowerPoint 首頁會呈現當下的可見範圍，PowerPoint 路由明細頁和 JSON 則保留全部路由。
 
 設備屬性中的「路由表」預設收合，標題會顯示路由筆數。點開後可新增路由、貼上路由資料或切換「顯示在圖上」。收合面板不會隱藏畫布上的路由表。
 

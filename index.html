@@ -14,7 +14,7 @@
 <style>html,body{margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>網路架構速繪 v1.1.2</title>
+<title>網路架構速繪 v1.1.3</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -73,12 +73,14 @@ button{font:inherit;color:inherit}
 #stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--bg);touch-action:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
 #cv.panning{cursor:grabbing}
-#cv.ip-movable [data-h="iptable"]{cursor:grab}
-#cv.ip-movable rect[data-h="iptable"]:hover,#cv rect.ip-dragging{stroke:var(--sel);stroke-width:1.5}
-#cv:has(.ip-dragging),#cv:has(.ip-dragging) [data-h="iptable"]{cursor:grabbing!important}
-#cv [data-h="ip-width"],#cv[data-ip-resize="ip-width"]{cursor:ew-resize!important}
-#cv [data-h="ip-height"],#cv[data-ip-resize="ip-height"]{cursor:ns-resize!important}
-#cv [data-h="ip-size"],#cv[data-ip-resize="ip-size"]{cursor:nwse-resize!important}
+#cv.ip-movable :is([data-h="iptable"],[data-h="rttable"]){cursor:grab}
+#cv.ip-movable rect:is([data-h="iptable"],[data-h="rttable"]):hover,#cv rect.ip-dragging{stroke:var(--sel);stroke-width:1.5}
+#cv:has(.ip-dragging),#cv:has(.ip-dragging) :is([data-h="iptable"],[data-h="rttable"]){cursor:grabbing!important}
+#cv [data-h="ip-width"],#cv [data-h="rt-width"],#cv[data-table-resize$="-width"]{cursor:ew-resize!important}
+#cv [data-h="ip-height"],#cv [data-h="rt-height"],#cv[data-table-resize$="-height"]{cursor:ns-resize!important}
+#cv [data-h="ip-size"],#cv [data-h="rt-size"],#cv[data-table-resize$="-size"]{cursor:nwse-resize!important}
+#cv [data-h="rt-scroll"]{cursor:ns-resize}
+#cv [data-h="rt-scroll"]:hover .rt-thumb{fill:var(--sel)}
 #cv .ip-grip{transform:scale(var(--ip-grip-scale,1))}
 #cv .ip-grip .mark{fill:var(--sel);stroke:var(--card);stroke-width:1.5}
 #cv .ip-grip:hover .mark{stroke:var(--sel);fill:var(--card)}
@@ -522,7 +524,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.1.2</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.1.3</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1174,8 +1176,8 @@ function visibleVips(d,g){
 }
 function renderTopology(){
  cv.classList.toggle('ip-movable',S.mode==='draw'&&S.tool==='select');
- cv.dataset.ipResize=act?.type==='ipresize'&&act.moved?act.hi.h:'';
- const draggingIP=act?.type==='move'&&act.moved&&act.hi.h==='iptable'?act.hi.id:null;
+ cv.dataset.tableResize=act?.type==='tableResize'&&act.moved?act.hi.h:'';
+ const dragging=act?.type==='move'&&act.moved?act.hi:null;
  const d=visibleTopology(),sel=S.sel;let h='';
  const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
  for(const z of d.zones){const c=ZC[z.color]||ZC.blue;const s=sel.has(z.id);const tw_=tw(z.name,'700 13px '+F_UI)+20;
@@ -1200,7 +1202,7 @@ function renderTopology(){
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
- for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib${draggingIP===n.id?' ip-dragging':''}" data-h="iptable" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
+ for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib${dragging?.h==='iptable'&&dragging.id===n.id?' ip-dragging':''}" data-h="iptable" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib${dragging?.h==='rttable'&&dragging.id===n.id?' ip-dragging':''}" data-h="rttable" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
  h+=lh;
  for(const {x,y,rx,ry,angle} of rings)h+=`<ellipse class="bond-ring" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${angle} ${x} ${y})" fill="none" stroke="${BOND_COLOR}" stroke-width="2.4" pointer-events="none"/>`;
  for(const n of d.nodes)h+=nodeSVG(n,sel.has(n.id),used.get(n.id));
@@ -1410,11 +1412,79 @@ function ifGeom(n,used,automatic=false){
  const placed=!automatic&&hasIfPosition(n);
  return{x:placed?n.ifX:bx,y:placed?n.ifY:-30,W,H,list,more,footer,cw,iw,minH,sized:hasIfSize(n)};
 }
-function rtGeom(n){const rts=(n.routes||[]).filter(r=>r.dst);if(!rts.length||!D().rtShow||n.rtShow===false)return null;
- // Moving just the IP table must not drag the routing table with it.
- const max=8,list=rts.slice(0,max);let by=deviceCaptionY(n)+12;{const ib=ifGeom(n,usedIfs(n.id),true);if(ib&&ib.x<40&&ib.x+ib.W>-40||ib&&ib.y+ib.H+10>by&&ib.x<200)by=Math.max(by,ib.y+ib.H+10)}const txt=r=>`${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`;
- const W=Math.max(tw('路由表',FN_SM),...list.map(r=>tw(txt(r),'11px '+F_MONO)))+16,H=18+list.length*15+(rts.length>max?15:0)+4;
- return{x:-W/2,y:by,W,H,list,more:rts.length-list.length,txt}}
+const RT_PREVIEW=8,RT_STEP=16,RT_PAD=26,RT_MIN_W=132,RT_FONT='11px '+F_MONO;
+// Only the placement and size belong to the document. Browsing rows is view state.
+const rtOffsets=new WeakMap();
+const hasRtPosition=n=>Number.isFinite(n.rtX)&&Number.isFinite(n.rtY);
+const hasRtSize=n=>Number.isFinite(n.rtW)||Number.isFinite(n.rtH);
+function resetRoutesView(n,part){
+ if(S.mode!=='draw'||!(part==='size'?hasRtSize(n):hasRtPosition(n)))return;
+ pushUndo();
+ if(part==='size'){delete n.rtW;delete n.rtH;rtOffsets.delete(n)}
+ else{delete n.rtX;delete n.rtY}
+ changed();
+}
+function rtText(r){return `${r.dst} → ${r.gw||'—'}${r.ifn?' ('+r.ifn+')':''}`}
+// A route may be measured for several links in the same frame.
+const rtWidths=new WeakMap();
+function rtWidth(r){
+ const text=rtText(r),cached=rtWidths.get(r);
+ if(cached?.text===text)return cached.width;
+ const width=tw(text,RT_FONT);
+ rtWidths.set(r,{text,width});
+ return width;
+}
+function rtGeom(n){
+ if(!D().rtShow||n.rtShow===false)return null;
+ const rows=(n.routes||[]).filter(r=>r.dst),total=rows.length;
+ if(!total)return null;
+ const minH=RT_PAD+RT_STEP*Math.min(2,total);
+ const H=Number.isFinite(n.rtH)?Math.max(minH,n.rtH):RT_PAD+RT_STEP*Math.min(total,RT_PREVIEW);
+ const count=Math.min(total,Math.floor((H-RT_PAD)/RT_STEP));
+ const max=total-count,first=clamp(rtOffsets.get(n)||0,0,max);
+ const list=rows.slice(first,first+count);
+ const pad=max?36:16;
+ const W=Number.isFinite(n.rtW)?Math.max(RT_MIN_W,n.rtW):
+  rows.reduce((w,r)=>Math.max(w,rtWidth(r)+pad),RT_MIN_W);
+ const range=max?`${first+1}–${first+count} / ${total}`:'';
+ let x=-W/2,y=deviceCaptionY(n)+12;
+ if(hasRtPosition(n)){x=n.rtX;y=n.rtY}
+ else{
+  // The automatic position is independent of manual IP table movement.
+  const ib=ifGeom(n,usedIfs(n.id),true);
+  if(ib&&ib.x<200)y=Math.max(y,ib.y+ib.H+10);
+ }
+ const track=H-28,thumb=Math.max(16,track*count/total);
+ return {x,y,W,H,minH,list,range,first,max,track,thumb,travel:track-thumb,
+  txt:r=>fitIfText(rtText(r),W-pad,RT_FONT)};
+}
+function routeRows(g){
+ const {x,y,W,list,range,first,max,thumb,track,travel}=g;
+ let h=`<text class="rth th" x="${x+8}" y="${y+15}">路由表</text>`;
+ if(max)h+=`<text class="rth th" x="${x+W-9}" y="${y+15}" text-anchor="end">${range}</text>`;
+ list.forEach((r,i)=>{
+  const text=g.txt(r),full=rtText(r);
+  h+=`<text class="rt th" x="${x+8}" y="${y+34+i*RT_STEP}">${text===full?'':'<title>'+esc(full)+'</title>'}${esc(text)}</text>`;
+ });
+ if(max){
+  const left=x+W-21,top=y+21;
+  h+=`<g data-h="rt-scroll" transform="translate(${left} ${top})">
+   <title>捲動路由表 · ${range}</title>
+   <rect x="-7" width="20" height="${track}" fill="transparent"/>
+   <rect width="6" height="${track}" rx="3" fill="var(--line)"/>
+   <rect class="rt-thumb" y="${first/max*travel}" width="6" height="${thumb}" rx="3" fill="var(--mute)"/>
+  </g>`;
+ }
+ return h;
+}
+function scrollRoutes(n,g,to){
+ const first=clamp(Math.round(to),0,g.max);
+ if(first===(rtOffsets.get(n)||0))return;
+ rtOffsets.set(n,first);
+ // Update just this table, keeping the canvas and other tables still.
+ const el=world.querySelector(`g.node[data-id="${CSS.escape(n.id)}"] g[data-h="rttable"]`);
+ if(el)el.innerHTML=routeRows(rtGeom(n));
+}
 const PIN_ST={open:['討論中','#2563eb'],todo:['待辦','#c026d3'],done:['已確認','#16a34a']};
 const discVisible=()=>S.mode==='disc'||S.discShow!==false;
 function pinPos(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return{x:t.x+p.ox,y:t.y+p.oy};if(k==='link'){const g=linkGeoms().find(G=>G.l===t);if(g)return{x:g.mx+p.ox,y:g.my+p.oy}}return{x:p.ox,y:p.oy}}
@@ -1567,13 +1637,17 @@ function cablePath(g){
  const [start,end]=cableEnds(g),{a,b,c,d}=g.curve;
  return 'M'+[...start,a].map(fmt).join('L')+'C'+[c,d,b].map(fmt).join(' ')+end.map(p=>'L'+fmt(p)).join('');
 }
-function nodeBottom(n){const rg=rtGeom(n);if(rg)return rg.y+rg.H+6;return deviceCaptionY(n)+16}
-function ifGrips({x,y,W,H}){
+function nodeBottom(n){
+ const rg=hasRtPosition(n)?null:rtGeom(n);
+ return rg?rg.y+rg.H+6:deviceCaptionY(n)+16;
+}
+function tableGrips({x,y,W,H},prefix){
+ const name=prefix==='rt'?'路由表':'IP 表';
  const grip=(h,label,cx,cy,w,height)=>`<g data-h="${h}" transform="translate(${cx} ${cy})"><title>${label}</title><g class="ip-grip"><rect width="22" height="22" x="-11" y="-11" fill="transparent"/><rect class="mark" x="${-w/2}" y="${-height/2}" width="${w}" height="${height}" rx="2.5"/></g></g>`;
  return `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="8" fill="none" stroke="var(--sel)" stroke-width="1.3" vector-effect="non-scaling-stroke" pointer-events="none"/>`+
-  grip('ip-width','拖曳調整 IP 表寬度',x+W,y+H/2,6,15)+
-  grip('ip-height','拖曳調整 IP 表高度與顯示筆數',x+W/2,y+H,15,6)+
-  grip('ip-size','拖曳調整 IP 表大小',x+W,y+H,11,11);
+  grip(prefix+'-width','拖曳調整'+name+'寬度',x+W,y+H/2,6,15)+
+  grip(prefix+'-height','拖曳調整'+name+'高度與顯示筆數',x+W/2,y+H,15,6)+
+  grip(prefix+'-size','拖曳調整'+name+'大小',x+W,y+H,11,11);
 }
 function nodeSVG(n,s,used){
  const m=modelBy(n.type,n.model),yellow=issueColor(n)==='yellow';
@@ -1593,6 +1667,7 @@ function nodeSVG(n,s,used){
    :'<circle class="ibad" cx="-28" cy="-28" r="10"/><text class="ibadt" x="-28" y="-27.5">!</text>';
   h+=`<g class="issue-icon"><title>${yellow?'黃色':'紅色'}問題點</title>${icon}</g>`;
  }
+ const canResize=s&&S.sel.size===1&&S.mode==='draw'&&S.tool==='select'&&!S.armed;
  const ib=ifGeom(n,used);
  if(ib){const {x:bx,y:by,list,more,cw}=ib;
   h+=`<g data-h="iptable">`;
@@ -1604,14 +1679,13 @@ function nodeSVG(n,s,used){
   });
   if(more)h+=`<text class="in th" x="${bx+8}" y="${by+16+list.length*IF_STEP}">${ib.footer}</text>`;
   h+=`</g>`;
-  if(s&&S.sel.size===1&&S.mode==='draw'&&S.tool==='select'&&!S.armed)h+=ifGrips(ib);
+  if(canResize)h+=tableGrips(ib,'ip');
  }
  const rg=rtGeom(n);
- if(rg){const {x,y:by,W,H,list,more,txt}=rg;
-  h+=`<g><text class="rth th" x="${x+8}" y="${by+13}">路由表</text>`;
-  list.forEach((r,k)=>{h+=`<text class="rt th" x="${x+8}" y="${by+29+k*15}">${esc(txt(r))}</text>`});
-  if(more)h+=`<text class="rth" x="${x+8}" y="${by+29+list.length*15}">+${more} 筆</text>`;
-  h+=`</g>`}
+ if(rg){
+  h+=`<g data-h="rttable">${routeRows(rg)}</g>`;
+  if(canResize)h+=tableGrips(rg,'rt');
+ }
  if(s&&S.mode!=='disc'&&(S.tool==='select'||S.tool==='link'))h+=`<g data-h="handle"><circle class="hhit" cx="38" cy="0" r="18"/><circle class="handle" cx="38" cy="0" r="8"/></g>`;
  return h+`</g>`;
 }
@@ -1683,7 +1757,7 @@ cv.addEventListener('pointerdown',e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(e.pointerType==='touch'){
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if((was.type==='move'||was.type==='ipresize')&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
+  if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if((was.type==='move'||was.type==='tableResize')&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
   if(touches.size>2)return;
   if(S.penMode){act={type:'tpan',touch:true,id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:S.view.x,vy:S.view.y,moved:false,target:e.target};return}
  }
@@ -1712,6 +1786,23 @@ function startAct(e){
  if(e.pointerType==='pen'&&(e.button===5||(e.buttons&32))){act={...base,type:'erase',layer:S.mode==='disc'?'disc':''};return}
  if(S.armed){act={...base,type:'place'};return}
  const tool=S.tool;
+ if(tool==='select'&&(hi.h==='rt-scroll'||hi.h==='rttable')){
+  const n=nodeBy(hi.id),g=rtGeom(n);
+  if(g?.max){
+   const dy=w.y-n.y-g.y-21;
+   const bar=hi.h==='rt-scroll';
+   if(bar||((touch||S.mode==='disc')&&dy>=0)){
+    let start=g.first;
+    const top=g.travel*start/g.max;
+    if(bar&&(dy<top||dy>top+g.thumb)){
+     start=clamp(Math.round((dy-g.thumb/2)*g.max/g.travel),0,g.max);
+     scrollRoutes(n,g,start);
+    }
+    act={...base,type:'rtscroll',n,g,start,ratio:bar?g.max/g.travel:-1/RT_STEP};
+    return;
+   }
+  }
+ }
  if(S.mode==='disc'){
   if(tool==='laser'){act={...base,type:'laser'};laserAdd(e);return}
   if(tool==='pen'||tool==='hl'){act={...base,type:'ink',layer:'disc',hl:tool==='hl',pts:[[w.x,w.y,pr(e)]]};drawInkPreview();return}
@@ -1726,12 +1817,13 @@ function startAct(e){
  if(tool==='zone'){act={...base,type:'zone'};return}
  if(tool==='text'){act={...base,type:'text'};return}
  if(hi.h==='handle'||(tool==='link'&&hi.k==='node')){const nid=hi.id||[...S.sel][0];act={...base,type:'link',from:nid};return}
- if(tool==='select'&&['iptable','ip-width','ip-height','ip-size'].includes(hi.h)){
-  const n=nodeBy(hi.id),ib=ifGeom(n,usedIfs(n.id));
-  if(!ib)return;
+ if(tool==='select'&&/^(ip|rt)(table|-width|-height|-size)$/.test(hi.h)){
+  const n=nodeBy(hi.id),rt=hi.h.startsWith('rt'),box=rt?rtGeom(n):ifGeom(n,usedIfs(n.id));
+  if(!box)return;
   S.sel=new Set([n.id]);
-  if(hi.h==='iptable')act={...base,type:'move',tapId:n.id,items:[{o:n,x:ib.x,y:ib.y,kx:'ifX',ky:'ifY'}]};
-  else act={...base,type:'ipresize',n,ib};
+  const prefix=rt?'rt':'if';
+  if(hi.h.endsWith('table'))act={...base,type:'move',tapId:n.id,items:[{o:n,x:box.x,y:box.y,kx:prefix+'X',ky:prefix+'Y'}]};
+  else act={...base,type:'tableResize',n,box,prefix};
   renderWorld();renderInsp();return;
  }
  if(hi.h==='zresize'){const z=byId(hi.id);act={...base,type:'zresize',z,ow:z.w,oh:z.h};return}
@@ -1767,15 +1859,24 @@ cv.addEventListener('pointermove',e=>{
    {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}renderWorld();break;
   case 'link':{const from=nodeBy(act.from);if(!from)break;const tgt=document.elementFromPoint(e.clientX,e.clientY);const hi=hitInfo(tgt);act.to=hi.k==='node'&&hi.id!==act.from?hi.id:null;const tn=act.to&&nodeBy(act.to);over.innerHTML=`<path class="pv" d="M${from.x} ${from.y}L${tn?tn.x:w.x} ${tn?tn.y:w.y}"/>`+(tn?`<rect class="selring" x="${tn.x-35}" y="${tn.y-35}" width="70" height="70" rx="15"/>`:'');break}
   case 'marquee':case 'zone':{if(!act.moved)break;const x=Math.min(w.x,act.w0.x),y=Math.min(w.y,act.w0.y);over.innerHTML=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(w.x-act.w0.x)}" height="${Math.abs(w.y-act.w0.y)}" rx="${act.type==='zone'?16:2}"/>`;break}
-  case 'ipresize':{
+  case 'rtscroll':{
+   if(act.moved)scrollRoutes(act.n,act.g,act.start+(w.y-act.w0.y)*act.ratio);
+   break;
+  }
+  case 'tableResize':{
    if(!act.moved)break;
-   const {n,ib,hi,w0}=act;
+   const {n,box,hi,w0,prefix}=act,rt=prefix==='rt';
    if(!act.undoPushed){pushUndo();act.undoPushed=true}
-   // Anchor a left-facing HA table at its top-left while dragging the right edge.
-   if(hi.h!=='ip-height'&&!hasIfPosition(n)&&ib.x<0){n.ifX=ib.x;n.ifY=ib.y}
-   const dx=hi.h==='ip-height'?0:w.x-w0.x;
-   n.ifW=Math.max(IF_MIN_W,ib.W+Math.round(dx));
-   if(hi.h!=='ip-width')n.ifH=Math.max(ib.minH,Math.round(ib.H+w.y-w0.y));
+   // Hold the left edge fixed when widening a centered or left-facing table.
+   const vertical=hi.h.endsWith('-height');
+   if(!vertical&&(rt?!hasRtPosition(n):!hasIfPosition(n)&&box.x<0)){
+    n[prefix+'X']=box.x;n[prefix+'Y']=box.y;
+   }
+   n[prefix+'W']=Math.max(rt?RT_MIN_W:IF_MIN_W,box.W+(vertical?0:Math.round(w.x-w0.x)));
+   if(!hi.h.endsWith('-width')){
+    n[prefix+'H']=Math.max(box.minH,Math.round(box.H+w.y-w0.y));
+    if(rt)rtOffsets.set(n,Math.min(box.first,rtGeom(n).max));
+   }
    renderWorld();break;
   }
   case 'zresize':{if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));renderWorld();break}
@@ -1806,7 +1907,10 @@ function endPointer(e){
     if(S.pendingLink&&S.pendingLink!==a.from){pushUndo();const l=addLink(S.pendingLink,a.from,'eth');S.pendingLink=null;if(l)S.sel=new Set([l.id]);changed()}else{S.pendingLink=a.from;S.sel=new Set([a.from]);renderWorld();renderInsp();toast('再點另一台設備即可連線')}}else renderWorld();break}
   case 'marquee':{if(!a.moved){S.sel.clear();renderWorld();renderInsp();break}const x0=Math.min(w.x,a.w0.x),x1=Math.max(w.x,a.w0.x),y0=Math.min(w.y,a.w0.y),y1=Math.max(w.y,a.w0.y);const inR=o=>o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1;S.sel=new Set([...visibleTopology().nodes.filter(inR),...D().notes.filter(inR)].map(o=>o.id));renderWorld();renderInsp();break}
   case 'zone':{if(cancelled)break;let x=Math.min(w.x,a.w0.x),y=Math.min(w.y,a.w0.y),ww=Math.abs(w.x-a.w0.x),hh=Math.abs(w.y-a.w0.y);if(!a.moved||ww<40){ww=360;hh=240;x=a.w0.x-40;y=a.w0.y-40}pushUndo();const z={id:uid('z'),name:'網段 '+(D().zones.length+1),x:snap(x),y:snap(y),w:Math.max(120,snap(ww)),h:Math.max(80,snap(hh)),color:'blue'};D().zones.push(z);S.sel=new Set([z.id]);setTool('select');changed();break}
-  case 'ipresize':case 'zresize':if(a.undoPushed){updUndo();changed()}break;
+  case 'rtscroll':
+   if(!a.moved&&!cancelled&&a.hi.h!=='rt-scroll'){S.sel=new Set([a.n.id]);renderWorld();renderInsp()}
+   break;
+  case 'tableResize':case 'zresize':if(a.undoPushed){updUndo();changed()}break;
   case 'text':{if(cancelled)break;pushUndo();const no={id:uid('t'),x:snap(w.x),y:snap(w.y),text:''};D().notes.push(no);S.sel=new Set([no.id]);setTool('select');changed();openEdit(no.id);break}
   case 'laser':laserLift();break;
   case 'ink':{if(cancelled||!a.pts.length)break;pushUndo();const flat=[];for(const p of a.pts)flat.push(+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(2));if(a.layer==='disc')D().disc.ink.push(a.hl?{id:uid('k'),dl:1,hl:1,c:S.hlColor||'hl',w:+hlSize().toFixed(2),pts:flat}:{id:uid('k'),dl:1,c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});else D().ink.push({id:uid('k'),c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});changed(false);break}
@@ -1821,7 +1925,21 @@ function tapSelect(target){const hi=hitInfo(target);if(S.armed){return}
  else S.sel.clear();renderWorld();renderInsp()}
 function zoomAt(cx,cy,k){const r=cv.getBoundingClientRect();k=clamp(k,.15,3);const wx=(cx-r.left-S.view.x)/S.view.k,wy=(cy-r.top-S.view.y)/S.view.k;S.view={x:cx-r.left-wx*k,y:cy-r.top-wy*k,k};applyView()}
 function zoomCenter(f){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,S.view.k*f)}
-cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){S.view.x-=e.deltaY||e.deltaX;applyView();return}const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;const f=Math.exp(-dy*(e.ctrlKey?0.01:0.0015));zoomAt(e.clientX,e.clientY,S.view.k*f)},{passive:false});
+let rtWheel=null;
+function wheelRoutes(e){
+ if(e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||act)return false;
+ const hi=hitInfo(e.target);
+ if(hi.h!=='rttable'&&!hi.h?.startsWith('rt-'))return false;
+ const n=nodeBy(hi.id),g=rtGeom(n);
+ if(!g?.max)return false;
+ if(rtWheel?.n!==n||e.timeStamp-rtWheel.ts>180)rtWheel={n,delta:0};
+ rtWheel.ts=e.timeStamp;
+ rtWheel.delta+=e.deltaY*(e.deltaMode===1?1:e.deltaMode===2?g.list.length:1/32);
+ const steps=Math.trunc(rtWheel.delta);
+ if(steps){rtWheel.delta-=steps;scrollRoutes(n,g,g.first+steps)}
+ return true;
+}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(wheelRoutes(e))return;if(e.shiftKey){S.view.x-=e.deltaY||e.deltaX;applyView();return}const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;const f=Math.exp(-dy*(e.ctrlKey?0.01:0.0015));zoomAt(e.clientX,e.clientY,S.view.k*f)},{passive:false});
 $('#zIn').onclick=()=>zoomCenter(1.25);$('#zOut').onclick=()=>zoomCenter(0.8);$('#zPct').onclick=()=>zoomCenter(1/S.view.k);
 $('#lgB').onclick=()=>{const b=$('#lgBody');b.hidden=!b.hidden;$('#lgB').setAttribute('aria-expanded',!b.hidden)};
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
@@ -1921,7 +2039,7 @@ function autoLayout(d=D()){
  for(const u of units){let l=Infinity,r=-Infinity,t=Infinity,bt=-Infinity;
   for(const m of u.ms){const ib=ifGeom(m,usedIfs(m.id)),rg=rtGeom(m),nw=Math.max(50,tw(m.name,FN_NAME)/2+8);
    l=Math.min(l,m.x-nw,ib?m.x+ib.x:Infinity,rg?m.x+rg.x:Infinity);r=Math.max(r,m.x+nw,ib?m.x+ib.x+ib.W:-Infinity,rg?m.x+rg.x+rg.W:-Infinity);
-   t=Math.min(t,m.y-50,ib?m.y+ib.y:Infinity);bt=Math.max(bt,m.y+nodeBottom(m),ib?m.y+ib.y+ib.H:-Infinity)}
+   t=Math.min(t,m.y-50,ib?m.y+ib.y:Infinity,rg?m.y+rg.y:Infinity);bt=Math.max(bt,m.y+nodeBottom(m),ib?m.y+ib.y+ib.H:-Infinity,rg?m.y+rg.y+rg.H:-Infinity)}
   if(u.g&&!u.st)t-=30+visibleVips(d,u.g).length*15;
   u.l=l;u.r=r;u.t=t;u.b=bt;u.w=r-l}
  /* 5. 通用排列：逐層往下，每個項目盡量放在上一層相連項目的正下方，不重疊 */
@@ -2572,7 +2690,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.1.2';
+const APP_VER='1.1.3';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -2846,6 +2964,8 @@ function nodePanel(n){
  const ri=routeIssues(n),routeIfs=orderedIfs(n);
  h+=`<details class="route-details" data-node="${esc(n.id)}"${sectionOpen('.route-details')}>
  <summary>路由表<span class="hint${ri.length?' warn':''}">${n.routes?.length||0} 筆${ri.length?' · '+ri.length+' 筆異常':''}</span></summary>
+ ${hasRtPosition(n)||hasRtSize(n)?`<div class="acts">${hasRtPosition(n)?'<button class="btn sm" data-a="resetrt">重設路由表位置</button>':''}${hasRtSize(n)?'<button class="btn sm" data-a="resetrtsize">重設路由表大小</button>':''}</div>`:''}
+ ${n.routes?.length?'<div class="hint" style="margin:6px 0">在畫布拖曳標題可移動路由表，拖曳藍色把手可調整大小。超過顯示範圍時，可用滾輪、捲軸或手指滑動查看。</div>':''}
  <div class="rth"><span>目的網段</span><span>下一跳</span><span>介面</span><span></span></div><div class="ift">`;
  (n.routes||[]).forEach((r,ix)=>{const bad=ri.some(x=>x.r===r);h+=`<div class="rtr"><input class="in mono" data-rt="${ix}" data-rf="dst" value="${esc(r.dst)}" placeholder="0.0.0.0/0"><input class="in mono${bad?' bad':''}" data-rt="${ix}" data-rf="gw" value="${esc(r.gw)}" placeholder="next-hop"><select class="sel" data-rt="${ix}" data-rf="ifn" style="padding:7px 4px">${opt('','—',r.ifn)}${routeIfs.map(i=>opt(i.n,i.n,r.ifn)).join('')}${r.ifn&&!n.ifs.some(i=>i.n===r.ifn)?opt(r.ifn,r.ifn,r.ifn):''}</select><button class="x" data-a="delrt" data-rt="${ix}" aria-label="刪除路由">×</button></div>`});
  h+=`</div>${ri.length?`<div class="hint" style="color:var(--bad);margin-top:4px">${ri.map(x=>esc(x.r.dst+'：'+x.msg)).join('<br>')}</div>`:''}
@@ -3247,6 +3367,8 @@ insp.addEventListener('click',e=>{
   case 'selpeer':{const p=peerOf(o);if(p){if(visibleTopology().excluded?.has(p.id)){toast('另一台設備已依 TAG 隱藏，請在「顯示」中勾選');break}S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
   case 'resetip':resetIfPosition(o);break;
   case 'resetipsize':resetIfSize(o);break;
+  case 'resetrt':resetRoutesView(o,'position');break;
+  case 'resetrtsize':resetRoutesView(o,'size');break;
   case 'bondvlan':newBondVlan(b,o,o.ifs[+b.dataset.if]);break;
   case 'addif':pushUndo();o.ifs.push({n:nextIfName(o),ip:'',vlan:''});changed();focusLast('[data-ff=n]');break;
   case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n)&&!i.n.includes('.'))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
@@ -3401,6 +3523,8 @@ function openCanvasMenu(x,y,target,onBackground){
    if(sources.length)html+=`<button class="mi ctx-action" data-copy><span>複製</span><small>${esc(copyLabel(sources))}</small></button>`;
    if(kind==='node'&&S.mode==='draw'&&hasIfSize(target))html+=`<button class="mi ctx-action" data-reset-size><span>重設 IP 表大小</span><small>${esc(label)}</small></button>`;
    if(kind==='node'&&S.mode==='draw'&&hasIfPosition(target))html+=`<button class="mi ctx-action" data-reset-ip><span>重設 IP 表位置</span><small>${esc(label)}</small></button>`;
+   if(kind==='node'&&S.mode==='draw'&&hasRtSize(target))html+=`<button class="mi ctx-action" data-reset-rt="size"><span>重設路由表大小</span><small>${esc(label)}</small></button>`;
+   if(kind==='node'&&S.mode==='draw'&&hasRtPosition(target))html+=`<button class="mi ctx-action" data-reset-rt="position"><span>重設路由表位置</span><small>${esc(label)}</small></button>`;
    if(option)html+=`<button class="mi ctx-action" data-extend="${option.key}"><span>${option.label}</span><small>${esc(option.detail)}</small></button>`;
    if(onBackground&&S.mode==='draw')html+=`<button class="mi ctx-action" data-paste${copiedNodes?'':' disabled'}><span>貼上</span><small>${copiedNodes?esc(copiedNodes.label):'先複製設備'}</small></button>`;
    if(canDelete(target))html+=`<button class="mi ctx-action ctx-delete" data-remove><span>刪除</span><small>${esc(label)}</small></button>`;
@@ -3420,6 +3544,8 @@ function openCanvasMenu(x,y,target,onBackground){
    closePop();resetIfSize(target);
   }else if(b.hasAttribute('data-reset-ip')&&kind==='node'){
    closePop();resetIfPosition(target);
+  }else if(b.dataset.resetRt&&kind==='node'){
+   closePop();resetRoutesView(target,b.dataset.resetRt);
   }else if(option&&b.dataset.extend===option.key){
    closePop();extendGroup(target,option.key);
   }else if(b.hasAttribute('data-paste')&&onBackground&&copiedNodes&&S.mode==='draw'){
@@ -3630,6 +3756,7 @@ function captureTopology(includeSVG=false){
   S.sel=new Set();S.hover=null;
   if(rack)stage.classList.add('measuring');
   renderTopology();
+  if(includeSVG)$$('[data-h="rt-scroll"]',world).forEach(el=>el.remove());
   return {bb:world.getBBox(),inner:includeSVG?world.innerHTML:''};
  }finally{
   S.sel=keepSel;S.hover=keepHover;
@@ -3831,7 +3958,7 @@ async function exportPPTX(){
  // table backgrounds under the links
  const used0=new Map(view.nodes.map(n=>[n.id,usedIfs(n.id)]));
  const ifWidth=(ib,nl=Math.max(...ib.list.map(i=>i.n.length)))=>ib.sized?ib.W:Math.max(ib.W,(nl+2)*7+ib.iw+18);
- for(const n of view.nodes){for(const g of [ifGeom(n,used0.get(n.id)),rtGeom(n)]){if(!g)continue;const W=g.cw?ifWidth(g):g.W+12;
+ for(const n of view.nodes){for(const g of [ifGeom(n,used0.get(n.id)),rtGeom(n)]){if(!g)continue;const W=g.cw?ifWidth(g):g.W;
   sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
  // links
  const {geos,rings,labels}=linkLayout(view);
@@ -3867,8 +3994,8 @@ async function exportPPTX(){
    const W=ifWidth(ib,nl);
    sl.addText(lines,{x:X(n.x+ib.x),y:Y(n.y+ib.y),w:L(W),h:L(ib.H),fontFace:MF,fontSize:PT(11),color:hx(P.ink),margin:[L(8)*72,L(4)*72,L(4)*72,L(8)*72].map(v=>+v.toFixed(1)),valign:'top',align:'left',lineSpacing:PT(IF_STEP),wrap:false,...(ib.sized?{fit:'shrink'}:{})})}
   const rg=rtGeom(n);
-  if(rg){const lines=[{text:'路由表',options:{bold:true,color:hx(P.mute),fontFace:FF,breakLine:true}},...rg.list.map(r=>({text:rg.txt(r),options:{breakLine:true}}))];if(rg.more)lines.push({text:`+${rg.more} 筆`,options:{color:hx(P.mute)}});lines[lines.length-1].options.breakLine=false;
-   sl.addText(lines,{x:X(n.x+rg.x),y:Y(n.y+rg.y),w:L(rg.W+12),h:L(rg.H),fontFace:MF,fontSize:PT(11),color:hx(P.ink),margin:[L(8)*72,L(3)*72,L(3)*72,L(8)*72].map(v=>+v.toFixed(1)),valign:'top',align:'left',lineSpacing:PT(15),wrap:false})}
+  if(rg){const lines=[{text:rg.range?'路由表   '+rg.range:'路由表',options:{bold:true,color:hx(P.mute),fontFace:FF,breakLine:true}},...rg.list.map(r=>({text:rg.txt(r),options:{breakLine:true}}))];lines[lines.length-1].options.breakLine=false;
+   sl.addText(lines,{x:X(n.x+rg.x),y:Y(n.y+rg.y),w:L(rg.W),h:L(rg.H),fontFace:MF,fontSize:PT(11),color:hx(P.ink),margin:[L(8)*72,L(3)*72,L(3)*72,L(8)*72].map(v=>+v.toFixed(1)),valign:'top',align:'left',lineSpacing:PT(RT_STEP),wrap:false,fit:'shrink'})}
  }
  // link labels on top
  for(const G of geos){const {l,pa,pb,seg,mx,my,ml,warn}=G;
