@@ -498,14 +498,14 @@
  "bondShow": true,
  "vipShow": true,
  "rtShow": true,
- "updated": 1797185631772,
+ "updated": 1797257252301,
  "fileInfo": {
-  "version": "v1.1.0",
+  "version": "v1.2.12",
   "editor": "網路教學小組",
   "notes": "辦公室網路練習圖，含機櫃位置與無線基地台待辦。",
   "fileName": "辦公室網路.json",
-  "editedAt": 1797185631772,
-  "exportedAt": 1797185635577,
+  "editedAt": 1797257252301,
+  "exportedAt": 1797257252301,
   "nodeCount": 5,
   "tags": [
    "防火牆",

@@ -1,0 +1,127 @@
+{
+ "v": 2,
+ "id": "d1rahlst1",
+ "name": "Cisco 雙線聚合",
+ "nodes": [
+  {
+   "id": "n1raiww7h",
+   "name": "Core-B",
+   "type": "sw",
+   "model": "",
+   "x": -240,
+   "y": 276,
+   "ifs": [
+    {
+     "n": "Port-channel1",
+     "ip": "",
+     "vlan": "trunk 10,20",
+     "note": "Access-Switch-East-01",
+     "members": [
+      "Gi1/0/1",
+      "Gi1/0/2"
+     ],
+     "bondMode": "lacp"
+    },
+    {
+     "n": "Vlan10",
+     "ip": "192.0.2.1/24",
+     "vlan": "VLAN 10",
+     "note": ""
+    },
+    {
+     "n": "Gi1/0/1",
+     "ip": "",
+     "vlan": "trunk",
+     "note": "East link A"
+    },
+    {
+     "n": "Gi1/0/2",
+     "ip": "",
+     "vlan": "trunk",
+     "note": "East link B"
+    }
+   ],
+   "routes": [],
+   "note": "Cisco",
+   "issue": false,
+   "group": null,
+   "ver": "Cisco IOS 17.9"
+  },
+  {
+   "id": "n1rajh8ci",
+   "name": "Access-Switch-East-01",
+   "type": "sw",
+   "model": "",
+   "x": -120,
+   "y": 48,
+   "ifs": [
+    {
+     "n": "Gig 1/0/23",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gig 1/0/24",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "note": "",
+   "issue": false,
+   "group": null
+  }
+ ],
+ "links": [
+  {
+   "id": "l1rakf9cu",
+   "a": "n1raiww7h",
+   "b": "n1rajh8ci",
+   "ai": "Gi1/0/1",
+   "bi": "Gig 1/0/23",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  },
+  {
+   "id": "l1ralkg4a",
+   "a": "n1raiww7h",
+   "b": "n1rajh8ci",
+   "ai": "Gi1/0/2",
+   "bi": "Gig 1/0/24",
+   "kind": "eth",
+   "label": "",
+   "twin": null
+  }
+ ],
+ "zones": [],
+ "notes": [],
+ "ink": [],
+ "groups": [],
+ "disc": {
+  "topic": "",
+  "date": "",
+  "people": "",
+  "summary": "",
+  "pins": [],
+  "ink": []
+ },
+ "ifMode": "filled",
+ "ifNoteShow": true,
+ "bondShow": true,
+ "vipShow": true,
+ "rtShow": true,
+ "updated": 1797257289403,
+ "fileInfo": {
+  "version": "v1.2.12",
+  "editor": "網路教學小組",
+  "notes": "Cisco IOS 與 CDP 練習，Core-B 的 Port-channel1 含兩條實體連線。",
+  "fileName": "Cisco 雙線聚合.json",
+  "editedAt": 1797257289403,
+  "exportedAt": 1797257292456,
+  "nodeCount": 2,
+  "tags": []
+ },
+ "rackExtras": [],
+ "templates": []
+}

@@ -1,0 +1,7 @@
+Device ID          Local Intrfce     Holdtme    Capability  Platform  Port ID
+Access-Switch-East-01
+                   Gig 1/0/1         151             S I   C9200L    Gig 1/0/23
+Access-Switch-East-01
+                   Gig 1/0/2         149             S I   C9200L    Gig 1/0/24
+
+Total cdp entries displayed : 2

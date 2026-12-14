@@ -782,7 +782,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.1.0" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.1.0" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.12" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4113,7 +4113,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.1.0" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.12" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -4166,9 +4166,10 @@ $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="copy"><span>複製目前這張</span></button>
  <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
  <div class="sep"></div>
- ${window.claude?'':`<a class="mi" href="guide/hq-branch.json?v=1.1.0" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
- <a class="mi" href="guide/office.json?v=1.1.0" download="辦公室網路.json"><span>↓ 辦公室網路</span><small>下載練習 JSON</small></a>
- <a class="mi" href="guide/import-demo.json?v=1.1.0" download="匯入練習.json"><span>↓ 設備與 LLDP</span><small>下載完成圖 JSON</small></a>
+ ${window.claude?'':`<a class="mi" href="guide/hq-branch.json?v=1.2.12" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
+ <a class="mi" href="guide/office.json?v=1.2.12" download="辦公室網路.json"><span>↓ 辦公室網路</span><small>下載練習 JSON</small></a>
+ <a class="mi" href="guide/import-demo.json?v=1.2.12" download="匯入練習.json"><span>↓ 設備與 LLDP</span><small>下載完成圖 JSON</small></a>
+ <a class="mi" href="guide/cisco-demo.json?v=1.2.12" download="Cisco 雙線聚合.json"><span>↓ Cisco 雙線聚合</span><small>IOS 與 CDP 完成圖 JSON</small></a>
  <div class="sep"></div>`}
  ${docs.map(x=>`<button class="mi${x.id===D().id?' cur':''}" data-p="open" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><small>${fmtT(x.updated)}</small></button>`).join('')}
  <div class="sep"></div>

@@ -1,0 +1,22 @@
+version 17.9
+hostname Core-B
+!
+interface Port-channel1
+ description Access-Switch-East-01
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20
+!
+interface GigabitEthernet1/0/1
+ description East link A
+ switchport mode trunk
+ channel-group 1 mode active
+!
+interface GigabitEthernet1/0/2
+ description East link B
+ switchport mode trunk
+ channel-group 1 mode active
+!
+interface Vlan10
+ ip address 192.0.2.1 255.255.255.0
+!
+end

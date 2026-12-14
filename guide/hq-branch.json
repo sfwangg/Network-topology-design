@@ -819,14 +819,14 @@
  },
  "ifMode": "filled",
  "rtShow": true,
- "updated": 1797185772395,
+ "updated": 1797257252304,
  "fileInfo": {
-  "version": "v1.1.0",
+  "version": "v1.2.12",
   "editor": "網路教學小組",
   "notes": "總部 HA 與分點 VPN 範例，含台北 A-01 及高雄 B-01 機櫃。",
   "fileName": "範例 總部 分點 可刪除.json",
-  "editedAt": 1797185772395,
-  "exportedAt": 1797185772398,
+  "editedAt": 1797257252304,
+  "exportedAt": 1797257252304,
   "nodeCount": 9,
   "tags": []
  },

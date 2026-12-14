@@ -123,14 +123,14 @@
  "bondShow": true,
  "vipShow": true,
  "rtShow": true,
- "updated": 1797185726926,
+ "updated": 1797257252306,
  "fileInfo": {
-  "version": "v1.1.0",
+  "version": "v1.2.12",
   "editor": "網路教學小組",
   "notes": "Aruba CX 與 LLDP 練習完成圖。",
   "fileName": "匯入練習.json",
-  "editedAt": 1797185726926,
-  "exportedAt": 1797185726929,
+  "editedAt": 1797257252306,
+  "exportedAt": 1797257252306,
   "nodeCount": 3,
   "tags": []
  },

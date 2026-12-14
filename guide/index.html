@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.1.0｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.1.0 圖文教學。從繪圖到機櫃配置、TAG 篩選、匯入設備與鄰居表、討論、JSON 備份及 PowerPoint、Excel 匯出，附練習檔。">
+<title>使用說明 v1.2.12｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.12 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
-<link rel="stylesheet" href="guide.css?v=1.1.0">
-<script src="guide.js?v=1.1.0" defer></script>
+<link rel="stylesheet" href="guide.css?v=1.2.12">
+<script src="guide.js?v=1.2.12" defer></script>
 </head>
 <body id="top">
 <a class="skip" href="#start">跳到操作步驟</a>
@@ -20,13 +20,13 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.1.0</span></h1>
-      <p>畫出辦公室網路，標出設備在哪一櫃、哪一層，<br>再把拓撲圖和機櫃清單帶進會議。</p>
+      <h1>使用說明 <span>v1.2.12</span></h1>
+      <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
-        <a href="hq-branch.json?v=1.1.0" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
-        <a href="office.json?v=1.1.0" download="辦公室網路.json">↓ 辦公室網路練習 JSON</a>
+        <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
+        <a href="office.json?v=1.2.12" download="辦公室網路.json">↓ 辦公室網路練習 JSON</a>
       </div>
-      <div class="jump"><a class="import-link" href="#rack">配置機櫃 ↓</a><a class="import-link" href="#save">匯出與還原 ↓</a><a class="import-link" href="#import">匯入設備與連線 ↓</a></div>
+      <div class="jump"><a class="import-link" href="#rack">配置機櫃 ↓</a><a class="import-link" href="#share">會議與分享 ↓</a><a class="import-link" href="#examples">範例下載 ↓</a><a class="import-link" href="#cisco">Cisco 練習 ↓</a></div>
     </div>
     <svg class="map" viewBox="0 0 424 174" role="img" aria-label="範例架構由 Internet 接到 FW1 防火牆，再經過 Core、SW1 連到 AP1 無線基地台">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -64,19 +64,32 @@
     <a href="#interfaces">04　IP 表、Bond 與 VLAN</a>
     <a href="#rack">05　機櫃、孔位與 TAG</a>
     <a href="#meeting">06　記錄討論與待辦</a>
-    <a href="#save">07　匯出、備份與還原</a>
-    <a href="#advanced">08　進階繪圖與 HA</a>
-    <a href="#stack">09　交換器堆疊與 MHO</a>
-    <a href="#import">10　匯入設備設定檔</a>
-    <a href="#neighbors">11　匯入 LLDP／CDP</a>
-    <a href="#faq">12　常見問題與快捷鍵</a>
+    <a href="#share">07　共享會議與唯讀連結</a>
+    <a href="#save">08　匯出、備份與還原</a>
+    <a href="#advanced">09　進階繪圖與 HA</a>
+    <a href="#stack">10　交換器堆疊與 MHO</a>
+    <a href="#import">11　匯入設備設定檔</a>
+    <a href="#neighbors">12　匯入 LLDP／CDP</a>
+    <a href="#faq">13　常見問題與快捷鍵</a>
     <a class="up" href="#top">↑　回頁首</a>
   </nav>
   <main>
     <section id="start">
       <h2><span>01</span>建立第一張圖</h2>
       <p>在<a href="../index.html" target="_blank" rel="noopener">繪圖工具</a>中選「繪圖」。第一次開啟會看到「總部＋分點」範例，之後會回到上次的圖面。點任一張截圖可另開分頁看完整畫面。</p>
-      <p class="note"><b>想找回首頁範例？</b> 選「圖面」→「開啟範例圖」即可建立副本。若要存檔或帶到其他裝置，請<a href="hq-branch.json?v=1.1.0" download="總部＋分點.json">下載「總部＋分點」JSON</a>，再選「圖面」→「匯入 JSON」，核對預覽後按「確認匯入」。原圖有 9 台設備、12 條連線和 1 組 HA，包含 DMZ 和分點 VPN。</p>
+      <div class="pair">
+        <div>
+          <h3>手機上的工具在哪裡？</h3>
+          <p>繪圖與討論工具排成一列。點右上角「⋯」即可找到「全覽」、「共享」、「匯出」和「圖面」。如果側欄擋住畫布，點「側欄」即可收合，再點一次重新開啟。</p>
+        </div>
+        <figure class="phone">
+          <a class="shot" href="images/mobile.png?v=1.2.12" target="_blank" rel="noopener" style="--x:0;--y:0;--w:390;--h:334" title="另開分頁查看完整截圖">
+            <img src="images/mobile.png?v=1.2.12" width="390" height="844" loading="lazy" alt="手機右上角的更多選單展開，顯示共享、匯出、圖面和側欄按鈕。">
+          </a>
+          <figcaption><b>圖 1</b> 手機版的「圖面」在右上角「⋯」內。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <p class="note"><b>想找回首頁範例？</b> 選「圖面」→「開啟範例圖」即可建立副本。若要存檔或帶到其他裝置，請<a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">下載「總部＋分點」JSON</a>，再選「圖面」→「匯入 JSON」，核對預覽後按「確認匯入」。原圖有 9 台設備、12 條連線和 1 組 HA，包含 DMZ 和分點 VPN。</p>
       <div class="pair">
         <div>
           <h3>先開一張空白圖</h3>
@@ -84,13 +97,13 @@
             <li>點上方資料夾圖示「圖面」，選「＋ 新增空白架構圖」。原圖仍在清單中。</li>
             <li>點左上角的「未命名架構圖」，改名為「辦公室網路」。</li>
           </ol>
-          <p class="note"><b>想先看教學完成圖？</b><br><a href="office.json?v=1.1.0" download="辦公室網路.json">下載「辦公室網路」JSON</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案，按「確認匯入」。這張圖已配好 IP 和機櫃，也有一筆待辦，可直接練習<a href="#rack">查詢孔位</a>。</p>
+          <p class="note"><b>想先看教學完成圖？</b><br><a href="office.json?v=1.2.12" download="辦公室網路.json">下載「辦公室網路」JSON</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案，按「確認匯入」。這張圖已配好 IP 和機櫃，也有一筆待辦，可直接練習<a href="#rack">查詢孔位</a>。</p>
         </div>
         <figure>
-  <a class="shot" href="images/new.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1008;--y:0;--w:454;--h:475" title="另開分頁查看完整截圖">
-    <img src="images/new.png?v=1.1.0" alt="圖面選單的匯入 JSON 下方提供總部＋分點、辦公室網路與設備匯入完成圖。" width="1507" height="942">
+  <a class="shot" href="images/new.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1011;--y:0;--w:441;--h:345" title="另開分頁查看完整截圖">
+    <img src="images/new.png?v=1.2.12" alt="圖面選單有新增空白架構圖和匯入 JSON，下方可下載總部＋分點或辦公室網路。" width="1507" height="942">
   </a>
-  <figcaption><b>圖 1</b> 在「圖面」選單下載範例，再選「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 2</b> 在「圖面」選單下載範例，再選「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
       <h3>用一行文字畫出骨架</h3>
@@ -99,10 +112,10 @@
       <div class="command"><code>Internet - FW1 - Core - SW1</code><button type="button" id="copy" hidden>複製指令</button></div>
       <p>從上往下依序是網際網路（Internet）、防火牆（FW1）、核心交換器（Core）和接入交換器（SW1）。點畫布空白處，側欄應顯示 <strong>4 台設備、3 條連線</strong>。</p>
       <figure>
-  <a class="shot" href="images/overview.png?v=1.1.0" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:942" title="另開分頁查看完整截圖">
-    <img src="images/overview.png?v=1.1.0" alt="上方為工具列，左邊放設備，中央是依序相連的四台設備，右邊是屬性側欄，底部是快速輸入列。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/overview.png?v=1.2.12" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:942" title="另開分頁查看完整截圖">
+    <img src="images/overview.png?v=1.2.12" alt="上方為工具列，左邊放設備，中央是依序相連的四台設備，右邊是屬性側欄，底部是快速輸入列。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 2</b> 左邊選設備，中間畫圖，右邊改屬性，底部可輸入指令。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 3</b> 左邊選設備，中間畫圖，右邊改屬性，底部可輸入指令。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
     </section>
     <section id="connect">
@@ -114,10 +127,10 @@
         <li>切回「選取」，拖曳 AP1 調整位置。點空白處，確認總數變為 <b>5 台設備、4 條連線</b>。</li>
       </ol>
       <figure>
-  <a class="shot" href="images/ap.png?v=1.1.0" target="_blank" rel="noopener" style="--x:428;--y:699;--w:554;--h:160" title="另開分頁查看完整截圖">
-    <img src="images/ap.png?v=1.1.0" alt="SW1 的 Gi1/0/2 與 AP1 的 eth0 之間有一條實線。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/ap.png?v=1.2.12" target="_blank" rel="noopener" style="--x:332;--y:714;--w:650;--h:143" title="另開分頁查看完整截圖">
+    <img src="images/ap.png?v=1.2.12" alt="SW1 的 Gi1/0/2 與 AP1 的 eth0 之間有一條實線。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 3</b> 線旁的小字是兩端使用的介面名稱。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 4</b> 線旁的小字是兩端使用的介面名稱。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       <p><b>移動畫面時</b>，用滑鼠拖曳空白處平移，滾輪或右下角的 ＋／− 可縮放。iPad 可用雙指縮放。開啟上方手掌圖示「手指平移」後，用 Apple Pencil 拖曳設備或手寫。</p>
     </section>
@@ -130,10 +143,10 @@
           <p>點 FW1，在「介面與 IP / Mask」找到 <code>eth2</code>，輸入 <code>10.10.10.1/30</code>。藍點代表這個介面已有接線。</p>
           <p>在同一列的「註記」欄可填寫用途或跳線編號，例如「主線 A」。即使尚未填 IP 或接線，只要有註記，預設也會在圖上列出該介面。</p>
           <figure>
-  <a class="shot" href="images/device.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1068;--y:64;--w:435;--h:708" title="另開分頁查看完整截圖">
-    <img src="images/device.png?v=1.1.0" alt="Check Point 設備側欄中，eth2 的 IP 是 10.10.10.1/30。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/device.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1068;--y:64;--w:435;--h:708" title="另開分頁查看完整截圖">
+    <img src="images/device.png?v=1.2.12" alt="Check Point 設備側欄中，eth2 的 IP 是 10.10.10.1/30。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 4</b> 在 FW1 的 eth2 填入 IP 和註記。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 5</b> 在 FW1 的 eth2 填入 IP 和註記。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
         </div>
         <div>
@@ -141,10 +154,10 @@
           <p>點 FW1 與 Core 之間的線，在 Core 的 <code>Gi1/0/1</code> 填入 <code>10.10.10.2/30</code>。線材選「光纖」，速率選「1G」。</p>
           <p>將「走線」改為「弧線（上／左）」。線會繞向左側，兩端的埠號不變。要恢復原來的外觀，選「直線」。</p>
           <figure>
-  <a class="shot" href="images/link.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1068;--y:64;--w:435;--h:708" title="另開分頁查看完整截圖">
-    <img src="images/link.png?v=1.1.0" alt="連線側欄列出 FW1 與 Core 的介面、IP，線材為光纖、速率為 1G。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/link.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1068;--y:64;--w:435;--h:708" title="另開分頁查看完整截圖">
+    <img src="images/link.png?v=1.2.12" alt="連線側欄列出 FW1 與 Core 的介面、IP，線材為光纖、速率為 1G。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 5</b> 在同一處核對連線兩端。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 6</b> 在同一處核對連線兩端。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
         </div>
       </div>
@@ -156,12 +169,27 @@
     </section>
     <section id="interfaces">
       <h2><span>04</span>IP 表、Bond 與 VLAN</h2>
-      <h3>移動 IP 表與調整大小</h3>
-      <p>IP 表預設最多顯示 8 筆介面。若有 13 筆，表尾會顯示「+5 個介面」。在「繪圖」→「選取」點選設備或 IP 表，拖曳下方藍點往下拉就能看到更多介面。拖曳右側藍點可調整寬度，拖曳右下角可同時調整寬度和高度。</p>
-      <p>在表格或設備上按右鍵，選「重設 IP 表大小」就能恢復預設筆數與自動寬度，保留手動位置。也可以使用設備側欄的同名按鈕。</p>
+      <h3>捲動與調整 IP 表、路由表</h3>
+      <p>兩張表預設各顯示最多 8 筆。把指標移到表格內，用滾輪捲動或拖曳捲軸，觸控裝置可用手指上下滑動。兩張表可獨立捲動，唯讀檢視也能使用。</p>
+      <p>在「繪圖」→「選取」點設備或表格。拖曳下方藍點調整高度，右側藍點調整寬度，右下角可一起調整。路由表表頭會顯示主機名稱，拖曳表頭可移動整張表。圖面與 JSON 會保留位置和大小。</p>
+      <p>在表格或設備上按右鍵，選「重設 IP 表大小」或「重設路由表大小」即可恢復預設尺寸，保留手動位置。若要回到自動配置，選「重設 IP 表位置」或「重設路由表位置」。</p>
       <p>在「繪圖」→「選取」模式，拖曳 IP 表的文字或空白處，就能把表格移到不遮擋線路的地方。移動設備時，IP 表會跟著設備走。圖面會記住表格位置，匯出圖片和 PowerPoint 時也會沿用。</p>
-      <p>在 IP 表或設備上按右鍵，選「重設 IP 表位置」即可恢復自動配置。使用平板時，也可點選設備，在側欄「介面與 IP / Mask」旁選「重設 IP 表位置」。</p>
+      <p>使用平板時，可直接在設備側欄「介面與 IP / Mask」或「路由表」內找到相應的重設按鈕。</p>
       <p>在上方「顯示」選單裡，取消勾選「顯示介面註記（IP 表與 Bond）」即可隱藏 IP 表和聚合線路上的註記。即使關閉 IP 表，仍可獨立切換此選項。設定會隨圖面儲存。</p>
+      <div class="pair">
+        <div>
+          <h3 id="edit">新增、排序或刪除介面</h3>
+          <p>選取設備，在「介面與 IP / Mask」旁按「編輯模式」。此時上方會出現「＋新增介面」、「＋LACP」和「＋子介面 / VLAN」。若要從連線端點新增介面，請先在連線側欄按「編輯模式」。</p>
+          <p>拖曳每列左側的點狀把手，或聚焦把手後按 <kbd>↑</kbd>、<kbd>↓</kbd> 排序。IP 表跟著更新，移動 Check Point 的 Bond 時會帶著 VLAN 子介面一起移動。按右側「×」可刪除介面。</p>
+          <p>操作後按「完成編輯」。切換設備或關閉側欄也會自動鎖回。共享時，每個人各自開啟編輯模式。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/edit.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1069;--y:63;--w:424;--h:451" title="另開分頁查看完整截圖">
+            <img src="images/edit.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="介面編輯模式中出現新增介面、LACP、子介面與每列左側的排序把手。">
+          </a>
+          <figcaption><b>圖 7</b> 看到「完成編輯」就可以排序或新增介面。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
       <p class="note">下方的聚合與 VLAN 是選做練習。若想繼續完成辦公室網路，可直接前往<a href="#rack">機櫃配置</a>。要測試額外接線，先選「圖面」→「複製目前這張」。</p>
       <h3 id="bond">用兩個實體介面接一組 LACP</h3>
       <p>選取設備，在「介面與 IP / Mask」按「編輯模式」→「＋LACP」。交換器與路由器會建立 <code>Port-channel1</code>，其他設備會建立 <code>bond1</code>，已有的編號會自動跳過。若有聚合介面的 IP，請填在這列。</p>
@@ -175,10 +203,10 @@
       </ol>
       <p>匯入 Gaia 設定檔或開啟舊圖時，工具會依名稱辨識 VLAN 編號並保留既有 Zone。路由可指定 VLAN 子介面，實體接線請選擇聚合成員埠。</p>
         <figure class="detail">
-          <a class="shot" href="images/bond.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1071;--y:409;--w:418;--h:216" title="另開分頁查看完整截圖">
-            <img src="images/bond.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="bond1 的 LACP 成員為 eth1-05 和 eth5，展開後顯示 VLAN 11 的 IP 設定">
+          <a class="shot" href="images/bond.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1071;--y:411;--w:418;--h:166" title="另開分頁查看完整截圖">
+            <img src="images/bond.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="bond1 的 LACP 成員為 eth1-05 和 eth5，展開後顯示 VLAN 11 的 IP 設定">
           </a>
-          <figcaption><b>圖 6</b> 展開 bond1，確認子介面 bond1.11 的 IP 與 VLAN 編號。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 8</b> 展開 bond1，確認子介面 bond1.11 的 IP 與 VLAN 編號。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       <h3>連接實體成員埠</h3>
       <p>拉兩條線到交換器，逐條點選連線。在設備端分別選 <code>eth1-05 · LACP bond1</code> 與 <code>eth5 · LACP bond1</code>，再選交換器端的埠。同一個 Bond 至少有兩個成員埠接線時，設備旁會出現一個黑色橢圓，圈住這組線。即使分接到堆疊中的兩台交換器，也會在設備端一起圈起來。移除成員時，實體介面與既有接線仍會保留。</p>
@@ -186,7 +214,7 @@
     </section>
     <section id="rack">
       <h2><span>05</span>機櫃、孔位與 TAG</h2>
-      <p>這一節把 FW1、Core 和 SW1 放進辦公室的 A-01 機櫃。要直接查孔位，可<a href="office.json?v=1.1.0" download="辦公室網路.json">下載辦公室網路 JSON</a>，從「圖面」→「匯入 JSON」選檔，按「確認匯入」後切到「機櫃」。</p>
+      <p>這一節把 FW1、Core 和 SW1 放進辦公室的 A-01 機櫃。要直接查孔位，可<a href="office.json?v=1.2.12" download="辦公室網路.json">下載辦公室網路 JSON</a>，從「圖面」→「匯入 JSON」選檔，按「確認匯入」後切到「機櫃」。</p>
       <div class="pair">
         <div>
           <h3>在繪圖模式填寫位置</h3>
@@ -197,29 +225,29 @@
           </ol>
         </div>
         <figure>
-          <a class="shot" href="images/position.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1068;--y:65;--w:435;--h:483" title="另開分頁查看完整截圖">
-            <img src="images/position.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="Core 的 TAG 為核心，位置為辦公室 A-01 機櫃正面 U20。">
+          <a class="shot" href="images/position.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1068;--y:65;--w:435;--h:502" title="另開分頁查看完整截圖">
+            <img src="images/position.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="Core 的 TAG 為核心，位置為辦公室 A-01 機櫃正面 U20。">
           </a>
-          <figcaption><b>圖 7</b> 點「序號與位置」展開機櫃欄位。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 9</b> 點「序號與位置」展開機櫃欄位。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <h3>在機櫃模式找設備</h3>
       <p>切到上方「機櫃」，從「機櫃一覽」選 A-01。圖中應有 3 台已定位，Internet 和 AP1 留在「待配置」。若設備不在預期的機櫃，請核對位置、機櫃編號與層位。跨兩層可填 <code>U32–U33</code>，貫穿機櫃可選「前+後」。</p>
       <p>「精簡」會合併連續空位。按空位的「展開」查看局部，或切到「全部」檢查整櫃。層位重疊時，先調整位置再交付機櫃圖。</p>
         <figure>
-          <a class="shot" href="images/rack.png?v=1.1.0" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:660" title="另開分頁查看完整截圖">
-            <img src="images/rack.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="機櫃一覽選中辦公室 A-01，正面 U22、U20、U18 分別是 FW1、Core 和 SW1。">
+          <a class="shot" href="images/rack.png?v=1.2.12" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:660" title="另開分頁查看完整截圖">
+            <img src="images/rack.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="機櫃一覽選中辦公室 A-01，正面 U22、U20、U18 分別是 FW1、Core 和 SW1。">
           </a>
-          <figcaption><b>圖 8</b> A-01 正面已占用 3U，背面未配置設備。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 10</b> A-01 正面已占用 3U，背面未配置設備。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       <h3>在機櫃查看孔位對接表</h3>
       <p>在機櫃正面或背面點選繪圖中的設備，即可查看「孔位對接表」。表格列出本機孔位、對接設備與對接孔位，對接設備若有機櫃資料也會列出位置。未接線的孔位標示「未接線」，已有連線但未填孔位時標示「未指定」。勾選「只看已連線」可縮短清單。</p>
       <p>點 U20 的 Core，勾選「只看已連線」。應看到 <code>Gi1/0/1</code> 接到 FW1 的 <code>eth2</code>，<code>Gi1/0/2</code> 接到 SW1 的 <code>Gi1/0/1</code>。按「關閉」或 <kbd>Esc</kbd> 回到原本的機櫃位置。要改接線或設備屬性，按「回繪圖編輯」。</p>
         <figure class="cluster">
-          <a class="shot" href="images/ports.png?v=1.1.0" target="_blank" rel="noopener" style="--x:422;--y:291;--w:665;--h:360" title="另開分頁查看完整截圖">
-            <img src="images/ports.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="Core 的孔位對接表列出 FW1 與 SW1 的孔位、機櫃及層位。">
+          <a class="shot" href="images/ports.png?v=1.2.12" target="_blank" rel="noopener" style="--x:422;--y:291;--w:665;--h:360" title="另開分頁查看完整截圖">
+            <img src="images/ports.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="Core 的孔位對接表列出 FW1 與 SW1 的孔位、機櫃及層位。">
           </a>
-          <figcaption><b>圖 9</b> 核對兩端孔位與對端機櫃位置。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 11</b> 核對兩端孔位與對端機櫃位置。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       <h3>在同一機櫃內移動設備</h3>
       <p>切到「機櫃」，在設備上按右鍵，選「移動」。機櫃會自動展開所有層位，紅色虛線會沿著設備外框順時針流動，設備上的「移動中」標籤會閃爍。若系統開啟「減少動態效果」，則保留靜態虛線與標籤。按住設備上下拖拉，在目標層位放開。拉到畫面上、下邊緣可自動捲動。完成或取消後會恢復原本的檢視。也可以按右鍵選「選擇層位」，直接點選要移到的範圍。按「取消」或 Esc 可結束移動。移動後可用 Ctrl+Z（Mac 為 ⌘Z）復原。</p>
@@ -230,10 +258,10 @@
           <p>在正面 U21 空位按右鍵，可新增層板、保留位、其他設備，或標記「禁止/無法 放置」。選「其他設備」可填名稱與占用 U 數。這些項目只會出現在機櫃和匯出清單，不會在拓撲圖上增加節點。</p>
         </div>
         <figure>
-          <a class="shot" href="images/empty.png?v=1.1.0" target="_blank" rel="noopener" style="--x:346;--y:318;--w:465;--h:318" title="另開分頁查看完整截圖">
-            <img src="images/empty.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="U21 的空位選單包含層板、保留位、其他設備及禁止放置。">
+          <a class="shot" href="images/empty.png?v=1.2.12" target="_blank" rel="noopener" style="--x:354;--y:340;--w:442;--h:270" title="另開分頁查看完整截圖">
+            <img src="images/empty.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="U21 的空位選單包含層板、保留位、其他設備及禁止放置。">
           </a>
-          <figcaption><b>圖 10</b> 空位按右鍵可保留空間或標記禁放。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 12</b> 空位按右鍵可保留空間或標記禁放。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <p>多層設備會從所點層位往上占用。例如，要加一台 3U 設備，選 U26，先確認預覽是 U26–U28，再新增。之後可按右鍵選「修改名稱與 U 數」。</p>
@@ -245,10 +273,10 @@
           <p>繪圖、討論和機櫃共用篩選條件。隱藏設備仍會占用層位，並顯示「已占用（TAG 隱藏）」。</p>
         </div>
         <figure>
-          <a class="shot" href="images/tags.png?v=1.1.0" target="_blank" rel="noopener" style="--x:527;--y:0;--w:440;--h:300" title="另開分頁查看完整截圖">
-            <img src="images/tags.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="顯示選單列出防火牆、核心、接入與未加 TAG 的設備數。">
+          <a class="shot" href="images/tags.png?v=1.2.12" target="_blank" rel="noopener" style="--x:612;--y:0;--w:440;--h:301" title="另開分頁查看完整截圖">
+            <img src="images/tags.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="顯示選單列出防火牆、核心、接入與未加 TAG 的設備數。">
           </a>
-          <figcaption><b>圖 11</b> 「全選」可找回被篩選掉的設備。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 13</b> 「全選」可找回被篩選掉的設備。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <p>圖片和 PowerPoint 拓撲圖會沿用篩選結果。PowerPoint 的機櫃圖與明細、Excel 和 JSON 仍保留所有設備。</p>
@@ -265,10 +293,10 @@
           </ol>
         </div>
         <figure>
-  <a class="shot" href="images/discussion.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1068;--y:63;--w:438;--h:392" title="另開分頁查看完整截圖">
-    <img src="images/discussion.png?v=1.1.0" alt="AP1 的第一筆討論點，待辦是確認 Wi-Fi 涵蓋範圍，負責人為小林。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/discussion.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1068;--y:63;--w:438;--h:495" title="另開分頁查看完整截圖">
+    <img src="images/discussion.png?v=1.2.12" alt="AP1 的第一筆討論點，待辦是確認 Wi-Fi 涵蓋範圍，負責人為小林。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 12</b> 編號與顏色對應圖上的討論點。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 14</b> 編號與顏色對應圖上的討論點。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
       <div class="pair">
@@ -278,10 +306,23 @@
           <p>取消勾選會保留描述和顏色。一般備註請在「繪圖」中填寫，與問題描述分開儲存。</p>
         </div>
         <figure>
-          <a class="shot" href="images/issue.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1068;--y:63;--w:438;--h:358" title="另開分頁查看完整截圖">
-            <img src="images/issue.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="總部＋分點範例中 Branch-FGT 的問題描述與紅黃標記按鈕。">
+          <a class="shot" href="images/issue.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1068;--y:63;--w:438;--h:408" title="另開分頁查看完整截圖">
+            <img src="images/issue.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="總部＋分點範例中 Branch-FGT 的問題描述與紅黃標記按鈕。">
           </a>
-          <figcaption><b>圖 13</b> 用「總部＋分點」的 Branch-FGT 練習。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 15</b> 用「總部＋分點」的 Branch-FGT 練習。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <div class="pair">
+        <div>
+          <h3>從討論紀錄定位問題</h3>
+          <p>在「總部＋分點」範例切到「討論」，點畫布空白處，在「檢查」點選 Branch-FGT 的紅色問題。畫布會跳到該設備，方便對照問題描述。</p>
+          <p>「檢查」與繪圖模式共用紅黃標記及網路設定檢查。若清單少了預期的項目，先在「顯示」→「設備 TAG」按「全選」。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/checks.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1069;--y:64;--w:434;--h:303" title="另開分頁查看完整截圖">
+            <img src="images/checks.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="討論紀錄的檢查清單有一筆 Branch-FGT 紅色問題。">
+          </a>
+          <figcaption><b>圖 16</b> 點選「檢查」下的項目，定位設備或連線。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <h3>快速記下討論內容</h3>
@@ -289,8 +330,61 @@
       <p>標註筆有 7 色，螢光筆有 4 色。點空白處後在側欄選顏色。要將標記留在匯出圖片中，請用這兩種筆。</p>
       <p class="note"><b>臨時指示位置</b>　簡報時可在「討論」選「雷射筆」或按 <kbd>L</kbd>，移動滑鼠或用手指、Apple Pencil 拖曳來指示位置。紅色軌跡約一秒後淡出，不會存入圖面。切回「繪圖」後，<kbd>L</kbd> 會改為連線工具。</p>
     </section>
+    <section id="share">
+      <h2><span>07</span>共享會議與唯讀連結</h2>
+      <p>開啟要給別人看的圖，按上方「共享」。若只想讓對方隨時查看最新進度，選<a href="#readonly">分享模式</a>。要一起修改、簡報或還原會議中的版本，選<a href="#collaboration">會議模式</a>。</p>
+      <p class="note"><b>共享前先檢查內容。</b> 兩種模式都會把目前圖面暫存於 Cloudflare，包含隱藏的設備、IP、序號、機櫃、備註和討論。TAG 篩選無法遮蔽這些資料。可先複製圖面，移除不宜公開的內容，再從副本建立共享。</p>
+      <div class="pair">
+        <div>
+          <h3 id="readonly">分享模式　讓對方隨時查看</h3>
+          <ol>
+            <li>選「分享模式」，選擇 1、3 或 7 天，按「建立唯讀連結」，複製連結給檢視者。</li>
+            <li>任何持有連結的人都能直接檢視，無須會議碼。檢視者可縮放、捲動表格，但無法編輯或從工具匯出，仍可截圖。</li>
+            <li>在建立連結的瀏覽器修改原圖，對方會收到更新。關閉網頁後，連結仍會顯示最後同步的版本。各連結獨立計時，修改圖面不會延長期限。</li>
+          </ol>
+        </div>
+        <figure>
+          <a class="shot" href="images/share.png?v=1.2.12" target="_blank" rel="noopener" style="--x:511;--y:196;--w:486;--h:549" title="另開分頁查看完整截圖">
+            <img src="images/share.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="分享模式可選 1、3 或 7 天，並建立唯讀連結。">
+          </a>
+          <figcaption><b>圖 17</b> 先選連結有效期限，再建立唯讀連結。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <h3>如何提前收回連結？</h3>
+      <p>用建立連結的瀏覽器開啟唯讀頁，按「僅檢視」→「提前終止分享」→「確認終止」。該連結會永久失效，正在檢視的人也會離線。「離開分享」只會關閉自己的檢視畫面。</p>
+      <p>也可以回原圖，按「共享」→「分享模式」，在「這台裝置的連結」找出要停用的項目，按「結束連結」。請保留瀏覽器的網站資料，才能管理連結與同步更新。</p>
+      <div class="pair">
+        <div>
+          <h3 id="collaboration">會議模式　邀請同事協作</h3>
+          <ol>
+            <li><b>主持人</b>選「會議模式」，填寫顯示名稱，以及向作者索取的主持人密碼。選 30 分鐘、1 小時或 2 小時，按「開始會議」。</li>
+            <li>複製連結或出示 QR Code，另行告知六位數會議碼。參加者只需要會議碼，請保留自己的主持人密碼。</li>
+            <li><b>參加者</b>開啟連結，填寫名稱與會議碼，按「要求加入」。主持人核對身分後，逐一選「僅檢視」或「可編輯」。</li>
+          </ol>
+        </div>
+        <figure>
+          <a class="shot" href="images/meeting.png?v=1.2.12" target="_blank" rel="noopener" style="--x:511;--y:166;--w:486;--h:611" title="另開分頁查看完整截圖">
+            <img src="images/meeting.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="會議模式表單，包含顯示名稱、共享時間和主持人密碼。">
+          </a>
+          <figcaption><b>圖 18</b> 會議預設 1 小時，最多 2 小時、12 人。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
+      <h3>帶大家看同一台設備</h3>
+      <ul>
+        <li>點「共享中」或畫布上的人數。主持人可調整權限、移除成員，或對線上編輯者按「指定簡報」。其他人按「跟隨主持人」或「跟隨」加上簡報者姓名，即可跟著平移與縮放。按「停止跟隨」就能自行查看。</li>
+        <li>主持人或編輯者可在「討論」用雷射筆指示位置。一般游標只有自己看得到。若看到「編輯中」，可從成員名單點選設備名稱，或展開「最近變更」按「定位」。看不到設備時先核對自己的 TAG 篩選。</li>
+        <li>同時修改同一欄位時，以先同步成功的值為準。斷線時請保留分頁，等畫面顯示「已同步」再離開。</li>
+      </ul>
+      <h3 id="history">儲存與還原會議版本</h3>
+      <ol>
+        <li>主持人按「共享中」→「歷史版本」，輸入版本名稱，按「儲存版本」。系統也會保留起始圖面，並在有變更後滿 5 分鐘或累積 20 次已同步修改時自動備份，以先到者為準。</li>
+        <li>選一筆版本，核對時間、編輯者、節點和連線數量。可放大拓撲圖或展開「機櫃配置」。預覽不會改動現有圖面。</li>
+        <li>請全員暫停修改，確認都顯示「已同步」，再按「還原此版本」並確認。若有人剛做了修改，先按「重新預覽」。還原會套用到全體，清除復原與重做紀錄並捨棄未同步的修改。需要回到前一版時，選「還原前備份」。</li>
+      </ol>
+      <p class="note"><b>散會前先匯出 JSON。</b> 會議結束或到期就會清除線上歷史版本。主持人按「共享中」→「結束共享」，本機會保留最新圖面，訪客回到自己的原圖。只關閉分頁不會立刻結束會議。</p>
+    </section>
     <section id="save">
-      <h2><span>07</span>匯出、備份與還原</h2>
+      <h2><span>08</span>匯出、備份與還原</h2>
       <p class="note"><b>要繼續編輯，請保留 JSON。</b> 圖面會自動儲存在目前裝置的瀏覽器中。換瀏覽器、換裝置、清除網站資料或關閉無痕視窗前，請先備份。</p>
       <div class="pair">
         <div>
@@ -299,10 +393,10 @@
           <p>「版本」可填圖面的修訂版號，例如「現勘第 2 版」。設備的軟體版本則在選取設備後，填在名稱旁的「版本」欄。</p>
         </div>
         <figure>
-          <a class="shot" href="images/info.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1068;--y:65;--w:435;--h:530" title="另開分頁查看完整截圖">
-            <img src="images/info.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="辦公室網路檔案資訊列出 5 個節點、版本、編輯者、備註和 3 個 TAG。">
+          <a class="shot" href="images/info.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1068;--y:65;--w:435;--h:544" title="另開分頁查看完整截圖">
+            <img src="images/info.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="辦公室網路檔案資訊列出 5 個節點、版本、編輯者、備註和 3 個 TAG。">
           </a>
-          <figcaption><b>圖 14</b> 點畫布空白處即可核對整張圖的資料。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 19</b> 點畫布空白處即可核對整張圖的資料。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <div class="pair">
@@ -317,21 +411,27 @@
           </ul>
         </div>
         <figure>
-  <a class="shot" href="images/export.png?v=1.1.0" target="_blank" rel="noopener" style="--x:1045;--y:0;--w:345;--h:351" title="另開分頁查看完整截圖">
-    <img src="images/export.png?v=1.1.0" alt="上方匯出選單有 PowerPoint、Excel、PNG、SVG、JSON 五個選項。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/export.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1045;--y:0;--w:345;--h:351" title="另開分頁查看完整截圖">
+    <img src="images/export.png?v=1.2.12" alt="上方匯出選單有 PowerPoint、Excel、PNG、SVG、JSON 五個選項。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 15</b> 「匯出」選單最下方是 JSON 檔。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 20</b> 「匯出」選單最下方是 JSON 檔。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
       <p>在「機櫃」模式可匯出 PowerPoint、Excel 和 JSON。若要匯出 PNG 或 SVG，先切回「繪圖」或「討論」。要在簡報保留完整空位，在機櫃切到「全部」後再匯出。</p>
       <h3 id="examples">下載範例，比對匯出結果</h3>
       <p>下列三個檔案來自同一張辦公室網路圖。打開簡報第 2 頁，可對照 Excel「辦公室」工作表中的 A-01 機櫃，以及<a href="#rack">機櫃教學</a>中的三台設備。</p>
       <div class="downloads">
-        <a href="office.json?v=1.1.0" download="辦公室網路.json">↓ 原始圖面 JSON</a>
-        <a href="office.pptx" download="辦公室網路.pptx">↓ 簡報 PowerPoint</a>
-        <a href="office-rack.xlsx" download="辦公室網路-機櫃.xlsx">↓ 機櫃清單 Excel</a>
+        <a href="office.json?v=1.2.12" download="辦公室網路.json">↓ 原始圖面 JSON</a>
+        <a href="office.pptx?v=1.2.12" download="辦公室網路.pptx">↓ 簡報 PowerPoint</a>
+        <a href="office-rack.xlsx?v=1.2.12" download="辦公室網路-機櫃.xlsx">↓ 機櫃清單 Excel</a>
       </div>
-      <p class="note"><b>v1.1.0 的 PowerPoint 署名</b>　選取第一張投影片，開啟「註解」或下方的講者備忘稿，就能看到「Developed by S.F.Wang」。投影片正文維持原樣。</p>
+      <p>其他可編輯範例也能從「圖面」選單下載。想了解檔案怎麼產生，可查看<a href="#import">Aruba 匯入練習</a>與<a href="#cisco">Cisco 雙線聚合練習</a>。</p>
+      <div class="downloads">
+        <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點 JSON</a>
+        <a href="import-demo.json?v=1.2.12" download="匯入練習.json">↓ Aruba 與 LLDP JSON</a>
+        <a href="cisco-demo.json?v=1.2.12" download="Cisco 雙線聚合.json">↓ Cisco 與 CDP JSON</a>
+      </div>
+      <p class="note"><b>PowerPoint 署名</b>　選取第一張投影片，開啟「註解」或下方的講者備忘稿，就能看到「Developed by S.F.Wang」。投影片正文維持原樣。</p>
       <div class="pair">
         <div>
       <h3>把圖帶到另一台裝置</h3>
@@ -343,26 +443,42 @@
           <p>預覽若顯示「未填寫」或「無紀錄」，可能是較早的圖面沒有提供該欄位。請核對檔名、圖面名稱和節點數量。</p>
         </div>
         <figure>
-          <a class="shot" href="images/preview.png?v=1.1.0" target="_blank" rel="noopener" style="--x:502;--y:212;--w:505;--h:519" title="另開分頁查看完整截圖">
-            <img src="images/preview.png?v=1.1.0" width="1507" height="942" loading="lazy" alt="匯入預覽列出圖面名稱、版本、節點與 TAG，下方可選取消或確認匯入。">
+          <a class="shot" href="images/preview.png?v=1.2.12" target="_blank" rel="noopener" style="--x:502;--y:212;--w:505;--h:519" title="另開分頁查看完整截圖">
+            <img src="images/preview.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="匯入預覽列出圖面名稱、版本、節點與 TAG，下方可選取消或確認匯入。">
           </a>
-          <figcaption><b>圖 16</b> 確認匯入後才會開啟圖面及加入型號範本。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 21</b> 確認匯入後才會開啟圖面及加入型號範本。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <p><b>對外分享前</b>，可在「繪圖」→「顯示」關閉介面註記、IP 表、Bond 資訊、叢集 VIP、路由表或討論點與標註，再檢查匯出的圖片。隱藏不會刪除資料，JSON 與 PowerPoint 的「介面與 IP 一覽」仍會保留註記。</p>
     </section>
     <section id="advanced">
-      <h2><span>08</span>進階繪圖與 HA</h2>
+      <h2><span>09</span>進階繪圖與 HA</h2>
       <h3>在副本中建立雙機備援</h3>
       <p>選「圖面」→「複製目前這張」，在副本中選 FW1。在右側「路由表」下方找到「HA 架構」，保留 High Availability，點「建立 HA 第二台」，再按「全覽」。</p>
       <figure class="cluster">
-  <a class="shot" href="images/ha.png?v=1.1.0" target="_blank" rel="noopener" style="--x:192;--y:87;--w:750;--h:558" title="另開分頁查看完整截圖">
-    <img src="images/ha.png?v=1.1.0" alt="FW1 叢集的 FWA 和 FWB 以紫色 Sync 連線相接，分別標有 Active 與 Standby。" width="1507" height="942" loading="lazy">
+  <a class="shot" href="images/ha.png?v=1.2.12" target="_blank" rel="noopener" style="--x:265;--y:86;--w:631;--h:564" title="另開分頁查看完整截圖">
+    <img src="images/ha.png?v=1.2.12" alt="FW1 叢集的 FWA 和 FWB 以紫色 Sync 連線相接，分別標有 Active 與 Standby。" width="1507" height="942" loading="lazy">
   </a>
-  <figcaption><b>圖 17</b> Check Point 的 ClusterXL 範例。FWA 為主機，FWB 為備機。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 22</b> Check Point 的 ClusterXL 範例。FWA 為主機，FWB 為備機。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       <p>工具會畫出另一台防火牆及同步線。檢查兩台成員各自的介面 IP，並在「VIP」欄填入叢集共用的虛擬 IP。「切換主備」只模擬圖上的角色變化。</p>
-      <p>若兩台防火牆各有一條自動配對的連線接到同一台交換器，選取其中一條，按「刪除連線」。核對兩條線的設備名稱和介面後，選「只刪這條」或「兩條一起刪」。只刪一條後，另一條仍可獨立編輯。按「取消」或 Esc 會保留兩條連線。</p>
+      <div class="pair">
+        <div>
+          <h3 id="ha-delete">刪除一條或兩條 HA 配對連線</h3>
+          <p>開啟「總部＋分點」，點 HQ-FW-A 到 Core-SW 的線，按側欄「刪除連線」、使用右鍵選單或按 <kbd>Delete</kbd>。若有自動配對的線，會同時列出兩條線的設備名稱與介面。</p>
+          <ul>
+            <li>選「只刪這條」會保留 HQ-FW-B 的線，可獨立編輯。範例從 12 條變為 11 條。</li>
+            <li>選「兩條一起刪」會移除這組線，剩 10 條。按「取消」或 <kbd>Esc</kbd> 則保留原圖。</li>
+          </ul>
+          <p>刪除後按一次 <kbd>Ctrl</kbd> + <kbd>Z</kbd>，即可一併復原連線與配對關係。</p>
+        </div>
+        <figure>
+          <a class="shot" href="images/ha-delete.png?v=1.2.12" target="_blank" rel="noopener" style="--x:528;--y:324;--w:452;--h:294" title="另開分頁查看完整截圖">
+            <img src="images/ha-delete.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="HA 刪除視窗列出 HQ-FW-A、HQ-FW-B 的 eth2 各自連至 Core-SW 的兩個不同介面。">
+          </a>
+          <figcaption><b>圖 23</b> 先核對「目前選取」與「HA 配對連線」的埠號。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      </div>
       <p>在「顯示」選單取消勾選「叢集 VIP（虛擬 IP）」，即可隱藏 ClusterXL 上方的 VIP。這個開關與成員的 IP 表彼此獨立。匯出的拓撲圖會沿用顯示設定，JSON 和 PowerPoint 的介面明細仍保留 VIP。</p>
       <h3>補上路由、區域與說明</h3>
       <ul>
@@ -375,7 +491,7 @@
       <div class="command"><code>HQ-FW:cp6200 ha; Branch:fg60f ~ HQ-FW #IPsec</code></div>
     </section>
     <section id="stack">
-      <h2><span>09</span>交換器堆疊與 MHO</h2>
+      <h2><span>10</span>交換器堆疊與 MHO</h2>
       <div class="pair">
         <div>
           <h3>將三台交換器組成一組</h3>
@@ -386,10 +502,10 @@
           <p>已有數台同型交換器時，用「選取」按住 <kbd>Shift</kbd> 逐台點選，再按「建立堆疊」。</p>
         </div>
         <figure>
-          <a class="shot" href="images/stack.png?v=1.1.0" target="_blank" rel="noopener" style="--x:413;--y:114;--w:384;--h:684" title="另開分頁查看完整截圖">
-            <img src="images/stack.png?v=1.1.0" alt="Core-1、Core-2、Core-3 由上而下排列在同一個堆疊框內。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/stack.png?v=1.2.12" target="_blank" rel="noopener" style="--x:445;--y:106;--w:368;--h:687" title="另開分頁查看完整截圖">
+            <img src="images/stack.png?v=1.2.12" alt="Core-1、Core-2、Core-3 由上而下排列在同一個堆疊框內。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 18</b> 依序為 Active、Standby、Member。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 24</b> 依序為 Active、Standby、Member。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <h3>加入 Check Point Maestro 與管理伺服器</h3>
@@ -397,19 +513,20 @@
       <p>在空白圖面輸入下列指令，會建立兩台 MHO-170 和一台 SMS。兩台 MHO 之間會自動畫出 Sync 線，SMS 的連線可依實際架構補上。</p>
       <div class="command"><code>MHO:mho170 ha; SMS:sms</code></div>
       <figure>
-          <a class="shot" href="images/mho.png?v=1.1.0" target="_blank" rel="noopener" style="--x:96;--y:263;--w:960;--h:455" title="另開分頁查看完整截圖">
-            <img src="images/mho.png?v=1.1.0" alt="一台 SMS 和兩台以 Sync 線連接的 MHO-170。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/mho.png?v=1.2.12" target="_blank" rel="noopener" style="--x:96;--y:257;--w:959;--h:456" title="另開分頁查看完整截圖">
+            <img src="images/mho.png?v=1.2.12" alt="一台 SMS 和兩台以 Sync 線連接的 MHO-170。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 19</b> 雙 MHO 備援與獨立的 SMS 管理伺服器。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 25</b> 雙 MHO 備援與獨立的 SMS 管理伺服器。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
     </section>
     <section id="import">
-      <h2><span>10</span>匯入設備設定檔</h2>
+      <h2><span>11</span>匯入設備設定檔</h2>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
+      <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
         <a href="core-a.txt" download>↓ ① 設備設定檔 TXT</a>
         <a href="neighbors.txt" download>↓ ② 鄰居表 TXT</a>
-        <a href="import-demo.json?v=1.1.0" download="匯入練習.json">↓ 完成圖 JSON</a>
+        <a href="import-demo.json?v=1.2.12" download="匯入練習.json">↓ 完成圖 JSON</a>
       </div>
       <div class="pair">
         <div>
@@ -418,10 +535,10 @@
           <p>若要直接看完成圖，請用上方的「圖面」→「匯入 JSON」選取完成圖，再按「確認匯入」。想自己操作，請從空白圖開始，依序使用兩份 TXT。</p>
         </div>
         <figure>
-          <a class="shot" href="images/import-menu.png?v=1.1.0" target="_blank" rel="noopener" style="--x:6;--y:664;--w:304;--h:204" title="另開分頁查看完整截圖">
-            <img src="images/import-menu.png?v=1.1.0" alt="設備列底部的匯入按鈕展開後，可選匯入設備或匯入 LLDP／CDP。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/import-menu.png?v=1.2.12" target="_blank" rel="noopener" style="--x:6;--y:664;--w:304;--h:204" title="另開分頁查看完整截圖">
+            <img src="images/import-menu.png?v=1.2.12" alt="設備列底部的匯入按鈕展開後，可選匯入設備或匯入 LLDP／CDP。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 20</b> 兩種匯入共用一個入口。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 26</b> 兩種匯入共用一個入口。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <h3>讀取 Core-A 的設定</h3>
@@ -431,10 +548,10 @@
         <li>按「匯入到圖面」。這時畫布上只有一台設備。保留這張圖，接著<a href="#neighbors">匯入鄰居表</a>。</li>
       </ol>
       <figure>
-          <a class="shot" href="images/config.png?v=1.1.0" target="_blank" rel="noopener" style="--x:376;--y:541;--w:755;--h:276" title="另開分頁查看完整截圖">
-            <img src="images/config.png?v=1.1.0" alt="設定解析結果為勾選的 Core-A、4 個介面和 1 筆路由，下方有匯入到圖面按鈕。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/config.png?v=1.2.12" target="_blank" rel="noopener" style="--x:375;--y:566;--w:756;--h:274" title="另開分頁查看完整截圖">
+            <img src="images/config.png?v=1.2.12" alt="設定解析結果為勾選的 Core-A、4 個介面和 1 筆路由，下方有匯入到圖面按鈕。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 21</b> 先確認解析結果，再按「匯入到圖面」。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 27</b> 先確認解析結果，再按「匯入到圖面」。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       <h3>使用自己的設定檔</h3>
       <p>同一批設備可多選檔案。若要讓工具自動配對，請一次選取兩台成員的檔案，保留「自動組成 HA」勾選，並核對預覽中的配對名稱。</p>
@@ -450,7 +567,7 @@
       <p class="note">匯入現有圖面前，建議先複製圖面。若勾選「寫入目前選取的…」，設定會寫入選取的設備。分享前請檢查圖上的名稱、IP、路由與備註。</p>
     </section>
     <section id="neighbors">
-      <h2><span>11</span>匯入 LLDP／CDP 鄰居表</h2>
+      <h2><span>12</span>匯入 LLDP／CDP 鄰居表</h2>
       <h3>Aruba CX 練習</h3>
       <p>鄰居表記錄每個連接埠接到哪一台設備。沿用上一節的 Core-A，讓工具自動補上兩台接入交換器。</p>
       <ol>
@@ -459,10 +576,10 @@
         <li>保留「建立圖上還沒有的設備」和「匯入後自動整理排版」，按「畫上連線」。點畫布空白處，確認側欄顯示 <b>3 台設備、2 條連線</b>。</li>
       </ol>
       <figure>
-          <a class="shot" href="images/neighbors.png?v=1.1.0" target="_blank" rel="noopener" style="--x:376;--y:468;--w:755;--h:352" title="另開分頁查看完整截圖">
-            <img src="images/neighbors.png?v=1.1.0" alt="鄰居預覽列出 Core-A 與兩台新增的交換器，勾選建立設備和自動整理排版。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/neighbors.png?v=1.2.12" target="_blank" rel="noopener" style="--x:375;--y:468;--w:756;--h:354" title="另開分頁查看完整截圖">
+            <img src="images/neighbors.png?v=1.2.12" alt="鄰居預覽列出 Core-A 與兩台新增的交換器，勾選建立設備和自動整理排版。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 22</b> 核對既有與新增設備，避免把同一台設備畫兩次。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 28</b> 核對既有與新增設備，避免把同一台設備畫兩次。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       <div class="pair">
         <div>
@@ -472,19 +589,47 @@
             <li>Core-A 的 <code>1/1/1</code> 接到 Access-1 的 <code>1/1/24</code>。</li>
             <li>Core-A 的 <code>1/1/2</code> 接到 Access-2 的 <code>1/1/24</code>。</li>
           </ul>
-          <p>若要比對完整結果，可下載<a href="import-demo.json?v=1.1.0" download="匯入練習.json">匯入練習完成圖 JSON</a>，再用「圖面」→「匯入 JSON」選檔，按「確認匯入」。</p>
+          <p>若要比對完整結果，可下載<a href="import-demo.json?v=1.2.12" download="匯入練習.json">匯入練習完成圖 JSON</a>，再用「圖面」→「匯入 JSON」選檔，按「確認匯入」。</p>
           <h3>讀不到本機名稱？</h3>
           <p>保留鄰居表開頭的提示字元，例如 <code>Core-A#</code>。若沒有提示字元，請在「本機設備名稱」輸入圖上的名稱。多台來源無法區分時，請逐台匯入。</p>
         </div>
         <figure>
-          <a class="shot" href="images/connections.png?v=1.1.0" target="_blank" rel="noopener" style="--x:305;--y:94;--w:548;--h:772" title="另開分頁查看完整截圖">
-            <img src="images/connections.png?v=1.1.0" alt="Core-A 的 1/1/1 與 1/1/2 各連到一台接入交換器。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/connections.png?v=1.2.12" target="_blank" rel="noopener" style="--x:304;--y:93;--w:553;--h:776" title="另開分頁查看完整截圖">
+            <img src="images/connections.png?v=1.2.12" alt="Core-A 的 1/1/1 與 1/1/2 各連到一台接入交換器。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 23</b> 兩條實體連線都會標出兩端埠號。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 29</b> 兩條實體連線都會標出兩端埠號。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <p>可讀取 Aruba CX、Aruba OS-S、Cisco、H3C／HPE Comware 和 Juniper 的鄰居表。保留表頭和欄位間距。若兩端都列出相同連線，工具會合併重複紀錄。</p>
-      <h3>Cisco CDP</h3>
+      <h3 id="cisco">Cisco 實作　兩條線接到同一台交換器</h3>
+      <p>這個練習包含一份 Cisco IOS 設定和一份 CDP 鄰居表。完成後會有 <b>2 台設備、2 條連線</b>。要直接看結果，下載完成圖並從「圖面」→「匯入 JSON」開啟。</p>
+      <div class="downloads">
+        <a href="cisco-core.txt" download>↓ ① Cisco IOS 設定 TXT</a>
+        <a href="cisco-cdp.txt" download>↓ ② CDP 鄰居表 TXT</a>
+        <a href="cisco-demo.json?v=1.2.12" download="Cisco 雙線聚合.json">↓ Cisco 完成圖 JSON</a>
+      </div>
+      <p><b>① 建立 Core-B。</b> 新增一張空白架構圖，選「匯入」→「匯入設備」，讀取 <code>cisco-core.txt</code>。確認找到 Core-B 和 4 個介面，<code>Port-channel1</code> 下有兩個 LACP 成員，再按「匯入到圖面」。</p>
+        <figure class="cluster">
+          <a class="shot" href="images/cisco.png?v=1.2.12" target="_blank" rel="noopener" style="--x:375;--y:575;--w:756;--h:252" title="另開分頁查看完整截圖">
+            <img src="images/cisco.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="Core-B 預覽顯示 Port-channel1 的成員為 Gi1/0/1 和 Gi1/0/2。">
+          </a>
+          <figcaption><b>圖 30</b> 在匯入前核對聚合介面與成員埠。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      <p><b>② 核對本機名稱。</b> 選「匯入」→「匯入 LLDP／CDP」，讀取 <code>cisco-cdp.txt</code>。這份表刻意省略了指令提示字元。若「本機設備名稱」空白，請填 <code>Core-B</code>。若已選取 Core-B，工具會自動填入。確認預覽只要新增一台 Access-Switch-East-01，再按「畫上連線」。</p>
+        <figure class="cluster">
+          <a class="shot" href="images/cdp.png?v=1.2.12" target="_blank" rel="noopener" style="--x:375;--y:504;--w:756;--h:352" title="另開分頁查看完整截圖">
+            <img src="images/cdp.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="本機名稱 Core-B，讀到兩筆鄰居、兩條連線，預計新增一台交換器。">
+          </a>
+          <figcaption><b>圖 31</b> 補填名稱後，連線數會立即更新。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      <p><b>③ 比對兩條實體線。</b> 按「全覽」，從 Core-B 的 <code>Gi1/0/1</code> 和 <code>Gi1/0/2</code> 往上看，應分別接到對端的 23、24 埠。Core-B 旁的黑色橢圓圈住同一組聚合的兩條線。</p>
+        <figure>
+          <a class="shot" href="images/cisco-result.png?v=1.2.12" target="_blank" rel="noopener" style="--x:94;--y:242;--w:969;--h:479" title="另開分頁查看完整截圖">
+            <img src="images/cisco-result.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="Core-B 的兩個 LACP 成員各有一條實體連線，通往 Access-Switch-East-01。">
+          </a>
+          <figcaption><b>圖 32</b> 對端設備名稱相同，兩組埠號各自保留。 <span aria-hidden="true">↗</span></figcaption>
+        </figure>
+      <h3>換成自己的 Cisco CDP 資料</h3>
       <p>選取或貼上 <code>show cdp neighbors</code> 的輸出。工具會從 <code>Switch-A#show cdp neighbors</code> 這一行辨識本機名稱。若只複製了表格，請在預覽填入本機設備名稱。不同設備的表格若都缺少提示字元，請分次匯入。</p>
       <p>長設備名稱和埠號可以分成兩行。同一對設備若有多條線，工具會依兩端埠號分別畫出。</p>
       <h3>Check Point Gaia</h3>
@@ -492,7 +637,7 @@
       <p>展開「LLDP 對端資訊」，核對本機 <code>Interface</code>、對端 <code>SysName</code> 和 <code>PortID</code>。例如 <code>PortID: local 8</code> 代表對端第 8 埠。同一台交換器有多條實體線時，每條會分別畫出。管理 IP、設備描述與 PVID 僅供預覽，原有的介面設定會保留。</p>
     </section>
     <section id="faq">
-      <h2><span>12</span>常見問題與快捷鍵</h2>
+      <h2><span>13</span>常見問題與快捷鍵</h2>
       <div class="pair" id="display">
         <div>
           <h3>底部快速輸入列和語法說明不見了？</h3>
@@ -501,14 +646,14 @@
           <p>隱藏輸入列後，「使用說明」會留在視窗右下角。若 TAG 很多，可在「顯示」選單向下捲動找到開關。</p>
         </div>
         <figure>
-          <a class="shot" href="images/display.png?v=1.1.0" target="_blank" rel="noopener" style="--x:522;--y:321;--w:448;--h:409" title="另開分頁查看完整截圖">
-            <img src="images/display.png?v=1.1.0" alt="顯示選單下方有底部快速輸入列的勾選框和使用說明連結。" width="1507" height="942" loading="lazy">
+          <a class="shot" href="images/display.png?v=1.2.12" target="_blank" rel="noopener" style="--x:612;--y:319;--w:440;--h:408" title="另開分頁查看完整截圖">
+            <img src="images/display.png?v=1.2.12" alt="顯示選單下方有底部快速輸入列的勾選框和使用說明連結。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 24</b> 取消勾選時，畫布會延伸到底部。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 33</b> 取消勾選時，畫布會延伸到底部。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
       <h3>看不到設備、側欄或工具名稱？</h3>
-      <p>先按四角框圖示「全覽」。小螢幕會收起部分文字與側欄，點右上角分欄圖示即可開關側欄。資料夾是「圖面」，向下箭頭是「匯出」，眼睛是「顯示」。</p>
+      <p>先按四角框圖示「全覽」。桌面可點右上角分欄圖示，手機請點「⋯」→「側欄」。資料夾是「圖面」，向下箭頭是「匯出」，眼睛是「顯示」。</p>
       <h3>為什麼設備拖不動？</h3>
       <p>切回「繪圖」→「選取」。若用手指只能移動畫布，請關閉手掌圖示「手指平移」，或改用 Apple Pencil 拖曳。</p>
       <h3>指令沒畫出預期的圖？</h3>
@@ -530,7 +675,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.1.0 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.12 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

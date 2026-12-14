@@ -60,6 +60,8 @@ figure{margin:22px 0 12px;text-align:center}
 .shot{position:relative;display:block;aspect-ratio:var(--w) / var(--h);overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px #d1deea,0 5px 16px #254d7110;background:#f4f7fb}
 .shot:hover{box-shadow:0 0 0 2px #3281c3}
 .shot img{position:absolute;display:block;width:calc(150700% / var(--w));height:auto;left:calc(-100% * var(--x) / var(--w));top:calc(-100% * var(--y) / var(--h))}
+.phone .shot img{width:100%}
+.phone{max-width:390px}
 figcaption{color:var(--muted);font-size:14px;margin-top:10px}
 figcaption b{color:var(--blue);margin-right:.25em}
 .cluster{max-width:630px;margin-inline:auto}
