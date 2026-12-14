@@ -60,6 +60,47 @@
 #shareB.connecting{border-color:#d97706}
 #liveNotice{position:fixed;right:14px;top:calc(var(--toph,60px) + 10px);z-index:22;box-shadow:0 4px 18px #0003}
 #shareDialog{width:min(478px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 28px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 64px #0003;padding:20px;overscroll-behavior:contain;font-size:14px}
+#shareDialog .version-entry{display:flex;justify-content:space-between;width:100%;margin-top:14px;padding:11px 13px;color:var(--accent);background:var(--chrome)}
+#shareDialog.version-view{width:min(1000px,calc(100vw - 24px));overflow:auto}
+#shareDialog.version-view header{margin-bottom:6px}
+#shareDialog.version-view footer{margin-top:12px;padding-top:12px;flex-wrap:wrap}
+#shareDialog.version-view footer [data-v=back]{margin-right:auto}
+#shareDialog.version-view small{overflow-wrap:anywhere;line-height:1.5}
+#shareDialog.version-view button:disabled{opacity:.52;cursor:not-allowed}
+#versionRack{margin:10px 0;font-size:13px}
+#versionRack summary{cursor:pointer;color:var(--accent);font-weight:600}
+#versionRack ul{max-height:145px;overflow:auto;margin:7px 0;padding:0;list-style:none;overscroll-behavior:contain}
+#versionRack li{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:6px 0;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+.version-top,.version-tools,#versionForm,#versionList .version-line{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#versionCurrent,#versionMeta{font-size:13px;font-weight:500;color:var(--mute);overflow-wrap:anywhere}
+#versionForm{margin:12px 0 16px}
+#versionTitle{min-width:0;flex:1}
+#versionForm button{min-height:42px;flex:none}
+.version-main{display:grid;grid-template-columns:minmax(240px,29%) minmax(0,1fr);gap:16px;--panel-height:clamp(260px,50dvh,510px)}
+#versionList{display:flex;gap:8px;flex-direction:column;max-height:var(--panel-height);overflow:auto;overscroll-behavior:contain;padding-right:4px}
+#versionList button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--ink);font-size:14px;cursor:pointer}
+#versionList button:is(:hover,[aria-pressed=true]){border-color:var(--accent);background:var(--chrome)}
+#versionList button[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
+#versionList .version-line{margin-bottom:4px;font-size:12px}
+#versionList b{color:var(--accent)}
+#versionList time{font-variant-numeric:tabular-nums}
+#versionList strong{display:block;margin-bottom:4px}
+.version-preview{display:grid;min-width:0;grid-template-rows:auto minmax(0,1fr) auto;height:var(--panel-height);gap:9px}
+.version-tools{gap:5px;flex:none}
+.version-tools .btn{padding:0 10px;min-width:34px;white-space:nowrap}
+#versionCanvas{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+#versionCanvas svg{display:block;width:100%;height:100%;pointer-events:none}
+#versionCanvas [data-h$="-scroll"]{display:none}
+#versionStatus{margin:9px 0;color:var(--accent);font-size:14px;overflow-wrap:anywhere}
+#versionStatus.failed{color:var(--bad)}
+@media(max-width:720px){
+ .version-main{display:flex;flex-direction:column;gap:12px;--panel-height:clamp(230px,40dvh,410px)}
+ #versionList{flex-direction:row;max-height:none;min-height:94px;padding:0 0 6px;scroll-snap-type:x proximity}
+ #versionList button{flex:0 0 min(236px,78vw);scroll-snap-align:start}
+ #versionList :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+ #shareDialog.version-view footer .btn{padding:0 8px}
+ .version-top{flex-wrap:wrap}
+}
 #shareDialog::backdrop{background:#09111e75}
 #shareDialog :is(header,footer,.live-code,.live-person,.live-buttons,.live-state,.live-file){display:flex;align-items:center;justify-content:space-between;gap:8px}
 #shareDialog header{margin-bottom:16px}
@@ -96,7 +137,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.3</title>
+<title>網路架構速繪 v1.2.4</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -609,7 +650,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.3</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.4</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -923,7 +964,8 @@ const len2mask=l=>n2ip(maskOf(l));
 let live=null;
 const S={doc:null,sel:new Set(),tool:'select',armed:null,view:{x:0,y:0,k:1},penMode:false,penManual:false,penSeen:false,inkColor:'red',undo:[],redo:[],panel:true,hover:null,pendingLink:null};
 const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',ifNoteShow:true,bondShow:true,vipShow:true,rtShow:true,updated:Date.now()});
-const D=()=>S.doc;
+let previewDoc=null;
+const D=()=>previewDoc||S.doc;
 const byId=id=>{const d=D();return d.nodes.find(x=>x.id===id)||d.links.find(x=>x.id===id)||d.zones.find(x=>x.id===id)||d.notes.find(x=>x.id===id)||d.groups.find(x=>x.id===id)||d.ink.find(x=>x.id===id)||(d.disc&&(d.disc.pins.find(x=>x.id===id)||d.disc.ink.find(x=>x.id===id)))};
 const kindOf=o=>!o?null:('num' in o)?'pin':('pts' in o)?(o.dl?'dink':'ink'):('members' in o)?'group':('a' in o&&'b' in o)?'link':('w' in o&&'h' in o)?'zone':('text' in o)?'note':'node';
 const nodeBy=id=>D().nodes.find(n=>n.id===id);
@@ -1274,7 +1316,13 @@ function renderTopology(){
  cv.classList.toggle('ip-movable',S.mode==='draw'&&S.tool==='select');
  cv.dataset.tableResize=act?.type==='tableResize'&&act.moved?act.hi.h:'';
  const dragging=act?.type==='move'&&act.moved?act.hi:null;
- const d=visibleTopology(),sel=S.sel;let h='';
+ const d=visibleTopology();
+ world.innerHTML=topologyMarkup(d,S.sel,dragging);
+ renderLegend(d);
+ applyView();
+}
+function topologyMarkup(d,sel,dragging){
+ let h='';
  const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
  for(const z of d.zones){const c=ZC[z.color]||ZC.blue;const s=sel.has(z.id);const tw_=tw(z.name,'700 13px '+F_UI)+20;
   h+=`<g class="zone${s?' sel':''}" data-k="zone" data-id="${z.id}"><rect class="zb" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="16" fill="${rgba(c,.07)}" stroke="${rgba(c,.55)}" pointer-events="none"/>`+
@@ -1309,9 +1357,7 @@ function renderTopology(){
  for(const no of d.notes)h+=noteSVG(no,sel.has(no.id));
  for(const s of d.ink)h+=`<path data-k="ink" data-id="${s.id}" d="${inkPath(unflat(s.pts),s.w)}" fill="${inkCol(s.c)}"/>`;
  if(discVisible()){for(const s of d.disc.ink)h+=dinkSVG(s);for(const p of d.disc.pins)if(!p.noPos)h+=pinSVG(p,sel.has(p.id))}
- world.innerHTML=h;
- renderLegend(d);
- applyView();
+ return h;
 }
 const FIBER_RE=/^(te|ten|xe|x\d|fo|for|twe|tw|hu|hun|sfp|eth\d+-0\d)/i;
 const FC_RE=/^fc\d/i;
@@ -1626,7 +1672,7 @@ function routeRows(g){
  return h+tableBar(g);
 }
 const PIN_ST={open:['討論中','#2563eb'],todo:['待辦','#c026d3'],done:['已確認','#16a34a']};
-const discVisible=()=>S.mode==='disc'||S.discShow!==false;
+const discVisible=()=>!!previewDoc||S.mode==='disc'||S.discShow!==false;
 function pinPos(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return{x:t.x+p.ox,y:t.y+p.oy};if(k==='link'){const g=linkGeoms().find(G=>G.l===t);if(g)return{x:g.mx+p.ox,y:g.my+p.oy}}return{x:p.ox,y:p.oy}}
 function pinSVG(p,sel){const {x,y}=pinPos(p);const [,col]=PIN_ST[p.status]||PIN_ST.open;const t=String(p.text||'（尚未填寫）').split('\n')[0];const tt=t.length>24?t.slice(0,23)+'…':t;const w=tw(tt,'12px '+F_UI)+16;
  return `<g data-k="pin" data-id="${p.id}">`+(sel?`<circle class="pinsel" cx="${x}" cy="${y}" r="17"/>`:'')+`<rect class="pinc" x="${x+16}" y="${y-11}" width="${w}" height="22" rx="6" stroke="${col}"/><text class="pinct" x="${x+24}" y="${y+4}">${esc(tt)}</text><circle class="pinb" cx="${x}" cy="${y}" r="12.5" fill="${col}"/><text class="pint" x="${x}" y="${y+.5}">${p.num}</text></g>`}
@@ -1791,7 +1837,7 @@ function tableGrips({x,y,W,H},prefix){
 }
 function nodeSVG(n,s,used){
  const m=modelBy(n.type,n.model),yellow=issueColor(n)==='yellow';
- const hv=S.hover===n.id;
+ const hv=!previewDoc&&S.hover===n.id;
  let h=`<g class="node${s?' sel':''}${n.issue?' issue':''}${hv?' hov':''}" data-k="node" data-id="${n.id}" transform="translate(${n.x} ${n.y})">`;
  if(s)h+=`<rect class="selring" x="-35" y="-35" width="70" height="70" rx="15"/>`;else if(hv)h+=`<rect class="selring2" x="-35" y="-35" width="70" height="70" rx="15"/>`;
  h+=glyph(n.type);
@@ -2826,7 +2872,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.3';
+const APP_VER='1.2.4';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4960,6 +5006,23 @@ function roomRefresh(first,reset,diff=[]){
  if(first&&!live.host)requestAnimationFrame(fit);
  if(!live.guest)saveLocal();
 }
+function previewVersion(svg,data){
+ // Synchronous read scope for geometry helpers. Do not install a snapshot into the live board.
+ let markup;
+ try{
+  previewDoc={...blank(),...data};
+  markup=topologyMarkup(previewDoc,new Set(),null);
+ }finally{previewDoc=null}
+ svg.innerHTML=markup;
+ const b=svg.getBBox();
+ svg.setAttribute('viewBox',[b.x-26,b.y-26,Math.max(b.width,20)+52,Math.max(b.height,20)+52].join(' '));
+}
+function beforeRestore(){
+ if($('#rackPorts').open)$('#rackPorts').close();
+ closePop();closeFly();closeCfg();clearRackDrag();
+ S.sel.clear();S.pendingLink=null;S.armed=null;S.hover=null;act=null;
+ $('#liveMotion').replaceChildren();over.replaceChildren();
+}
 function roomTargetName({kind,id}){
  const o=kind==='rackExtras'?D().rackExtras?.find(n=>n.id===id):byId(id);
  if(!o)return '';
@@ -5030,10 +5093,10 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.3');
+  liveModule??=import('./live/client.mjs?v=1.2.4');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
-    targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
+    previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
     selectedDevice:()=>S.sel.size===1?nodeBy([...S.sel][0])?.id||null:null,
     canvas:cv,view:()=>S.view,toWorld,inRack:()=>S.mode==='rack',laser:()=>S.mode==='disc'&&S.tool==='laser',
     focusView:(x,y,scale)=>{

@@ -4,7 +4,7 @@
 
 ## 部署
 
-- GitHub Pages 的 index.html 使用同一版本的 live/client.mjs、live/changes.mjs、live/presence.mjs 和 live/qrcode.mjs。
+- GitHub Pages 的 index.html 使用同一版本的 live/client.mjs、live/changes.mjs、live/presence.mjs、live/versions.mjs 和 live/qrcode.mjs。
 - Worker 名稱為 network-sketch-live，主模組為 worker.mjs，另一個模組為 changes.mjs。部署時保留兩個模組的檔名與相對路徑。
 - 設定 ROOMS 為本 Worker 的 Durable Object 綁定，類別為 DiagramRoom。首次部署時以 v1 遷移建立 SQLite 類別，後續更新保留綁定及既有類別。
 - CONNECTIONS 使用 Cloudflare rate limit binding，每個來源 IP 每 60 秒允許 30 次建立、30 次加入連線。TEST_ORIGIN 僅供本機測試。正式環境限制瀏覽器來源為 https://sfwangg.github.io。
@@ -17,6 +17,14 @@
 
 已產生但未獲確認的編輯操作會與恢復憑證暫存於 sessionStorage。重連後先比對成員 ID 和最近確認的交易，再以原交易 ID 重試尚未送達的變更。若角色降為僅檢視、成員 ID 改變、交易有衝突或會議結束，便不再提交該筆修改。
 
+## 會議版本
+
+每個房間各有一個 SQLite versions 表，版本只包含共享圖面與摘要，不包含會議碼、參與者憑證或權限。伺服器以連線綁定的主持人身分驗證 versions 請求。清單只讀取摘要，選取預覽時才傳回一張完整圖面。儲存名稱最長 60 個字，編輯者記錄最後一筆同步修改的成員。
+
+起始圖面固定保留，其餘分別保留最近 12 個自動版本、20 個命名版本與 10 個還原前備份。第一筆新修改會設定房間鬧鐘，5 分鐘後存檔，累積 20 次修改時會提早存檔。手動存檔與還原會重設計數。沒有變更時不建立重複快照。鬧鐘以會議期限為上限，共享結束或到期時一併清除所有資料。
+
+還原時伺服器再次核對預覽時的修訂號，在同一個 SQLite 交易內備份現況並切換圖面。只有交易成功後才廣播完整圖面。修訂號維持遞增，每次還原還會遞增 generation，防止離線分頁重送還原前的修改。客戶端收到新一代圖面時清空待送佇列與個人復原紀錄。發布後請所有共享成員重新整理至 v1.2.4 再使用還原。
+
 ## 估算 WebSocket 訊息數
 
 以每個分頁實際送到伺服器的訊息為單位。單一動作可能送出多則訊息，多個欄位的修改也能合併在一則訊息內。
@@ -28,6 +36,7 @@
 | lock、preview | 拖曳設備時先要求鎖定，位置預覽間隔至少 110 毫秒。 |
 | edit | 圖面修改通常在最後一次變動約 150 毫秒後合併提交，也包含復原和重做。 |
 | ping | 連線後約每 25 秒送一次文字保活訊息，包含僅檢視和等候中的分頁。 |
+| versions | 主持人載入清單、選取預覽、手動儲存及還原時送出。自動存檔在房間內處理，瀏覽器不必輪詢。 |
 | 會議操作 | 加入、重連、核准、變更權限、交接簡報、離開與結束會議時依操作傳送。 |
 
 例如一人持續使用雷射筆 10 分鐘，每秒約 4 則，約有 4 × 600 = 2,400 則傳入訊息。實際用量需依各人活動時間與其他訊息另計。依 [Durable Objects 計費規則](https://developers.cloudflare.com/durable-objects/platform/pricing/)，此例折合約 120 次計費請求。伺服器向其他人轉送不會加倍，統計面板仍顯示原始訊息數。建立連線、計算時間、儲存讀寫等另計。[Workers 計費規則](https://developers.cloudflare.com/workers/platform/pricing/)將初始連線算一次請求，後續每則 WebSocket 訊息不另算 Workers 請求。

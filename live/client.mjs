@@ -1,4 +1,5 @@
-import {createPresence} from './presence.mjs?v=1.2.3';
+import {createPresence} from './presence.mjs?v=1.2.4';
+import {createVersions} from './versions.mjs?v=1.2.4';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
 
 const endpoint = 'wss://network-sketch-live.sfwangg.workers.dev/v1/';
@@ -26,6 +27,7 @@ export function createLive(ui) {
   }
   const send = m=>{if(s?.ws?.readyState===1) s.ws.send(JSON.stringify(m));};
   const presence=createPresence(ui,()=>s,send,open,remember);
+  const versions=createVersions(ui,()=>s,send,flush,frame,paint);
   const canWrite = ()=>s?.ready && ['host','edit'].includes(s.role);
   const pending = ()=>s?.users.filter(p=>p.role==='pending')||[];
   const url = ()=>location.origin+location.pathname+'#live='+s.id+'.'+s.ticket;
@@ -44,6 +46,7 @@ export function createLive(ui) {
     presence.controls();update();
   }
   function frame(title,html) {
+    versions.reset();
     dialog.innerHTML='<header><h2 id="liveTitle">'+title+'</h2><button type="button" class="tb" aria-label="關閉" data-live="close">×</button></header>'+html;
   }
   function form() {
@@ -57,7 +60,7 @@ export function createLive(ui) {
           ${joining?'<label>會議碼<input class="in mono" name="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 位數" autocomplete="one-time-code"></label>':
           '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option><option value="240">4 小時</option></select></label>'}
         </div>
-        ${joining?'':'<p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
+        ${joining?'':'<p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
         <div role="alert">${esc(error)}</div>
         <footer><button type="button" class="btn" data-live="close">取消</button><button class="btn pri" type="submit">${joining?'要求加入':'開始共享'}</button></footer>
       </form>`);
@@ -139,6 +142,7 @@ export function createLive(ui) {
         <button class="btn" data-live="copy">複製連結</button></div></section>
         <div class="live-code">會議碼 <b id="livePin">${s.pin}</b><span>請分開傳送</span></div>`:
         '<p>你的原圖仍保留在本機。會議結束後會回到原圖，可先匯出備份。</p>'}
+      ${host?'<button type="button" class="btn version-entry" data-v="open"><b>歷史版本</b><span>儲存、預覽與還原　›</span></button>':''}
       <div class="live-prefs">
         <label><input type="checkbox" id="shareLaser">分享我的雷射筆與編輯狀態</label>
         <label><input type="checkbox" id="showLasers">顯示成員的雷射筆與編輯狀態</label>
@@ -245,6 +249,7 @@ export function createLive(ui) {
       if(m.type==='created'){s.id=m.id;hello();return;}
       if(m.type==='closed'){finish(m.reason);return;}
       if(m.type==='pong')return;
+      if(m.type==='versions'){versions.receive(m);return;}
       if(m.type==='presence'){presence.receive(m);return;}
       if(m.type==='preview'){ui.motion(m.by,m.name,m.points);return;}
       if(m.type==='edit')ui.motion(m.by);
@@ -276,7 +281,7 @@ export function createLive(ui) {
   function remember() {
     const {id,host,key,ticket,name,pin,until,localId}=s;
     // Only this tab may retry edits, identified by the original transaction IDs.
-    const meta={id,host,key,ticket,name,pin,until,localId,resume:true,uid:s.uid,...presence.settings()};
+    const meta={id,host,key,ticket,name,pin,until,localId,resume:true,uid:s.uid,generation:s.generation||0,...presence.settings()};
     const queue=s.queue.map(({tx,ops,mode})=>({tx,ops,mode}));
     if(!ss({...meta,queue})){
       ss(null);ss(meta);
@@ -286,7 +291,7 @@ export function createLive(ui) {
   function pump(){
     const head=s.queue[0];
     if(!canWrite()||!head||head.sent)return;
-    send({type:'edit',tx:head.tx,ops:head.ops,mode:head.mode});
+    send({type:'edit',generation:s.generation||0,tx:head.tx,ops:head.ops,mode:head.mode});
     head.sent=true;
   }
   function commit(){
@@ -305,19 +310,29 @@ export function createLive(ui) {
     }
     while(s.inbox.length) {
       const m=s.inbox.shift(),first=!s.base;
-      if(s.dirty)flush(false);
+      // A restore is a boundary: queued operations and undo history belong to
+      // the old board, even when this client reconnects after missing the sync.
+      const restored=m.type==='sync'&&(m.reason==='restored'||
+        (!!s.base||s.resume)&&(m.generation||0)!==(s.generation||0));
+      if(restored){
+        clearTimeout(timer);s.dirty=false;s.queue=[];s.undo=[];s.redo=[];
+        s.log=[];s.leave=false;ui.beforeRestore();
+      }else if(s.dirty)flush(false);
       if(m.type==='sync'){
         if(s.host!==(m.role==='host'))return finish('invalid');
         if(first)ui.enter(s.host);
         if(s.uid&&s.uid!==m.id)s.queue=[];
-        s.ready=true;s.role=m.role;s.uid=m.id;s.base=m.data;
+        s.ready=true;s.role=m.role;s.uid=m.id;s.base=m.data;s.generation=m.generation||0;
         if(s.queue.length){
           if(m.last===s.queue[0].tx)commit();
           else if(m.reason && m.reason!=='role')s.queue.shift();
         }
         if(!canWrite()){s.queue=[];s.undo=[];s.redo=[];}
         if(s.queue.length)s.queue[0].sent=false;
-        if(m.reason && m.reason!=='role')toast(errors[m.reason]||errors.conflict);
+        if(restored){
+          dialog.close();dialog.replaceChildren();
+          toast('已還原至「'+m.restoredTitle+'」'+(s.host?'，還原前圖面已備份。':'。'));
+        }else if(m.reason && m.reason!=='role')toast(errors[m.reason]||errors.conflict);
         else if(first){
           if(s.host && !s.resume)open();
           else {dialog.close();toast('已加入共享 · '+roles[s.role]);}
@@ -334,13 +349,13 @@ export function createLive(ui) {
         try {next=apply(next,item.ops);return true;}
         catch {rejected=true;toast(errors.conflict);return false;}
       });
-      const reset=rejected||(m.type==='sync'&&!!m.reason);
+      const reset=restored||rejected||(m.type==='sync'&&!!m.reason);
       const diff=first?[]:changes(s.drawn,next);
       if(first||reset||diff.length){
         install(doc(),next);ui.refresh(first,reset,diff);
       }
       s.drawn=next;remember();status();pump();
-      if(dialog.open){renderActivity();presence.editorLabels();}
+      if(dialog.open){renderActivity();presence.editorLabels();versions.controls();}
       if(s.leave&&!s.queue.length)leave();
     }
   }

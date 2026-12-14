@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {apply,capture,changes,clone,inverse,validate} from './changes.mjs';
@@ -36,15 +37,23 @@ test('unknown origins cannot open a socket',async()=>{
 // The room uses synchronous SQLite statements and WebSocket attachments.
 // Simulate eviction by recreating only the class instance.
 function harness(){
-  let body,alarm;
+  let alarm,fail=false;
+  const db=new DatabaseSync(':memory:');
   const clients=[];
   const ctx={getWebSockets:()=>clients.filter(c=>c.readyState===1),waitUntil(){},
     storage:{
-      sql:{exec(sql,arg){
-        if(sql.startsWith('INSERT'))body=arg;
-        return {toArray:()=>body?[{body}]:[]};
+      sql:{exec(sql,...args){
+        if(fail&&sql.startsWith('INSERT OR REPLACE INTO session')){fail=false;throw Error('test failure');}
+        const rows=db.prepare(sql).all(...args);
+        return {toArray:()=>rows};
       }},
-      async setAlarm(t){alarm=t;}, async deleteAlarm(){alarm=null;},async deleteAll(){body=null;}
+      transactionSync(cb){
+        db.exec('BEGIN');
+        try{const result=cb();db.exec('COMMIT');return result;}
+        catch(e){db.exec('ROLLBACK');throw e;}
+      },
+      async setAlarm(t){alarm=t;},async deleteAlarm(){alarm=null;},
+      async deleteAll(){db.exec('DROP TABLE session; DROP TABLE versions');}
     }};
   let room=new DiagramRoom(ctx);
   function client(create,key,pin='123456',canPresent=true){
@@ -57,7 +66,9 @@ function harness(){
     socket.post({type:'hello',canPresent,key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
     return socket;
   }
-  return {client,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},empty:()=>!body&&!alarm};
+  return {client,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},alarmAt:()=>alarm,
+    fire(due=false){if(due)room.room.due=Date.now()-1;return room.alarm();},
+    failWrite(){fail=true;},empty:()=>!alarm&&!db.prepare("SELECT name FROM sqlite_master WHERE name IN ('session','versions')").get()};
 }
 
 test('admission, ACL, reconnect, conflicting writes, revocation and end',async()=>{
@@ -203,6 +214,99 @@ test('editing signals only carry real device IDs and never change the diagram',(
   assert.equal(viewer.last('presence').editing,null);
   h.disconnect(viewer);h.reload();
   assert.equal(h.client(false,'c').last('sync').rev,0);
+});
+
+function versions(ws,action='list',opts={}){
+  const request=crypto.randomUUID();
+  ws.post({type:'versions',request,action,...opts});
+  const reply=ws.last('versions');
+  return reply?.request===request?reply:null;
+}
+function changeName(ws,data,name,generation=0){
+  ws.post({type:'edit',tx:crypto.randomUUID(),generation,ops:rename(data,name)});
+}
+
+test('only the host can list, preview, save and restore versions',()=>{
+  const {h,owner,editor,viewer}=meeting(),pending=h.client(false,'d');
+  const start=versions(owner).rows[0];
+  assert.equal(start.kind,'start');
+  assert.equal(start.nodes,owner.last('sync').data.nodes.length);
+  assert.equal(start.editor,'a');
+  assert(!('body' in start));
+  for(const p of [pending,viewer,editor])for(const action of ['list','preview','save','restore']){
+    assert.equal(versions(p,action,{id:start.id,title:'blocked',rev:0}),null);
+  }
+  assert.equal(versions(owner).rows.length,1);
+  assert.equal(versions(owner,'save',{title:'  ',rev:0}).error,'title');
+  assert.equal(versions(owner,'save',{title:'a'.repeat(61),rev:0}).error,'title');
+  assert.equal(versions(owner,'restore',{id:start.id,rev:0}).error,'same');
+  assert.equal(versions(owner,'restore',{id:900,rev:0}).error,'missing');
+  assert.equal(versions(owner,'save',{title:'x',rev:4}).error,'stale');
+  assert.equal(versions(owner,'preview',{id:start.id}).data.info.name,owner.last('sync').data.info.name);
+  assert(!pending.last('sync'));
+});
+
+test('restoring preserves the last committed board, ACL and presenter, blocks stale writes and survives eviction',()=>{
+  const {h,owner,editor,viewer,present,user}=meeting(),pending=h.client(false,'d');
+  const data=owner.last('sync').data,initial=versions(owner).rows[0];
+  present('b');
+  const next=clone(data);
+  next.info.name='after';next.nodes[0].name='new device';next.nodes[0].rackUnit='U4';
+  next.info.summary='discussion note';next.pins.push({id:'p999',status:'open',num:999,text:'review'});
+  editor.post({type:'edit',ops:changes(data,next),tx:'first'});
+  const saved=versions(owner,'save',{title:'  v1 <test>  ',rev:1}).rows[0];
+  assert.equal(saved.editor,'b');assert.equal(saved.title,'v1 <test>');
+  h.reload();
+  assert.deepEqual(versions(owner,'preview',{id:saved.id}).data,next);
+  changeName(editor,next,'latest');
+  assert.equal(versions(owner,'restore',{id:initial.id,rev:1}).error,'stale');
+  assert.equal(versions(owner).rows.length,2);
+  h.failWrite();
+  assert.equal(versions(owner,'restore',{id:initial.id,rev:2}).error,'storage');
+  assert.equal(versions(owner).rows.length,2);
+  assert.equal(versions(owner,'preview',{id:saved.id}).rev,2);
+  versions(owner,'restore',{id:initial.id,rev:2});
+  for(const client of [owner,editor,viewer]){
+    const sync=client.last('sync');
+    assert.equal(sync.reason,'restored');assert.equal(sync.rev,3);assert.equal(sync.generation,1);
+    assert.deepEqual(sync.data,data);
+  }
+  assert(!pending.last('sync'));assert(user('b').presenting);
+  assert.equal(editor.last('sync').role,'edit');assert.equal(viewer.last('sync').role,'view');
+  changeName(editor,data,'stale edit');
+  assert.equal(editor.last('sync').rev,3);assert.equal(owner.last('edit').rev,2);
+  h.reload();
+  const backup=versions(owner).rows[0];
+  assert.equal(backup.kind,'backup');assert.equal(backup.editor,'b');
+  const latest=versions(owner,'preview',{id:backup.id}).data;
+  assert.deepEqual(latest,{...next,info:{...next.info,name:'latest'}});
+  versions(owner,'restore',{id:backup.id,rev:3});
+  assert.deepEqual(viewer.last('sync').data,latest);
+  changeName(editor,latest,'ok',2);
+  assert.equal(owner.last('edit').rev,5);
+});
+
+test('scheduled and edit-count snapshots only capture changes and expire with the meeting',async()=>{
+  const {h,owner,editor}=meeting();
+  let data=owner.last('sync').data;
+  assert.equal(h.alarmAt(),owner.last('sync').until);
+  const now=Date.now();
+  changeName(editor,data,'one');data=apply(data,editor.last('edit').ops);
+  assert(h.alarmAt()>=now+300000&&h.alarmAt()<=Date.now()+300000);
+  h.reload();await h.fire();
+  assert.equal(versions(owner).rows.length,1);
+  await h.fire(true);
+  assert.equal(versions(owner).rows[0].rev,1);
+  assert.equal(h.alarmAt(),owner.last('sync').until);
+  for(let i=0;i<20;i++){changeName(editor,data,'step'+i);data=apply(data,editor.last('edit').ops);}
+  assert.deepEqual(versions(owner).rows.map(v=>v.rev),[21,1,0]);
+  await h.fire();
+  assert.equal(versions(owner).rows.length,3);
+  for(let i=0;i<22;i++)versions(owner,'save',{title:'named'+i,rev:21});
+  const rows=versions(owner).rows;
+  assert.equal(rows.filter(r=>r.kind==='manual').length,20);
+  assert.equal(rows.at(-1).kind,'start');assert.equal(rows[0].title,'named21');
+  await h.expire();assert(h.empty());
 });
 
 test('expiration clears state and closes the session',async()=>{

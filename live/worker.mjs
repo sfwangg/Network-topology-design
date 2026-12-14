@@ -51,12 +51,67 @@ export class DiagramRoom {
     this.ctx=ctx;
     this.sql=ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS session (id INTEGER PRIMARY KEY, body TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS versions (id INTEGER PRIMARY KEY AUTOINCREMENT, rev INTEGER, kind TEXT, title TEXT, at INTEGER, editor TEXT, nodes INTEGER, links INTEGER, body TEXT)');
     const row=this.sql.exec('SELECT body FROM session WHERE id=1').toArray()[0];
     this.room=row ? JSON.parse(row.body) : null;
     this.locks=new Map();
   }
-  save() {
-    this.sql.exec('INSERT OR REPLACE INTO session VALUES (1,?)',JSON.stringify(this.room));
+  save(room=this.room) {
+    this.sql.exec('INSERT OR REPLACE INTO session VALUES (1,?)',JSON.stringify(room));
+  }
+  record(r,kind,title) {
+    const keep={start:1,auto:12,manual:20,backup:10}[kind];
+    this.sql.exec('INSERT INTO versions (rev,kind,title,at,editor,nodes,links,body) VALUES (?,?,?,?,?,?,?,?)',
+      r.rev,kind,title,Date.now(),r.author||r.users.find(u=>u.role==='host')?.name||'主持人',
+      r.data.nodes.length,r.data.links.length,JSON.stringify(r.data));
+    this.sql.exec('DELETE FROM versions WHERE id IN (SELECT id FROM versions WHERE kind=? ORDER BY id DESC LIMIT -1 OFFSET ?)',kind,keep);
+  }
+  // Keep the initial snapshot for the entire meeting, including rooms upgraded mid-session.
+  checkpoint(r,kind,title) {
+    const next={...r,savedRev:r.rev,due:0};
+    this.ctx.storage.transactionSync(()=>{
+      this.record(r,kind,title);
+      this.save(next);
+    });
+    this.room=next;
+  }
+  versionRequest(ws,m) {
+    const reply=msg=>send(ws,{type:'versions',request:m.request,...msg});
+    const list=()=>this.sql.exec('SELECT id,rev,kind,title,at,editor,nodes,links FROM versions ORDER BY id DESC').toArray();
+    try{
+      if(this.room.savedRev==null)this.checkpoint(this.room,'start','開始記錄');
+      const r=this.room;
+      if(m.action==='list')return reply({rows:list()});
+      if(m.action==='save'){
+        const title=typeof m.title==='string'?m.title.trim():'';
+        if(!title||title.length>60)return reply({error:'title'});
+        if(m.rev!==r.rev)return reply({error:'stale'});
+        this.checkpoint(r,'manual',title);
+        return reply({rows:list(),saved:true});
+      }
+      if(!Number.isSafeInteger(m.id)||!['preview','restore'].includes(m.action))return reply({error:'invalid'});
+      const row=this.sql.exec('SELECT body,title FROM versions WHERE id=?',m.id).toArray()[0];
+      if(!row)return reply({error:'missing',rows:list()});
+      const data=validate(JSON.parse(row.body));
+      if(m.action==='preview')return reply({id:m.id,data,rev:r.rev});
+      if(m.rev!==r.rev)return reply({error:'stale'});
+      if(row.body===JSON.stringify(r.data))return reply({error:'same'});
+      if([...this.locks.values()].some(lock=>lock.until>Date.now()))return reply({error:'busy'});
+      // Preserve the current board and install the chosen revision in one transaction.
+      // Room lifetime, user permissions and the presenter are never rolled back.
+      const rev=r.rev+1;
+      const next={...r,data,rev,savedRev:rev,due:0,generation:(r.generation||0)+1,
+        author:r.users.find(u=>u.role==='host').name,restoredTitle:row.title,
+        users:r.users.map(u=>({...u,last:null}))};
+      this.ctx.storage.transactionSync(()=>{
+        this.record(r,'backup','還原前備份');
+        this.save(next);
+      });
+      this.room=next;this.locks.clear();
+      for(const [socket,user] of this.peers())if(user.role!=='pending')this.sync(socket,user,'restored');
+    }catch{
+      reply({error:'storage'});
+    }
   }
   async fetch(req) {
     const [,id,action]=new URL(req.url).pathname.split('/');
@@ -99,8 +154,8 @@ export class DiagramRoom {
     }
   }
   sync(ws,u,reason='') {
-    const {until,rev,data}=this.room;
-    send(ws,{type:'sync',role:u.role,id:u.id,until,rev,data,reason,last:u.last});
+    const {until,rev,data,generation=0,restoredTitle}=this.room;
+    send(ws,{type:'sync',role:u.role,id:u.id,until,rev,data,generation,restoredTitle,reason,last:u.last});
   }
   hello(ws,a,m) {
     if(Date.now()-a.time>20000 || !secret(m.key) || !secret(m.ticket) ||
@@ -127,7 +182,8 @@ export class DiagramRoom {
     }
     u.conn=conn;u.canPresent=m.canPresent===true;
     ws.serializeAttachment({uid:u.id,conn});
-    this.save();
+    if(r.savedRev==null)this.checkpoint(r,'start',r.rev?'開始記錄':'開始共享');
+    else this.save();
     if(u.role==='pending') send(ws,{type:'waiting',until:r.until});
     else this.sync(ws,u);
     this.members();
@@ -150,6 +206,10 @@ export class DiagramRoom {
       if(m.type==='leave' || m.type==='end' && u.role==='host') {
         if(u.role==='host') return this.finish();
         r.users=r.users.filter(p=>p!==u);this.save();stop(ws,'left');this.members();return;
+      }
+      if(m.type==='versions'){
+        if(u.role==='host')this.versionRequest(ws,m);
+        return;
       }
       if(m.type==='presenter'){
         if(m.id===null){
@@ -200,6 +260,7 @@ export class DiagramRoom {
       }
       if(m.type!=='edit') return;
       if(typeof m.tx!=='string'||m.tx.length>48) throw Error();
+      if((m.generation??0)!==(r.generation||0))return this.sync(ws,u,'restored');
       if(u.last===m.tx) return this.sync(ws,u);
       for(const [t,id] of m.ops) if(t==='nodes') {
         const lock=this.locks.get(id);
@@ -207,9 +268,19 @@ export class DiagramRoom {
       }
       const next=apply(r.data,m.ops);
       for(const [,id] of m.ops) this.locks.delete(id);
-      r.data=next;r.rev++;u.last=m.tx;this.save();
+      const updated={...r,data:next,author:u.name,rev:r.rev+1,
+        users:r.users.map(user=>user===u?{...user,last:m.tx}:user)};
+      if(updated.rev-(r.savedRev||0)>=20 || (r.due && now>=r.due)){
+        this.checkpoint(updated,'auto','自動儲存');
+      }else{
+        if(!r.due&&now+300000<r.until){
+          updated.due=now+300000;
+          this.ctx.waitUntil(this.ctx.storage.setAlarm(updated.due));
+        }
+        this.save(updated);this.room=updated;
+      }
       for(const [s,p] of this.peers()) if(p.role!=='pending')
-        send(s,{type:'edit',rev:r.rev,by:u.id,at:now,mode:['undo','redo'].includes(m.mode)?m.mode:'edit',tx:m.tx,ops:m.ops});
+        send(s,{type:'edit',rev:updated.rev,by:u.id,at:now,mode:['undo','redo'].includes(m.mode)?m.mode:'edit',tx:m.tx,ops:m.ops});
     } catch (e) {
       if(u && u.role!=='pending') this.sync(ws,u,e.message==='size'?'size':'conflict');
       else stop(ws,e.message==='size'?'size':'invalid');
@@ -229,7 +300,9 @@ export class DiagramRoom {
     await this.ctx.storage.deleteAll();
   }
   async alarm() {
-    if(this.room && Date.now()<this.room.until) return this.ctx.storage.setAlarm(this.room.until);
-    return this.finish();
+    const r=this.room,now=Date.now();
+    if(!r||now>=r.until)return this.finish();
+    if(r.due&&now>=r.due)this.checkpoint(r,'auto','自動儲存');
+    return this.ctx.storage.setAlarm(this.room.due||r.until);
   }
 }
