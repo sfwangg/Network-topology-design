@@ -11,10 +11,49 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>html,body{margin:0}[hidden]{display:none!important}</style>
+<style>html,body{margin:0}[hidden]{display:none!important}
+/* Temporary collaboration */
+#shareB.online,#moreB.online{color:var(--accent);background:var(--card);border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+#shareB.connecting{border-color:#d97706}
+#liveNotice{position:fixed;right:14px;top:calc(var(--toph,60px) + 10px);z-index:22;box-shadow:0 4px 18px #0003}
+#shareDialog{width:min(478px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 28px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 64px #0003;padding:20px;overscroll-behavior:contain;font-size:14px}
+#shareDialog::backdrop{background:#09111e75}
+#shareDialog :is(header,footer,.live-code,.live-person,.live-buttons,.live-state,.live-file){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#shareDialog header{margin-bottom:16px}
+#shareDialog h2{margin:0;font-size:20px}
+#shareDialog header .tb{font-size:24px;justify-content:center;min-height:34px;min-width:34px;color:var(--mute)}
+#shareDialog p{font-size:14px;color:var(--mute);line-height:1.65;margin:14px 0 0}
+#shareDialog footer{border-top:1px solid var(--line);margin-top:18px;padding-top:16px;justify-content:flex-end}
+#shareDialog .danger,#shareDialog [role=alert]{color:var(--bad)}
+#shareDialog footer .danger{margin-right:auto}
+#shareDialog [role=alert]:not(:empty){margin-top:12px}
+#shareDialog .live-file{padding:13px;background:var(--chrome);border-radius:10px;margin-bottom:18px;flex-wrap:wrap}
+#shareDialog :is(small,span){color:var(--mute);font-size:13px;display:block}
+#shareDialog strong{overflow-wrap:anywhere}
+#shareDialog .live-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+#shareDialog .live-state{border-bottom:1px solid var(--line);padding-bottom:12px;flex-wrap:wrap}
+#shareDialog .live-state b{color:var(--accent)}
+#shareDialog label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+#shareDialog :is(.in,.sel){font-size:16px;height:42px}
+#shareDialog .live-invite{display:flex;align-items:center;gap:14px;margin-top:14px}
+#shareDialog .live-invite>div:last-child{flex:1}
+#liveQR svg{border:1px solid var(--line);border-radius:9px;width:125px;height:auto;display:block;background:white}
+#shareDialog #liveUrl{font-size:13px}
+#shareDialog .live-invite button{margin-top:7px;min-height:36px;width:100%;color:var(--accent)}
+#shareDialog .live-code{padding:10px 13px;margin-top:12px;background:var(--chrome);border-radius:10px}
+#livePin{letter-spacing:3px;font:700 21px monospace;user-select:all;color:var(--accent)}
+#shareDialog .live-person{padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+#shareDialog .live-person.waiting{color:var(--accent)}
+#shareDialog .live-buttons{gap:5px}
+#shareDialog .live-buttons button{font-size:13px;padding:0 9px;min-height:36px}
+#app.live-read :is(#pal,#cmd,#layoutB,[data-tool]:not([data-tool=select])){opacity:.42}
+@media (min-width:1160px) and (max-width:1499px){#top :is(#layoutB,#fitB,#viewB) .lbl{display:none}#docName{width:128px}}
+@media (min-width:1600px) and (max-width:1700px){#top #penModeB .lbl,#top #themeB .lbl{display:none}}
+@media (max-width:420px){#app.rack #topActions #themeB .lbl,#app.rack #topActions #viewB .lbl{display:none}#shareDialog{padding:15px}#liveQR svg{width:98px}}
+</style>
 </head>
 <body>
-<title>網路架構速繪 v1.1.4</title>
+<title>網路架構速繪 v1.2.0</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -284,10 +323,13 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 #guideLink svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
 #guideLink:hover{background:var(--hover)}
 #guideLink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:1839px){#top .tb{padding:0 6px;gap:4px}#docName{width:160px}}
-@media (max-width:1599px){.brand,#penModeB .lbl,#themeB .lbl{display:none}}
-@media (max-width:1399px){.tb .lbl{display:none}}
-@media (min-width:1200px){#exportB .lbl,#projB .lbl{display:inline}}
+@media (max-width:2000px){#top .tb{padding:0 6px;gap:4px}#docName{width:160px}}
+@media (max-width:1629px){.brand,#penModeB .lbl,#themeB .lbl{display:none}}
+@media (max-width:1459px){.tb .lbl{display:none}}
+@media (min-width:1260px){#exportB .lbl,#projB .lbl{display:inline}}
+@media (min-width:1160px) and (max-width:1259px){#top #docName{width:94px}}
+@media (min-width:1450px) and (max-width:1599px){#top #docName{width:124px}}
+@media (min-width:1600px) and (max-width:1730px){#top #docName{width:115px}}
 @media (max-width:640px){#guideLink{padding:0 9px}#guideLink svg{display:none}}
 @media (max-width:1159px){#top{flex-wrap:wrap;row-gap:6px;overflow-x:visible}#top .sp{display:none}}
 @media (max-width:1099px){#app.disc #stage{grid-column:1/-1}#modeBadge{top:56px}#insp{position:fixed;right:0;top:var(--toph,64px);bottom:var(--both,62px);z-index:10;box-shadow:-12px 0 32px rgba(0,0,0,.18)}#app{grid-template-columns:auto minmax(0,1fr)}}
@@ -524,7 +566,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.1.4</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.0</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -558,6 +600,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <div class="sp"></div>
     <button class="tb plain" id="layoutB" title="自動整理排版"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="lbl">整理</span></button>
     <button class="tb plain" id="fitB" title="全覽"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">全覽</span></button>
+    <button class="tb plain" id="shareB" aria-label="共享" aria-haspopup="dialog" title="即時共享"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m0 11-6.8-4"/></svg><span class="lbl">共享</span></button>
     <button class="tb plain" id="exportB" title="匯出"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">匯出</span></button>
     <button class="tb plain" id="projB" title="圖面清單"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span class="lbl">圖面</span></button>
     <button class="tb plain" id="panelB" title="顯示 / 隱藏側欄" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="lbl">側欄</span></button>
@@ -577,6 +620,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <rect id="gridbg" x="-50000" y="-50000" width="100000" height="100000" fill="url(#grid)"/>
       <g id="world"></g>
       <g id="over"></g>
+      <g id="liveMotion" pointer-events="none" aria-hidden="true"></g>
     </svg>
     <div id="penBadge" hidden></div>
     <div id="modeBadge" hidden>討論模式：架構已鎖定，只記筆記</div>
@@ -595,6 +639,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   </footer>
 </div>
 <div id="pop" hidden></div>
+<dialog id="shareDialog" aria-labelledby="liveTitle"></dialog>
+<button class="btn pri" id="liveNotice" hidden></button>
 <dialog id="jsonPreview" aria-labelledby="jsonTitle" aria-describedby="importNote">
  <h2 id="jsonTitle">是否要匯入這份 JSON？</h2>
  <div class="preview-body"></div>
@@ -826,6 +872,7 @@ function inNet(ipn,p){if(!p||p.bad||p.len==null)return false;const m=maskOf(p.le
 const len2mask=l=>n2ip(maskOf(l));
 
 /* ---------- state ---------- */
+let live=null;
 const S={doc:null,sel:new Set(),tool:'select',armed:null,view:{x:0,y:0,k:1},penMode:false,penManual:false,penSeen:false,inkColor:'red',undo:[],redo:[],panel:true,hover:null,pendingLink:null};
 const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',ifNoteShow:true,bondShow:true,vipShow:true,rtShow:true,updated:Date.now()});
 const D=()=>S.doc;
@@ -835,16 +882,16 @@ const nodeBy=id=>D().nodes.find(n=>n.id===id);
 const groupOf=n=>n&&n.group?D().groups.find(g=>g.id===n.group):null;
 const peerOf=n=>{const g=groupOf(n);if(!g)return null;return nodeBy(g.members.find(m=>m!==n.id))};
 
-function pushUndo(){S.undo.push(JSON.stringify(S.doc));if(S.undo.length>120)S.undo.shift();S.redo=[];updUndo()}
+function pushUndo(){if(live?.active)return;S.undo.push(JSON.stringify(S.doc));if(S.undo.length>120)S.undo.shift();S.redo=[];updUndo()}
 // Export timestamps record downloads, not editable diagram state.
 function restoreSnapshot(raw){
  const exportedAt=D().fileInfo?.exportedAt||0;
  S.doc=JSON.parse(raw);S.doc.fileInfo??=readFileInfo(S.doc);S.doc.fileInfo.exportedAt=exportedAt;
  $('#docName').value=D().name;
 }
-function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));restoreSnapshot(S.undo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
-function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));restoreSnapshot(S.redo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
-function updUndo(){$('#undoB').disabled=!S.undo.length;$('#redoB').disabled=!S.redo.length}
+function undo(){if(live?.active)return live.history(false);if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));restoreSnapshot(S.undo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
+function redo(){if(live?.active)return live.history(true);if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));restoreSnapshot(S.redo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
+function updUndo(){if(live?.active){$('#undoB').disabled=!live.canUndo(false);$('#redoB').disabled=!live.canUndo(true);return}$('#undoB').disabled=!S.undo.length;$('#redoB').disabled=!S.redo.length}
 function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();updUndo()}
 
 /* ---------- node / link ops ---------- */
@@ -872,6 +919,7 @@ function editingText(target){
  return ['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable;
 }
 function nodeClipboard(e,key){
+ if(live?.readonly||liveDialog.open)return;
  if(S.mode!=='draw'||act||!$('#modal').hidden||$('#jsonPreview').open||editingText(e.target)||editingText(document.activeElement))return;
  if(key==='c'){
   const nodes=nodesForCopy();
@@ -1741,7 +1789,7 @@ function inkPath(pts,size){
  for(let i=1;i<pts2.length-1;i++){const [x,y]=pts2[i],[x2,y2]=pts2[i+1];d+=`Q${x.toFixed(1)} ${y.toFixed(1)} ${((x+x2)/2).toFixed(1)} ${((y+y2)/2).toFixed(1)}`}
  return d+'Z';
 }
-function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
+function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
 
 /* ---------- palette ---------- */
 const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw','mho','sms'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
@@ -1819,6 +1867,7 @@ function startPinch(){const [a,b]=[...touches.values()];pinch={d:Math.hypot(a.x-
 function startAct(e){
  const w=toWorld(e.clientX,e.clientY);const hi=hitInfo(e.target);const touch=e.pointerType==='touch';
  const base={id:e.pointerId,touch,sx:e.clientX,sy:e.clientY,w0:w,moved:false,pt:e.pointerType,shift:e.shiftKey,hi};
+ if(live?.readonly){act={...base,type:'tpan',target:e.target,vx:S.view.x,vy:S.view.y};return}
  if(e.pointerType==='pen'&&(e.button===5||(e.buttons&32))){act={...base,type:'erase',layer:S.mode==='disc'?'disc':''};return}
  if(S.armed){act={...base,type:'place'};return}
  const tool=S.tool;
@@ -1888,11 +1937,12 @@ cv.addEventListener('pointermove',e=>{
  const w=toWorld(e.clientX,e.clientY);
  switch(act.type){
   case 'tpan':case 'pan':if(act.moved){S.view.x=act.vx+e.clientX-act.sx;S.view.y=act.vy+e.clientY-act.sy;applyView();cv.classList.add('panning')}break;
-  case 'move':if(!act.moved)break;if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true;
+  case 'move':if(!act.moved)break;if(!act.undoPushed){pushUndo();act.undoPushed=true;
+    live?.lock(act.items.map(i=>i.o.id));
     for(const it of act.items){if(!it.kx){it.x=it.o.x;it.y=it.o.y}}
     // moving a zone takes the nodes inside it along
     const zs=act.items.filter(it=>kindOf(it.o)==='zone');for(const z of zs){for(const n of [...visibleTopology().nodes,...D().notes]){if(n.x>z.o.x&&n.x<z.o.x+z.o.w&&n.y>z.o.y&&n.y<z.o.y+z.o.h&&!act.items.some(it=>it.o===n))act.items.push({o:n,x:n.x,y:n.y})}}}
-   {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}renderWorld();break;
+   {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}live?.preview(act.items);renderWorld();break;
   case 'link':{const from=nodeBy(act.from);if(!from)break;const tgt=document.elementFromPoint(e.clientX,e.clientY);const hi=hitInfo(tgt);act.to=hi.k==='node'&&hi.id!==act.from?hi.id:null;const tn=act.to&&nodeBy(act.to);over.innerHTML=`<path class="pv" d="M${from.x} ${from.y}L${tn?tn.x:w.x} ${tn?tn.y:w.y}"/>`+(tn?`<rect class="selring" x="${tn.x-35}" y="${tn.y-35}" width="70" height="70" rx="15"/>`:'');break}
   case 'marquee':case 'zone':{if(!act.moved)break;const x=Math.min(w.x,act.w0.x),y=Math.min(w.y,act.w0.y);over.innerHTML=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(w.x-act.w0.x)}" height="${Math.abs(w.y-act.w0.y)}" rx="${act.type==='zone'?16:2}"/>`;break}
   case 'tableScroll':{
@@ -1915,7 +1965,7 @@ cv.addEventListener('pointermove',e=>{
    }
    renderWorld();break;
   }
-  case 'zresize':{if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));renderWorld();break}
+  case 'zresize':{if(!act.undoPushed){pushUndo();act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));renderWorld();break}
   case 'laser':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs)laserAdd(ev);break}
   case 'ink':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs){const p=toWorld(ev.clientX,ev.clientY);const l=act.pts[act.pts.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])*S.view.k>=1.5)act.pts.push([p.x,p.y,pr(ev)])}drawInkPreview();break}
   case 'erase':eraseAt(w);break;
@@ -1924,7 +1974,7 @@ cv.addEventListener('pointermove',e=>{
 function drawInkPreview(){if(act.hl){over.innerHTML=dinkSVG({id:'',hl:1,c:S.hlColor||'hl',w:hlSize(),pts:act.pts.flat()});return}over.innerHTML=`<path d="${inkPath(act.pts,inkSize())}" fill="${inkCol(S.inkColor)}"/>`}
 const hlSize=()=>18/Math.sqrt(S.view.k);
 const inkSize=()=>4.2/Math.sqrt(S.view.k);
-function eraseAt(w){const r=12/S.view.k;const d=D();const disc=act&&act.layer==='disc';const arr=disc?d.disc.ink:d.ink;const before=arr.length;const keep=arr.filter(s=>{for(let i=0;i<s.pts.length;i+=3)if(Math.hypot(s.pts[i]-w.x,s.pts[i+1]-w.y)<r+s.w)return false;return true});if(keep.length!==before){if(!act.undoPushed){S.undo.push(JSON.stringify(S.doc));S.redo=[];act.undoPushed=true}if(disc)d.disc.ink=keep;else d.ink=keep;renderWorld();scheduleSave();updUndo()}}
+function eraseAt(w){const r=12/S.view.k;const d=D();const disc=act&&act.layer==='disc';const arr=disc?d.disc.ink:d.ink;const before=arr.length;const keep=arr.filter(s=>{for(let i=0;i<s.pts.length;i+=3)if(Math.hypot(s.pts[i]-w.x,s.pts[i+1]-w.y)<r+s.w)return false;return true});if(keep.length!==before){if(!act.undoPushed){pushUndo();act.undoPushed=true}if(disc)d.disc.ink=keep;else d.ink=keep;renderWorld();scheduleSave();updUndo()}}
 function endPointer(e){
  if(e.pointerType==='touch'){touches.delete(e.pointerId);if(pinch&&touches.size<2){pinch=null;if(touches.size===1&&!act){const [id,t]=[...touches.entries()][0];act={type:'tpan',touch:true,id,sx:t.x,sy:t.y,vx:S.view.x,vy:S.view.y,moved:true}}}}
  if(!act||act.id!==e.pointerId)return;
@@ -1980,6 +2030,7 @@ $('#zIn').onclick=()=>zoomCenter(1.25);$('#zOut').onclick=()=>zoomCenter(0.8);$(
 $('#lgB').onclick=()=>{const b=$('#lgBody');b.hidden=!b.hidden;$('#lgB').setAttribute('aria-expanded',!b.hidden)};
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 cv.addEventListener('contextmenu',e=>{
+ if(live?.readonly){e.preventDefault();return}
  e.preventDefault();closePop();
  if(act||S.mode==='rack')return;
  const {clientX:x,clientY:y}=e;
@@ -2633,6 +2684,7 @@ function removeRackExtra(n){
  toast('已移除 '+n.name+'，可按 Ctrl+Z 復原');
 }
 rackView.addEventListener('contextmenu',e=>{
+ if(live?.readonly){e.preventDefault();return}
  if(rackDrag){e.preventDefault();cancelRackDrag();return}
  const source=e.target.closest('.rack-device,.rack-bay.empty');
  if(!source||S.mode!=='rack')return;
@@ -2726,7 +2778,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.1.4';
+const APP_VER='1.2.0';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3689,8 +3741,9 @@ function setCmdShow(on){S.cmdOn=on;LS.set('nds:cmd',on?'1':'0');$('#app').classL
 let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
 function idx(){try{return JSON.parse(LS.get('nds:index')||'[]')}catch(e){return[]}}
 function setIdx(a){LS.set('nds:index',JSON.stringify(a))}
-function saveLocal(){const d=D();LS.set('nds:doc:'+d.id,JSON.stringify(d));LS.set('nds:last',d.id);const a=idx().filter(x=>x.id!==d.id);a.unshift({id:d.id,name:d.name,updated:d.updated});setIdx(a)}
+function saveLocal(){if(live?.guest||returnUntouched)return;const d=D();LS.set('nds:doc:'+d.id,JSON.stringify(d));LS.set('nds:last',d.id);const a=idx().filter(x=>x.id!==d.id);a.unshift({id:d.id,name:d.name,updated:d.updated});setIdx(a)}
 function scheduleSave(){
+ if(!live?.guest)returnUntouched=false;live?.dirty();
  const d=D();d.fileInfo??=readFileInfo(d);d.fileInfo.editedAt=d.updated=Date.now();
  refreshFileInfo(d);
  S.sampleOpen=false;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();cloudDirty=true;pushCloud()},700)}
@@ -3698,9 +3751,9 @@ async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=tr
  try{if(data.length>240000){toast('這張圖太大，無法同步到帳號（仍存在本機）')}else{await cloud.db.doc(cloud.col+'/'+d.id).set({name:d.name,updated:d.updated,data});const it=cloudList.find(x=>x.id===d.id);if(it){it.updated=d.updated;it.name=d.name}else cloudList.push({id:d.id,name:d.name,updated:d.updated})}}
  catch(e){cloud.err=true}
  cloudBusy=false;updSync();if(cloudDirty)pushCloud()}
-function syncText(){return '圖面會自動儲存在這台裝置。換裝置前，請選「匯出」→「JSON 檔」備份，再到另一台選「圖面」→「匯入 JSON」還原。'}
+function syncText(){if(live?.guest)return '你正在參與臨時共享。離開後會回到原圖，請自行匯出需要的副本。';return '圖面會自動儲存在這台裝置。換裝置前，請選「匯出」→「JSON 檔」備份，再到另一台選「圖面」→「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
-function loadDoc(d){S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
+function loadDoc(d){if(live?.active)return;returnUntouched=false;S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
 function normalize(d){d.fileInfo=readFileInfo(d);normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
  // Before v1.0.44 a flagged device used its note as the problem description.
  if(n.issue&&n.issueText==null){n.issueText=n.note||'';n.note=''}
@@ -3709,7 +3762,7 @@ function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(c
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
 const fmtT=t=>{const d=new Date(t);const p=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
-function openSample(){saveLocal();const d=sample();d.id=uid('d');d.updated=Date.now();loadDoc(d);saveLocal();closePop();toast('已開啟範例圖（另存為新圖面，可隨意修改）')}
+function openSample(){if(live?.active){toast('請先離開共享再開啟範例圖');return}saveLocal();const d=sample();d.id=uid('d');d.updated=Date.now();loadDoc(d);saveLocal();closePop();toast('已開啟範例圖（另存為新圖面，可隨意修改）')}
 let delArm=0;
 $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
  <button class="mi" data-p="new"><span>＋ 新增空白架構圖</span></button>
@@ -4708,7 +4761,7 @@ function cfgImport(){const devs=cfgState.devs.filter(d=>d.on);if(!devs.length){t
 /* ---------- toast & keys ---------- */
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
- if($('#jsonPreview').open)return;
+ if($('#jsonPreview').open||liveDialog.open||live?.readonly)return;
  if(e.key==='Escape'&&moreB.getAttribute('aria-expanded')==='true'){e.preventDefault();showMore(false);moreB.focus();return}
  if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();toolbarAnchor($('#viewB')).focus();return}
  if(S.mode==='rack'){
@@ -4717,7 +4770,7 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&!editingText(e.target)&&/^[zy]$/i.test(e.key)){
    e.preventDefault();closePop();
    const forward=e.shiftKey||e.key.toLowerCase()==='y';
-   if((forward?S.redo:S.undo).length){
+   if(live?.active?live.canUndo(forward):(forward?S.redo:S.undo).length){
     refreshRackEdit(forward?redo:undo);
     toast(forward?'已重做':'已復原');
    }
@@ -4786,6 +4839,97 @@ function sample(){
  return d;
 }
 
+/* ---------- temporary live rooms, loaded only on request ---------- */
+const liveDialog=$('#shareDialog');
+let liveModule, priorLive=null, returnUntouched=false;
+function updateLive(){
+ const read=!!live?.readonly;
+ $('#app').classList.toggle('live-read',read);
+ $('#projB').disabled=!!live?.active;
+ $('#docName').readOnly=read;
+ for(const el of $$('#pal,#cmd,#insp,#layoutB,[data-tool]:not([data-tool=select]),#fly'))el.inert=read;
+ if(read){
+  S.armed=null;S.pendingLink=null;closeFly();closePop();
+  if(S.tool!=='select')setTool('select');
+  if(rackDrag)cancelRackDrag();
+  if(act&&!['pan','tpan','tableScroll'].includes(act.type)){act=null;over.innerHTML=''}
+  if(!$('#modal').hidden)closeCfg();
+ }
+ updUndo();
+}
+function roomEnter(host){
+ clearTimeout(saveT);closePop();closeFly();
+ if(host){returnUntouched=false;saveLocal();}
+ priorLive={doc:host?JSON.stringify(D()):D(),undo:S.undo,redo:S.redo,mode:S.mode,view:{...S.view},sample:S.sampleOpen,rackKey:S.rackKey,copy:copiedNodes};
+ copiedNodes=null;S.undo=[];S.redo=[];S.sel.clear();S.armed=null;
+ if(!host){
+  S.doc=blank();S.sampleOpen=false;S.rackKey=null;
+  if(S.mode==='rack')setMode('draw');
+ }
+}
+function roomExit(host){
+ $('#liveMotion').replaceChildren();
+ clearTimeout(saveT);
+ if(!priorLive)return;
+ if($('#rackPorts').open)$('#rackPorts').close();
+ closePop();closeFly();closeCfg();clearRackDrag();act=null;over.innerHTML='';
+ S.sel.clear();S.pendingLink=null;S.armed=null;
+ if(host){
+  if(priorLive.doc===JSON.stringify(D())){S.undo=priorLive.undo;S.redo=priorLive.redo;}
+  saveLocal();
+ }else{
+  const p=priorLive;S.doc=p.doc;S.undo=p.undo;S.redo=p.redo;S.sampleOpen=p.sample;
+  S.view=p.view;S.rackKey=p.rackKey;copiedNodes=p.copy;returnUntouched=true;setMode(p.mode);
+ }
+ priorLive=null;$('#docName').value=D().name;renderWorld();renderInsp();updUndo();applyView();
+}
+function roomRefresh(first,reset){
+ const d=D();
+ if(!first){d.updated=Date.now();d.fileInfo.editedAt=d.updated;}
+ if(reset){act=null;over.innerHTML='';clearRackDrag();closePop();}
+ if(first||reset||document.activeElement!==$('#docName'))$('#docName').value=d.name;
+ for(const id of S.sel)if(!byId(id))S.sel.delete(id);
+ const scroll=$$('.rack-nav,.rack-scroll',rackView).map(el=>[el.scrollLeft,el.scrollTop]);
+ renderWorld();$$('.rack-nav,.rack-scroll',rackView).forEach((el,i)=>{if(scroll[i])el.scrollTo(...scroll[i])});
+ if(first||reset||!insp.contains(document.activeElement))renderInsp();
+ else if(!S.refreshOnBlur){
+  S.refreshOnBlur=true;
+  insp.addEventListener('focusout',()=>{S.refreshOnBlur=false;setTimeout(()=>{if(!insp.contains(document.activeElement))renderInsp()},0)},{once:true});
+ }
+ if(first)requestAnimationFrame(fit);
+ if(!live.guest)saveLocal();
+}
+function roomMotion(by,name,points){
+ const layer=$('#liveMotion');
+ for(const item of [...layer.children])if(item.dataset.user===by)item.remove();
+ if(!points?.length||S.mode==='rack')return;
+ const visible=new Set(visibleTopology().nodes);
+ const el=document.createElementNS('http://www.w3.org/2000/svg','g');
+ el.dataset.user=by;
+ for(const [id,x,y] of points){
+  const n=nodeBy(id);
+  if(!n||!visible.has(n))continue;
+  const rect=document.createElementNS(el.namespaceURI,'rect');
+  for(const [attr,value] of Object.entries({x:x-30,y:y-30,width:60,height:60,rx:12,stroke:'var(--accent)','stroke-width':2,'stroke-dasharray':'5 3',fill:'var(--accent)','fill-opacity':.14}))rect.setAttribute(attr,value);
+  const label=document.createElementNS(el.namespaceURI,'text');
+  label.setAttribute('class','halo');label.setAttribute('text-anchor','middle');label.setAttribute('x',x);label.setAttribute('y',y+5);
+  label.textContent=name+' · '+n.name;el.append(rect,label);
+ }
+ layer.append(el);setTimeout(()=>el.remove(),1400);
+}
+async function openLive(boot=false){
+ if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
+ try{
+  liveModule??=import('./live/client.mjs?v=1.2.0');
+  const mod=await liveModule;
+  live??=mod.createLive({$,esc,toast,doc:D,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
+    busy:()=>!!act||rackDrag?.pointer!=null});
+  if(boot)live.boot();else live.open();
+ }catch(e){liveModule=null;toast('無法載入共享工具，請重新整理後再試');console.error(e)}
+}
+$('#shareB').onclick=()=>{closePop();showMore(false);openLive()};
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#live=')&&!live?.active)openLive(true)});
+
 /* ---------- boot ---------- */
 try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}
 S.inkColor=LS.get('nds:ink')||'red';S.hlColor=LS.get('nds:hl')||'hl';S.legendOn=LS.get('nds:legend')!=='0';S.cmdOn=LS.get('nds:cmd')!=='0';$('#app').classList.toggle('nocmd',!S.cmdOn);S.discShow=LS.get('nds:disc')!=='0';
@@ -4800,8 +4944,9 @@ const pp=LS.get('nds:panel');showPanel(narrow()?false:pp!=='0');
 updUndo();
 if(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>1){/* iPad: wait for first pencil touch to switch mode */}
 requestAnimationFrame(()=>{renderWorld();renderInsp();fit()});
-addEventListener('pagehide',()=>{clearTimeout(saveT);saveLocal()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);saveLocal();cloudDirty=true;pushCloud()}});
+try{if(location.hash.startsWith('#live=')||sessionStorage.getItem('nds:live:1'))openLive(true)}catch{}
+addEventListener('pagehide',()=>{live?.flush();clearTimeout(saveT);saveLocal()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){live?.flush();clearTimeout(saveT);saveLocal();cloudDirty=true;pushCloud()}});
 }
 </script>
 

@@ -1,0 +1,88 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {apply,capture,changes,clone,inverse,validate} from './changes.mjs';
+import worker,{DiagramRoom} from './worker.mjs';
+
+const sample=()=>JSON.parse(readFileSync(new URL('../guide/hq-branch.json',import.meta.url)));
+const rename=(data,name)=>changes(data,{...data,info:{...data.info,name}});
+
+test('projection excludes browser settings, local identifiers and raw imports',()=>{
+  const d=sample();
+  const a=capture(d);
+  assert.deepEqual(capture({...d,id:'other',hiddenTags:['HR'],ifMode:'none',raw:'private'}),a);
+  assert.deepEqual(validate(a),a);
+});
+
+test('disjoint edits merge, local undo preserves remote edits, stale operations fail atomically',()=>{
+  const a=capture(sample()), b=clone(a), c=clone(a);
+  b.nodes[0].name='WAN';b.nodes[0].x=80;
+  c.nodes[0].note='hello';
+  const mine=changes(a,b),theirs=changes(a,c);
+  const both=apply(apply(a,mine),theirs);
+  assert.deepEqual(apply(both,inverse(mine)),c);
+  assert.throws(()=>apply(both,[...rename(both,'stale'),...mine]));
+  assert.equal(both.info.name,a.info.name);
+  assert.throws(()=>apply(a,[['nodes',a.nodes[0].id,'__proto__',[],[{}]]]));
+  assert.throws(()=>apply(a,[['nodes',a.nodes[0].id,'',[a.nodes[0]],[]]]));
+  assert.throws(()=>apply(a,[['nodes',a.nodes[0].id,'name',[a.nodes[0].name],['<img>']]]));
+});
+
+test('unknown origins cannot open a socket',async()=>{
+  const res=await worker.fetch(new Request('https://example.test/v1/new',{headers:{Origin:'https://example.test',Upgrade:'websocket'}}),{});
+  assert.equal(res.status,403);
+});
+
+// The room uses synchronous SQLite statements and WebSocket attachments.
+// Simulate eviction by recreating only the class instance.
+function harness(){
+  let body,alarm;
+  const clients=[];
+  const ctx={getWebSockets:()=>clients.filter(c=>c.readyState===1),waitUntil(){},
+    storage:{
+      sql:{exec(sql,arg){
+        if(sql.startsWith('INSERT'))body=arg;
+        return {toArray:()=>body?[{body}]:[]};
+      }},
+      async setAlarm(t){alarm=t;}, async deleteAlarm(){alarm=null;},async deleteAll(){body=null;}
+    }};
+  let room=new DiagramRoom(ctx);
+  function client(create,key,pin='123456'){
+    let state={create,time:Date.now()};
+    const socket={readyState:1,events:[],serializeAttachment(v){state=v;},deserializeAttachment(){return state;},
+      send(raw){this.events.push(JSON.parse(raw));},close(){this.readyState=3;},
+      post(m){return room.webSocketMessage(this,JSON.stringify(m));},
+      last(t){return this.events.filter(m=>m.type===t).at(-1);}};
+    clients.push(socket);
+    socket.post({type:'hello',key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
+    return socket;
+  }
+  return {client,reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},empty:()=>!body&&!alarm};
+}
+
+test('admission, ACL, reconnect, conflicting writes, revocation and end',async()=>{
+  const h=harness(), owner=h.client(true,'a');
+  assert.equal(h.client(false,'c','999999').last('closed').reason,'code');
+  const guest=h.client(false,'b');
+  assert(!guest.last('sync'));
+  const uid=owner.last('members').users.find(u=>u.role==='pending').id;
+  const assign=role=>owner.post({type:'access',role,id:uid});
+  assign('view');
+  const edit={type:'edit',tx:'test',ops:rename(guest.last('sync').data,'new')};
+  guest.post(edit);guest.post({type:'end'});guest.post({type:'access',role:'edit',id:uid});
+  assert(!owner.last('edit'));assert(!owner.last('closed'));
+  assign('edit');guest.post(edit);
+  assert.equal(owner.last('edit').rev,1);
+  owner.post({...edit,tx:'other'});assert.equal(owner.last('sync').reason,'conflict');
+  guest.close();h.reload();
+  const reconnect=h.client(false,'b');
+  assert.equal(reconnect.last('sync').role,'edit');
+  assert.equal(reconnect.last('sync').data.info.name,'new');
+  assign('remove');assert.equal(reconnect.last('closed').reason,'removed');
+  assert(!h.client(false,'b').last('sync'));
+  await owner.post({type:'end'});assert(h.empty());
+});
+test('expiration clears state and closes the session',async()=>{
+  const h=harness(), owner=h.client(true,'a');
+  await h.expire();assert(h.empty());assert.equal(owner.last('closed').reason,'expired');
+});
