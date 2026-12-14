@@ -1,4 +1,4 @@
-# 網路架構速繪 v1.2.8
+# 網路架構速繪 v1.2.9
 
 [開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.1.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.1.0#import)
 
@@ -14,7 +14,7 @@
 ### 會議模式（即時協作）
 
 1. 在 [網路速繪](https://sfwangg.github.io/Network-topology-design/) 開啟要分享的圖面，按上方「共享」。手機請先點「⋯」。
-2. 選擇「會議模式」，輸入顯示名稱和主持人密碼，選擇 30 分鐘、1 小時（預設）或 2 小時（上限），按「開始會議」。複製連結或出示 QR Code，六位數會議碼請另外提供。
+2. 選擇「會議模式」，輸入顯示名稱和主持人密碼（請向作者索取），選擇 30 分鐘、1 小時（預設）或 2 小時（上限），按「開始會議」。複製連結或出示 QR Code，六位數會議碼請另外提供。
 3. 對方開啟連結，填寫名稱與會議碼，按「要求加入」。主持人點選等候核准的通知，核對身分後選「僅檢視」或「可編輯」。顯示名稱由參與者自行填寫。
 4. 再次按「共享中」可調整權限、移除成員或結束共享。關閉分頁不會立刻結束會議，請使用「結束共享」。主持人瀏覽器保留最新圖面。訪客離開後回到原圖，要留副本可先匯出 JSON。
 

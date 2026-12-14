@@ -70,7 +70,7 @@ export function createLive(ui) {
           ${joining?'<label>會議碼<input class="in mono" name="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 位數" autocomplete="one-time-code"></label>':
           '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option></select></label>'}
         </div>
-        ${joining?'':'<label class="meeting-pass">主持人密碼<input class="in" name="password" type="password" required maxlength="128" autocomplete="off" placeholder="僅建立會議時需要"></label><p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
+        ${joining?'':'<label class="meeting-pass">主持人密碼（請向作者索取）<input class="in" name="password" type="password" required maxlength="128" autocomplete="off" placeholder="僅建立會議時需要"></label><p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
         ${!joining&&links.current().length?'<p><strong>此圖面有生效中的唯讀連結，會議修改也會同步給檢視者。</strong></p>':''}
         <div role="alert">${esc(error)}</div>
         <footer><button type="button" class="btn" data-live="close">取消</button><button class="btn pri" type="submit">${joining?'要求加入':'開始會議'}</button></footer>
