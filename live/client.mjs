@@ -1,3 +1,4 @@
+import {createPresence} from './presence.mjs';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
 
 const endpoint = 'wss://network-sketch-live.sfwangg.workers.dev/v1/';
@@ -16,8 +17,15 @@ export function createLive(ui) {
   const { $, esc, toast, doc, dialog, update } = ui;
   const button=$('#shareB'), notice=$('#liveNotice');
   let s=null, invite=null, error='', timer=0;
-  const ss = value=>{try{if(value) sessionStorage.setItem(sessionKey,JSON.stringify(value));else sessionStorage.removeItem(sessionKey);}catch{}};
+  function ss(value){
+    try{
+      if(value)sessionStorage.setItem(sessionKey,JSON.stringify(value));
+      else sessionStorage.removeItem(sessionKey);
+      return true;
+    }catch{return false;}
+  }
   const send = m=>{if(s?.ws?.readyState===1) s.ws.send(JSON.stringify(m));};
+  const presence=createPresence(ui,()=>s,send,open,remember);
   const canWrite = ()=>s?.ready && ['host','edit'].includes(s.role);
   const pending = ()=>s?.users.filter(p=>p.role==='pending')||[];
   const url = ()=>location.origin+location.pathname+'#live='+s.id+'.'+s.ticket;
@@ -33,7 +41,7 @@ export function createLive(ui) {
     notice.hidden=!s || dialog.open || !(n || !s.ready || s.role==='pending');
     notice.textContent=n?n+' 位成員等候核准':s?.ready?'等候主持人核准':'正在重新連線…';
     $('#moreB').classList.toggle('online',!!s?.ready);
-    update();
+    presence.controls();update();
   }
   function frame(title,html) {
     dialog.innerHTML='<header><h2 id="liveTitle">'+title+'</h2><button type="button" class="tb" aria-label="關閉" data-live="close">×</button></header>'+html;
@@ -42,14 +50,14 @@ export function createLive(ui) {
     const joining=!!invite;
     frame(joining?'加入共享圖面':'共享目前圖面',`
       <form id="liveForm">
-        ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面，你原本的圖面會保留在這台裝置。</p>':
+        ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面。可編輯成員預設分享游標，可在會議中關閉。未送達的修改會暫存在此分頁，原圖保留在本機。</p>':
         '<div class="live-file"><strong>'+esc(doc().name)+'</strong><span>'+doc().nodes.length+' 台設備 · '+doc().links.length+' 條連線</span></div>'}
         <div class="live-grid">
           <label>顯示名稱<input name="name" class="in" required maxlength="30" autocomplete="off" placeholder="讓其他人辨認你" autofocus></label>
           ${joining?'<label>會議碼<input class="in mono" name="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 位數" autocomplete="one-time-code"></label>':
           '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option><option value="240">4 小時</option></select></label>'}
         </div>
-        ${joining?'':'<p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料，最新圖面保留在主持人裝置。成員可自行保留匯出檔。</p>'}
+        ${joining?'':'<p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
         <div role="alert">${esc(error)}</div>
         <footer><button type="button" class="btn" data-live="close">取消</button><button class="btn pri" type="submit">${joining?'要求加入':'開始共享'}</button></footer>
       </form>`);
@@ -61,11 +69,36 @@ export function createLive(ui) {
     $('#livePeople').innerHTML='<h3>成員（'+s.users.length+'）</h3>'+s.users.slice().sort((a,b)=>(b.role==='pending')-(a.role==='pending')).map(p=>{
       const wait=p.role==='pending',me=p.id===s.uid;
       const action=(role,label,cls='')=>'<button class="btn '+cls+'" data-live="'+role+'" data-for="'+esc(p.id)+'">'+label+'</button>';
-      return `<div class="live-person${wait?' waiting':''}"><div><strong>${esc(p.name)}${me?'（你）':''}</strong><small>${roles[p.role]}${p.offline?' · 離線':''}</small></div>${host&&!me?'<div class="live-buttons">'+
+      return `<div class="live-person${wait?' waiting':''}"><div class="live-name" style="--peer:${presence.tint(p.id)}"><div><strong>${esc(p.name)}${me?'（你）':''}</strong><small>${roles[p.role]}${p.offline?' · 離線':''}</small></div></div>${host&&!me?'<div class="live-buttons">'+
         (p.role!=='view'?action('view',wait?'僅檢視':'改為檢視'):'')+
         (p.role!=='edit'?action('edit',wait?'可編輯':'允許編輯','pri'):'')+
         action('remove',wait?'拒絕':'移除','danger')+'</div>':''}</div>`;
     }).join('');
+  }
+  // A short, in-memory activity list. No field values, secrets or cursor traffic.
+  function activity(m) {
+    const names={nodes:'設備',links:'連線',groups:'群組',zones:'區域',notes:'文字',ink:'筆跡',
+      rackExtras:'機櫃配置',pins:'討論點',marks:'討論筆跡',info:'圖面資訊'};
+    const verbs={ifs:'介面',routes:'路由表',rackId:'機櫃編號',rackUnit:'機櫃層位',rackSide:'擺放位置',
+      location:'位置',tags:'TAG',name:'名稱',issue:'問題標記',issueText:'問題描述'};
+    const who=s.users.find(p=>p.id===m.by)?.name || '成員';
+    const [kind,,key,,to]=m.ops[0], label=names[kind]||'物件';
+    const count=new Set(m.ops.map(([k,id])=>k+':'+id)).size;
+    const added=m.ops.every(([, ,field,,value])=>!field&&value.length);
+    const removed=m.ops.every(([, ,field,,value])=>!field&&!value.length);
+    const verb=added?'新增':removed?'刪除':'變更';
+    const action=m.mode==='undo'?'復原上一步':m.mode==='redo'?'重做上一步':
+      count>1?verb+' '+count+' 個項目':!key?(to.length?'新增':'刪除')+label:
+      kind==='info'?'修改'+(key==='name'?'圖面名稱':['topic','people','date','summary'].includes(key)?'討論紀錄':'圖面資訊'):
+      ['x','y'].includes(key)?'移動'+label:'修改'+label+(verbs[key]||'');
+    s.log.unshift({who,action,time:new Date(m.at||Date.now()).toLocaleTimeString('zh-TW',{hour12:false})});
+    if(s.log.length>20)s.log.pop();
+    renderActivity();
+  }
+  function renderActivity(){
+    const el=$('#liveLog ol');
+    if(!el)return;
+    el.innerHTML=s.log.map(r=>'<li><time>'+esc(r.time)+'</time><div><b>'+esc(r.who)+'</b> · '+esc(r.action)+'</div></li>').join('')||'<li>加入後還沒有圖面變更。</li>';
   }
   function paint() {
     if(!s) {form();return;}
@@ -81,9 +114,14 @@ export function createLive(ui) {
         <button class="btn" data-live="copy">複製連結</button></div></section>
         <div class="live-code">會議碼 <b id="livePin">${s.pin}</b><span>請分開傳送</span></div>`:
         '<p>你的原圖仍保留在本機。會議結束後會回到原圖，可先匯出備份。</p>'}
+      <div class="live-prefs">
+        <label><input type="checkbox" id="shareCursor">分享我的游標與雷射筆</label>
+        <label><input type="checkbox" id="showCursors">顯示成員指標</label>
+      </div>
       <section id="livePeople"></section>
+      <details id="liveLog"><summary>最近變更</summary><ol></ol></details>
       <footer><button class="btn danger" data-live="leave">${host?'結束共享':'離開共享'}</button><button class="btn pri" data-live="close">回到圖面</button></footer>`);
-    members();
+    members();presence.controls();renderActivity();
     if(host){
       const box=$('#liveQR'), link=url();
       import('./qrcode.mjs').then(({default:qr})=>{
@@ -136,7 +174,7 @@ export function createLive(ui) {
     if(!s)return;
     const prev=s;s=null;clearTimeout(prev.defer);
     clearInterval(prev.ping);clearTimeout(prev.retry);clearTimeout(prev.timeout);clearTimeout(timer);
-    prev.ws?.close();ss(null);invite=null;
+    presence.reset(true);prev.ws?.close();ss(null);invite=null;
     if(prev.base)ui.exit(prev.host);
     status();
     if(reason==='code'||reason==='offline'&&!prev.base){
@@ -149,8 +187,9 @@ export function createLive(ui) {
   notice.onclick=open;
   function begin(options) {
     error='';invite=null;
-    s={...options,users:[],role:'pending',ready:false,base:null,drawn:null,queue:[],undo:[],redo:[],failures:0};
-    open();connect();
+    const queue=Array.isArray(options.queue)?options.queue:[];
+    s={...options,users:[],role:'pending',ready:false,base:null,drawn:null,queue,undo:[],redo:[],log:[],failures:0};
+    presence.restore(options);open();connect();
   }
   function connect() {
     const room=s,ws=s.ws=new WebSocket(endpoint+(room.id||'new'));
@@ -169,10 +208,11 @@ export function createLive(ui) {
       if(m.type==='created'){s.id=m.id;hello();return;}
       if(m.type==='closed'){finish(m.reason);return;}
       if(m.type==='pong')return;
+      if(m.type==='presence'){presence.receive(m);return;}
       if(m.type==='preview'){ui.motion(m.by,m.name,m.points);return;}
       if(m.type==='edit')ui.motion(m.by);
       if(m.type==='members'){
-        s.users=m.users;status();members();return;
+        s.users=m.users;status();presence.roster();members();return;
       }
       if(m.type==='waiting'||m.type==='sync'){
         s.failures=0;s.until=m.until;
@@ -190,7 +230,7 @@ export function createLive(ui) {
       if(!s.base&&!s.resume&&!s.ready)return finish('offline');
       if(s.until && Date.now()>=s.until)return finish('expired');
       if(s.ready)flush(false);
-      s.ready=false;s.inbox=[];status();
+      s.ready=false;s.inbox=[];presence.reset();status();
       if(dialog.open)paint();
       s.retry=setTimeout(connect,Math.min(12000,800*2**s.failures++));
     };
@@ -198,12 +238,18 @@ export function createLive(ui) {
   }
   function remember() {
     const {id,host,key,ticket,name,pin,until,localId}=s;
-    ss({id,host,key,ticket,name,pin,until,localId,resume:true});
+    // Only this tab may retry edits, identified by the original transaction IDs.
+    const meta={id,host,key,ticket,name,pin,until,localId,resume:true,uid:s.uid,...presence.settings()};
+    const queue=s.queue.map(({tx,ops,mode})=>({tx,ops,mode}));
+    if(!ss({...meta,queue})){
+      ss(null);ss(meta);
+      if(queue.length&&!s.warned){s.warned=true;toast('無法暫存待同步修改，請保持分頁開啟直到已同步。');}
+    }
   }
   function pump(){
     const head=s.queue[0];
     if(!canWrite()||!head||head.sent)return;
-    send({type:'edit',tx:head.tx,ops:head.ops});
+    send({type:'edit',tx:head.tx,ops:head.ops,mode:head.mode});
     head.sent=true;
   }
   function commit(){
@@ -226,6 +272,7 @@ export function createLive(ui) {
       if(m.type==='sync'){
         if(s.host!==(m.role==='host'))return finish('invalid');
         if(first)ui.enter(s.host);
+        if(s.uid&&s.uid!==m.id)s.queue=[];
         s.ready=true;s.role=m.role;s.uid=m.id;s.base=m.data;
         if(s.queue.length){
           if(m.last===s.queue[0].tx)commit();
@@ -233,7 +280,6 @@ export function createLive(ui) {
         }
         if(!canWrite()){s.queue=[];s.undo=[];s.redo=[];}
         if(s.queue.length)s.queue[0].sent=false;
-        remember();
         if(m.reason && m.reason!=='role')toast(errors[m.reason]||errors.conflict);
         else if(first){
           if(s.host && !s.resume)open();
@@ -242,25 +288,27 @@ export function createLive(ui) {
         if(dialog.open)paint();
       } else {
         if(!s.base || m.rev!==s.rev+1){s.ws.close();return;}
-        s.base=apply(s.base,m.ops);
+        s.base=apply(s.base,m.ops);activity(m);
         if(m.by===s.uid && s.queue[0]?.tx===m.tx)commit();
       }
       s.rev=m.rev;
-      let next=s.base;
+      let next=s.base,rejected=false;
       s.queue=s.queue.filter(item=>{
         try {next=apply(next,item.ops);return true;}
-        catch {toast(errors.conflict);return false;}
+        catch {rejected=true;toast(errors.conflict);return false;}
       });
-      if(first||m.type==='sync'&&m.reason||changes(s.drawn,next).length){
-        install(doc(),next);ui.refresh(first,m.type==='sync'&&!!m.reason);
+      const reset=rejected||(m.type==='sync'&&!!m.reason);
+      const diff=first?[]:changes(s.drawn,next);
+      if(first||reset||diff.length){
+        install(doc(),next);ui.refresh(first,reset,diff);
       }
-      s.drawn=next;status();pump();
+      s.drawn=next;remember();status();pump();
       if(s.leave&&!s.queue.length)leave();
     }
   }
   function enqueue(ops,mode='edit'){
     s.drawn=apply(s.drawn,ops);
-    s.queue.push({tx:crypto.randomUUID(),ops,mode});update();
+    s.queue.push({tx:crypto.randomUUID(),ops,mode});remember();presence.controls();update();
   }
   function flush(transmit=true) {
     clearTimeout(timer);
@@ -272,11 +320,11 @@ export function createLive(ui) {
       if(transmit)pump();
     } catch(e){
       install(doc(),s.drawn);ui.refresh(false,true);toast(errors[e.message]||errors.invalid);
-    }
+    }finally{presence.controls();}
   }
   function dirty(){
     if(!canWrite())return;
-    s.dirty=true;
+    s.dirty=true;presence.controls();
     clearTimeout(timer);timer=setTimeout(flush,150);
   }
   function history(redo) {
@@ -309,6 +357,7 @@ export function createLive(ui) {
   }
   function historyReplace(){window.history.replaceState(null,'',location.pathname+location.search);}
   return {open,boot,dirty,history,lock,preview,flush,
+    changedView:presence.changedView,stopFollowing:presence.stop,get host(){return !!s?.host;},
     get active(){return !!s;},get guest(){return !!s&&!s.host;},
     get readonly(){return !!s&&!canWrite();},
     canUndo:redo=>canWrite()&&!s.queue.length && !!(redo?s.redo:s.undo).length};

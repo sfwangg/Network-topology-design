@@ -9,6 +9,18 @@ function stop(ws,reason) {
   try { ws.close(4001,reason); } catch {}
 }
 
+// These frames are deliberately transient. Identity comes from the socket,
+// and only the host may publish a camera. Never persist them as room edits.
+function presence(m,u) {
+  const event={type:'presence',by:u.id};
+  const point=v=>Array.isArray(v) && v.every(n=>Number.isFinite(n)&&Math.abs(n)<=2e7);
+  if(m.cursor===null || (point(m.cursor)&&m.cursor.length===3&&[0,1].includes(m.cursor[2])))
+    event.cursor=m.cursor;
+  if(u.role==='host' && (m.camera===null || (point(m.camera)&&m.camera.length===4&&
+     m.camera[2]>0&&m.camera[3]>0)))event.camera=m.camera;
+  return 'cursor' in event || 'camera' in event ? event : null;
+}
+
 export default {
   async fetch(req,env) {
     const url = new URL(req.url);
@@ -135,6 +147,13 @@ export class DiagramRoom {
         this.save();this.members();return;
       }
       if(!['host','edit'].includes(u.role)) return;
+      if(m.type==='presence'){
+        if(raw.length>400)return;
+        const message=presence(m,u);
+        if(!message)return;
+        for(const [s,p] of this.peers())if(p!==u && p.role!=='pending')send(s,message);
+        return;
+      }
       if(m.type==='lock' && Array.isArray(m.ids) && m.ids.length<=100) {
         for(const id of m.ids) if(r.data.nodes.some(n=>n.id===id)) {
           const lock=this.locks.get(id);
@@ -164,7 +183,7 @@ export class DiagramRoom {
       for(const [,id] of m.ops) this.locks.delete(id);
       r.data=next;r.rev++;u.last=m.tx;this.save();
       for(const [s,p] of this.peers()) if(p.role!=='pending')
-        send(s,{type:'edit',rev:r.rev,by:u.id,tx:m.tx,ops:m.ops});
+        send(s,{type:'edit',rev:r.rev,by:u.id,at:now,mode:['undo','redo'].includes(m.mode)?m.mode:'edit',tx:m.tx,ops:m.ops});
     } catch (e) {
       if(u && u.role!=='pending') this.sync(ws,u,e.message==='size'?'size':'conflict');
       else stop(ws,e.message==='size'?'size':'invalid');

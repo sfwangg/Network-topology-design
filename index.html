@@ -13,6 +13,43 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>html,body{margin:0}[hidden]{display:none!important}
 /* Temporary collaboration */
+#liveBar{display:flex;align-items:center;gap:3px;position:absolute;right:12px;top:12px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 2px 8px #0001}
+#liveBar button{display:flex;align-items:center;gap:6px;background:transparent;min-height:32px;border:0;border-radius:9px;font-size:13px;line-height:1.3;color:var(--ink);padding:0 10px;cursor:pointer;touch-action:manipulation}
+#liveBar button:hover{background:var(--hover)}
+#liveBar #liveFollow{background:var(--chrome);color:var(--accent);font-weight:600}
+#liveBar #liveFollow[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#liveBar #liveFollow:disabled{color:var(--mute);opacity:.65;cursor:default}
+#stage:has(#liveBar:not([hidden])) #modeBadge{top:57px}
+#liveCount:before{content:'';width:8px;height:8px;background:#16a36a;border-radius:50%}
+#liveCount.busy:before{background:#d97706}
+#liveOverlay,#liveTrails{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:3}
+#liveTrails{z-index:auto}
+#liveTrails polyline{fill:none;stroke:#fb3434;stroke-opacity:.62;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.peer-pointer{position:absolute;left:0;top:0;will-change:transform;transition:transform 90ms linear}
+.peer-pointer svg{position:absolute;left:-2px;top:-2px;fill:var(--peer);filter:drop-shadow(0 1px 1px #0004)}
+.peer-pointer span{position:absolute;left:14px;top:17px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px;border-radius:3px 9px 9px 9px;font-size:12px;font-weight:650;line-height:1.45;background:var(--peer);color:white;box-shadow:0 1px 4px #0003}
+.peer-pointer.reverse span{left:auto;right:4px}
+.peer-pointer.above span{top:auto;bottom:6px}
+.peer-pointer.pointing{transition:none}
+.peer-pointer.pointing svg{display:none}
+.peer-pointer.pointing:before{content:'';position:absolute;top:-5px;left:-5px;width:10px;height:10px;border-radius:50%;background:#ff2415;border:1px solid white;box-shadow:0 0 0 6px #ff332430,0 0 14px #fa250c}
+#shareDialog .live-prefs{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+#shareDialog .live-prefs label{display:flex;align-items:center;gap:6px;min-height:32px;color:var(--ink);cursor:pointer}
+#shareDialog .live-prefs input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+#livePeople .live-name{display:flex;align-items:center;gap:9px}
+#livePeople .live-name:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--peer);flex:none}
+#liveLog{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+#liveLog summary{font-weight:600;cursor:pointer;padding:4px 0}
+#liveLog ol{list-style:none;margin:8px 0 0;padding:0;max-height:175px;overflow:auto}
+#liveLog li{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:5px 0;overflow-wrap:anywhere}
+#liveLog time{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+@media(max-width:740px){
+ #liveBar{right:7px;top:7px}
+ #liveBar button{min-height:36px;padding:0 8px}
+ #stage:has(#liveBar:not([hidden])) #penBadge{top:auto;bottom:73px}
+}
+@media(prefers-reduced-motion:reduce){.peer-pointer{transition:none}}
+
 #shareB.online,#moreB.online{color:var(--accent);background:var(--card);border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 #shareB.connecting{border-color:#d97706}
 #liveNotice{position:fixed;right:14px;top:calc(var(--toph,60px) + 10px);z-index:22;box-shadow:0 4px 18px #0003}
@@ -53,7 +90,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.0</title>
+<title>網路架構速繪 v1.2.1</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -566,7 +603,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.0</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.1</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -611,6 +648,11 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   <nav id="pal" aria-label="設備"></nav>
 
   <main id="stage">
+    <div id="liveOverlay" aria-hidden="true"><svg id="liveTrails"></svg></div>
+    <div id="liveBar" role="group" aria-label="共享狀態與視角" hidden>
+      <button type="button" id="liveCount" title="查看成員與最近變更"></button>
+      <button type="button" id="liveFollow" aria-pressed="false" hidden>跟隨主持人</button>
+    </div>
     <canvas id="laser" aria-hidden="true"></canvas>
     <svg id="cv" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -1789,7 +1831,7 @@ function inkPath(pts,size){
  for(let i=1;i<pts2.length-1;i++){const [x,y]=pts2[i],[x2,y2]=pts2[i+1];d+=`Q${x.toFixed(1)} ${y.toFixed(1)} ${((x+x2)/2).toFixed(1)} ${((y+y2)/2).toFixed(1)}`}
  return d+'Z';
 }
-function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%'}
+function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%';live?.changedView()}
 
 /* ---------- palette ---------- */
 const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw','mho','sms'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
@@ -2009,7 +2051,7 @@ cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!act&&S.hover
 function tapSelect(target){const hi=hitInfo(target);if(S.armed){return}
  if(hi.k&&hi.k!=='ink'&&(hi.k!=='zone'||hi.h==='zmove')){if(hi.k==='group')S.sel=new Set(visibleMembers(byId(hi.id)));else{S.sel=new Set([hi.id]);const now=Date.now();if(lastTap.id===hi.id&&now-lastTap.t<380)openEdit(hi.id);lastTap={id:hi.id,t:now}}}
  else S.sel.clear();renderWorld();renderInsp()}
-function zoomAt(cx,cy,k){const r=cv.getBoundingClientRect();k=clamp(k,.15,3);const wx=(cx-r.left-S.view.x)/S.view.k,wy=(cy-r.top-S.view.y)/S.view.k;S.view={x:cx-r.left-wx*k,y:cy-r.top-wy*k,k};applyView()}
+function zoomAt(cx,cy,k){live?.stopFollowing();const r=cv.getBoundingClientRect();k=clamp(k,.15,3);const wx=(cx-r.left-S.view.x)/S.view.k,wy=(cy-r.top-S.view.y)/S.view.k;S.view={x:cx-r.left-wx*k,y:cy-r.top-wy*k,k};applyView()}
 function zoomCenter(f){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,S.view.k*f)}
 let tableWheel=null;
 function wheelTable(e){
@@ -2778,7 +2820,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.0';
+const APP_VER='1.2.1';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4883,20 +4925,33 @@ function roomExit(host){
  }
  priorLive=null;$('#docName').value=D().name;renderWorld();renderInsp();updUndo();applyView();
 }
-function roomRefresh(first,reset){
+function roomRefresh(first,reset,diff=[]){
  const d=D();
  if(!first){d.updated=Date.now();d.fileInfo.editedAt=d.updated;}
  if(reset){act=null;over.innerHTML='';clearRackDrag();closePop();}
- if(first||reset||document.activeElement!==$('#docName'))$('#docName').value=d.name;
+ // Local input is already in the optimistic copy. A changed name here is
+ // authoritative even if the previous editor left the field focused.
+ const title=$('#docName');
+ if(first||reset||diff.some(([kind,,field])=>kind==='info'&&field==='name')){
+  if(title.value!==d.name)title.value=d.name;
+ }
+ const selected=[...S.sel][0],input=document.activeElement?.dataset||{};
+ const field=input.f||input.dp||input.dm||input.file||input.g||
+  (input.if!=null?'ifs':input.rt!=null?'routes':input.vip!=null?'vips':'');
+ const replaceField=diff.some(([kind,id,key])=>{
+  if(kind==='info')return key===input.dm||key===input.file;
+  const target=input.g||input.vip!=null?nodeBy(selected)?.group:selected;
+  return id===target&&(!key||key===field||key==='type'||key==='model');
+ });
  for(const id of S.sel)if(!byId(id))S.sel.delete(id);
  const scroll=$$('.rack-nav,.rack-scroll',rackView).map(el=>[el.scrollLeft,el.scrollTop]);
  renderWorld();$$('.rack-nav,.rack-scroll',rackView).forEach((el,i)=>{if(scroll[i])el.scrollTo(...scroll[i])});
- if(first||reset||!insp.contains(document.activeElement))renderInsp();
+ if(first||reset||replaceField||!insp.contains(document.activeElement))renderInsp();
  else if(!S.refreshOnBlur){
   S.refreshOnBlur=true;
   insp.addEventListener('focusout',()=>{S.refreshOnBlur=false;setTimeout(()=>{if(!insp.contains(document.activeElement))renderInsp()},0)},{once:true});
  }
- if(first)requestAnimationFrame(fit);
+ if(first&&!live.host)requestAnimationFrame(fit);
  if(!live.guest)saveLocal();
 }
 function roomMotion(by,name,points){
@@ -4920,9 +4975,14 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.0');
+  liveModule??=import('./live/client.mjs?v=1.2.1');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
+    canvas:cv,view:()=>S.view,toWorld,inRack:()=>S.mode==='rack',laser:()=>S.mode==='disc'&&S.tool==='laser',
+    focusView:(x,y,scale)=>{
+     const k=clamp(scale,.04,3);
+     S.view={x:cv.clientWidth/2-x*k,y:cv.clientHeight/2-y*k,k};applyView();
+    },
     busy:()=>!!act||rackDrag?.pointer!=null});
   if(boot)live.boot();else live.open();
  }catch(e){liveModule=null;toast('無法載入共享工具，請重新整理後再試');console.error(e)}

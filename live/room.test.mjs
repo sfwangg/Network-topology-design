@@ -82,6 +82,50 @@ test('admission, ACL, reconnect, conflicting writes, revocation and end',async()
   assert(!h.client(false,'b').last('sync'));
   await owner.post({type:'end'});assert(h.empty());
 });
+test('cursors are ephemeral, the presenter is the host, and viewers only receive',()=>{
+  const h=harness(), owner=h.client(true,'a'), editor=h.client(false,'b'), viewer=h.client(false,'c'), waiting=h.client(false,'d');
+  const allow=(name,role)=>owner.post({type:'access',role,id:owner.last('members').users.find(p=>p.name===name).id});
+  allow('b','edit');allow('c','view');
+  const camera=[0,-50,800,600],cursor=[33,10,1],frame={type:'presence',camera,cursor,by:'fake'};
+  viewer.post(frame);
+  assert(!owner.last('presence'));
+  editor.post(frame);
+  assert.deepEqual(owner.last('presence'),{type:'presence',by:editor.last('sync').id,cursor});
+  assert(!waiting.last('presence'));
+  owner.post(frame);
+  assert.deepEqual(viewer.last('presence'),{...frame,by:owner.last('sync').id});
+  assert(!waiting.last('presence'));
+  assert(!editor.last('edit'));
+  viewer.close();h.reload();
+  const resumed=h.client(false,'c');
+  assert.equal(resumed.last('sync').rev,0);
+  assert(!resumed.last('presence'));
+  assert(!('camera' in resumed.last('sync').data));
+});
+test('rejects malformed cursor points and non-positive camera sizes',()=>{
+  const h=harness(), owner=h.client(true,'a'),guest=h.client(false,'b');
+  owner.post({type:'access',role:'view',id:owner.last('members').users.find(p=>p.name==='b').id});
+  owner.post({type:'presence',cursor:['foo',2,1],camera:[0,5,-1,0]});
+  assert(!guest.last('presence'));
+  owner.post({type:'presence',cursor:null,camera:null});
+  assert.equal(guest.last('presence').cursor,null);
+});
+
+test('a reconnect after a lost acknowledgement does not apply a transaction twice',()=>{
+  const h=harness(), owner=h.client(true,'a'), guest=h.client(false,'b');
+  const id=owner.last('members').users.find(p=>p.name==='b').id;
+  owner.post({type:'access',id,role:'edit'});
+  const edit={type:'edit',tx:'one',ops:rename(guest.last('sync').data,'New name')};
+  guest.post(edit);guest.close();h.reload();
+  const resume=h.client(false,'b');
+  assert.equal(resume.last('sync').last,'one');
+  resume.post(edit);
+  assert.equal(resume.last('sync').rev,1);
+  assert.equal(owner.events.filter(m=>m.type==='edit').length,1);
+  resume.post({...edit,tx:'two',mode:'undo',ops:inverse(edit.ops)});
+  assert.equal(owner.last('edit').mode,'undo');
+  assert.equal(owner.last('edit').rev,2);
+});
 test('expiration clears state and closes the session',async()=>{
   const h=harness(), owner=h.client(true,'a');
   await h.expire();assert(h.empty());assert.equal(owner.last('closed').reason,'expired');
