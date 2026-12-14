@@ -19,9 +19,14 @@ const list=()=>{
 
 export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
   const {$,doc,dialog,toast,esc}=ui;
+  const endDialog=$('#endShareDialog');
   const writers=new Map();
   let viewer=null,creating=false;
   function save(l){localStorage.setItem(prefix+l.id,JSON.stringify(l));}
+  function endButton(id,label){
+    const busy=writers.get(id)?.ending;
+    return `<button class="btn danger" data-link="end" data-id="${esc(id)}" ${busy?'disabled':''}>${busy?'終止中…':label}</button>`;
+  }
   function rows(items){
     const d=doc();
     return items.map(l=>`<section class="link-item" data-id="${esc(l.id)}">
@@ -29,7 +34,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
       <small>${l.docId===d.id?'目前圖面 · ':''}${stamp(l.until)} 失效</small>
       <div class="link-tools"><input readonly class="in" aria-label="唯讀連結" value="${esc(linkURL(l))}">
       <button class="btn" data-link="copy">複製連結</button>
-      <button class="btn danger" data-link="end">結束連結</button></div>
+      ${endButton(l.id,'結束連結')}</div>
     </section>`).join('');
   }
   function current(){return list().filter(l=>l.docId===doc().id);}
@@ -53,11 +58,17 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
   }
   const shown=()=>dialog.open&&!!$('#linkDays');
   function repaint(msg=''){
+    if(viewer?.until&&dialog.open)return viewerPanel(msg);
     if(shown())return panel(msg);
     const section=$('#linkManagement');
     if(section){section.outerHTML=management();if($('#linkManagement'))$('#linkManagement').open=true;}
     if(msg)toast(msg);
   }
+  // A creator can end a link in a separate tab while its management list is open.
+  window.addEventListener('storage',e=>{
+    if(!dialog.open||!e.key?.startsWith(prefix)||e.newValue!==null)return;
+    if([...dialog.querySelectorAll('.link-item')].some(row=>prefix+row.dataset.id===e.key))repaint();
+  });
   function publish(){
     if(creating)return;
     let data;
@@ -109,6 +120,17 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
       pump(w);
     }
   }
+  // Both the watch socket and the publisher socket receive the closure.
+  // Whichever arrives first completes the owner's request exactly once.
+  function ended(w){
+    const id=w.l.id;
+    writers.delete(id);
+    localStorage.removeItem(prefix+id);
+    w.ws?.close();
+    if(viewer?.id===id)leave();
+    else repaint();
+    toast(w.revoking?'分享已終止':'唯讀連結已到期或已結束');
+  }
   function pump(w){
     const {l}=w;
     if(!localStorage.getItem(prefix+l.id)||l.until<=Date.now()){
@@ -132,6 +154,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
     const timer=setTimeout(()=>ws.close(),15000);
     ws.onopen=()=>ws.send(JSON.stringify({type:'manage',key:l.key}));
     ws.onmessage=e=>{
+      if(writers.get(l.id)!==w)return;
       const m=JSON.parse(e.data);
       if(m.type==='managed'){clearTimeout(timer);w.ready=true;pump(w);}
       if(m.type==='published'){
@@ -142,13 +165,8 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
         w.sent=null;w.failed=false;pump(w);
       }
       if(m.type==='closed'){
-        if(m.reason==='expired'){
-          localStorage.removeItem(prefix+l.id);
-          writers.delete(l.id);ws.close();repaint();
-          toast(w.ending?'連結已結束':'唯讀連結已到期或已結束');
-        }else{
-          writers.delete(l.id);ws.close();repaint(errors[m.reason]||errors.offline);
-        }
+        if(m.reason==='expired')return ended(w);
+        writers.delete(l.id);ws.close();repaint(errors[m.reason]||errors.offline);
       }
     };
     ws.onclose=()=>{
@@ -170,6 +188,23 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
       }catch{}
     }
   }
+  dialog.addEventListener('close',()=>endDialog.close());
+  function confirmEnd(id){
+    if(endDialog.open||writers.get(id)?.ending)return;
+    endDialog.returnValue='';
+    endDialog.onclose=()=>{
+      endDialog.onclose=null;
+      if(endDialog.returnValue!=='end'||!dialog.open)return;
+      const l=list().find(item=>item.id===id&&item.key);
+      if(!l)return repaint('找不到此連結的管理權限，請使用建立連結的瀏覽器。');
+      const w=writers.get(id)||{l};
+      writers.set(id,w);
+      clearTimeout(w.retry);w.retry=null;w.ending=true;
+      repaint();
+      pump(w);
+    };
+    endDialog.showModal();
+  }
   dialog.addEventListener('click',async e=>{
     const b=e.target.closest('[data-link]');if(!b)return;
     const action=b.dataset.link;
@@ -181,18 +216,15 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
       try{await navigator.clipboard.writeText(input.value);b.textContent='已複製';}
       catch{input.select();b.textContent='請手動複製';}
     }
-    if(action==='end'&&confirm('結束後，所有檢視者都會離線，這個連結將永久失效。確定結束？')){
-      const l=list().find(l=>l.id===row.dataset.id);
-      if(!l)return repaint();
-      const w=writers.get(l.id)||{l};writers.set(l.id,w);
-      b.disabled=true;b.textContent='結束中…';
-      clearTimeout(w.retry);w.retry=null;w.ending=true;pump(w);
-    }
+    if(action==='end')confirmEnd(b.dataset.id);
   });
 
-  function viewerPanel(){
+  function viewerPanel(message=''){
+    const owner=viewer.until&&list().some(l=>l.id===viewer.id&&l.ticket===viewer.ticket&&l.key);
     frame('分享模式 · 僅檢視',`<p>${viewer.until?'此圖面會同步更新，連結將於 '+stamp(viewer.until)+' 失效。':'正在載入唯讀圖面…'}</p>
-      <footer><button class="btn danger" data-link="leave">離開分享</button>
+      <div role="alert">${esc(message)}</div>
+      <footer class="viewer-actions"><button class="btn ${owner?'':'danger'}" data-link="leave">離開分享</button>
+      ${owner?endButton(viewer.id,'提前終止分享'):''}
       ${viewer.until?'<button class="btn pri" data-live="close">回到圖面</button>':''}</footer>`);
   }
   function leave(reason){
@@ -208,14 +240,18 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}) {
   }
   function watch(id,ticket){
     const ws=new WebSocket(endpoint+id);
-    const v=viewer={ws};
+    const v=viewer={ws,id,ticket};
     open();
     v.timeout=setTimeout(()=>leave(errors.offline),15000);
     ws.onopen=()=>ws.send(JSON.stringify({type:'watch',ticket}));
     ws.onmessage=e=>{
       if(viewer!==v)return;
       const m=JSON.parse(e.data);
-      if(m.type==='closed')return leave(m.reason==='expired'?'此唯讀連結已失效或已由建立者結束。':errors[m.reason]||errors.offline);
+      if(m.type==='closed'){
+        const writer=writers.get(id);
+        if(m.reason==='expired'&&writer?.revoking)return ended(writer);
+        return leave(m.reason==='expired'?'此唯讀連結已失效或已由建立者結束。':errors[m.reason]||errors.offline);
+      }
       if(m.type!=='snapshot')return;
       if(m.until<=Date.now())return leave('此唯讀連結已到期。');
       const first=!v.until;
