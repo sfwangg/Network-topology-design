@@ -1,10 +1,16 @@
 # 即時共享服務
 
-前端按「共享」或開啟邀請時才載入 client.mjs。邀請金鑰放在網址的 fragment，六位數會議碼由主持人另外告知。每個分頁保留自己的恢復憑證，資料同步使用加密 WebSocket 連線。服務端可以讀取圖面，沒有端對端加密。請勿將邀請連結、會議碼、連線訊息或客戶資料寫入日誌。以公開範例測試。
+前端按「共享」、開啟邀請或有已建立的唯讀連結時載入 client.mjs。邀請金鑰放在網址的 fragment，六位數會議碼由主持人另外告知。每個分頁保留自己的恢復憑證，資料同步使用加密 WebSocket 連線。服務端可以讀取圖面，沒有端對端加密。請勿將邀請連結、會議碼、連線訊息或客戶資料寫入日誌。以公開範例測試。
+
+## 分享與會議
+
+每條唯讀連結都使用獨立的 DiagramRoom。建立者的管理金鑰只保存在建立端的 localStorage 和伺服器上。網址片段只有檢視票證。檢視端無法操作會議、變更圖面或延長期限。伺服器按建立時間設定 1、3 或 7 天的固定期限，每次存取再次檢查，提前結束會立即斷開連線並清除分享資料。
+
+會議建立時由 Worker 驗證主持人密碼。設定 Cloudflare Worker Secret `MEETING_PASSWORD`，後續發布時須保留這個繫結。未設定時無法建立會議。不要把密碼放入前端、程式碼、測試資料或日誌。受邀者使用會議碼及主持人核准流程。
 
 ## 部署
 
-- GitHub Pages 的 index.html 使用同一版本的 live/client.mjs、live/changes.mjs、live/presence.mjs、live/versions.mjs 和 live/qrcode.mjs。
+- GitHub Pages 的 index.html 使用同一版本的 live/client.mjs、live/links.mjs、live/changes.mjs、live/presence.mjs、live/versions.mjs 和 live/qrcode.mjs。
 - Worker 名稱為 network-sketch-live，主模組為 worker.mjs，另一個模組為 changes.mjs。部署時保留兩個模組的檔名與相對路徑。
 - 設定 ROOMS 為本 Worker 的 Durable Object 綁定，類別為 DiagramRoom。首次部署時以 v1 遷移建立 SQLite 類別，後續更新保留綁定及既有類別。
 - CONNECTIONS 使用 Cloudflare rate limit binding，每個來源 IP 每 60 秒允許 30 次建立、30 次加入連線。TEST_ORIGIN 僅供本機測試。正式環境限制瀏覽器來源為 https://sfwangg.github.io。

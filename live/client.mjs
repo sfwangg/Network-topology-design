@@ -1,3 +1,4 @@
+import {createLinks} from './links.mjs?v=1.2.6';
 import {createPresence} from './presence.mjs?v=1.2.4';
 import {createVersions} from './versions.mjs?v=1.2.4';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
@@ -7,6 +8,7 @@ const sessionKey = 'nds:live:1';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const roles = {host:'主持人',edit:'可編輯',view:'僅檢視',pending:'等待核准'};
 const errors = {
+  password:'主持人密碼不正確，請重新輸入。',
   full:'會議人數已滿，請聯絡主持人。',code:'會議碼或邀請連結不正確，請再試一次。',
   expired:'共享已結束或邀請已過期。',removed:'主持人已移除你的存取權。',replaced:'此分頁的連線已由另一分頁接手。',
   rate:'操作太頻繁，連線已關閉。',size:'圖面超過共享大小上限 512 KB。',
@@ -28,21 +30,28 @@ export function createLive(ui) {
   const send = m=>{if(s?.ws?.readyState===1) s.ws.send(JSON.stringify(m));};
   const presence=createPresence(ui,()=>s,send,open,remember);
   const versions=createVersions(ui,()=>s,send,flush,frame,paint);
+  function modeTabs(share){
+    return '<div class="live-modes" role="group" aria-label="共享模式">'+
+      '<button type="button" data-live="meeting" aria-pressed="'+!share+'">會議模式<small>共同編輯 · 最長 2 小時</small></button>'+
+      '<button type="button" data-live="sharing" aria-pressed="'+share+'">分享模式<small>僅供檢視 · 最長 7 天</small></button></div>';
+  }
+  const links=createLinks({...ui,modeTabs},{endpoint,random,frame,errors,status,open});
   const canWrite = ()=>s?.ready && ['host','edit'].includes(s.role);
   const pending = ()=>s?.users.filter(p=>p.role==='pending')||[];
   const url = ()=>location.origin+location.pathname+'#live='+s.id+'.'+s.ticket;
   const fmt = t=>new Date(t).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'});
   function status() {
     const n=pending().length;
-    const label=!s?'共享':!s.ready?'連線中':s.role==='pending'?'等待中':s.role==='view'?'僅檢視':'共享中';
+    const label=links.viewing?'僅檢視':!s?'共享':!s.ready?'連線中':s.role==='pending'?'等待中':s.role==='view'?'僅檢視':'共享中';
     button.querySelector('.lbl').textContent=label;
     button.setAttribute('aria-label',label);
     button.title=s?.ready?roles[s.role]+' · '+fmt(s.until)+' 結束':label;
-    button.classList.toggle('online',!!s?.ready);
+    button.classList.toggle('online',links.viewing||!!s?.ready);
     button.classList.toggle('connecting',!!s&&!s.ready);
     notice.hidden=!s || dialog.open || !(n || !s.ready || s.role==='pending');
     notice.textContent=n?n+' 位成員等候核准':s?.ready?'等候主持人核准':'正在重新連線…';
     $('#moreB').classList.toggle('online',!!s?.ready);
+    if(links.viewing){notice.hidden=dialog.open;notice.textContent='僅檢視 · 分享資訊';}
     presence.controls();update();
   }
   function frame(title,html) {
@@ -52,6 +61,7 @@ export function createLive(ui) {
   function form() {
     const joining=!!invite;
     frame(joining?'加入共享圖面':'共享目前圖面',`
+      ${joining?'':modeTabs(false)}
       <form id="liveForm">
         ${joining?'<p>輸入主持人另外提供的六位數會議碼。核准後才會載入共享圖面。可編輯成員預設分享雷射筆及正在編輯的設備，主持人可指定編輯者簡報。未送達的修改會暫存在此分頁，原圖保留在本機。</p>':
         '<div class="live-file"><strong>'+esc(doc().name)+'</strong><span>'+doc().nodes.length+' 台設備 · '+doc().links.length+' 條連線</span></div>'}
@@ -60,9 +70,10 @@ export function createLive(ui) {
           ${joining?'<label>會議碼<input class="in mono" name="code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 位數" autocomplete="one-time-code"></label>':
           '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option></select></label>'}
         </div>
-        ${joining?'':'<p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
+        ${joining?'':'<label class="meeting-pass">主持人密碼<input class="in" name="password" type="password" required maxlength="128" autocomplete="off" placeholder="僅建立會議時需要"></label><p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
+        ${!joining&&links.current().length?'<p><strong>此圖面有生效中的唯讀連結，會議修改也會同步給檢視者。</strong></p>':''}
         <div role="alert">${esc(error)}</div>
-        <footer><button type="button" class="btn" data-live="close">取消</button><button class="btn pri" type="submit">${joining?'要求加入':'開始共享'}</button></footer>
+        <footer><button type="button" class="btn" data-live="close">取消</button><button class="btn pri" type="submit">${joining?'要求加入':'開始會議'}</button></footer>
       </form>`);
     dialog.querySelector('[name=name]').value=invite?.name||(!joining&&doc().fileInfo?.editor)||'';
   }
@@ -129,6 +140,7 @@ export function createLive(ui) {
     }).join('')||'<li>加入後還沒有圖面變更。</li>';
   }
   function paint() {
+    if(links.viewing)return links.viewerPanel();
     if(!s) {form();return;}
     if(!s.ready || s.role==='pending') {
       frame(s.ready?'等待主持人核准':s.base?'正在重新連線':'正在連線',`<p>${s.ready?'已送出加入申請。待主持人核准後，圖面會自動開啟。':'連線期間暫停編輯，避免覆蓋其他成員的變更。'}</p><footer><button class="btn" data-live="leave">${s.base?'離開連線':'取消'}</button></footer>`);
@@ -143,6 +155,7 @@ export function createLive(ui) {
         <div class="live-code">會議碼 <b id="livePin">${s.pin}</b><span>請分開傳送</span></div>`:
         '<p>你的原圖仍保留在本機。會議結束後會回到原圖，可先匯出備份。</p>'}
       ${host?'<button type="button" class="btn version-entry" data-v="open"><b>歷史版本</b><span>儲存、預覽與還原　›</span></button>':''}
+      ${host?links.management():''}
       <div class="live-prefs">
         <label><input type="checkbox" id="shareLaser">分享我的雷射筆與編輯狀態</label>
         <label><input type="checkbox" id="showLasers">顯示成員的雷射筆與編輯狀態</label>
@@ -173,13 +186,15 @@ export function createLive(ui) {
       try {validate(capture(doc()));} catch(e) {error=errors[e.message]||errors.invalid;form();return;}
     }
     const pin=fd.get('code')||String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
-    begin({key:random(),ticket:invite?.ticket||random(),name,id:invite?.id||'',pin,minutes:Number(fd.get('minutes')),host:!invite,localId:doc().id});
+    begin({password:fd.get('password'),key:random(),ticket:invite?.ticket||random(),name,id:invite?.id||'',pin,minutes:Number(fd.get('minutes')),host:!invite,localId:doc().id});
   });
   dialog.addEventListener('click',async e=>{
     const b=e.target.closest('button[data-live]');
     if(!b)return;
     const type=b.dataset.live;
     if(type==='close'){dialog.close();return;}
+    if(!s&&type==='sharing'){error='';links.panel();return;}
+    if(!s&&type==='meeting'){error='';form();return;}
     if(!s)return;
     if(type==='present'||type==='reclaim'){
       send({type:'presenter',id:type==='present'?b.dataset.for:null});return;
@@ -218,9 +233,15 @@ export function createLive(ui) {
     presence.reset(true);prev.ws?.close();ss(null);invite=null;
     if(prev.base)ui.exit(prev.host);
     status();
-    if(reason==='code'||reason==='offline'&&!prev.base){
+    if(reason==='password'||reason==='code'||reason==='offline'&&!prev.base){
       if(!prev.host)invite={id:prev.id,ticket:prev.ticket,name:prev.name};
-      error=errors[reason];open();return;
+      error=errors[reason];open();
+      if(reason==='password'){
+        const fields=$('#liveForm').elements;
+        fields.name.value=prev.name;fields.minutes.value=String(prev.minutes);
+        fields.password.focus();
+      }
+      return;
     }
     dialog.close();dialog.replaceChildren();
     toast(reason==='left'?'已離開共享':prev.leave&&reason==='expired'?'已結束共享':errors[reason]||'已離開共享');
@@ -238,7 +259,8 @@ export function createLive(ui) {
     let last=Date.now();
     function hello(){
       const {key,ticket,pin,name,minutes,host,base}=s;
-      send({type:'hello',canPresent:true,key,ticket,pin,name,minutes,...(host&&!base&&!s.resume?{data:capture(doc())}:{})});
+      send({type:'hello',canPresent:true,key,ticket,pin,name,minutes,...(host&&!base&&!s.resume?{data:capture(doc()),password:s.password}:{})});
+      delete s.password;
     }
     s.timeout=setTimeout(()=>{if(current()&&!s.ready)ws.close();},15000);
     ws.onopen=()=>{if(current() && room.id)hello();};
@@ -399,6 +421,9 @@ export function createLive(ui) {
   }
   function lock(ids){if(canWrite()&&ids.length)send({type:'lock',ids});}
   function boot(){
+    const view=/^#view=([a-f0-9-]{36})\.([a-f0-9]{48})$/.exec(location.hash);
+    if(view)return links.watch(view[1],view[2]);
+    links.resume();
     const match=/^#live=([a-f0-9-]{36})\.([a-f0-9]{48})$/.exec(location.hash);
     if(match){
       historyReplace();invite={id:match[1],ticket:match[2]};open();return;
@@ -409,9 +434,10 @@ export function createLive(ui) {
     else ss(null);
   }
   function historyReplace(){window.history.replaceState(null,'',location.pathname+location.search);}
-  return {open,boot,dirty,history,lock,preview,flush,
+  return {open,boot,dirty,history,lock,preview,flush,publish:links.sync,
+    get viewing(){return links.viewing;},
     laserPoint:presence.laserPoint,changedView:presence.changedView,stopFollowing:presence.stop,get host(){return !!s?.host;},
-    get active(){return !!s;},get guest(){return !!s&&!s.host;},
-    get readonly(){return !!s&&!canWrite();},
+    get active(){return links.viewing||!!s;},get guest(){return links.viewing||!!s&&!s.host;},
+    get readonly(){return links.viewing||!!s&&!canWrite();},
     canUndo:redo=>canWrite()&&!s.queue.length && !!(redo?s.redo:s.undo).length};
 }

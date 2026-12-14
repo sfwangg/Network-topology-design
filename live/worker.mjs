@@ -47,7 +47,8 @@ export default {
 // A room is an independent single writer. No network awaits between checking
 // current state, committing a revision, and emitting the corresponding event.
 export class DiagramRoom {
-  constructor(ctx) {
+  constructor(ctx,env) {
+    this.meetingPassword=env?.MEETING_PASSWORD;
     this.ctx=ctx;
     this.sql=ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS session (id INTEGER PRIMARY KEY, body TEXT)');
@@ -118,7 +119,7 @@ export class DiagramRoom {
     const [client,ws]=Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws);
     ws.serializeAttachment({id,create:action==='start',time:Date.now()});
-    if(this.ctx.getWebSockets().length>24) stop(ws,'full');
+    if(!this.room?.shared && this.ctx.getWebSockets().length>24) stop(ws,'full');
     else if(!action && (!this.room || Date.now()>=this.room.until)) stop(ws,'expired');
     else if(action) {
       await this.ctx.storage.setAlarm(Date.now()+60000);
@@ -128,7 +129,7 @@ export class DiagramRoom {
   }
   peers() {
     const pairs=[];
-    if(this.room) for(const ws of this.ctx.getWebSockets()) {
+    if(this.room&&!this.room.shared) for(const ws of this.ctx.getWebSockets()) {
       const a=ws.deserializeAttachment();
       const user=this.room.users.find(u=>u.id===a?.uid && u.conn===a.conn);
       if(user && ws.readyState===1) pairs.push([ws,user]);
@@ -139,7 +140,7 @@ export class DiagramRoom {
     const online=this.peers();
     const active=new Set(online.map(([,p])=>p.id));
     const room=this.room;
-    if(!room)return;
+    if(!room||room.shared)return;
     // A delegation ends as soon as the named editor is no longer eligible.
     if(room.presenter&&!online.some(([,p])=>p.id===room.presenter&&p.role==='edit'&&p.canPresent)){
       delete room.presenter;this.save();
@@ -162,6 +163,7 @@ export class DiagramRoom {
        typeof m.name!=='string' || !m.name.trim() || m.name.length>30 ||
        typeof m.pin!=='string' || !/^\d{6}$/.test(m.pin)) return stop(ws,'invalid');
     if(a.create && !this.room) {
+      if(!this.meetingPassword || m.password!==this.meetingPassword)return stop(ws,'password');
       // Cap requests from older clients that still offer four hours.
       const minutes=Number.isFinite(m.minutes)?Math.min(m.minutes,120):60;
       const until=Date.now()+([30,60,120].includes(minutes)?minutes:60)*60000;
@@ -190,11 +192,45 @@ export class DiagramRoom {
     else this.sync(ws,u);
     this.members();
   }
+  // Published diagrams have their own protocol. A viewing ticket never
+  // authorizes writes, meeting admission, history requests or revocation.
+  sharedLink(ws,a,m) {
+    const r=this.room,now=Date.now();
+    if(!r && a.create && m.type==='publish' && now-a.time<=20000) {
+      if(!secret(m.key)||!secret(m.ticket)||m.key===m.ticket)return stop(ws,'invalid');
+      const days=[1,3,7].includes(m.days)?m.days:7;
+      const until=now+days*86400000;
+      const next={shared:true,until,key:m.key,ticket:m.ticket,data:validate(m.data)};
+      this.save(next);this.room=next;
+      this.ctx.waitUntil(this.ctx.storage.setAlarm(until));
+      ws.serializeAttachment({publisher:true});
+      return send(ws,{type:'published',until});
+    }
+    if(!r?.shared)return stop(ws,'expired');
+    if(m.type==='watch' && m.ticket===r.ticket && !a.publisher){
+      if(this.ctx.getWebSockets().filter(s=>s.deserializeAttachment()?.watching).length>=24)
+        return stop(ws,'full');
+      ws.serializeAttachment({watching:true});
+      return send(ws,{type:'snapshot',until:r.until,data:r.data});
+    }
+    if(m.type==='manage' && m.key===r.key && !a.watching) {
+      ws.serializeAttachment({publisher:true});
+      return send(ws,{type:'managed',until:r.until});
+    }
+    if(!a.publisher)return stop(ws,'expired');
+    if(m.type==='revoke')return this.finish();
+    if(m.type!=='replace')return stop(ws,'invalid');
+    const next={...r,data:validate(m.data)};
+    this.save(next);this.room=next;
+    for(const peer of this.ctx.getWebSockets())if(peer.deserializeAttachment()?.watching)
+      send(peer,{type:'snapshot',until:r.until,data:next.data});
+    send(ws,{type:'published',until:r.until});
+  }
   webSocketMessage(ws,raw) {
     const r=this.room,a=ws.deserializeAttachment();
     if(r && Date.now()>=r.until) return this.finish();
-    if(raw==='ping' && a.uid) { send(ws,{type:'pong'});return; }
-    if(typeof raw!=='string'||raw.length>1250000||(!a.create&&!a.uid&&raw.length>1024)) return stop(ws,'size');
+    if(raw==='ping' && (a.uid||a.watching||a.publisher)) { send(ws,{type:'pong'});return; }
+    if(typeof raw!=='string'||raw.length>1250000||(!a.create&&!a.uid&&!a.publisher&&raw.length>1024)) return stop(ws,'size');
     const now=Date.now();
     if(!a.start || now-a.start>=1000) {a.start=now;a.count=0;}
     if(++a.count>35) return stop(ws,'rate');
@@ -202,6 +238,7 @@ export class DiagramRoom {
     let u;
     try {
       const m=JSON.parse(raw);
+      if(r?.shared||m.type==='publish')return this.sharedLink(ws,a,m);
       if(!a.uid && m.type==='hello') return this.hello(ws,a,m);
       u=r?.users.find(p=>p.id===a.uid && p.conn===a.conn);
       if(!u) return stop(ws,'expired');

@@ -101,6 +101,21 @@
  #shareDialog.version-view footer .btn{padding:0 8px}
  .version-top{flex-wrap:wrap}
 }
+#shareDialog .live-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+#shareDialog .live-modes button{border:1px solid var(--line);border-radius:11px;font:inherit;font-weight:650;background:var(--card);color:var(--ink);padding:12px 3px;cursor:pointer}
+#shareDialog .live-modes button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--card));box-shadow:inset 0 0 0 1px var(--accent)}
+#shareDialog .live-modes small{margin-top:4px;font-size:12px;font-weight:400}
+#shareDialog .meeting-pass{margin-top:10px}
+#linkManagement{margin-top:12px;font-size:14px}
+#linkManagement summary{cursor:pointer;color:var(--accent);font-weight:600}
+#shareDialog .link-create,#shareDialog .link-tools{display:flex;align-items:end;gap:8px}
+#shareDialog .link-create label,#shareDialog .link-tools input{flex:1;min-width:0}
+#shareDialog .link-create button{min-height:42px}
+#shareDialog .link-item{padding:12px;background:var(--chrome);border-radius:10px;margin-top:9px}
+#shareDialog .link-item small{margin:4px 0 10px}
+#shareDialog .link-tools :is(input,button){height:36px;min-height:36px;font-size:13px}
+#shareDialog .link-tools button{padding:0 8px}
+#shareDialog .link-create button:disabled,#shareDialog .link-tools button:disabled{opacity:.6}
 #shareDialog::backdrop{background:#09111e75}
 #shareDialog :is(header,footer,.live-code,.live-person,.live-buttons,.live-state,.live-file){display:flex;align-items:center;justify-content:space-between;gap:8px}
 #shareDialog header{margin-bottom:16px}
@@ -137,7 +152,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.5</title>
+<title>網路架構速繪 v1.2.6</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -659,7 +674,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.5</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.6</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -2173,7 +2188,7 @@ function setMode(m){
  if(typeof closeFly==='function')closeFly();S.armed=null;S.sel.clear();layoutVars();setTool('select');
  if(!rack&&S.fitOnExit){S.fitOnExit=false;requestAnimationFrame(fit)}
  requestAnimationFrame(()=>{layoutVars();applyView()})}
-$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);if(S.mode!=='rack')toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);if(S.mode!=='rack'&&!live?.viewing)toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
 function setTool(t){S.tool=t;S.pendingLink=null;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));cv.style.cursor=t==='laser'?'none':t==='pin'?'copy':t==='pen'||t==='hl'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';renderWorld();renderInsp()}
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#undoB').onclick=undo;$('#redoB').onclick=redo;
@@ -2882,7 +2897,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.5';
+const APP_VER='1.2.6';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3950,20 +3965,24 @@ pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const 
 function setCmdShow(on){S.cmdOn=on;LS.set('nds:cmd',on?'1':'0');$('#app').classList.toggle('nocmd',!on);requestAnimationFrame(()=>{layoutVars();renderWorld();renderInsp()})}
 
 /* ---------- storage ---------- */
+let pendingPublish=null;
 let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
 function idx(){try{return JSON.parse(LS.get('nds:index')||'[]')}catch(e){return[]}}
 function setIdx(a){LS.set('nds:index',JSON.stringify(a))}
-function saveLocal(){if(live?.guest||returnUntouched)return;const d=D();LS.set('nds:doc:'+d.id,JSON.stringify(d));LS.set('nds:last',d.id);const a=idx().filter(x=>x.id!==d.id);a.unshift({id:d.id,name:d.name,updated:d.updated});setIdx(a)}
+function saveLocal(){if(live?.guest||returnUntouched)return;const d=D();LS.set('nds:doc:'+d.id,JSON.stringify(d));LS.set('nds:last',d.id);const a=idx().filter(x=>x.id!==d.id);a.unshift({id:d.id,name:d.name,updated:d.updated});setIdx(a);
+ if(pendingPublish===d){pendingPublish=null;live?.publish(d)}
+}
 function scheduleSave(){
  if(!live?.guest)returnUntouched=false;live?.dirty();
  const d=D();d.fileInfo??=readFileInfo(d);d.fileInfo.editedAt=d.updated=Date.now();
  refreshFileInfo(d);
+ if(!live?.guest)pendingPublish=d;
  S.sampleOpen=false;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();cloudDirty=true;pushCloud()},700)}
 async function pushCloud(){if(!cloud||cloudBusy||!cloudDirty)return;cloudBusy=true;cloudDirty=false;const d=D();const data=JSON.stringify(d);
  try{if(data.length>240000){toast('這張圖太大，無法同步到帳號（仍存在本機）')}else{await cloud.db.doc(cloud.col+'/'+d.id).set({name:d.name,updated:d.updated,data});const it=cloudList.find(x=>x.id===d.id);if(it){it.updated=d.updated;it.name=d.name}else cloudList.push({id:d.id,name:d.name,updated:d.updated})}}
  catch(e){cloud.err=true}
  cloudBusy=false;updSync();if(cloudDirty)pushCloud()}
-function syncText(){if(live?.guest)return '你正在參與臨時共享。離開後會回到原圖，請自行匯出需要的副本。';return '圖面會自動儲存在這台裝置。換裝置前，請選「匯出」→「JSON 檔」備份，再到另一台選「圖面」→「匯入 JSON」還原。'}
+function syncText(){if(live?.viewing)return '僅檢視分享圖面。離開後會回到原圖。';if(live?.guest)return '你正在參與臨時共享。離開後會回到原圖，請自行匯出需要的副本。';return '圖面會自動儲存在這台裝置。換裝置前，請選「匯出」→「JSON 檔」備份，再到另一台選「圖面」→「匯入 JSON」還原。'}
 function updSync(){const el=$('#syncState');if(el)el.textContent=syncText()}
 function loadDoc(d){if(live?.active)return;returnUntouched=false;S.doc=normalize(d);S.rackKey=null;S.sel.clear();S.undo=[];S.redo=[];$('#docName').value=D().name;renderWorld();renderInsp();updUndo();requestAnimationFrame(fit);LS.set('nds:last',D().id)}
 function normalize(d){d.fileInfo=readFileInfo(d);normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
@@ -5058,6 +5077,7 @@ function updateLive(){
  const read=!!live?.readonly;
  $('#app').classList.toggle('live-read',read);
  $('#projB').disabled=!!live?.active;
+ $('#exportB').disabled=!!live?.viewing;
  $('#docName').readOnly=read;
  for(const el of $$('#pal,#cmd,#insp,#layoutB,[data-tool]:not([data-tool=select]),#fly'))el.inert=read;
  if(read){
@@ -5122,7 +5142,7 @@ function roomRefresh(first,reset,diff=[]){
   insp.addEventListener('focusout',()=>{S.refreshOnBlur=false;setTimeout(()=>{if(!insp.contains(document.activeElement))renderInsp()},0)},{once:true});
  }
  if(first&&!live.host)requestAnimationFrame(fit);
- if(!live.guest)saveLocal();
+ if(!live.guest){if(!first)pendingPublish=d;saveLocal()}
 }
 function previewVersion(svg,data){
  // Synchronous read scope for geometry helpers. Do not install a snapshot into the live board.
@@ -5211,9 +5231,9 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.5');
+  liveModule??=import('./live/client.mjs?v=1.2.6');
   const mod=await liveModule;
-  live??=mod.createLive({$,esc,toast,doc:D,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
+  live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
     selectedDevice:()=>S.sel.size===1?nodeBy([...S.sel][0])?.id||null:null,
     canvas:cv,view:()=>S.view,toWorld,inRack:()=>S.mode==='rack',laser:()=>S.mode==='disc'&&S.tool==='laser',
@@ -5226,7 +5246,7 @@ async function openLive(boot=false){
  }catch(e){liveModule=null;toast('無法載入共享工具，請重新整理後再試');console.error(e)}
 }
 $('#shareB').onclick=()=>{closePop();showMore(false);openLive()};
-window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#live=')&&!live?.active)openLive(true)});
+window.addEventListener('hashchange',()=>{if(/^#(live|view)=/.test(location.hash)&&!live?.active)openLive(true)});
 
 /* ---------- boot ---------- */
 try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}
@@ -5242,7 +5262,7 @@ const pp=LS.get('nds:panel');showPanel(narrow()?false:pp!=='0');
 updUndo();
 if(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>1){/* iPad: wait for first pencil touch to switch mode */}
 requestAnimationFrame(()=>{renderWorld();renderInsp();fit()});
-try{if(location.hash.startsWith('#live=')||sessionStorage.getItem('nds:live:1'))openLive(true)}catch{}
+try{if(/^#(live|view)=/.test(location.hash)||sessionStorage.getItem('nds:live:1')||Object.keys(localStorage).some(k=>k.startsWith('nds:publish:')))openLive(true)}catch{}
 addEventListener('pagehide',()=>{live?.flush();clearTimeout(saveT);saveLocal()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){live?.flush();clearTimeout(saveT);saveLocal();cloudDirty=true;pushCloud()}});
 }

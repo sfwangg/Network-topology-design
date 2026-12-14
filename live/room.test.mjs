@@ -36,7 +36,8 @@ test('unknown origins cannot open a socket',async()=>{
 
 // The room uses synchronous SQLite statements and WebSocket attachments.
 // Simulate eviction by recreating only the class instance.
-function harness(){
+function harness(password='test-only'){
+  const env={MEETING_PASSWORD:password};
   let alarm,fail=false;
   const db=new DatabaseSync(':memory:');
   const clients=[];
@@ -55,21 +56,89 @@ function harness(){
       async setAlarm(t){alarm=t;},async deleteAlarm(){alarm=null;},
       async deleteAll(){db.exec('DROP TABLE session; DROP TABLE versions');}
     }};
-  let room=new DiagramRoom(ctx);
-  function client(create,key,pin='123456',canPresent=true,minutes){
+  let room=new DiagramRoom(ctx,env);
+  function connect(create=false){
     let state={create,time:Date.now()};
     const socket={readyState:1,events:[],serializeAttachment(v){state=v;},deserializeAttachment(){return state;},
       send(raw){this.events.push(JSON.parse(raw));},close(){this.readyState=3;},
       post(m){return room.webSocketMessage(this,JSON.stringify(m));},
       last(t){return this.events.filter(m=>m.type===t).at(-1);}};
     clients.push(socket);
-    socket.post({type:'hello',canPresent,minutes,key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
     return socket;
   }
-  return {client,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx);},expire(){room.room.until=1;return room.alarm();},alarmAt:()=>alarm,
+  function client(create,key,pin='123456',canPresent=true,minutes,password='test-only'){
+    const socket=connect(create);
+    socket.post({type:'hello',canPresent,minutes,...(create?{password}:{}),key:key.repeat(48),ticket:'f'.repeat(48),pin,name:key,...(create?{data:capture(sample())}:{})});
+    return socket;
+  }
+  return {client,connect,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx,env);},expire(){room.room.until=1;return room.alarm();},alarmAt:()=>alarm,
     fire(due=false){if(due)room.room.due=Date.now()-1;return room.alarm();},
     failWrite(){fail=true;},empty:()=>!alarm&&!db.prepare("SELECT name FROM sqlite_master WHERE name IN ('session','versions')").get()};
 }
+
+
+test('only the meeting creator needs the configured password, missing configuration fails closed',()=>{
+  for(const password of ['',null,'wrong']){
+    const h=harness();
+    assert.equal(h.client(true,'a',undefined,true,60,password).last('closed').reason,'password');
+    assert.equal(h.client(false,'b').last('closed').reason,'code');
+  }
+  assert.equal(harness('').client(true,'a').last('closed').reason,'password');
+  const h=harness(),host=h.client(true,'a');
+  assert.equal(host.last('sync').role,'host');
+  assert.ok(!JSON.stringify(host.events).includes('test-only'));
+  assert.ok(h.client(false,'c').last('waiting'));
+  h.disconnect(host);h.reload();
+  assert.equal(h.client(false,'a').last('sync').role,'host');
+});
+
+const key='a'.repeat(48),ticket='b'.repeat(48);
+function publish(h,days=7){
+  const owner=h.connect(true);
+  owner.post({type:'publish',key,ticket,days,data:capture(sample())});
+  return owner;
+}
+test('published links have an absolute lifetime even across updates and eviction',async()=>{
+  for(const [days,expected] of [[1,1],[3,3],[7,7],[8,7],[999,7],[null,7]]){
+    const h=harness(),start=Date.now(),owner=publish(h,days);
+    const {until}=owner.last('published');
+    assert.ok(until>=start+expected*86400000 && until<=Date.now()+expected*86400000);
+    assert.equal(h.alarmAt(),until);
+    h.disconnect(owner);h.reload();
+    const viewer=h.connect();viewer.post({type:'watch',ticket});
+    assert.equal(viewer.last('snapshot').until,until);
+    assert.ok(!JSON.stringify(viewer.events).includes(key));
+    const manager=h.connect();manager.post({type:'manage',key});
+    assert.equal(manager.last('managed').until,until);
+    const data=capture(sample());data.info.name='revised';
+    manager.post({type:'replace',data,until:until+1000});
+    assert.equal(h.alarmAt(),until);
+    assert.equal(viewer.last('snapshot').data.info.name,'revised');
+    assert.equal(viewer.last('snapshot').until,until);
+    await h.expire();
+    assert.equal(viewer.last('closed').reason,'expired');
+    assert.ok(h.empty());
+  }
+});
+test('viewers cannot modify, revoke or join as meeting participants, owner can revoke immediately',async()=>{
+  const h=harness(),owner=publish(h);
+  const viewer=h.connect();viewer.post({type:'watch',ticket});
+  const data=capture(sample());data.info.name='forged';
+  for(const m of [{type:'replace',data},{type:'edit'},{type:'revoke'},{type:'manage',key:ticket},
+    {type:'hello',ticket,key,password:'test-only'},{type:'publish',key,ticket,data}]){
+    const attacker=h.connect();attacker.post({type:'watch',ticket});attacker.post(m);
+    assert.ok(attacker.last('closed'));
+    assert.ok(!attacker.last('sync'));
+  }
+  const stranger=h.connect();stranger.post({type:'watch',ticket:key});
+  assert.ok(!stranger.last('snapshot'));
+  assert.notEqual(viewer.last('snapshot').data.info.name,'forged');
+  await owner.post({type:'revoke'});
+  assert.equal(viewer.last('closed').reason,'expired');
+  assert.ok(h.empty());
+  const again=h.connect();again.post({type:'watch',ticket});
+  assert.equal(again.last('closed').reason,'expired');
+});
 
 test('room expiry is capped at two hours, including legacy requests',()=>{
   for(const [minutes,expected] of [[30,30],[60,60],[120,120],[240,120],[121,120],[undefined,60],[-1,60]]){
