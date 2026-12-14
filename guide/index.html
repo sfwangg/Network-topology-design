@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.13｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.13 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.14｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.14 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.13</span></h1>
+      <h1>使用說明 <span>v1.2.14</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -233,7 +233,8 @@
       </div>
       <h3>在機櫃模式找設備</h3>
       <p>切到上方「機櫃」，從「機櫃一覽」選 A-01。圖中應有 3 台已定位，Internet 和 AP1 留在「待配置」。若設備不在預期的機櫃，請核對位置、機櫃編號與層位。跨兩層可填 <code>U32–U33</code>，貫穿機櫃可選「前+後」。</p>
-      <p>「精簡」會合併連續空位。按空位的「展開」查看局部，或切到「全部」檢查整櫃。層位重疊時，先調整位置再交付機櫃圖。</p>
+      <p><b>兩台設備共用 1U</b>　將兩台半寬設備設成相同的位置、機櫃編號與層位，例如 A-01 的 U20。擺放位置分別選「左」和「右」，兩台就會在正面與背面並排顯示。左右以面向機櫃正面為準，選左或右都會自動占用前後兩面。</p>
+      <p>「精簡」會合併連續空位。按空位的「展開」查看局部，或切到「全部」檢查整櫃。同側重複放置或與全寬設備重疊時，機櫃圖會標紅。</p>
         <figure>
           <a class="shot" href="images/rack.png?v=1.2.12" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:660" title="另開分頁查看完整截圖">
             <img src="images/rack.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="機櫃一覽選中辦公室 A-01，正面 U22、U20、U18 分別是 FW1、Core 和 SW1。">
@@ -251,7 +252,7 @@
         </figure>
       <h3>在同一機櫃內移動設備</h3>
       <p>切到「機櫃」，在設備上按右鍵，選「移動」。機櫃會自動展開所有層位，紅色虛線會沿著設備外框順時針流動，設備上的「移動中」標籤會閃爍。若系統開啟「減少動態效果」，則保留靜態虛線與標籤。按住設備上下拖拉，在目標層位放開。拉到畫面上、下邊緣可自動捲動。完成或取消後會恢復原本的檢視。也可以按右鍵選「選擇層位」，直接點選要移到的範圍。按「取消」或 Esc 可結束移動。移動後可用 Ctrl+Z（Mac 為 ⌘Z）復原。</p>
-      <p>例如原本占用 U32–U33 的 2U 設備，可以選 U35–U36。若設備設為「前+後」，兩面都必須有連續空位。選單會停用已占用的範圍，包含依 TAG 隱藏的設備。</p>
+      <p>例如原本占用 U32–U33 的 2U 設備，可以選 U35–U36。若設備設為「前+後」，兩面都必須有連續空位。若選「左」，只需正背面的左半邊都有空位，右半邊仍可放另一台。選單會停用已占用的範圍，包含依 TAG 隱藏的設備。</p>
       <div class="pair">
         <div>
           <h3>在空位新增機櫃項目</h3>
@@ -676,7 +677,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.13 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.14 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.13
+# 網路架構速繪 v1.2.14
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.13](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.14](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -49,13 +49,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.13#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.14#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -159,13 +159,15 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 ### 查看機櫃與標記設備
 
-在「繪圖」選取設備，展開「序號與位置」，填入位置、機櫃編號、層位（如 `U12`、`U12–U13` 或 `第 3 層`），再選擇「前」、「後」或「前+後」。切到「機櫃」即可按位置和機櫃編號查看配置。可從「圖面」開啟總部＋分點範例，試看兩座機櫃。
+在「繪圖」選取設備，展開「序號與位置」，填入位置、機櫃編號、層位（如 `U12`、`U12–U13` 或 `第 3 層`）。全寬設備可選「前」、「後」或「前+後」。切到「機櫃」即可按位置和機櫃編號查看配置。
+
+兩台半寬設備共用 1U 時，填入相同的位置、機櫃編號和層位，一台選「左」，另一台選「右」。左右以面向機櫃正面為準，兩台都會占用正背面各自的半邊。機櫃圖、PowerPoint 和 Excel 會並排顯示兩台設備。同側重複放置或與全寬設備共用同一層時，會標示重疊。
 
 在機櫃正面或背面點選繪圖中的設備，即可查看「孔位對接表」。表格列出本機孔位、對接設備與對接孔位，對接設備若有機櫃資料也會列出位置。未接線的孔位標示「未接線」，已有連線但未填孔位時標示「未指定」。勾選「只看已連線」可縮短清單。按「關閉」或 Esc 可回到機櫃原本的捲動位置。需要修改設備屬性時，按表格下方的「回繪圖編輯」，也能在機櫃設備上按右鍵選擇同一項。
 
 在設備上按右鍵，選「移動」。機櫃會自動展開所有層位，紅色虛線會沿著設備外框順時針流動，設備上的「移動中」標籤會閃爍。若系統開啟「減少動態效果」，則保留靜態虛線與標籤。按住設備上下拖拉，在目標層位放開。拉到畫面上、下邊緣可自動捲動。完成或取消後會恢復原本的檢視。也可以按右鍵選「選擇層位」，直接點選要移到的範圍。
 
-設備會留在原機櫃，保留高度和擺放面。「前+後」設備必須兩面都有連續空位。放到已占用的層位會保留原位，依 TAG 隱藏的設備也計入占用。按 Esc 或「取消」可結束移動，移動後可按 Ctrl+Z（Mac 為 ⌘Z）復原。
+移動時會保留原機櫃、高度和擺放位置。「前+後」需要兩面都有連續空位。「左」或「右」只需正背面的對應半邊有空位。依 TAG 隱藏的設備也計入占用。按 Esc 或「取消」可結束移動，移動後可按 Ctrl+Z（Mac 為 ⌘Z）復原。
 
 在空位上按右鍵，可新增「層板」、「保留位」、「其他設備」或「禁止/無法 放置」。「其他設備」可輸入名稱與「占用 U 數」，預設 1U。所點層位是設備底部，往上占用同一面的連續空位。例如在 U26 新增 3U 設備，預覽會顯示 U26–U28。若空間不足，畫面會提示可用的 U 數。新增後可按右鍵選「修改名稱與 U 數」。層板、保留位和禁放標示各占 1U。這些項目可移動、刪除，會隨圖面儲存並列入 PowerPoint 和 Excel 機櫃圖，繪圖畫布不會新增節點。
 

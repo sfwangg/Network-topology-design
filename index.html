@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.13</title>
+<title>網路架構速繪 v1.2.14</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -314,8 +314,10 @@ textarea.in{min-height:72px;resize:vertical}
 #locationOptions [role=option]{padding:9px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
 #locationOptions [role=option]:hover{background:var(--hover)}
 #locationOptions [aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
-.rack-side{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:12px}
-.rack-side .tb{flex:1;justify-content:center;min-height:36px;padding:0 6px;font-size:14px}
+.rack-side{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin-bottom:4px}
+.rack-side .tb{flex:1;justify-content:center;min-width:0;min-height:36px;padding:0 3px;font-size:14px}
+.rack-side .tb[value="前+後"]{flex:1.4}
+#rackSideHint{grid-column:1/-1;margin:0 0 8px;line-height:1.5}
 .ift{display:grid;gap:4px}
 .bond-field{display:flex;align-items:center;gap:8px;margin:0 28px 3px 12px;font-size:12px;font-weight:650;color:var(--accent)}
 .bond-field .in{flex:1;min-width:0;padding:7px 6px}
@@ -594,6 +596,14 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-bay:before,.rack-bay:after{content:"";position:absolute;top:0;bottom:0;width:6px;background:radial-gradient(circle,#111c29 2px,transparent 2.5px) center/6px 12px}
 .rack-bay:before{left:-9px}.rack-bay:after{right:-9px}
 .rack-bay.empty{background:repeating-linear-gradient(90deg,#202d3e 0 2px,transparent 2px 6px) center/60% 8px no-repeat,#151f2c}
+.rack-bay[data-half]{width:50%;justify-self:start}
+.rack-bay[data-half="左"]{border-right:0;padding-right:2px}
+.rack-bay[data-half="右"]{justify-self:end;border-left:0;padding-left:2px}
+.rack-bay[data-half="左"]:after,.rack-bay[data-half="右"]:before,.rack-bay[data-half] :is(.rack-vents,.rack-units){display:none}
+.rack-bay[data-half] .rack-device{padding-inline:6px;gap:4px;border-left-width:4px}
+.rack-bay[data-half] :is(em,strong){flex:none}
+.rack-bay[data-half] .rack-device.clash :is(em,svg:not(.rack-march)){display:none}
+.rack-vacant{align-self:center;text-align:center;font-size:12px;color:#b8c9df}
 .rack-device{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:1px 12px;border:0;border-left:6px solid var(--device);border-radius:4px;text-align:left;background:linear-gradient(#f1f5f9,#cbd5e1);color:#152236;box-shadow:inset 0 0 0 1px #fff5}
 .rack-device:hover{background:#fff;box-shadow:inset 0 0 0 2px #60a5fa}
 .rack-device.clash{color:#8c1522;background:#ffe4e6;border-left-color:#c51d32;box-shadow:inset 0 0 0 2px #e34c5b}
@@ -652,6 +662,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-moving :is(em,strong,.rack-vents,.rack-tags){display:none}
 #rackView .dragging .rack-moving{cursor:grabbing;opacity:.4}
 .rack-preview{position:absolute;inset:2px 10px 3px;z-index:1;pointer-events:none;display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:5px;padding:0 12px;font-size:14px;box-shadow:0 3px 10px #0004}
+.rack-preview[data-half="左"]{right:calc(50% + 2px)}
+.rack-preview[data-half="右"]{left:calc(50% + 2px)}
 .rack-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .rack-preview.blocked{background:#fee2e2e6}
 .rack-preview.blocked:after{content:"已占用"}
@@ -694,6 +706,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 }
 @media(max-width:600px){
  .rack-frame{--axis:32px;--gutter:4px;min-width:calc(var(--faces)*132px + 32px)}
+ .rack-frame:has([data-half]){min-width:calc(var(--faces)*164px + 40px)}
+ .rack-bay[data-half] .rack-device{padding-inline:3px;gap:2px}
  .rack-u{font-size:11px}
  .rack-face{padding:10px 6px;font-size:13px}
  .rack-units,.rack-bay:before,.rack-bay:after{display:none}
@@ -708,7 +722,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.13</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.14</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -782,7 +796,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.13" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.13" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.14" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.14" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2413,7 +2427,11 @@ function rackSpan(value){
  const a=+m[1],b=+(m[2]||m[1]);
  return a&&b?{lo:Math.min(a,b),hi:Math.max(a,b)}:null;
 }
-const rackDeviceFaces=n=>n.rackSide==='前+後'?['front','back']:n.rackSide==='前'?['front']:n.rackSide==='後'?['back']:['unknown'];
+// Left and right are half-width, full-depth placements, viewed from the front.
+const rackHalf=n=>n.rackSide==='左'||n.rackSide==='右'?n.rackSide:'';
+const rackDeviceFaces=n=>(rackHalf(n)||n.rackSide==='前+後')?['front','back']:n.rackSide==='前'?['front']:n.rackSide==='後'?['back']:['unknown'];
+const rackPlacement=n=>rackHalf(n)?n.rackSide+'（前+後）':n.rackSide;
+const rackWidthsOverlap=(a,b)=>!rackHalf(a)||!rackHalf(b)||a.rackSide===b.rackSide;
 // These items occupy rack space without adding network nodes or interfaces.
 const rackKinds={
  shelf:{label:'層板',color:'#58697e',icon:'M3 5v13h18V5M3 14h18M7 9h10'},
@@ -2435,7 +2453,7 @@ function blockedRackRange(n){
  const span=rackSpan(n.rackUnit);
  if(!span)return false;
  return (D().rackExtras||[]).some(x=>{
-  if(x.rackKind!=='blocked'||rackKey(x)!==rackKey(n)||!rackDeviceFaces(n).some(f=>rackDeviceFaces(x).includes(f)))return false;
+  if(x.rackKind!=='blocked'||rackKey(x)!==rackKey(n)||!rackWidthsOverlap(n,x)||!rackDeviceFaces(n).some(f=>rackDeviceFaces(x).includes(f)))return false;
   const b=rackSpan(x.rackUnit);
   return b&&span.lo<=b.hi&&b.lo<=span.hi;
  });
@@ -2463,13 +2481,26 @@ function rackInventory(nodes){
    for(const face of faces){
     const occupants=rack.slots.get(u)[face];
     if(!occupants.length)rack.used[face]++;
-    if(occupants.length===1&&face!=='unknown')rack.overlaps.push(rackFaces[face]+' U'+u);
     occupants.push(item);
    }
   }
  });
  const compare=(a,b)=>a.localeCompare(b,'zh-Hant',{numeric:true});
  const racks=[...groups.values()].sort((a,b)=>compare(a.location,b.location)||compare(a.id,b.id));
+ for(const rack of racks)for(const [u,slot] of rack.slots){
+  slot.bays={};
+  for(const face of visibleRackFaces(rack)){
+   const all=slot[face];
+   // A full-width item conflicts with either half. Keep it visible only once.
+   const sides=all.length&&all.every(({n})=>rackHalf(n))?['左','右']:[''];
+   slot.bays[face]=sides.map(side=>{
+    const items=side?all.filter(({n})=>n.rackSide===side):all;
+    const clash=face!=='unknown'&&items.length>1;
+    if(clash)rack.overlaps.push(rackFaces[face]+' U'+u+(side?' '+side+'側':''));
+    return {side,items,clash};
+   });
+  }
+ }
  return {racks,pending};
 }
 // Retain a slot beside each device and collapse only long runs of unused units.
@@ -2483,20 +2514,26 @@ function rackRows(rack,full){
   if(start-u<=3){for(let i=start;i>u;i--)rows.push({u:i});continue}
   rows.push({u:start},{u:start-1,low:u+2},{u:u+1});
  }
+ // Merge multi-U devices independently on each side, even when their neighbours change.
+ for(const face of visibleRackFaces(rack)){
+  let previous=[];
+  for(const row of rows){
+   const bays=row.slot?.bays[face]||[{side:'',items:[],clash:false}];
+   row.bays??={};
+   row.bays[face]=bays.map(bay=>({...bay,run:1}));
+   previous=row.bays[face].map((bay,j)=>{
+    const prev=previous[j],items=bay.items;
+    if(items.length&&prev?.side===bay.side&&prev.items.length===items.length&&items.every((x,k)=>prev.items[k]===x)){
+     prev.run++;bay.run=0;return prev;
+    }
+    return bay;
+   });
+  }
+ }
  return rows;
 }
 function rackModel(n){if(rackKind(n))return n.rackKind==="custom"?rackKinds.custom.label:"";return modelBy(n.type,n.model)?.n||TYPES[n.type]?.label||n.type}
 const visibleRackFaces=rack=>rack.used.unknown?['front','back','unknown']:['front','back'];
-// A device spans consecutive units only while the entire set of occupants is identical.
-function rackRun(rows,i,face){
- const occupants=rows[i].slot?.[face];
- if(!occupants?.length)return 1;
- const same=r=>r?.slot?.[face].length===occupants.length&&occupants.every((x,k)=>r.slot[face][k]===x);
- if(same(rows[i-1]))return 0;
- let end=i+1;
- while(same(rows[end]))end++;
- return end-i;
-}
 function rackTags(n){
  const chips=tagChips(n,false);
  return chips?`<span class="rack-tags">${chips}</span>`:'';
@@ -2504,36 +2541,37 @@ function rackTags(n){
 function rackDevice(item,face,conflict,excluded){
  const {n,index,span}=item,kind=rackKind(n),model=rackModel(n),units=rackUnitLabel(span.lo,span.hi);
  if(excluded?.has(n.id))return `<div class="rack-occupied">已占用（TAG 隱藏）${conflict?'<strong>重疊</strong>':''}</div>`;
- const label=[n.name,model,units,n.rackSide||rackFaces[face],conflict?'層位重疊':'',n.sn?'S/N '+n.sn:'',...deviceTags(n)].filter(Boolean).join(' · ');
+ const label=[n.name,model,units,rackPlacement(n)||rackFaces[face],conflict?'層位重疊':'',n.sn?'S/N '+n.sn:'',...deviceTags(n)].filter(Boolean).join(' · ');
  return `<button class="rack-device${conflict?' clash':''}" data-rack-edit="${index}" ${kind?'data-kind="'+esc(n.rackKind)+'"':''} style="--device:${kind?.color||TYPES[n.type]?.color||'var(--accent)'}" title="${esc(label)}" aria-label="${esc(label)}，${kind?'管理機櫃項目':'查看孔位對接表'}">
   ${kind?rackIcon(kind):''}
   <span class="rack-identity"><span class="rack-name"><b>${esc(n.name)}</b>${model?`<small>${esc(model)}</small>`:''}</span>${rackTags(n)}</span>
-  ${conflict?'<strong>重疊</strong>':n.rackSide==='前+後'?'<em>前+後</em>':''}
+  ${rackHalf(n)?`<em>${rackHalf(n)}</em>`:n.rackSide==='前+後'?'<em>前+後</em>':''}
+  ${conflict?'<strong>重疊</strong>':''}
   <span class="rack-vents" aria-hidden="true"></span><span class="rack-units">${units}</span>
  </button>`;
 }
 function rackElevation(rack,full,excluded){
  const rows=rackRows(rack,full),faces=visibleRackFaces(rack);
  const headers=faces.map(face=>`<div class="rack-face ${face}">${rackFaces[face]}<span>${rack.used[face]}U</span></div>`).join('');
- const tracks=rows.map(({slot})=>slot?`minmax(${Math.max(...faces.map(f=>slot[f].length))*48}px,auto)`:full?'48px':'32px');
+ const tracks=rows.map(({slot,bays})=>slot?`minmax(${Math.max(...faces.flatMap(f=>bays[f].map(b=>b.items.length)))*48}px,auto)`:full?'48px':'32px');
  let cells='';
- rows.forEach(({u,slot,low},i)=>{
+ rows.forEach(({u,bays,low},i)=>{
   const row=i+1;
   if(low){
    cells+=`<button class="rack-gap" style="grid-row:${row}" data-rack-full="1" data-gap="${u}" title="展開所有層位">U${u} – U${low}　空位 ${u-low+1}U <span>展開</span></button>`;
    return;
   }
   cells+=`<div class="rack-u" data-u="${u}" style="grid-row:${row};grid-column:1">U${u}</div>`;
-  faces.forEach((face,j)=>{
-   const occupants=slot?.[face]||[],col=j+2;
-   if(!occupants.length){
-    cells+=`<div class="rack-bay empty" data-face="${face}" data-unit="${u}" style="grid-row:${row};grid-column:${col}" aria-hidden="true"></div>`;
+  faces.forEach((face,j)=>bays[face].forEach(({items,side,run,clash})=>{
+   if(!run)return;
+   const style=`grid-row:${row}/span ${run};grid-column:${j+2}`;
+   if(!items.length&&!side){
+    cells+=`<div class="rack-bay empty" data-face="${face}" data-unit="${u}" style="${style}" aria-hidden="true"></div>`;
     return;
    }
-   const run=rackRun(rows,i,face);if(!run)return;
-   const clash=face!=='unknown'&&occupants.length>1;
-   cells+=`<div class="rack-bay ${face}" style="grid-row:${row}/span ${run};grid-column:${col}">${occupants.map(x=>rackDevice(x,face,clash,excluded)).join('')}</div>`;
-  });
+   const content=items.length?items.map(x=>rackDevice(x,face,clash,excluded)).join(''):`<span class="rack-vacant">${side}側空位</span>`;
+   cells+=`<div class="rack-bay ${face}" ${side?'data-half="'+side+'"':''} style="${style}">${content}</div>`;
+  }));
  });
  return `<div class="rack-frame${rack.used.unknown?' has-unknown':''}" style="--faces:${faces.length}">
   <div class="rack-head"><span>層位</span>${headers}</div>
@@ -2548,7 +2586,7 @@ function rackPending(items,excluded){
  if(items.length&&!shown.length)return '<p class="hint">這些設備已依 TAG 隱藏，可從「顯示」選單重新勾選。</p>';
  return shown.map(({n,index,span})=>{
   const reason=rackMissingReason(n,span);
-  const info=[rackModel(n),n.location,n.rackId,n.rackUnit,n.rackSide].filter(Boolean).join(' · ');
+  const info=[rackModel(n),n.location,n.rackId,n.rackUnit,rackPlacement(n)].filter(Boolean).join(' · ');
   return `<button class="rack-pending" data-rack-edit="${index}"><span><b>${esc(n.name)}</b><small>${esc(info)}</small>${rackTags(n)}</span><span>${reason}</span><span aria-hidden="true">›</span></button>`;
  }).join('');
 }
@@ -2560,14 +2598,14 @@ function rackCount(items,excluded){
 function rackContent(rack,pending,hasRacks,excluded,full=S.rackFull){
  if(!rack)return `<div class="rack-title"><h2>${D().nodes.length?'待配置設備':'圖面尚無設備'}</h2>
   <div class="acts">${hasRacks?'':'<button class="btn sm" data-rack-sample>另開機櫃範例圖</button>'}<button class="btn sm pri" data-rack-draw>回到繪圖</button></div></div>
-  <p class="rack-tip">${D().nodes.length?'點選設備可回到繪圖，在「序號與位置」填入機櫃編號和層位（例如 U12 或 U12–U13），再選擇前後面。':'先在「繪圖」新增設備，展開「序號與位置」填寫機櫃資料。'}</p>
+  <p class="rack-tip">${D().nodes.length?'點選設備可回到繪圖，在「序號與位置」填入機櫃編號和層位（例如 U12 或 U12–U13），再選擇擺放位置。':'先在「繪圖」新增設備，展開「序號與位置」填寫機櫃資料。'}</p>
   <div class="rack-list">${rackPending(pending,excluded)}</div>`;
  const {items,overlaps,used,missing}=rack;
  return `<div class="rack-title">
   <div><div class="rack-location">${esc(rack.location||'未填位置')}</div><h2>${esc(rack.id)} <span>${rackSummary(items,excluded)}已定位</span></h2></div>
   ${items.length?`<div class="seg" role="group" aria-label="顯示層位"><button class="tb" data-rack-full="0" aria-pressed="${!full}">精簡</button><button class="tb" data-rack-full="1" aria-pressed="${!!full}">全部 ${rack.top}U</button></div>`:''}
  </div>
- <p class="rack-tip">點選設備可查看孔位對接表，按右鍵可移動或回繪圖編輯。在空位按右鍵可新增層板、保留位、其他設備或「禁止/無法 放置」。${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
+ <p class="rack-tip">點選設備可查看孔位對接表，按右鍵可移動或回繪圖編輯。在整層空位按右鍵可新增層板、保留位、其他設備或「禁止/無法 放置」。${items.some(({n})=>rackHalf(n))?'左右以機櫃正面為準，半寬設備同時占用正背面。':''}${used.unknown?'未指定前後的設備另列，不計入正面或背面。':''}</p>
  ${overlaps.length?`<div class="rack-warning" role="status"><b>層位重疊</b>　${overlaps.slice(0,6).join('、')}${overlaps.length>6?' 等 '+overlaps.length+' 處':''}</div>`:''}
  ${items.length?rackElevation(rack,full,excluded):''}
  ${missing.length?`<h3>待補層位（${rackCount(missing,excluded)}）</h3><div class="rack-list">${rackPending(missing,excluded)}</div>`:''}`;
@@ -2632,7 +2670,7 @@ function rackPortTable(rows){
  <tbody>${rows.map(({name,logical,link})=>{
   if(!link)return `<tr class="idle"><th scope="row">${esc(name)}</th><td colspan="2">${esc(logical||'未接線')}</td></tr>`;
   const {peer,remote,kind}=link;
-  const placement=peer&&[peer.location,peer.rackId,peer.rackUnit,peer.rackSide].filter(Boolean).join(' · ');
+   const placement=peer&&[peer.location,peer.rackId,peer.rackUnit,rackPlacement(peer)].filter(Boolean).join(' · ');
   const type=kind==='vpn'?'VPN':kind==='stack'?'堆疊':kind==='ha'?'HA':'';
   return `<tr class="wired"><th scope="row">${esc(name)}${type?'<small>'+type+'</small>':''}</th>
    <td><b>${esc(peer?peer.name||'未命名設備':'找不到設備')}</b>${placement?'<small>'+esc(placement)+'</small>':''}</td>
@@ -2641,7 +2679,7 @@ function rackPortTable(rows){
 }
 function showRackPorts(n){
  const dialog=$('#rackPorts'),rows=rackPortRows(n),wired=rows.filter(r=>r.link);
- const meta=[rackModel(n),n.location,n.rackId,n.rackUnit,n.rackSide].filter(Boolean).join(' · ');
+ const meta=[rackModel(n),n.location,n.rackId,n.rackUnit,rackPlacement(n)].filter(Boolean).join(' · ');
  closePop();
  dialog.innerHTML=`<header><div><h2 id="rackPortsTitle">${esc(n.name||'未命名設備')} · 孔位對接表</h2>
   <div class="hint">${esc(meta)}</div></div><button class="tb" aria-label="關閉孔位對接表" autofocus>×</button></header>
@@ -2677,7 +2715,7 @@ function rackMoveOptions(n){
  let blocked=0;
  for(let u=rack.top;u>=1;u--){
   const slot=rack.slots.get(u);
-  if(slot&&faces.some(face=>slot[face].some(item=>item.n!==n)))blocked=u;
+  if(slot&&faces.some(face=>slot[face].some(item=>item.n!==n&&rackWidthsOverlap(n,item.n))))blocked=u;
   const hi=u+height-1;
   if(hi<=rack.top)options.push({lo:u,label:rackUnitLabel(u,hi),current:u===span.lo,busy:blocked>=u&&blocked<=hi});
  }
@@ -2710,7 +2748,7 @@ function rackMovePicker(n){
  const current=choices.find(o=>o.current);
  const available=choices.some(o=>!o.current&&!o.busy);
  return `<div class="rack-move-head"><b>移動 ${esc(n.name)}</b><button type="button" class="btn sm" data-cancel>取消</button></div>
-  <div class="hint">${esc([n.location,n.rackId,n.rackSide||'未指定前後',current.label].filter(Boolean).join(' · '))}</div>
+  <div class="hint">${esc([n.location,n.rackId,rackPlacement(n)||'未指定前後',current.label].filter(Boolean).join(' · '))}</div>
   <div class="hint">${available?'點選新層位即可移動。':'此機櫃沒有足夠的連續空位。'}</div>
   <div class="rack-destinations" role="group" aria-label="選擇新層位">${choices.map(o=>`<button type="button" data-unit="${o.lo}"${o.current?' disabled aria-current="true"':o.busy?' disabled':''}>${o.label}${o.current?'<small>目前</small>':o.busy?'<small>已占用</small>':''}</button>`).join('')}</div>`;
 }
@@ -2749,7 +2787,8 @@ function armRackDrag(n,face,source){
  const previews=rackDeviceFaces(n).map(f=>{
   const p=document.createElement('div');
   p.className='rack-preview';p.hidden=true;p.setAttribute('aria-hidden','true');
-  p.style.gridColumn=$('.rack-bay.'+f+' '+selector,grid).parentElement.style.gridColumn;
+  if(rackHalf(n))p.dataset.half=rackHalf(n);
+  p.style.gridColumn=$('.rack-bay.'+f+' '+selector,grid).parentElement.style.gridColumnStart+' / span 1';
   p.innerHTML='<span>'+esc(n.name)+'</span>'+rackMoveFrame;
   grid.appendChild(p);return p;
  });
@@ -2842,7 +2881,7 @@ function rackExtraRange(rack,face,u,height,existing){
  for(let i=u;i<=hi;i++){
   if(i>rack.top)return {error:'超出機櫃頂端 U'+rack.top+'，最多 '+(rack.top-u+1)+'U'};
   const slot=rack.slots.get(i);
-  if(slot&&faces.some(f=>slot[f].some(item=>item.n!==existing))){
+  if(slot&&faces.some(f=>slot[f].some(item=>item.n!==existing&&(!existing||rackWidthsOverlap(existing,item.n))))){
    return {error:'U'+i+' 已占用'+(i>u?'，最多 '+(i-u)+'U':'')};
   }
  }
@@ -3038,7 +3077,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.13';
+const APP_VER='1.2.14';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3059,7 +3098,7 @@ function pinPanel(p){const [st,col]=PIN_ST[p.status]||PIN_ST.open;
  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="pinlist">← 回討論紀錄</button><button class="btn sm warn" data-a="del">刪除討論點</button></div>`}
 function discObjPanel(o){const k=kindOf(o);const pins=D().disc.pins.filter(p=>p.target===o.id).sort((a,b)=>a.num-b.num);let body='';
  if(k==='node'){const m=modelBy(o.type,o.model);const r=roleOf(o);const notes=D().ifNoteShow!==false;const ifs=orderedIfs(o).filter(i=>ifFilled(i,notes));const nl=Math.max(4,...ifs.map(i=>i.n.length));
-  const placement=[o.location&&'位置 '+o.location,o.rackId&&'機櫃編號 '+o.rackId,o.rackUnit&&'機櫃層位 '+o.rackUnit,o.rackSide&&'擺放位置 '+o.rackSide].filter(Boolean).join(' · ');
+  const placement=[o.location&&'位置 '+o.location,o.rackId&&'機櫃編號 '+o.rackId,o.rackUnit&&'機櫃層位 '+o.rackUnit,o.rackSide&&'擺放位置 '+rackPlacement(o)].filter(Boolean).join(' · ');
   body=`<h2>${esc(o.name)}</h2><div class="hint">${esc(TYPES[o.type].label)}${m?' · '+esc(m.n):''}${o.sn?' · S/N '+esc(o.sn):''}${o.ver?' · 版本 '+esc(o.ver):''}${r?' · '+esc(groupOf(o).name+' '+r.label):''}</div>
   ${placement?`<div class="hint" style="overflow-wrap:anywhere">${esc(placement)}</div>`:''}
   <div class="device-tags">${tagChips(o,false)}</div>
@@ -3401,10 +3440,11 @@ function nodePanel(n){
    <label class="f"><span>機櫃層位</span><input class="in mono" data-f="rackUnit" value="${esc(n.rackUnit)}" placeholder="U12–U13"></label>
    <div class="f rack-side">
     <span id="rackSideLabel">擺放位置</span>
-    <div class="seg" role="group" aria-labelledby="rackSideLabel" title="再按一次已選的項目即可清除">
-     ${['前','後','前+後'].map(side=>`<button type="button" class="tb" data-a="rackSide" value="${side}" aria-pressed="${n.rackSide===side}">${side}</button>`).join('')}
+    <div class="seg" role="group" aria-labelledby="rackSideLabel" aria-describedby="rackSideHint" title="再按一次已選的項目即可清除">
+     ${['前','後','前+後','左','右'].map(side=>`<button type="button" class="tb" data-a="rackSide" value="${side}" aria-pressed="${n.rackSide===side}">${side}</button>`).join('')}
     </div>
    </div>
+   <div class="hint" id="rackSideHint">左、右各占半寬，同時占用前後兩面。左右以正面為準。</div>
   </div>
  </details>`;
  // interfaces
@@ -4113,7 +4153,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.13" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.14" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -4324,28 +4364,28 @@ function addRackSlide(pptx,rack,fontFace){
   text('U'+u,left,y0+i*dy+pad,axis,dy-2*pad,rowFont,{objectName:'層位 U'+u,bold:mark,color:mark?ink:muted,fill:{color:mark?'D4E1F0':u%2?'F3F6FA':'E9EFF6'}});
  });
  faces.forEach((face,j)=>{
-  const x=left+axis+gap+(col+gap)*j,inner=x+rail,w=col-2*rail;
+  const x=left+axis+gap+(col+gap)*j,faceWidth=col-2*rail;
   const label=rackFaces[face],sideName=face==='unknown'?label:label+'　'+rack.used[face]+'U';
   text(sideName,x,.54,col,.36,12,{objectName:'Panel heading',bold:true,fill:{color:navy},color:face==='unknown'?'FFDA95':'FFFFFF'});
   box(x,y0,rail,bottom-y0,muted,label+'左立柱');
   box(x+col-rail,y0,rail,bottom-y0,muted,label+'右立柱');
   box(x,bottom,col,.06,navy,label+'底座');
-  rows.forEach(({u,slot},i)=>{
-   const run=rackRun(rows,i,face);
+  rows.forEach(({u,bays},i)=>bays[face].forEach(({side,items:occupants,clash:conflict,run})=>{
    if(!run)return;
-   const occupants=slot?.[face]||[],y=y0+i*dy+pad,h=dy*run-2*pad;
+   const w=side?(faceWidth-.035)/2:faceWidth,inner=x+rail+(side==='右'?w+.035:0);
+   const y=y0+i*dy+pad,h=dy*run-2*pad;
    if(!occupants.length){
     // Draw the grid explicitly. Subpixel white gaps disappear at slideshow scale.
-    box(inner,y-pad,w,dy,u%2?'223245':'1B293A',label+'空位 U'+u,{color:muted,width:.5});
+    box(inner,y-pad,w,dy,u%2?'223245':'1B293A',label+side+'空位 U'+u,{color:muted,width:.5});
     return;
    }
    // Keep collisions on the same line so they cannot push later U positions down.
-   const {n,span}=occupants[0],multiple=occupants.length>1,conflict=face!=='unknown'&&multiple;
+   const {n,span}=occupants[0],multiple=occupants.length>1;
    const accent=conflict?red:(rackKind(n)?.color||TYPES[n.type]?.color||'#475569').slice(1);
    const fill={color:conflict?'FFE4E6':u%2?'EFF4FA':'E2EAF3'},range=multiple?units(u-run+1,u):units(span.lo,span.hi);
-   const status=conflict?'重疊':n.rackSide==='前+後'?'前+後':'';
+   const status=conflict?side+'重疊':side||(n.rackSide==='前+後'?'前+後':'');
    const right=[status,range].filter(Boolean).join('  ');
-   const name=occupants.map(({n})=>n.name||rackKind(n)?.label||TYPES[n.type]?.label||'未命名設備').join('、');
+   const name=occupants.map(({n})=>(!side&&rackHalf(n)?rackHalf(n)+' ':'')+(n.name||rackKind(n)?.label||TYPES[n.type]?.label||'未命名設備')).join('、');
    const model=multiple?'':rackModel(n),size=run>1?Math.min(10,rowFont*run):rowFont,small=Math.min(8,size);
    const rightW=Math.min(w*.45,measure(right,small)+.2),labelW=w-rightW-.06;
    const available=labelW-.18;
@@ -4356,8 +4396,8 @@ function addRackSlide(pptx,rack,fontFace){
    box(inner,y,.06,h,accent,label+' '+range+' 設備色標');
    // PptxGenJS 4.0.1 uses left, right, bottom, top for text box margins.
    text(content,inner+.06,y,labelW,h,fontSize,{objectName:label+' '+name,align:'left',margin:[6,3,0,0],fill,color:conflict?red:ink});
-   text(right,inner+w-rightW,y,rightW,h,small,{bold:true,color:conflict?red:muted,fill,objectName:label+' '+range});
-  });
+   text(right,inner+w-rightW,y,rightW,h,sizeToFit(right,small,rightW-.04),{bold:true,color:conflict?red:muted,fill,objectName:label+side+' '+range});
+  }));
  });
 }
 
@@ -4498,7 +4538,7 @@ async function exportPPTX(){
  const incomplete=pending.filter(({n})=>rackText(n.rackId)||rackText(n.rackUnit)||rackText(n.rackSide));
  if(incomplete.length){
   const rows=[['設備','位置','機櫃編號','層位','擺放位置','待補項目'].map(hdr)];
-  for(const {n,span} of incomplete)rows.push([n.name,rackText(n.location),rackText(n.rackId),rackText(n.rackUnit),rackText(n.rackSide),rackMissingReason(n,span)]);
+  for(const {n,span} of incomplete)rows.push([n.name,rackText(n.location),rackText(n.rackId),rackText(n.rackUnit),rackText(rackPlacement(n)),rackMissingReason(n,span)]);
   titled('機櫃資料待補').addTable(rows,tblOpt([2.3,2.2,1.6,1.8,1.5,3.13]));
  }
  const devRows=[[hdr('設備'),hdr('類型'),hdr('型號'),hdr('序號 S/N'),hdr('版本'),hdr('HA 角色'),hdr('備註')]];
@@ -4634,33 +4674,33 @@ function addRackSheet(sheet,docName,{location,racks,items},full){
   put(row,2,'層位',navy,white,true,'center');
   faces.forEach((f,j)=>span(row,cols[j],cols[j+1]-1,rackFaces[f]+'　'+rack.used[f]+'U',navy,f==='unknown'?'FFDA95':white,true));
   sheet.getRow(row++).height=21;
-  rows.forEach(({u,low,slot},i)=>{
+  rows.forEach(({u,low,bays},i)=>{
    const bg=low?'E2E8F0':i%2?'EEF3F8':'F6F8FB';
    const unit=put(row,2,low?`U${u}–U${low}`:'U'+u,bg,muted,!low,'center');
    // Extend the divider through the U label only at a boundary shared by all faces.
-   const boundary=i===rows.length-1||faces.every(f=>rackRun(rows,i+1,f)>0);
+   const boundary=i===rows.length-1||faces.every(f=>rows[i+1].bays[f].every(b=>b.run>0));
    unit.border={...(i===0?{top:black}:{}),...(boundary?{bottom:black}:{})};
    let height=low?16:18;
-   faces.forEach((face,j)=>{
-    const c=cols[j],last=cols[j+1]-1,occupants=slot?.[face]||[],run=rackRun(rows,i,face);
+   faces.forEach((face,j)=>bays[face].forEach(({side,items:occupants,run,clash})=>{
     if(!run)return;
+    const mid=Math.ceil((cols[j]+cols[j+1])/2);
+    const c=side==='右'?mid:cols[j],last=(side==='左'?mid:cols[j+1])-1;
     if(!occupants.length){
      if(low)span(row,c,last,`空位 ${u-low+1}U`,bg,muted,false);
      else for(let k=c;k<=last;k++)put(row,k,'',bg);
      rackBand(row,c,last,1);
      return;
     }
-    const clash=face!=='unknown'&&occupants.length>1;
     const text=occupants.map(({n,span})=>{
      if(clash)clashes.add(n);
      const units=rackUnitLabel(span.lo,span.hi);
-     return [clash?'重疊':'',n.name||TYPES[n.type].label,rackModel(n),n.rackSide==='前+後'?'前+後':'',units].filter(Boolean).join('　');
+     return [clash?'重疊':'',n.name||TYPES[n.type].label,rackModel(n),rackHalf(n)||(n.rackSide==='前+後'?'前+後':''),units].filter(Boolean).join('　');
     }).join('\n');
     span(row,c,last,text,clash?danger:face==='unknown'?'FFF0CC':'C8E0F5',clash?red:ink,true,'center',run);
     rackBand(row,c,last,run);
     const width=widths.slice(c-1,last).reduce((sum,v)=>sum+v,0);
     height=Math.max(height,lines(text,width)*15+4-(run-1)*18);
-   });
+   }));
    sheet.getRow(row++).height=Math.min(409,height);
   });
   row++;
@@ -4671,8 +4711,8 @@ function addRackSheet(sheet,docName,{location,racks,items},full){
  sheet.getRow(row).height=21;
  sheet.autoFilter=`B${row}:K${row+items.length}`;
  items.forEach(({n,span},i)=>{
-  const status=rackMissingReason(n,span)||(clashes.has(n)?'層位重疊':!['前','後','前+後'].includes(n.rackSide)?'未指定前後':'已配置');
-  const values=[n.rackId,n.rackUnit,n.rackSide,n.name,rackKind(n)?.label||TYPES[n.type]?.label,modelBy(n.type,n.model)?.n,n.ver,n.sn,deviceTags(n).join('、'),status];
+  const status=rackMissingReason(n,span)||(clashes.has(n)?'層位重疊':rackDeviceFaces(n)[0]==='unknown'?'未指定前後':'已配置');
+  const values=[n.rackId,n.rackUnit,rackPlacement(n),n.name,rackKind(n)?.label||TYPES[n.type]?.label,modelBy(n.type,n.model)?.n,n.ver,n.sn,deviceTags(n).join('、'),status];
   let height=14;row++;
   values.forEach((value,j)=>{
    const warn=j===9&&status!=='已配置';
@@ -5562,7 +5602,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.13');
+  liveModule??=import('./live/client.mjs?v=1.2.14');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
