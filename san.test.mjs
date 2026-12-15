@@ -50,6 +50,51 @@ function importer(){
   ].join('\n'))();
 }
 
+test('IP table controls share settings but keep independent radio groups and remember HA while hidden',()=>{
+  const {D,S}=importer(),saved=new Map(),radios=[];
+  const {controls,change}=Function('D','S','LS','$$','pushUndo','changed','refreshHaTables','renderWorld',
+    section('function ipDisplayControls(', 'function viewPop(')+
+    'return {controls:ipDisplayControls,change:changeIpDisplay};'
+  )(D,S,saved,()=>radios,()=>{},()=>{},redraw=>redraw(),()=>{});
+  for(const scope of ['panel','menu']){
+    const ui=controls(scope);
+    const group={disabled:false};
+    for(const [,name,key,value,checked] of ui.matchAll(/name="([^"]+)" data-ip-choice="(\w+)" value="(\w+)"( checked)?/g)){
+      assert.equal(name,'ip-'+scope+'-'+key);
+      radios.push({dataset:{ipChoice:key},value,checked:!!checked,closest:()=>group});
+    }
+  }
+  const selected=()=>radios.filter(r=>r.checked).map(r=>r.value);
+  const choose=i=>{radios[i].checked=true;change(radios[i])};
+  assert.equal(radios.length,10);
+  assert.deepEqual(selected(),['filled','primary','filled','primary']);
+  choose(4);
+  assert.equal(saved.get('nds:haBothIp'),'1');
+  choose(7);
+  assert.equal(D().ifMode,'none');
+  assert.deepEqual(selected(),['none','both','none','both']);
+  assert.ok(radios.filter(r=>r.dataset.ipChoice==='ha').every(r=>r.closest().disabled));
+  assert.match(controls('panel'),/<fieldset disabled>/);
+  choose(1);
+  assert.deepEqual(selected(),['all','both','all','both']);
+  assert.doesNotMatch(controls('menu'),/<fieldset disabled>/);
+  choose(8);
+  assert.equal(saved.get('nds:haBothIp'),'0');
+  assert.deepEqual(selected(),['all','primary','all','primary']);
+});
+
+test('IP table modes distinguish blank, connected and configured interfaces',()=>{
+  const {D,addNode,shownIfs}=importer();
+  const n=addNode('server',0,0,{name:'test',model:''});
+  n.ifs=[{n:'eth0'},{n:'eth1'},{n:'eth2',ip:'192.0.2.4/24'}];
+  const visible=()=>shownIfs(n,new Set(['eth1'])).map(i=>i.n);
+  assert.deepEqual(visible(),['eth1','eth2']);
+  D().ifMode='all';
+  assert.deepEqual(visible(),['eth0','eth1','eth2']);
+  D().ifMode='none';
+  assert.deepEqual(visible(),[]);
+});
+
 test('only PA and FG HA peers follow the current primary for IP table visibility',()=>{
   for(const [type,mode] of [['pa','ap'],['pa','aa'],['fg','ap'],['fg','aa'],['cp','ha'],['fw','ap']]){
     const {S,D,addNode,makeHA,roleOf,shownIfs,usedIfs}=importer();

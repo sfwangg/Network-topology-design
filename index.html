@@ -209,7 +209,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.33</title>
+<title>網路架構速繪 v1.2.34</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -459,6 +459,21 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .mi.cur{background:var(--hover);font-weight:650}
 #viewB.tag-filtered{position:relative;border-color:var(--sel);color:var(--sel)}
 #viewB.tag-filtered::after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--sel)}
+.ip-display{margin:4px 0 6px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-size:14px}
+#insp .ip-display{margin-top:14px}
+.ip-display>summary,#insp .ip-display>summary{margin:0;border:0;border-radius:10px;cursor:pointer;padding:10px 12px;font-weight:650}
+.ip-display>summary::marker{color:var(--accent)}
+.ip-display>summary:hover,.ip-display fieldset:enabled label:hover{background:var(--hover)}
+.ip-display fieldset{border:0;min-width:0;margin:0 8px;padding:0 0 6px}
+.ip-display legend{width:100%;padding:4px 4px 2px;font-size:13px;color:var(--mute);font-weight:600}
+.ip-display fieldset+fieldset legend{padding-top:8px;border-top:1px solid var(--line)}
+.ip-display fieldset:disabled{opacity:.5}
+.ip-display .ip-options{display:flex;flex-wrap:wrap;gap:0 6px}
+.ip-display label{display:flex;align-items:center;gap:7px;padding:5px 4px;min-height:36px;border-radius:7px;cursor:pointer;flex:1 0 max-content}
+.ip-display fieldset:first-of-type label:first-child{flex-basis:100%}
+.ip-display input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.ip-display label:has(:checked){color:var(--accent);font-weight:600}
+.ip-display fieldset:disabled label{cursor:default}
 .view-custom{border-top:1px solid var(--line);margin-top:6px}
 .view-custom summary{padding:11px 6px;cursor:pointer;font-weight:650}
 .view-custom summary::marker{color:var(--accent)}
@@ -832,7 +847,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.33</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.34</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -906,7 +921,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.33" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.33" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.34" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.34" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3584,7 +3599,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.33';
+const APP_VER='1.2.34';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4144,8 +4159,7 @@ function docPanel(){
  return `<h2 id="docTitle">${esc(d.name)}</h2>
  <div class="hint">${d.nodes.length} 台設備・${d.links.length} 條連線・${groups}</div>
  ${fileInfoPanel(D())}
- <h3>圖上顯示的介面</h3>
- <div class="seg" style="width:max-content">${[['filled','有填或有接線'],['all','全部（含空位）'],['none','隱藏']].map(([k,l])=>`<button class="tb" data-a="ifmode" data-m="${k}" aria-pressed="${d.ifMode===k}">${l}</button>`).join('')}</div>
+ ${ipDisplayControls('panel')}
  <label class="chk"><input type="checkbox" data-d="rtShow"${d.rtShow?' checked':''}>圖上顯示路由表</label>
  ${checkPanel(d)}
  <h3>手寫筆顏色</h3>
@@ -4244,7 +4258,7 @@ function setDeviceIssue(o,enabled,color){
 let typing=false;
 insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
- if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
+ if(el.tagName==='SELECT'||el.type==='checkbox'||el.dataset.ipChoice||el.id==='tagInput'||el.dataset.bond!=null)return;
  if(el.dataset.f==='issueText'&&(S.mode!=='disc'||kindOf(o)!=='node'))return;
  if(o&&rackFields.includes(el.dataset.f)){
   // A partial value (e.g. U2 on the way to U25) may temporarily be forbidden.
@@ -4307,6 +4321,7 @@ insp.addEventListener('keydown',e=>{
  if((e.target.dataset.bond!=null||e.target.dataset.ff==='n')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
 });
 insp.addEventListener('change',e=>{
+ if(e.target.dataset.ipChoice)return changeIpDisplay(e.target);
  const el=e.target;const o=byId([...S.sel][0]);
  if(o?.ifs&&o.type!=='sansw'&&(el.dataset.bond!=null||el.dataset.ff==='n'||el.dataset.ff==='vlan')){commitBond(o,el);return}
  if(el.dataset.d==='rtShow'){pushUndo();D().rtShow=el.checked;changed(false);return}
@@ -4415,7 +4430,6 @@ insp.addEventListener('click',e=>{
   case 'selpin':S.sel=new Set([b.dataset.id]);renderWorld();renderInsp();break;
   case 'pinlist':S.sel.clear();renderWorld();renderInsp();break;
   case 'addpin':{pushUndo();const p=addPinFor(o);S.sel=new Set([p.id]);changed();setTimeout(()=>{const f=$('#insp [data-focus]');if(f)f.focus()},40);break}
-  case 'ifmode':pushUndo();if(b.dataset.m!=='none')D().ifModeLast=b.dataset.m;D().ifMode=b.dataset.m;changed();break;
   case 'removeTag':setTags(o,deviceTags(o).filter((_,i)=>i!==+b.dataset.index));break;
   case 'issueColor':setDeviceIssue(o,true,b.value);break;
   case 'rackSide':{
@@ -4776,8 +4790,41 @@ function viewPresets(){
  };
  render();input.focus();
 }
+// Use distinct radio names so both surfaces can be open at the same time.
+function ipDisplayControls(scope){
+ const mode=D().ifMode,ha=S.haBothIp?'both':'primary';
+ const group=(key,title,choices,current,disabled=false)=>`<fieldset${disabled?' disabled':''}>
+  <legend>${title}</legend><div class="ip-options">${choices.map(([value,label])=>
+   `<label><input type="radio" name="ip-${scope}-${key}" data-ip-choice="${key}" value="${value}"${current===value?' checked':''}>${label}</label>`
+  ).join('')}</div></fieldset>`;
+ return `<details class="ip-display" open><summary>IP 表（介面與 IP）</summary>
+  ${group('mode','介面顯示方式',[['filled','有填資料或已接線'],['all','全部介面（含空白）'],['none','隱藏 IP 表']],mode)}
+  ${group('ha','PA／FG HA 顯示方式',[['primary','僅 Active／Primary'],['both','兩台都顯示']],ha,mode==='none')}
+ </details>`;
+}
+function changeIpDisplay(input){
+ const d=D(),key=input.dataset.ipChoice,value=input.value;
+ if(!input.checked)return;
+ if(key==='mode'){
+  if(value===d.ifMode)return;
+  pushUndo();
+  d.ifMode=value;
+  if(value!=='none')d.ifModeLast=value;
+  changed(false);
+ }else if(key==='ha'){
+  if(d.ifMode==='none')return;
+  S.haBothIp=value==='both';
+  LS.set('nds:haBothIp',S.haBothIp?'1':'0');
+  refreshHaTables(renderWorld);
+ }
+ // Update in place so arrow keys, focus and scroll position survive the change.
+ for(const radio of $$('[data-ip-choice]')){
+  if(radio.dataset.ipChoice===key)radio.checked=radio.value===value;
+  if(radio.dataset.ipChoice==='ha')radio.closest('fieldset').disabled=d.ifMode==='none';
+ }
+}
 function viewPop(anchor){
- const d=D(),ifOn=d.ifMode!=='none';
+ const d=D();
  const header=`<div class="view-menu" style="padding:2px 4px;min-width:min(250px,calc(100vw - 56px))">${tagOptions(d)}`;
  if(S.mode==='rack'){
   openPop(anchor,header+'<div class="hint" style="padding:6px 8px">篩選與繪圖共用。隱藏的設備仍占用層位，機櫃匯出會保留全部設備。</div></div>');
@@ -4786,8 +4833,7 @@ function viewPop(anchor){
  openPop(anchor,header+`<button class="mi" data-view-tool="search"><span>搜尋設備</span><small>Ctrl / ⌘ F</small></button>
  <button class="mi" data-view-tool="presets">顯示範本</button>
  <b style="display:block;padding:4px 6px 6px">圖上顯示</b>
- <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="if"${ifOn?' checked':''}>IP 表（介面與 IP）</label>
- <label class="chk mi" style="justify-content:flex-start;padding-left:40px${ifOn?'':';opacity:.45'}"><input type="checkbox" data-v="ifall"${d.ifMode==='all'?' checked':''}${ifOn?'':' disabled'}>連空白介面也列出</label>
+ ${ipDisplayControls('menu')}
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="bond"${d.bondShow!==false?' checked':''}>Bond 資訊（名稱、IP、VLAN/Zone、子介面 VLAN）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="ifnote"${d.ifNoteShow!==false?' checked':''}>顯示介面註記（IP 表與 Bond）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="vip"${d.vipShow!==false?' checked':''}>叢集 VIP（虛擬 IP）</label>
@@ -4797,8 +4843,6 @@ function viewPop(anchor){
  <details class="view-custom">
   <summary>客製化開關</summary>
   <label class="chk mi"><input type="checkbox" data-v="traceLinks"${S.traceLinks?' checked':''}>追蹤選取設備的直接連線</label>
-  <label class="chk mi"><input type="checkbox" data-v="haBothIp"${S.haBothIp?' checked':''}>PA／FG HA 兩台都顯示 IP 表</label>
-  <div class="hint" style="padding:0 8px 8px 40px">${ifOn?'預設只顯示 Active 或 Primary 的 IP 表。':'請先開啟上方的「IP 表（介面與 IP）」。'}</div>
   <label class="chk mi"><input type="checkbox" data-v="hideDeviceVersion"${S.hideDeviceVersion?' checked':''}>隱藏設備版本</label>
   <label class="chk mi"><input type="checkbox" data-v="mediaFrame"${S.mediaFrame!==false?' checked':''}>顯示速率與線材外框<samp aria-hidden="true">16G FC</samp></label>
   <label class="chk mi"><input type="checkbox" data-v="hideFiber"${S.hideFiber?' checked':''}>隱藏線上的「光纖」文字</label>
@@ -4808,7 +4852,7 @@ function viewPop(anchor){
  </details>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.33" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.34" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 pop.addEventListener('click',e=>{
  const tool=e.target.closest('[data-view-tool]')?.dataset.viewTool;
@@ -4816,17 +4860,16 @@ pop.addEventListener('click',e=>{
  if(tool==='presets')viewPresets();
 });
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
-pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
+pop.addEventListener('change',e=>{
+ if(e.target.dataset.ipChoice)return changeIpDisplay(e.target);
+ const v=e.target.dataset.v;if(!v)return;const d=D();
  if(v==='tag'){applyTagOptions();return}
- if(v==='if'){pushUndo();if(e.target.checked)d.ifMode=d.ifModeLast||'filled';else{d.ifModeLast=d.ifMode==='none'?'filled':d.ifMode;d.ifMode='none'}changed();viewPop($('#viewB'))}
- else if(v==='ifall'){pushUndo();d.ifMode=e.target.checked?'all':'filled';changed()}
- else if(v==='ifnote'){pushUndo();d.ifNoteShow=e.target.checked;changed()}
+ if(v==='ifnote'){pushUndo();d.ifNoteShow=e.target.checked;changed()}
  else if(v==='bond'){pushUndo();d.bondShow=e.target.checked;changed(false)}
  else if(v==='vip'){pushUndo();d.vipShow=e.target.checked;changed(false)}
  else if(v==='rt'){pushUndo();d.rtShow=e.target.checked;changed()}
  else if(v==='disc'){S.discShow=e.target.checked;LS.set('nds:disc',S.discShow?'1':'0');renderWorld()}
  else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}
- else if(v==='haBothIp'){S.haBothIp=e.target.checked;LS.set('nds:haBothIp',S.haBothIp?'1':'0');refreshHaTables(renderWorld)}
  else if(v==='hideDeviceVersion'){S.hideDeviceVersion=e.target.checked;LS.set('nds:hideDeviceVersion',S.hideDeviceVersion?'1':'0');renderWorld()}
  else if(v==='mediaFrame'){S.mediaFrame=e.target.checked;LS.set('nds:mediaFrame',S.mediaFrame?'1':'0');renderWorld()}
  else if(v==='hideFiber'){S.hideFiber=e.target.checked;LS.set('nds:hideFiber',S.hideFiber?'1':'0');renderWorld()}
@@ -7316,7 +7359,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.33');
+  liveModule??=import('./live/client.mjs?v=1.2.34');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

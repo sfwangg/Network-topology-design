@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.33｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.33 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.34｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.34 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.33</span></h1>
+      <h1>使用說明 <span>v1.2.34</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -498,7 +498,11 @@
       <h2><span>09</span>進階繪圖與 HA</h2>
       <h3>顯示 PA 或 FG 的 HA 介面 IP 表</h3>
       <p>Palo Alto 預設只在 Active 或 Active-Primary 顯示 IP 表，FortiGate 預設只在 Primary 顯示。按「切換主備」後，IP 表會跟著新主機顯示。點選備機仍可查看其介面資料。</p>
-      <p>要同時顯示兩台，先確認「顯示」中的「IP 表（介面與 IP）」已開啟，再展開「客製化開關」，勾選「PA／FG HA 兩台都顯示 IP 表」。這個選項預設不勾選，不影響兩台設備的設定同步、路由表或其他廠牌的 HA。</p>
+      <p>開啟「顯示」→「IP 表（介面與 IP）」。在繪圖模式下，也可點選畫布空白處，在右側屬性欄調整相同設定。兩處的選擇會同步更新。</p>
+      <ul>
+        <li>「介面顯示方式」預設為「有填資料或已接線」。要查看空白介面，選「全部介面（含空白）」。選「隱藏 IP 表」時，HA 選項會反灰，再次顯示時沿用原選擇。</li>
+        <li>「PA／FG HA 顯示方式」預設為「僅 Active／Primary」。選「兩台都顯示」可同時查看主備機的 IP 表，不影響設備設定同步、路由表或其他廠牌的 HA。</li>
+      </ul>
       <h3>在副本中建立雙機備援</h3>
       <p>選「圖面」→「複製目前這張」，在副本中選 FW1。在右側「路由表」下方找到「HA 架構」，保留 High Availability，點「建立 HA 第二台」，再按「全覽」。</p>
       <figure class="cluster">
@@ -740,7 +744,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.33 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.34 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

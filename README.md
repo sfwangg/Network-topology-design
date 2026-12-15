@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.33
+# 網路架構速繪 v1.2.34
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.33](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.34](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -57,13 +57,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -103,11 +103,15 @@
 
 點選 Server →「編輯模式」→「＋WWN」，即可新增 `FC0`、`FC1` 等介面並填入 WWN。在畫布直連兩次或在快速輸入列輸入兩次 `SRV1 - Storage1`，Server 端第一條線預設用 `FC0`，第二條用 `FC1`。缺少的埠會自動新增，已使用的埠會跳過。Storage 端仍優先使用空閒的 `Fc0`。舊圖可點選連線，按「改用 WWN 介面」，原有的 IP 介面和位址都會保留。
 
-「顯示」→「客製化開關」會記住這台裝置的顯示偏好。以下三項預設不勾選。
+「顯示」→「IP 表（介面與 IP）」和繪圖模式下點選畫布空白處的右側屬性欄共用兩組選項。
+
+- **介面顯示方式** 隨圖面儲存。預設選「有填資料或已接線」，也可選「全部介面（含空白）」或「隱藏 IP 表」。
+- **PA／FG HA 顯示方式** 由瀏覽器記住。預設選「僅 Active／Primary」，Palo Alto 的 Active-Primary 也會顯示。選「兩台都顯示」可同時查看主備機。隱藏 IP 表時這組選項會反灰，重新顯示時沿用原選擇。
+
+「顯示」→「客製化開關」會記住這台裝置的顯示偏好。以下兩項預設不勾選。
 
 | 選項 | 勾選後的效果 |
 | --- | --- |
-| PA／FG HA 兩台都顯示 IP 表 | 顯示兩台防火牆的 IP 表。未勾選時，僅顯示 Active、Active-Primary 或 Primary 的 IP 表。切換主備時依角色更新。 |
 | 隱藏設備版本 | 隱藏設備名稱下方的版本，保留序號和側欄的版本欄位。 |
 | 隱藏線上的「光纖」文字 | `10G 光纖 · lag11` 顯示為 `10G · lag11`。保留線色、圖例和自訂標籤。 |
 
