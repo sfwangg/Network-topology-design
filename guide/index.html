@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.14｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.14 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.15｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.15 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.14</span></h1>
+      <h1>使用說明 <span>v1.2.15</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -533,16 +533,23 @@
       <div class="pair">
         <div>
           <h3>先選對匯入位置</h3>
-          <p>選「圖面」→「＋ 新增空白架構圖」，切到「繪圖」。在設備列「儲存」下方點「匯入」，展開兩個選項。手機請向左滑動底部設備列，找到「匯入」。</p>
+          <p>選「圖面」→「＋ 新增空白架構圖」，切到「繪圖」。在設備列「儲存」下方點「匯入」，選擇設備、LLDP／CDP 或 <a href="#san-import">SAN Switch</a>。手機請向左滑動底部設備列，找到「匯入」。</p>
           <p>若要直接看完成圖，請用上方的「圖面」→「匯入 JSON」選取完成圖，再按「確認匯入」。想自己操作，請從空白圖開始，依序使用兩份 TXT。</p>
         </div>
         <figure>
           <a class="shot" href="images/import-menu.png?v=1.2.12" target="_blank" rel="noopener" style="--x:6;--y:664;--w:304;--h:204" title="另開分頁查看完整截圖">
             <img src="images/import-menu.png?v=1.2.12" alt="設備列底部的匯入按鈕展開後，可選匯入設備或匯入 LLDP／CDP。" width="1507" height="942" loading="lazy">
           </a>
-          <figcaption><b>圖 26</b> 兩種匯入共用一個入口。 <span aria-hidden="true">↗</span></figcaption>
+          <figcaption><b>圖 26</b> 展開設備列的「匯入」。新版另有「匯入 SAN Switch」。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
+      <h3 id="san-import">匯入 Brocade SAN Switch</h3>
+      <ol>
+        <li>在空白圖面選「匯入」→「匯入 SAN Switch」，讀取<a href="san-switch.txt" download>兩台 SAN Switch 的練習檔</a>。也可貼上文字，按「解析貼上的文字」。</li>
+        <li>確認預覽有 SAN-A、SAN-B 與一個生效 Zone，按「匯入到圖面」。兩端的 E-Port 會自動接線。若有平行連線且無法辨識埠號配對，圖上會彙整顯示並標示「埠待核對」。</li>
+        <li>點 SAN-A，在「SAN 資訊」按「Port」。點 Port 0 的「1 個」，可看到 Server01 和 SAN-B 的 Port 1 上的 Disk01。切換到「已定義 Zone」可看到未生效的 Archive。</li>
+      </ol>
+      <p>實際匯入時可多選檔案。保留每台的 <code>switchshow</code>、同一 Fabric 的 <code>cfgshow</code> 和指令提示字元。若紀錄含 <code>portshow ipif</code>，也會帶入 FCIP 位址。NPIV 僅有名稱時會標示 WWN 由 Alias 推定。Zone 表示通訊權限，設備接線請以 Port 表核對。</p>
       <h3>讀取 Core-A 的設定</h3>
       <ol>
         <li>選「匯入設備」→「選擇檔案（可多選）」，開啟 <a href="core-a.txt" download>core-a.txt</a>。也可以複製檔案全文，貼到文字框後按「解析貼上的文字」。</li>
@@ -677,7 +684,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.14 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.15 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

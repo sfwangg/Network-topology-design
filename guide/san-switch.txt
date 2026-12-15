@@ -1,0 +1,45 @@
+SAN-A:admin> switchshow
+switchName:     SAN-A
+switchState:    Online
+switchRole:     Principal
+switchDomain:   1
+switchWwn:      10:00:00:00:00:00:00:01
+zoning:         ON (Lab)
+
+Index Port Address  Media Speed   State       Proto
+==================================================
+   0   0   010000   id    N16     Online      FC  F-Port  21:00:00:00:00:00:00:01
+   1   1   010100   id    N16     Online      FC  E-Port  10:00:00:00:00:00:00:02 "SAN-B" (downstream)
+   2   2   010200   id    N16     No_Light    FC
+
+SAN-A:admin> cfgshow
+Defined configuration:
+ cfg:   Lab
+                Server01_Disk01
+ zone:  Server01_Disk01
+                Server01; Disk01
+ zone:  Archive
+                1,2; Disk01
+ alias: Server01
+                21:00:00:00:00:00:00:01
+ alias: Disk01  50:00:00:00:00:00:00:02
+
+Effective configuration:
+ cfg:   Lab
+ zone:  Server01_Disk01
+                21:00:00:00:00:00:00:01
+                50:00:00:00:00:00:00:02
+
+SAN-B:admin> switchshow
+switchName:     SAN-B
+switchState:    Online
+switchRole:     Subordinate
+switchDomain:   2
+switchWwn:      10:00:00:00:00:00:00:02
+zoning:         ON (Lab)
+
+Index Port Address  Media Speed   State       Proto
+==================================================
+   0   0   020000   id    N16     Online      FC  E-Port  10:00:00:00:00:00:00:01 "SAN-A" (upstream)
+   1   1   020100   id    N16     Online      FC  F-Port  50:00:00:00:00:00:00:02
+   2   2   020200   --    N16     No_Module   FC
