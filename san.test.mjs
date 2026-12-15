@@ -39,7 +39,12 @@ function importer(){
 
 test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
-  for(const [type,tag] of [['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router']]){
+  const defaults=[
+    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],
+    ['cp','FW'],['pa','FW'],['fg','FW'],['fw','FW'],['mho','FW'],['sms','FW'],
+    ['internet','Internet'],['wan','Internet'],['cloud','Internet']
+  ];
+  for(const [type,tag] of defaults){
     const n=addNode(type,0,0,{name:'Example',model:''});
     assert.deepEqual(n.tags,[tag]);
     const copy=insertNode({...n,tags:['Lab',tag]});

@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.20</title>
+<title>網路架構速繪 v1.2.21</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -776,9 +776,9 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 }
 </style>
 
-<div id="app">
+<div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.20</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.21</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -852,7 +852,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.20" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.20" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.21" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.21" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1140,7 +1140,13 @@ function addNode(type,x,y,o={}){
  return insertNode(n);
 }
 // Apply defaults only on creation. Opening a drawing must respect removed tags.
-const defaultDeviceTag={sw:'L2',l3:'L3',sansw:'SAN-SW',nas:'Storage',storage:'Storage',server:'Ser',router:'Router'};
+const firewallTypes=['cp','pa','fg','fw','mho','sms'];
+const externalTypes=['internet','wan','cloud'];
+const defaultDeviceTag={
+ sw:'L2',l3:'L3',sansw:'SAN-SW',nas:'Storage',storage:'Storage',server:'Ser',router:'Router',
+ ...Object.fromEntries(firewallTypes.map(type=>[type,'FW'])),
+ ...Object.fromEntries(externalTypes.map(type=>[type,'Internet']))
+};
 function insertNode(n){
  const tag=defaultDeviceTag[n.type];
  if(tag&&!n.tags?.includes(tag))n.tags=[...(n.tags||[]),tag];
@@ -2112,7 +2118,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%';live?.changedView()}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:['cp','pa','fg','fw','mho','sms'],fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:['internet','wan','cloud'],fold:true},{k:'end',h:'端點',ts:['server','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:firewallTypes,fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:externalTypes,fold:true},{k:'end',h:'端點',ts:['server','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -3151,7 +3157,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.20';
+const APP_VER='1.2.21';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4237,7 +4243,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.20" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.21" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -6149,7 +6155,7 @@ function sample(){
  const bu=addNode('users',700,520,{name:'Branch-LAN',model:''});addLink(br.id,bu.id,'eth',{ai:'internal1'});
  d.zones.push({id:uid('z'),name:'DMZ 172.16.10.0/24',x:-700,y:160,w:300,h:420,color:'amber'});
  d.zones.push({id:uid('z'),name:'分點',x:560,y:140,w:300,h:500,color:'green'});
- d.notes.push({id:uid('t'),x:-460,y:-300,text:'範例資料：可用上方「圖面」新增空白圖。\n底部輸入列可以直接打指令畫圖。'});
+ d.notes.push({id:uid('t'),x:-460,y:-300,text:'範例資料：可用上方「圖面」新增空白圖。\n按 / 開啟快速輸入列。'});
  const place=(n,location,rackId,rackUnit,rackSide)=>Object.assign(n,{location,rackId,rackUnit,rackSide});
  place(fw,'台北總部','A-01','U32','前');
  place(fb,'台北總部','A-01','U31','前');
@@ -6346,7 +6352,7 @@ window.addEventListener('hashchange',()=>{if(/^#(live|view)=/.test(location.hash
 
 /* ---------- boot ---------- */
 try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}
-S.inkColor=LS.get('nds:ink')||'red';S.hlColor=LS.get('nds:hl')||'hl';S.legendOn=LS.get('nds:legend')!=='0';S.cmdOn=LS.get('nds:cmd')!=='0';$('#app').classList.toggle('nocmd',!S.cmdOn);S.discShow=LS.get('nds:disc')!=='0';
+S.inkColor=LS.get('nds:ink')||'red';S.hlColor=LS.get('nds:hl')||'hl';S.legendOn=LS.get('nds:legend')!=='0';S.cmdOn=LS.get('nds:cmd')==='1';$('#app').classList.toggle('nocmd',!S.cmdOn);S.discShow=LS.get('nds:disc')!=='0';
 let boot=null;const last=LS.get('nds:last');
 if(last){try{boot=JSON.parse(LS.get('nds:doc:'+last))}catch(e){}}
 if(!boot&&idx().length){try{boot=JSON.parse(LS.get('nds:doc:'+idx()[0].id))}catch(e){}}

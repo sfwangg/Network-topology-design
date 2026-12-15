@@ -1,5 +1,11 @@
 # 變更記錄
 
+## v1.2.21（2026-12-15）
+
+- 新建「防火牆」分類中的六種設備時，自動加上 FW 標籤，包含 Maestro MHO 和 Check Point SMS。
+- 新建 Internet、MPLS/WAN 和雲端/VPC 時，自動加上 Internet 標籤。
+- 「底部快速輸入列」預設關閉，瀏覽器會保留先前的開關設定。可在「顯示」選單勾選，或點畫布後按 `/` 開啟。
+
 ## v1.2.20（2026-12-15）
 
 - 新建 Server 節點時自動加上 Ser 標籤，新建 Router 節點時自動加上 Router 標籤。從 SAN Switch 匯入的 Server 也適用。
