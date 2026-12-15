@@ -37,16 +37,16 @@ function importer(){
   ].join('\n'))();
 }
 
-test('new switch and storage tags preserve custom tags without duplicates',()=>{
+test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
-  for(const [type,tag] of [['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage']]){
+  for(const [type,tag] of [['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router']]){
     const n=addNode(type,0,0,{name:'Example',model:''});
     assert.deepEqual(n.tags,[tag]);
     const copy=insertNode({...n,tags:['Lab',tag]});
     assert.deepEqual(copy.tags,['Lab',tag]);
     assert.deepEqual(insertNode({...n,tags:['Lab']}).tags,['Lab',tag]);
   }
-  for(const type of ['server','router'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
+  for(const type of ['ap','users'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
 });
 
 test('each online F-Port creates one FC peer with a WWN and survives refresh',()=>{
@@ -56,8 +56,9 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   const [a,b,server,disk]=D().nodes;
   assert.deepEqual(D().nodes.map(n=>n.type),['sansw','sansw','server','storage']);
   assert.deepEqual([server.name,disk.name],['Server01','Disk01']);
-  assert.deepEqual([a.tags,b.tags,server.tags,disk.tags],[['SAN-SW'],['SAN-SW'],undefined,['Storage']]);
+  assert.deepEqual([a.tags,b.tags,server.tags,disk.tags],[['SAN-SW'],['SAN-SW'],['Ser'],['Storage']]);
   delete a.tags;
+  server.tags=['Lab'];
   assert.equal(D().links.length,3);
   assert.deepEqual(D().links.slice(1).map(l=>[l.a,l.ai,l.b,l.bi,l.media,l.speed]),[
     [a.id,'fc0',server.id,'eth0','fc','16G'],[b.id,'fc1',disk.id,'eth0','fc','16G']
@@ -70,6 +71,7 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   assert.equal(D().nodes.length,4);
   assert.equal(D().links.length,3);
   assert.deepEqual(D().nodes[3],disk);
+  assert.deepEqual(D().nodes[2].tags,['Lab']);
   assert.equal(D().nodes[0].tags,undefined);
   validate(capture(D()));
 });

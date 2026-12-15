@@ -1,5 +1,9 @@
 # 變更記錄
 
+## v1.2.20（2026-12-15）
+
+- 新建 Server 節點時自動加上 Ser 標籤，新建 Router 節點時自動加上 Router 標籤。從 SAN Switch 匯入的 Server 也適用。
+
 ## v1.2.19（2026-12-15）
 
 - SAN Switch 的 FC、VE 介面改用「WWN」欄顯示對端識別碼。手動新增的介面也能填寫 WWN，GE 埠保留 FCIP 位址。
