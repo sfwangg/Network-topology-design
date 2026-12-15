@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.34
+# 網路架構速繪 v1.2.35
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.34](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.35](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -57,13 +57,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.34#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -80,12 +80,27 @@
 ### 搜尋設備與追蹤連線
 
 - 「顯示」→「搜尋設備」（Ctrl+F 或 ⌘F）可依設備名稱、IP、WWN、介面定位。搜尋範圍是畫布上未被 TAG 隱藏的設備。
-- 「顯示」→「客製化開關」→「追蹤選取設備的直接連線」預設關閉。開啟後選取一台設備，其他無直接連線的設備與線路會淡化。
-- 「顯示」→「顯示範本」可命名、套用及刪除本機範本。範本包含圖上顯示、客製化開關與快速輸入列設定，不包含設備資料與 TAG 篩選。
+- 「顯示」→「連線與介面」→「突顯選取設備的直接連線」預設關閉。開啟後選取一台設備，其他無直接連線的設備與線路會淡化。
+
+### 顯示選單
+
+繪圖模式下，點工具列的眼睛圖示。首次只展開「設備篩選」，瀏覽器會記住展開的分類。調整選項可立即預覽。
+
+| 分類 | 可調整的內容 |
+| --- | --- |
+| 設備篩選 | 依 TAG 篩選，查看顯示台數與總台數 |
+| 設備資訊 | 名稱、型號、版本、序號、HA 群組外框與角色 |
+| IP 與網路資訊 | IP／WWN 介面表、PA／FG HA、Bond／LACP、介面註記、叢集 VIP、路由表 |
+| 連線與介面 | 介面名稱、外框與拖曳、速率、線材、光纖文字、LAG 名稱與直接連線 |
+| 畫布與操作 | 圖例、討論點與標註、背景格點、底部快速輸入列、鎖定設備位置 |
+
+「顯示範本」提供完整、簡報、維運、SAN 四種模式。內建範本保留 TAG 篩選、設備鎖定、快速輸入列及介面名稱拖曳設定。「我的範本」可在本機儲存顯示與操作設定。「恢復預設值」保留 TAG 篩選及已存範本，但會解除設備鎖定。
+
+鎖定設備位置後可選取及接線，設備拖曳與自動排版會暫停。隱藏資訊只改變顯示方式，圖面原始資料與分享內容仍可能包含這些資訊。
 
 ### 第一次使用
 
-從右下角或「顯示」選單開啟「使用說明」。選「圖面」→「＋ 新增空白架構圖」，點畫布後按 `/` 開啟預設隱藏的「底部快速輸入列」。輸入 `Internet - FW1 - Core - SW1`，按「加入」即可建立第一張圖。也可以在「顯示」勾選「底部快速輸入列」，瀏覽器會記住你的選擇。
+從右下角或「顯示」選單開啟「使用說明」。選「圖面」→「＋ 新增空白架構圖」，點畫布後按 `/` 開啟預設隱藏的「底部快速輸入列」。輸入 `Internet - FW1 - Core - SW1`，按「加入」即可建立第一張圖。也可以在「顯示」→「畫布與操作」勾選「顯示底部快速輸入列」，瀏覽器會記住你的選擇。
 
 在繪圖模式點選連線，可在右側的「走線」切換直線、上下緩彎、左右緩彎或弧線。對齊的設備適合用直線，想讓線繞過中間的文字時，可選兩個方向的弧線。每條連線的設定會隨 JSON 一起儲存。
 
@@ -103,21 +118,17 @@
 
 點選 Server →「編輯模式」→「＋WWN」，即可新增 `FC0`、`FC1` 等介面並填入 WWN。在畫布直連兩次或在快速輸入列輸入兩次 `SRV1 - Storage1`，Server 端第一條線預設用 `FC0`，第二條用 `FC1`。缺少的埠會自動新增，已使用的埠會跳過。Storage 端仍優先使用空閒的 `Fc0`。舊圖可點選連線，按「改用 WWN 介面」，原有的 IP 介面和位址都會保留。
 
-「顯示」→「IP 表（介面與 IP）」和繪圖模式下點選畫布空白處的右側屬性欄共用兩組選項。
+「顯示」→「IP 與網路資訊」的 IP 表與繪圖模式下點選畫布空白處的右側屬性欄共用三組選項。
 
+- **介面類型** 預設為「IP 與 WWN」，也可選「僅 IP」或「僅 WWN」。瀏覽器會記住選擇。
 - **介面顯示方式** 隨圖面儲存。預設選「有填資料或已接線」，也可選「全部介面（含空白）」或「隱藏 IP 表」。
 - **PA／FG HA 顯示方式** 由瀏覽器記住。預設選「僅 Active／Primary」，Palo Alto 的 Active-Primary 也會顯示。選「兩台都顯示」可同時查看主備機。隱藏 IP 表時這組選項會反灰，重新顯示時沿用原選擇。
 
-「顯示」→「客製化開關」會記住這台裝置的顯示偏好。以下兩項預設不勾選。
-
-| 選項 | 勾選後的效果 |
-| --- | --- |
-| 隱藏設備版本 | 隱藏設備名稱下方的版本，保留序號和側欄的版本欄位。 |
-| 隱藏線上的「光纖」文字 | `10G 光纖 · lag11` 顯示為 `10G · lag11`。保留線色、圖例和自訂標籤。 |
+在「設備資訊」取消勾選「顯示設備版本」可隱藏版本，仍可在側欄編輯。若只想省略「光纖」，在「連線與介面」取消勾選「顯示『光纖』文字」，`10G 光纖 · lag11` 會變成 `10G · lag11`。線色、圖例和自訂標籤都會保留。
 
 「顯示速率與線材外框」預設開啟。取消勾選後，`16G FC` 等文字和線材顏色會保留，瀏覽器會記住選擇。匯出 PNG、SVG 和 PowerPoint 拓撲圖也會套用此設定。
 
-在「顯示」→「客製化開關」勾選「顯示介面名稱外圈」，即可為連線兩端的 `Gi1/0/3`、`Fc0` 等名稱加上圓框。取消勾選只會移除圓框，介面名稱仍會顯示。
+在「顯示」→「連線與介面」勾選「顯示介面名稱外框」，即可為連線兩端的 `Gi1/0/3`、`Fc0` 等名稱加上圓框。取消勾選只會移除圓框，介面名稱仍會顯示。
 
 同一選單的「允許拖曳介面名稱」預設關閉。開啟後，用繪圖模式的選取工具拖動連線兩端的名稱或外圈。位置會隨圖面儲存，關閉開關後仍會保留。開啟拖曳時，選取連線可在側欄分別重設兩端的位置。
 
@@ -179,7 +190,7 @@ IP 表預設最多顯示 8 筆介面。超過可見筆數時，表頭會顯示�
 
 分別拉兩條線，在連線屬性選取兩個實體成員埠。同一組有兩個以上的成員埠接線時，設備端會用一個黑色橢圓圈住這組線。即使兩條線分別接到不同的堆疊交換器，也會合併標示。
 
-聚合線路上方會顯示名稱、IP、VLAN/Zone 與註記，例如 `bond1 · 203.0.113.5/24 · External`。若有 VLAN 子介面，名稱下方會依編號列出所屬 VLAN，例如 `VLAN 11、25、36`。此標示預設開啟，與 IP 表分開控制。在「顯示」取消勾選「Bond 資訊」，畫布與匯出拓撲圖就只保留聚合圈和原有接線標示。
+聚合線路上方會顯示名稱、IP、VLAN/Zone 與註記，例如 `bond1 · 203.0.113.5/24 · External`。若有 VLAN 子介面，名稱下方會依編號列出所屬 VLAN，例如 `VLAN 11、25、36`。此標示預設開啟，與 IP 表分開控制。在「顯示」→「IP 與網路資訊」取消勾選「顯示 Bond／LACP 資訊」，畫布與匯出拓撲圖就只保留聚合圈和原有接線標示。
 
 在 Check Point 設備上，`bond1` 是聚合介面，`bond1.11` 是其下的 VLAN 11 子介面。在「LACP 成員」旁按「＋ VLAN」，輸入編號即可新增。子介面可整組收合，預設依 VLAN 編號排序，也能在同一個 Bond 下自行拖曳排序。移動 Bond 時會連同子介面一起移動。實體線請接到成員埠，路由可選 VLAN 子介面。
 
@@ -189,13 +200,13 @@ Check Point 設定檔會自動帶入 Bond 成員。舊圖把 `eth1-05+eth5` 這�
 
 點選設備，在「介面與 IP / Mask」的「註記」欄填寫用途或跳線編號，例如「會議室 AP」或「A01-12」。每個介面都能分別填寫，HA 成員也各自保留註記。
 
-「顯示」→「顯示介面註記（IP 表與 Bond）」預設開啟。取消勾選後，畫布和匯出拓撲圖的 IP 表及 Bond 線路會隱藏註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
+「顯示」→「IP 與網路資訊」→「顯示介面註記（IP 表與 Bond）」預設開啟。取消勾選後，畫布和匯出拓撲圖的 IP 表及 Bond 線路會隱藏註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
 
 Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊圖時，先選取一台 Check Point 設備，再到「匯入」→「匯入設備」讀取原檔，點「只修正舊版註記」。工具只會移動介面名稱相同、VLAN/Zone 內容與原檔說明相符、註記仍空白的資料，保留原有接線及其他設定。
 
 ### 顯示叢集 VIP
 
-在「顯示」選單切換「叢集 VIP（虛擬 IP）」，可單獨控制 ClusterXL 上方的虛擬 IP。預設開啟，設定會隨圖面儲存。PNG、SVG 和 PowerPoint 拓撲圖會套用這項設定，JSON 和 PowerPoint 的「介面與 IP 一覽」仍保留 VIP。
+在「顯示」→「IP 與網路資訊」切換「顯示叢集 VIP」，可單獨控制 ClusterXL 上方的虛擬 IP。預設開啟，設定會隨圖面儲存。PNG、SVG 和 PowerPoint 拓撲圖會套用這項設定，JSON 和 PowerPoint 的「介面與 IP 一覽」仍保留 VIP。
 
 ### 編輯路由表
 
@@ -247,7 +258,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 ### 依 TAG 顯示設備
 
-開啟「顯示」→「設備 TAG」，可勾選各個 TAG 和「未加 TAG」。若只想看標有「核心」的設備，先按「全不選」，再勾「核心」。同一台設備有多個 TAG 時，勾選其中一個就會顯示。按「全選」可恢復顯示所有設備。
+開啟「顯示」→「設備篩選」，可勾選各個 TAG 和「未加 TAG」。若只想看標有「核心」的設備，先按「全不選」，再勾「核心」。同一台設備有多個 TAG 時，勾選其中一個就會顯示。按「全選」可恢復顯示所有設備。
 
 「繪圖」、「討論」和「機櫃」共用同一張圖的篩選設定。隱藏設備時，相關連線和附在上面的討論點也會隱藏。機櫃圖與待配置清單直接顯示 TAG。隱藏的設備仍占用機櫃層位，也會參與重疊檢查。
 

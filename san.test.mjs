@@ -118,6 +118,65 @@ test('only PA and FG HA peers follow the current primary for IP table visibility
   }
 });
 
+function displayHarness(){
+  const app=importer(),LS=new Map();
+  const controls=Function('D','S','LS','pushUndo','changed','refreshHaTables','setCmdShow',
+    section('const viewDefaults=', 'function viewPresets(')+
+    section('function viewDisabled(', 'function viewToggle(')+
+    'return {builtinViews,defaultView,applyDisplay,viewChecked,viewDisabled};'
+  )(app.D,app.S,LS,()=>{},()=>{},redraw=>redraw(),()=>{});
+  return {...app,...controls,LS};
+}
+
+test('visual presets filter mixed ports and keep the document TAG selection and edit preferences',()=>{
+  const {S,D,addNode,shownIfs,builtinViews,applyDisplay,defaultView,viewDisabled}=displayHarness();
+  const [full,deck,ops,san]=builtinViews();
+  const n=addNode('server',0,0,{name:'srv',model:''});
+  n.ifs=[{n:'eth0',ip:'192.0.2.1/24'},{n:'FC0',wwn:'10:00:00:00:00:00:00:01'},{n:'eth1'}];
+  const visible=()=>shownIfs(n,new Set()).map(i=>i.n);
+  S.lockNodes=S.portDrag=S.cmdOn=true;
+  D().hiddenTags=['FW'];
+  applyDisplay(full);
+  assert.deepEqual(visible(),['eth0','FC0','eth1']);
+  assert.equal(S.haBothIp,true);
+  applyDisplay(deck);
+  assert.deepEqual(visible(),[]);
+  assert.equal(S.showSpeed,true);
+  assert.equal(S.showCable,false);
+  assert.equal(S.hideDeviceVersion,true);
+  assert.equal(viewDisabled('portDrag'),true);
+  assert.equal(viewDisabled('hideFiber'),true);
+  assert.equal(viewDisabled('mediaFrame'),false);
+  applyDisplay(ops);
+  assert.deepEqual(visible(),['eth0','FC0']);
+  assert.equal(S.haBothIp,false);
+  assert.equal(viewDisabled('portDrag'),false);
+  applyDisplay(san);
+  assert.deepEqual(visible(),['FC0']);
+  assert.equal(D().rtShow,false);
+  assert.ok(S.lockNodes&&S.portDrag&&S.cmdOn);
+  S.ifScope='ip';
+  assert.deepEqual(visible(),['eth0']);
+  applyDisplay(defaultView());
+  assert.deepEqual(visible(),['eth0','FC0']);
+  assert.deepEqual(D().hiddenTags,['FW']);
+  assert.deepEqual([S.lockNodes,S.portDrag,S.cmdOn],[false,false,false]);
+  assert.equal(n.ifs.length,3);
+});
+
+test('legacy display templates restore new visual defaults while keeping saved inverted preferences',()=>{
+  const {S,LS,builtinViews,applyDisplay,viewChecked}=displayHarness();
+  S.lockNodes=true;
+  applyDisplay(builtinViews()[1]);
+  applyDisplay({flags:{hideFiber:true,hideDeviceVersion:true,legendOn:false},ifMode:'filled'});
+  assert.equal(S.ifScope,'both');
+  assert.ok(S.showCable&&S.showPorts&&S.showSerial&&S.showGrid&&S.lockNodes);
+  assert.equal(viewChecked('hideFiber'),false);
+  assert.equal(viewChecked('hideDeviceVersion'),false);
+  assert.equal(LS.get('nds:legend'),'0');
+  assert.equal(LS.get('nds:hideFiber'),'1');
+});
+
 test('device version visibility keeps the serial number and stored version, without a blank caption row',()=>{
   const S={};
   const {snLine,deviceCaptionY}=Function('S','modelBy',
@@ -132,6 +191,11 @@ test('device version visibility keeps the serial number and stored version, with
   assert.equal(deviceCaptionY({ver:n.ver}),46);
   S.hideDeviceVersion=false;
   assert.equal(snLine({ver:n.ver}),'版本 FortiOS 7.4.13');
+  S.showName=S.showSerial=false;
+  assert.equal(snLine(n),'版本 FortiOS 7.4.13');
+  assert.equal(deviceCaptionY(n),46);
+  S.hideDeviceVersion=true;
+  assert.equal(deviceCaptionY(n),30);
 });
 
 test('hiding fiber wording retains speeds, custom labels, FC and detailed media descriptions',()=>{
@@ -151,8 +215,19 @@ test('hiding fiber wording retains speeds, custom labels, FC and detailed media 
   assert.equal(midText({kind:'eth',ai:'Te1/0/1',speed:'10G'}),'10G');
   assert.equal(midText({kind:'eth',media:'fc',speed:'16G'}),'16G FC');
   assert.equal(midText({...lag,label:'備援光纖'}),'備援光纖');
-  assert.equal(midText(lag,false),'光纖 · lag10');
-  assert.equal(mediaText(lag,true),'光纖');
+  assert.equal(midText(lag,{}),'光纖 · lag10');
+  S.hideFiber=false;S.showLag=false;
+  const link={...lag,speed:'10G'};
+  assert.equal(midText(link),'10G 光纖');
+  S.showCable=false;
+  assert.equal(midText(link),'10G');
+  S.showSpeed=false;
+  assert.equal(midText(link),'');
+  assert.equal(midText({...link,label:'備援光纖'}),'備援光纖');
+  assert.equal(midText({...link,media:'fc',fcNote:'SAN A'}),'SAN A');
+  assert.equal(midText({kind:'vpn',label:'VPN A'}),'VPN A');
+  assert.equal(mediaText(link,true),'10G 光纖');
+  assert.equal(midText(link,{}),'10G 光纖 · lag10');
 });
 
 test('endpoint circles keep the port name and link target and adapt to the label width',()=>{
@@ -241,10 +316,16 @@ function labelEditor(){
 }
 
 test('port dragging is opt-in and available only for editable drawing selections',()=>{
-  const {S,live,canDragPort}=labelEditor();
+  const {S,live,canDragPort,showPortLabel,l}=labelEditor();
   assert.equal(canDragPort(),false);
   S.portDrag=true;
   assert.equal(canDragPort(),true);
+  S.showPorts=false;
+  assert.equal(canDragPort(),false);
+  assert.equal(showPortLabel(l,'a',100),false);
+  S.showPorts=true;
+  assert.equal(canDragPort(),true);
+  assert.equal(showPortLabel(l,'a',100),true);
   S.tool='link';
   assert.equal(canDragPort(),false);
   S.tool='select';S.mode='disc';
