@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.25</title>
+<title>網路架構速繪 v1.2.26</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -341,12 +341,13 @@ textarea.in{min-height:72px;resize:vertical}
 #insp:has([data-ff="n"][value^="Port-channel" i]){--if-name-width:106px}
 .ifh,.ifr{display:grid;grid-template-columns:var(--grip) minmax(var(--if-name-width,58px),1fr) 1.8fr 64px minmax(60px,1.15fr) var(--remove);gap:4px;align-items:center}
 .ifr .in{padding:7px 4px;text-overflow:ellipsis}
-.wwn-head,.wwn-head+.ift>.ifr{grid-template-columns:var(--grip) 48px 178px 48px minmax(0,1fr) var(--remove)}
+.wwn-head,.wwn-head+.ift>.ifr{grid-template-columns:var(--grip) 46px 178px 58px minmax(0,1fr) var(--remove)}
+.wwn-head>span:nth-child(4){font-size:11px}
 .ifr [data-ff="wwn"],.fcip-address .in{font-size:12px;min-width:0}
 .wwn-head+.ift>.ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 48px 1fr 48px 1.5fr var(--remove)}
 .fcip-address{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--mute)}
-@media(max-width:1239px){
- .wwn-head,.wwn-head+.ift>.ifr,.wwn-head+.ift>.ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 48px minmax(0,1fr) 50px var(--remove)}
+@media(max-width:1269px){
+ .wwn-head,.wwn-head+.ift>.ifr,.wwn-head+.ift>.ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 46px minmax(0,1fr) 58px var(--remove)}
  .wwn-head .if-note-head{display:none}
  .wwn-head+.ift>.ifr [data-ff="note"]{grid-row:2;grid-column:2/5}
 }
@@ -779,7 +780,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.25</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.26</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -853,7 +854,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.25" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.25" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.26" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.26" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1135,7 +1136,7 @@ function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();up
 function nextName(type){const p=(TYPES[type]||{}).prefix||'Node';const names=new Set(D().nodes.map(n=>n.name.toLowerCase()));if(['internet','users'].includes(type)&&!names.has(p.toLowerCase()))return p;for(let i=1;;i++){const c=p+i;if(!names.has(c.toLowerCase()))return c}}
 function emptyInterface(type,n){
  if(type==='sansw')return {n,ip:'',zone:'',wwn:''};
- if(type==='storage'&&/^Fc\d+$/i.test(n))return {n,ip:'',vlan:'',wwn:''};
+ if((type==='server'||type==='storage')&&/^Fc\d+$/i.test(n))return {n,ip:'',vlan:'',wwn:''};
  return {n,ip:'',vlan:''};
 }
 function mkIfs(type,mk){const m=mk&&modelBy(type,mk);return m?m.ifs.map(n=>emptyInterface(type,n)):[]}
@@ -1226,12 +1227,14 @@ function pasteNodes(snapshot,point){
 function usedIfs(id,exceptLink){const s=new Set();for(const l of D().links){if(l.id===exceptLink)continue;if(l.a===id&&l.ai)s.add(l.ai);if(l.b===id&&l.bi)s.add(l.bi)}return s}
 const canHA=t=>!!(TYPES[t]&&(TYPES[t].fw||TYPES[t].ha));
 const RESV=/^(mgmt|mgt|sync|ha\d?|ha\d-[ab]|hsci|a|b)$/i;
+function nextNumberedPort(n,prefix){
+ const names=new Set(n.ifs.map(i=>i.n.toLowerCase()));
+ let port=0;while(names.has(prefix.toLowerCase()+port))port++;
+ return prefix+port;
+}
 function nextIfName(n){
- if(n.type==='storage'&&(!n.ifs.length||n.ifs.some(i=>/^Fc\d+$/i.test(i.n)))){
-  const names=new Set(n.ifs.map(i=>i.n.toLowerCase()));
-  let port=0;while(names.has('fc'+port))port++;
-  return 'Fc'+port;
- }
+ if(n.type==='storage'&&(!n.ifs.length||n.ifs.some(i=>/^Fc\d+$/i.test(i.n))))return nextNumberedPort(n,'Fc');
+ if(n.type==='server'&&n.ifs.some(i=>i.wwn!=null))return nextNumberedPort(n,'eth');
  let last=n.ifs[n.ifs.length-1];
  if(last&&n.type!=='cp'&&logicalPort(last.n))last=n.ifs.findLast(i=>!logicalPort(i.n)&&!i.n.includes('.'));
  if(n.type==='cp'&&last&&(isBond(last.n)||bondVlan(last.n))){
@@ -1333,10 +1336,22 @@ function renameInterface(n,i,name){
  for(const l of D().links){if(l.a===n.id&&l.ai===old)l.ai=name;if(l.b===n.id&&l.bi===old)l.bi=name}
  for(const r of n.routes||[])if(r.ifn===old)r.ifn=name;
 }
-function autoIf(n,peer,exceptLink){
- if(!n.ifs.length)return '';
+function directStorage(a,b,kind){
+ return kind==='eth'&&((a.type==='server'&&b.type==='storage')||(a.type==='storage'&&b.type==='server'));
+}
+function needsWWN(n,peer,kind){
+ return directStorage(n,peer,kind)||(kind==='eth'&&n.type==='server'&&peer.type==='sansw');
+}
+function isWWNPort(n,name){
+ return n.ifs.some(i=>i.n===name&&i.wwn!=null);
+}
+function autoIf(n,peer,exceptLink,kind='eth'){
+ const wwn=needsWWN(n,peer,kind);
+ if(!n.ifs.length&&!wwn)return '';
  const used=usedIfs(n.id,exceptLink);
- const free=n.ifs.filter(i=>!used.has(i.n)&&!RESV.test(i.n)&&!logicalPort(i.n));
+ const available=i=>!used.has(i.n)&&!RESV.test(i.n)&&!logicalPort(i.n);
+ if(wwn)return n.ifs.find(i=>i.wwn!=null&&available(i))?.n||ensureIf(n,nextNumberedPort(n,'Fc')).n;
+ const free=n.ifs.filter(i=>available(i)&&(n.type!=='server'||i.wwn==null));
  const wanSide=peer&&['internet','wan','cloud'].includes(peer.type);
  let f=wanSide?free.find(i=>/wan|ext|untrust/i.test(i.n))||free[0]:free.find(i=>!/^wan/i.test(i.n))||free[0];
  if(f)return f.n;
@@ -1347,13 +1362,29 @@ function autoIf(n,peer,exceptLink){
  }
  return ensureIf(n,nn).n;
 }
+// Older direct Server–Storage links may still use IP ports. Keep the original
+// interfaces intact when the user switches the cable to WWN ports.
+function storagePortMismatch(l,a,b){
+ return directStorage(a,b,l.kind)&&(!isWWNPort(a,l.ai)||!isWWNPort(b,l.bi));
+}
+function assignStoragePorts(l,a,b){
+ if(!isWWNPort(a,l.ai))l.ai=autoIf(a,b,l.id);
+ if(!isWWNPort(b,l.bi))l.bi=autoIf(b,a,l.id);
+}
 function linkExists(a,b,ai){return D().links.some(l=>((l.a===a&&l.b===b)||(l.a===b&&l.b===a))&&(!ai||(l.a===a?l.ai:l.bi)===ai))}
 function addLink(aId,bId,kind='eth',o={}){
  const a=nodeBy(aId),b=nodeBy(bId);if(!a||!b||a===b)return null;
  const l={id:uid('l'),a:aId,b:bId,ai:'',bi:'',kind,label:o.label||'',twin:null};
  D().links.push(l);
- l.ai=o.ai?ensureIf(a,o.ai).n:(o.unassigned||kind==='vpn'||kind==='stack'?'':autoIf(a,b,l.id));
- l.bi=o.bi?ensureIf(b,o.bi).n:(o.unassigned||kind==='vpn'||kind==='stack'?'':autoIf(b,a,l.id));
+ if(o.ai)l.ai=ensureIf(a,o.ai).n;
+ if(o.bi)l.bi=ensureIf(b,o.bi).n;
+ if(!o.unassigned&&kind!=='vpn'&&kind!=='stack'){
+  if(directStorage(a,b,kind))assignStoragePorts(l,a,b);
+  else{
+   if(!l.ai)l.ai=autoIf(a,b,l.id,kind);
+   if(!l.bi)l.bi=autoIf(b,a,l.id,kind);
+  }
+ }
  if(kind!=='ha'&&kind!=='vpn'&&!o.noMirror)mirrorLink(l);
  return l;
 }
@@ -1605,6 +1636,9 @@ function linkMedia(l){
  if(l.kind!=='eth')return '';
  if(l.media)return l.media;
  if(FC_RE.test(l.ai)||FC_RE.test(l.bi))return 'fc';
+ // A renamed FC port keeps its WWN, even if its name no longer starts with Fc.
+ const fcPort=(n,name)=>(n?.type==='server'||n?.type==='storage')&&isWWNPort(n,name);
+ if(fcPort(nodeBy(l.a),l.ai)||fcPort(nodeBy(l.b),l.bi))return 'fc';
  return FIBER_RE.test(l.ai)||FIBER_RE.test(l.bi)?'fiber':'rj45'
 }
 function mediaStyle(md){return ['fiber','fc','other'].includes(md)?md:''}
@@ -3168,7 +3202,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.25';
+const APP_VER='1.2.26';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3407,7 +3441,7 @@ function interfaceRows(n,start=0){
   const handle=editing?`<button type="button" class="if-grip" data-if-grip="${ix}" aria-label="移動 ${esc(i.n)} 介面順序" aria-keyshortcuts="ArrowUp ArrowDown" title="拖曳排序，也可按 ↑ ↓ 移動${peer?' · 連到 '+esc(peer):''}">${dot}</button>`:dot;
   const remove=editing?`<button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button>`:'';
   const field=san?sanZoneField(i,ix,zones.get(sanKey(i.n))):`<input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone">`;
-  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱">${i.wwn!=null?`<input class="in mono" data-if="${ix}" data-ff="wwn" value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="WWN" spellcheck="false">`:san?`<label class="fcip-address">FCIP<input class="in mono" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="FCIP" aria-label="FCIP 位址"></label>`:`<input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP">`}${field}<input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
+  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱">${i.wwn!=null?`<input class="in mono${i.wwn&&!sanWWN.test(i.wwn)?' bad':''}" data-if="${ix}" data-ff="wwn" value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="WWN" spellcheck="false">`:san?`<label class="fcip-address">FCIP<input class="in mono" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="FCIP" aria-label="FCIP 位址"></label>`:`<input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP">`}${field}<input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
   if(!san&&isBond(i.n))h+=bondField(n,i,ix);
   if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
   return h;
@@ -3546,7 +3580,7 @@ function nodePanel(n){
  if(san)h+=sanSummary(n);
  // interfaces
  h+=`<h3 class="if-heading">介面與 ${addressLabel} <span class="hint">（藍點＝已接線）</span>${interfaceToggle(n)}${hasIfPosition(n)?`<button data-a="resetip">重設${tableLabel}位置</button>`:''}${hasIfSize(n)?`<button data-a="resetipsize">重設${tableLabel}大小</button>`:''}</h3>
- ${editingInterfaces(n)?`<div class="if-actions"><button class="btn sm" data-a="addif">＋新增介面</button>${san?'':'<button class="btn sm" data-a="addlacp" title="新增 LACP 聚合介面">＋LACP</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button>'}<span class="hint">拖曳左側把手排序</span></div>`:''}
+ ${editingInterfaces(n)?`<div class="if-actions"><button class="btn sm" data-a="addif">＋新增介面</button>${n.type==='server'?'<button class="btn sm" data-a="addwwn" title="新增光纖通道介面並填寫 WWN">＋WWN</button>':''}${san?'':'<button class="btn sm" data-a="addlacp" title="新增 LACP 聚合介面">＋LACP</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button>'}<span class="hint">拖曳左側把手排序</span></div>`:''}
  <div class="ifh${hasWWN?' wwn-head':''}"><span></span><span>介面</span><span>${addressLabel}</span><span>${san?'Zone':'VLAN/Zone'}</span><span class="if-note-head">註記</span><span></span></div><div class="ift">`;
  h+=interfaceRows(n);
  h+=`</div><div class="acts"><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
@@ -3606,19 +3640,21 @@ function linkPanel(l){
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
  if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
- const portChoices=(n,cur)=>orderedIfs(n).filter(i=>{
+ const portChoices=(n,cur,wwn)=>orderedIfs(n).filter(i=>{
   if(l.kind!=='eth'||cur===i.n)return true;
+  if(wwn)return i.wwn!=null;
   if(n.type==='cp')return !isBond(i.n)&&!bondVlan(i.n);
   return !hasBond(i);
  });
  const ifSel=(n,cur,side)=>{
+  const wwn=needsWWN(n,n===a?b:a,l.kind);
   let title='';
-  const options=portChoices(n,cur).map(i=>{
+  const options=portChoices(n,cur,wwn).map(i=>{
    const label=linkInterfaceLabel(n,i);
    if(i.n===cur)title=label;
    return opt(i.n,label,cur);
   }).join('');
-  return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${editingInterfaces(l)?opt('__new','＋新增介面…',''):''}</select>`;
+  return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${editingInterfaces(l)?opt('__new',wwn?'＋新增 WWN 介面…':'＋新增介面…',''):''}</select>`;
  };
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
@@ -3629,6 +3665,7 @@ function linkPanel(l){
  ${routeField}
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
  return `<h2 class="if-heading">連線${interfaceToggle(l)}</h2>
+ ${S.mode==='draw'&&!live?.readonly&&storagePortMismatch(l,a,b)?'<div class="card">Server 與 Storage 直連需使用 WWN 介面。<div class="acts"><button class="btn sm" data-a="usewwn">改用 WWN 介面</button></div></div>':''}
  <div class="card"><b>${esc(a.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(a,l.ai,'ai')}</label>${ia?`<label class="f">${ia.wwn!=null?`<span>WWN</span><input class="in mono" readonly value="${esc(ia.wwn)}">`:`<span>IP / Mask</span><input class="in mono" data-lip="a" value="${esc(ia.ip)}" inputmode="decimal" placeholder="IP/Mask">`}</label>`:''}</div>
  <div class="card"><b>${esc(b.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(b,l.bi,'bi')}</label>${ib?`<label class="f">${ib.wwn!=null?`<span>WWN</span><input class="in mono" readonly value="${esc(ib.wwn)}">`:`<span>IP / Mask</span><input class="in mono" data-lip="b" value="${esc(ib.ip)}" inputmode="decimal" placeholder="IP/Mask">`}</label>`:''}</div>
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
@@ -3896,11 +3933,22 @@ insp.addEventListener('change',e=>{
  if(f==='route'&&kindOf(o)==='link'){
   pushUndo();if(el.value)o.route=el.value;else delete o.route;changed();return;
  }
- if(f==='kind'||f==='media'||f==='speed'){pushUndo();o[f]=el.value;const t=o.twin&&byId(o.twin);if(t&&f!=='kind')t[f]=el.value;changed();return}
+ if(f==='kind'||f==='media'||f==='speed'){pushUndo();o[f]=el.value;
+  if(f==='kind'&&o.kind==='eth'){
+   const a=nodeBy(o.a),b=nodeBy(o.b);
+   if(directStorage(a,b,o.kind))assignStoragePorts(o,a,b);
+  }
+  const t=o.twin&&byId(o.twin);if(t&&f!=='kind')t[f]=el.value;changed();return}
  if(el.dataset.g==='mode'){pushUndo();groupOf(o).mode=el.value;changed();return}
  if(el.dataset.g==='mirror'||el.dataset.g==='sync'){pushUndo();groupOf(o)[el.dataset.g]=el.checked;changed();return}
  if(el.dataset.rf==='ifn'){pushUndo();o.routes[+el.dataset.rt].ifn=el.value;changed();return}
- if(el.dataset.l){if(el.value==='__new'&&!editingInterfaces(o))return;pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;if(v==='__new'){v=nextIfName(n);n.ifs.push(emptyInterface(n.type,v))}o[side]=v;
+ if(el.dataset.l){if(el.value==='__new'&&!editingInterfaces(o))return;pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;
+  if(v==='__new'){
+   const peer=nodeBy(side==='ai'?o.b:o.a);
+   v=needsWWN(n,peer,o.kind)?nextNumberedPort(n,'Fc'):nextIfName(n);
+   n.ifs.push(emptyInterface(n.type,v));
+  }
+  o[side]=v;
   if(o.twin){const t=byId(o.twin);if(t){const g=groupOf(n);if(g){const p=peerOf(n);if(t.a===p.id)t.ai=v&&ensureIf(p,v).n;else if(t.b===p.id)t.bi=v&&ensureIf(p,v).n}}}
   changed();return}
 });
@@ -3959,7 +4007,7 @@ function extendGroup(n,key){
 function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||emptyInterface(n.type,k));for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||i.previousTag||used.has(i.n)||bondOf(n,i.n)||(n.type==='cp'&&isBond(i.n))))out.push(i);n.ifs=out;if(n.type==='cp')hydrateBonds(n)}
 insp.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const o=byId([...S.sel][0]);
- if(['addif','addlacp','addsub','delif','bondvlan'].includes(a)&&!editingInterfaces(o))return;
+ if(['addif','addwwn','addlacp','addsub','delif','bondvlan'].includes(a)&&!editingInterfaces(o))return;
  if(o?.type==='sansw'&&['addlacp','addsub','bondvlan'].includes(a))return;
  switch(a){
   case 'sanInfo':showSanInfo(o,b.value,b.dataset.port);break;
@@ -4016,8 +4064,17 @@ insp.addEventListener('click',e=>{
   case 'resetrtsize':resetRoutesView(o,'size');break;
   case 'bondvlan':newBondVlan(b,o,o.ifs[+b.dataset.if]);break;
   case 'addlacp':addLacp(o);break;
+  case 'usewwn':{
+   const a=nodeBy(o.a),peer=nodeBy(o.b);
+   if(live?.readonly||S.mode!=='draw'||!storagePortMismatch(o,a,peer))return;
+   pushUndo();assignStoragePorts(o,a,peer);o.media='fc';changed();break;
+  }
+  case 'addwwn':{
+   if(o.type!=='server')return;
+   pushUndo();ensureIf(o,nextNumberedPort(o,'Fc'));changed();focusLast('[data-ff=wwn]');break;
+  }
   case 'addif':pushUndo();o.ifs.push(emptyInterface(o.type,nextIfName(o)));changed();focusLast('[data-ff=n]');break;
-  case 'addsub':{pushUndo();const base=(o.ifs.find(i=>!RESV.test(i.n)&&!i.n.includes('.'))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
+  case 'addsub':{pushUndo();const base=(o.ifs.find(i=>i.wwn==null&&!RESV.test(i.n)&&!i.n.includes('.'))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
   case 'delif':{pushUndo();const i=o.ifs[+b.dataset.if];o.ifs.splice(+b.dataset.if,1);for(const f of o.ifs)if(hasBond(f))f.members=f.members.filter(p=>p!==i.n);for(const l of D().links){if(l.a===o.id&&l.ai===i.n)l.ai='';if(l.b===o.id&&l.bi===i.n)l.bi=''}changed();break}
   case 'savetpl':{const name=(modelBy(o.type,o.model)||{}).n;const tn=(name?name+'（自訂）':TYPES[o.type].label+' 自訂')+' '+(TPL.filter(t=>t.type===o.type).length+1);const t={k:uid('tpl'),type:o.type,n:tn,ifs:o.ifs.map(i=>i.n)};TPL.push(t);o.model=t.k;saveTpl();changed();toast(`已存成範本「${tn}」，之後在型號選單可選`);break}
   case 'addrt':pushUndo();(o.routes=o.routes||[]).push({dst:'',gw:'',ifn:'',note:''});changed();focusLast('[data-rf=dst]');break;
@@ -4085,7 +4142,8 @@ function runCommand(text){
     let anchor=null,dir=1;if(prev)anchor=prev;else{for(let j=i+2;j<parts.length;j+=2){const mm=parts[j].trim().match(EP);const ex=mm&&findNode(mm[1]);if(ex){anchor=ex;dir=-1;break}}}
     const pos=freeSpot(anchor?{x:anchor.x,y:anchor.y}:null,dir,wide);n=addNode(type,pos.x,pos.y,{name,model:sp?sp.model:undefined});nN++;created.push(n)}
    else if(sp&&(sp.type!==n.type||sp.model!==n.model)){n.type=sp.type;n.model=sp.model;mergeModel(n)}
-   if(ifn){const f=ensureIf(n,ifn);if(ip){const p=parseIP(ip);f.ip=p&&!p.bad?p.text:ip;syncPeerIf(n,f,'ip')}}
+   if(ifn){const f=ensureIf(n,ifn);if(ip&&f.wwn!=null)errs.push(name+' 的 '+ifn+' 是 WWN 介面，無法填入 IP');
+    else if(ip){const p=parseIP(ip);f.ip=p&&!p.bad?p.text:ip;syncPeerIf(n,f,'ip')}}
    const stF=fl.map(f=>f.match(/^(?:stack|堆疊)(\d)?$/)).find(Boolean);
    if(stF&&stackable(n.type)&&!n.group){makeStack(n,+(stF[1]||2));nN+=(+(stF[1]||2))-1}
    const haF=fl.find(f=>['ha','ls','ap','aa','cluster'].includes(f));
@@ -4279,7 +4337,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.25" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.26" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -5812,7 +5870,8 @@ function sanEndpointLinks(sw,entries){
  const free=D().nodes.filter(n=>compatible(n)&&!linked.has(n.id));
  // Match unconnected Storage nodes from older drawings that used eth0.
  const unused=i=>!i.wwn&&!i.ip;
- const defaultPort=n=>n.ifs.find(i=>unused(i)&&sanKey(i.n)===sanKey(MODELS[n.type][0].ifs[0]))
+ const defaultPort=n=>n.ifs.find(i=>unused(i)&&i.wwn!=null)
+  ||n.ifs.find(i=>unused(i)&&sanKey(i.n)===sanKey(MODELS[n.type][0].ifs[0]))
   ||n.ifs.find(i=>unused(i)&&i.n==='eth0');
  let skipped=0;
  for(const e of entries){
@@ -5836,6 +5895,7 @@ function sanEndpointLinks(sw,entries){
     peer=addNode(e.type,sw.x,sw.y,{name:e.name,model:e.type==='server'?'srv':'storage'});
     iface={n:peer.ifs[0].n,ip:'',wwn:''};peer.ifs=[iface];created.push(peer);
    }
+   iface.wwn??='';
    linked.add(peer.id);
    const l=addLink(sw.id,peer.id,'eth',{ai:port,bi:iface.n,noMirror:true});
    l.media='fc';

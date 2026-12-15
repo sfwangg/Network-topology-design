@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.25
+# 網路架構速繪 v1.2.26
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.25](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.26](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -49,13 +49,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.26#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -78,6 +78,8 @@
 選「儲存」→「NAS」可加入網路附加儲存設備，預設有 `eth0` 和 `eth1`。輸入 `PC1 - SW1 - NAS1` 可將一般PC 和 NAS 接到同一台交換器，或用 `Backup:nas` 自訂 NAS 名稱。
 
 選「儲存」→「Storage」可加入儲存設備，預設介面為 `Fc0` 和 `Fc1`，再新增介面時依序編號。也可以在快速輸入列輸入 `SW1 - Storage1`，或用 `Backup:storage` 指定設備名稱。
+
+點選 Server →「編輯模式」→「＋WWN」，即可新增 `Fc0`、`Fc1` 等介面並填入 WWN。輸入 `SRV1 - Storage1` 或在畫布直連兩台設備，兩端會優先使用空閒的 WWN 介面，不足時自動新增。舊圖可點選連線，按「改用 WWN 介面」，原有的 IP 介面和位址都會保留。
 
 選「儲存」→「SAN Switch」可加入 24 埠或 48 埠的光纖通道交換器。快速輸入 `SRV1 - SAN-SW1 - Storage1` 可建立伺服器、交換器與儲存設備之間的連線。
 

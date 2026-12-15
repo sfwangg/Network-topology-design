@@ -25,13 +25,15 @@ function importer(){
     section('function bondVlan(', 'function interfaceGroups('),
     section('const bondPorts=', 'const bondText='),
     section('function linkInterfaceLabel(', 'function linkPanel('),
-    section('function linkExists(', 'function mirrorLink('),
+    section('function directStorage(', 'function pairedLink('),
+    section('const FIBER_RE=', 'function mediaStyle('),
     section('function removeLink(', 'function canDelete('),
     section('const sanWWN=', 'const sanDialog='),
     `const S={doc:blank('SAN')},live=null,insp={},sanDialog={close(){}};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       addLink,nextNumberedPort,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,
        load(switches,peers=false){
@@ -84,6 +86,73 @@ test('Storage defaults start at Fc0 and new ports avoid duplicates after reorder
   for(const type of ['server','nas']){
     assert.deepEqual(addNode(type,0,0,{name:type}).ifs.map(i=>i.n),['eth0','eth1']);
   }
+});
+
+test('Server and Storage use free WWN ports in both directions without consuming IP ports',()=>{
+  const {addNode,addLink,ensureIf,nextNumberedPort,nextIfName,linkMedia}=importer();
+  const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
+  const lan=addNode('sw',0,0,{name:'SW1'});
+  const fc=ensureIf(srv,nextNumberedPort(srv,'Fc'));
+  assert.deepEqual(fc,{n:'Fc0',ip:'',vlan:'',wwn:''});
+  fc.wwn='21:00:00:00:00:00:00:01';
+  srv.ifs.reverse();
+  const l=addLink(disk.id,srv.id);
+  assert.deepEqual([l.ai,l.bi,linkMedia(l)],['Fc0','Fc0','fc']);
+  assert.equal(nextIfName(srv),'eth2');
+  const second=addLink(srv.id,disk.id);
+  assert.deepEqual([second.ai,second.bi],['Fc1','Fc1']);
+  const third=addLink(srv.id,disk.id);
+  assert.deepEqual([third.ai,third.bi],['Fc2','Fc2']);
+  assert.equal(srv.ifs.find(i=>i.n==='Fc2').wwn,'');
+  ensureIf(srv,'Fc3');
+  assert.equal(addLink(srv.id,lan.id).ai,'eth1');
+  assert.equal(addLink(lan.id,srv.id).bi,'eth0');
+  assert.equal(addLink(srv.id,lan.id).ai,'eth2');
+  assert.equal(fc.wwn,'21:00:00:00:00:00:00:01');
+});
+
+test('switching an old direct cable to WWN preserves its IP ports and existing WWNs',()=>{
+  const {addNode,addLink,assignStoragePorts,storagePortMismatch,linkMedia}=importer();
+  const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
+  srv.ifs[0].ip='192.0.2.1/24';
+  disk.ifs=[{n:'HBA-A',wwn:'50:00:00:00:00:00:00:01',ip:''}];
+  const l=addLink(srv.id,disk.id,'eth',{unassigned:true});
+  l.ai='eth0';l.bi='HBA-A';
+  assert.ok(storagePortMismatch(l,srv,disk));
+  assignStoragePorts(l,srv,disk);
+  assert.deepEqual([l.ai,l.bi],['Fc0','HBA-A']);
+  assert.equal(srv.ifs[0].ip,'192.0.2.1/24');
+  assert.equal(storagePortMismatch(l,srv,disk),false);
+  srv.ifs[2].n=l.ai='HBA-B';
+  assert.equal(linkMedia(l),'fc');
+  const next=addLink(srv.id,disk.id,'eth',{ai:'eth1'});
+  assert.deepEqual([next.ai,next.bi],['Fc0','Fc0']);
+});
+
+test('new direct cables create Fc0, including empty devices and old Storage models',()=>{
+  const {addNode,addLink,linkMedia}=importer();
+  const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
+  const l=addLink(srv.id,disk.id);
+  assert.deepEqual([l.ai,l.bi,linkMedia(l)],['Fc0','Fc0','fc']);
+  assert.deepEqual(srv.ifs.map(i=>i.n),['eth0','eth1','Fc0']);
+  const blank=addNode('server',0,0,{name:'SRV2',model:''});
+  const old=addNode('storage',0,0,{name:'Storage2'});
+  old.ifs=[{n:'eth0',ip:'192.0.2.3/24'}];
+  const reverse=addLink(old.id,blank.id);
+  assert.deepEqual([reverse.ai,reverse.bi],['Fc0','Fc0']);
+  assert.equal(old.ifs[0].ip,'192.0.2.3/24');
+  assert.equal(blank.ifs[0].wwn,'');
+});
+
+test('SAN import prefers manually added Server WWN ports over empty IP interfaces',()=>{
+  const {addNode,ensureIf,parseSanLog,sanBatch,load,D}=importer();
+  const srv=addNode('server',0,0,{name:'Server01'});
+  const fc=ensureIf(srv,'Fc0');
+  const {switches}=sanBatch([parseSanLog(sample)]);
+  load(switches,true);
+  assert.equal(D().links.find(l=>l.b===srv.id).bi,'Fc0');
+  assert.equal(fc.wwn,'21:00:00:00:00:00:00:01');
+  assert.equal(srv.ifs[0].wwn,undefined);
 });
 
 test('SAN import reuses available Storage interfaces including legacy eth0',()=>{

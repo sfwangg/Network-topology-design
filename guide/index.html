@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.25｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.25 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.26｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.26 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.25</span></h1>
+      <h1>使用說明 <span>v1.2.26</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -165,6 +165,9 @@
       <p>點空白處取消選取，這條線會變成橘色並標出「1G 光纖」。在側欄「檢查」查看有沒有重複 IP、網段不符或路由下一跳錯誤。這些檢查只使用圖面資料，無法確認實際設備是否連通。</p>
       <h3>讓連線繞開文字</h3>
       <p>設備錯開時，可選「上下緩彎」或「左右緩彎」。若設備在同一列或同一行，可試兩種弧線方向。標籤和討論點會跟著線走。JSON 會保留走線選項，PNG 和 SVG 呈現曲線，PowerPoint 的可編輯拓撲以短線段呈現。</p>
+      <h3>用 WWN 連接 Server 與 Storage</h3>
+      <p>點選 Server，按「編輯模式」→「＋WWN」。在新增的 <code>Fc0</code> 欄位填入該埠的 WWN，例如 <code>21:00:00:00:00:00:00:01</code>。需要第二個埠時，再按一次「＋WWN」。一般網路介面仍用「＋新增介面」。</p>
+      <p>在畫布上直接連接 SRV1 和 Storage1，或在快速輸入列輸入 <code>SRV1 - Storage1</code>。兩端會使用空閒的 WWN 介面，沒有空閒介面時會自動新增。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
       <p>手動新增 Storage 時，介面從 <code>Fc0</code>、<code>Fc1</code> 開始編號。連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
       <div class="command"><code>SAN-SW1 - Storage1 #32G FC</code></div>
     </section>
@@ -690,7 +693,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.25 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.26 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
