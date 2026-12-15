@@ -26,12 +26,85 @@ function importer(){
     section('const sanWWN=', 'const sanDialog='),
     `const S={doc:blank('SAN')},live=null,insp={},sanDialog={close(){}};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
-       ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       modelBy=()=>null,ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
+     return {insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
-       load(switches){sanImport(switches,new Map(switches.map(s=>[s,sanMatch(s)])),true)}}`
+       sanEndpoints,sanEndpointType,
+       load(switches,peers=false){
+         const entries=new Map(peers?switches.map(s=>[s,sanEndpoints(s)]):[]);
+         sanImport(switches,new Map(switches.map(s=>[s,sanMatch(s)])),true,entries);
+       }}`
   ].join('\n'))();
 }
+
+test('new switch tags preserve custom tags without duplicates',()=>{
+  const {addNode,insertNode}=importer();
+  for(const [type,tag] of [['sw','L2'],['l3','L3'],['sansw','SAN-SW']]){
+    const n=addNode(type,0,0,{name:'Example',model:''});
+    assert.deepEqual(n.tags,[tag]);
+    const copy=insertNode({...n,tags:['Lab',tag]});
+    assert.deepEqual(copy.tags,['Lab',tag]);
+    assert.deepEqual(insertNode({...n,tags:['Lab']}).tags,['Lab',tag]);
+  }
+  for(const type of ['storage','server','nas','router'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
+});
+
+test('each online F-Port creates one FC peer with a WWN and survives refresh',()=>{
+  const {parseSanLog,sanBatch,load,D,S}=importer();
+  const {switches}=sanBatch([parseSanLog(sample)]);
+  load(switches,true);
+  const [a,b,server,disk]=D().nodes;
+  assert.deepEqual(D().nodes.map(n=>n.type),['sansw','sansw','server','storage']);
+  assert.deepEqual([server.name,disk.name],['Server01','Disk01']);
+  assert.deepEqual([a.tags,b.tags,server.tags,disk.tags],[['SAN-SW'],['SAN-SW'],undefined,undefined]);
+  delete a.tags;
+  assert.equal(D().links.length,3);
+  assert.deepEqual(D().links.slice(1).map(l=>[l.a,l.ai,l.b,l.bi,l.media,l.speed]),[
+    [a.id,'fc0',server.id,'eth0','fc','16G'],[b.id,'fc1',disk.id,'eth0','fc','16G']
+  ]);
+  assert.deepEqual(disk.ifs,[{n:'eth0',ip:'',wwn:'50:00:00:00:00:00:00:02'}]);
+  assert.ok(server.x<a.x&&disk.x>b.x);
+  disk.x=1700;disk.name='Custom';
+  S.doc=JSON.parse(JSON.stringify(D()));
+  load(switches,true);
+  assert.equal(D().nodes.length,4);
+  assert.equal(D().links.length,3);
+  assert.deepEqual(D().nodes[3],disk);
+  assert.equal(D().nodes[0].tags,undefined);
+  validate(capture(D()));
+});
+
+test('classification, duplicate aliases, offline ports and occupied cables',()=>{
+  const {parseSanLog,sanBatch,sanEndpointType,sanEndpoints,load,D}=importer();
+  assert.equal(sanEndpointType('Lab_G900_1A'),'storage');
+  assert.equal(sanEndpointType('Lab_ESXi_HBA1'),'server');
+  const [a]=sanBatch([parseSanLog(sample)]).switches;
+  const first=a.ports[0];
+  a.ports.push({...first,port:'3'},{...first,port:'4',state:'Offline'});
+  assert.equal(sanEndpoints(a).length,2);
+  load([a],true);
+  assert.equal(D().nodes.length,3);
+  assert.deepEqual(D().links.map(l=>l.ai),['fc0','fc3']);
+  const original=D().nodes[1].ifs[0].wwn;
+  first.wwn='50:00:00:00:00:00:00:02';
+  load([a],true);
+  assert.equal(D().links.length,2);
+  assert.equal(D().nodes[1].ifs[0].wwn,original);
+});
+
+test('NPIV uses a single unambiguous alias WWN and flags uncertainty',()=>{
+  const {parseSanLog,sanBatch,sanEndpoints,load,D}=importer();
+  const text=sample.replace('21:00:00:00:00:00:00:01','1 N Port + 2 NPIV public  Server01');
+  const [a]=sanBatch([parseSanLog(text)]).switches;
+  load([a],true);
+  assert.equal(D().nodes.length,2);
+  assert.equal(D().nodes[1].ifs[0].wwnInferred,true);
+  a.cfg.aliases[0].members.push('21:00:00:00:00:00:00:03');
+  assert.equal(sanEndpoints(a)[0].wwn,'');
+  delete a.cfg;
+  delete a.ports[0].label;
+  assert.equal(sanEndpoints(a)[0].unknown,true);
+});
 
 test('manual SAN ports use Zone alone and type changes keep Ethernet values separate',()=>{
   const {emptyInterface,ensureIf,switchSanFields,normalizeSan}=importer();

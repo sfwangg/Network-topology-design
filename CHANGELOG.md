@@ -1,5 +1,11 @@
 # 變更記錄
 
+## v1.2.17（2026-12-15）
+
+- 新建 L2 Switch、L3 Core 和 SAN Switch 時分別加上 L2、L3 和 SAN-SW 標籤。舊圖面保留原有標籤。
+- 「匯入 SAN Switch」預設為每個上線 F-Port 建立一個對端節點並接上 FC 連線。可在預覽中逐埠核對 Alias、WWN 及 Storage／Server 類型。
+- 對端的 WWN 與 IP 分開儲存。NPIV 埠若由 Alias 推定 WWN，會在預覽和設備資訊中提示。重複匯入保留原有接線與位置。
+
 ## v1.2.16（2026-12-15）
 
 - SAN Switch 的「Zone」欄可直接點選生效 Zone 數量，查看該埠的成員及對端。手動建立的介面可填 Zone 名稱。
