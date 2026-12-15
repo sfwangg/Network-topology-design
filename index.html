@@ -205,11 +205,11 @@
 #app.live-read :is(#pal,#cmd,#layoutB,[data-tool]:not([data-tool=select])){opacity:.42}
 @media (min-width:1160px) and (max-width:1499px){#top :is(#layoutB,#fitB,#viewB) .lbl{display:none}#docName{width:128px}}
 @media (min-width:1600px) and (max-width:1700px){#top #penModeB .lbl,#top #themeB .lbl{display:none}}
-@media (max-width:420px){#app.rack #topActions #themeB .lbl,#app.rack #topActions #viewB .lbl{display:none}#shareDialog{padding:15px}#liveQR svg{width:98px}}
+@media (max-width:420px){#app.rack #topActions #themeB .lbl,#app.rack #topActions #filterB .lbl{display:none}#shareDialog{padding:15px}#liveQR svg{width:98px}}
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.35</title>
+<title>網路架構速繪 v1.2.36</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -233,6 +233,7 @@ button{font:inherit;color:inherit}
 #docName:hover,#docName:focus{border-color:var(--line);background:var(--card);outline:none}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;flex:none}
 .tb{display:inline-flex;align-items:center;gap:6px;min-height:42px;min-width:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;flex:none;touch-action:manipulation}
+.tb:is([data-tool="select"],[data-tool="text"]){justify-content:center}
 .tb svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb:hover{background:var(--hover)}
 .tb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
@@ -457,13 +458,14 @@ a.mi{color:var(--accent);text-decoration:none}
 a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .mi small{color:var(--mute);font-size:12px;white-space:nowrap}
 .mi.cur{background:var(--hover);font-weight:650}
-#viewB.tag-filtered{position:relative;border-color:var(--sel);color:var(--sel)}
-#viewB.tag-filtered::after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--sel)}
+.project-actions .mi{justify-content:flex-start}
+.project-actions svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.project-actions span{flex:none}
+.project-actions small{margin-left:auto;text-align:right;white-space:normal}
+#filterB.tag-filtered{position:relative;border-color:var(--sel);color:var(--sel)}
+#filterB.tag-filtered::after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--sel)}
 .ip-display{margin:4px 0 6px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-size:14px}
-#insp .ip-display{margin-top:14px}
-.ip-display>summary,#insp .ip-display>summary{margin:0;border:0;border-radius:10px;cursor:pointer;padding:10px 12px;font-weight:650}
-.ip-display>summary::marker{color:var(--accent)}
-.ip-display>summary:hover,.ip-display fieldset:enabled label:hover{background:var(--hover)}
+.ip-display fieldset:enabled label:hover{background:var(--hover)}
 .ip-display fieldset{border:0;min-width:0;margin:0 8px;padding:0 0 6px}
 .ip-display legend{width:100%;padding:4px 4px 2px;font-size:13px;color:var(--mute);font-weight:600}
 .ip-display fieldset+fieldset legend{padding-top:8px;border-top:1px solid var(--line)}
@@ -477,12 +479,11 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .ip-display .ip-scope{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 8px 4px;padding:2px 4px;color:var(--mute);font-size:13px;font-weight:600}
 .ip-display .ip-scope select{width:auto;min-height:32px;padding:4px 8px;font-size:14px}
 .ip-display .ip-scope:has(:disabled){opacity:.5}
-#pop:has(.view-menu){width:min(406px,calc(100vw - 24px))}
+#pop:has(.view-menu,.filter-menu,.export-menu){width:min(406px,calc(100vw - 24px))}
 .view-menu{padding:0 2px}
 .view-tools,.view-footer{display:flex;align-items:center;gap:6px;padding:0 0 8px}
 .view-tools .mi,.view-footer .mi{flex:1;width:auto;min-height:38px;justify-content:center}
 .view-tools .mi{background:var(--chrome);font-weight:600}
-.view-tools .mi:first-child{flex:1.4}
 .view-tools .mi:hover{background:var(--hover)}
 .view-tools small{font-weight:400}
 .view-section,.view-footer{border-top:1px solid var(--line)}
@@ -492,10 +493,16 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .view-section[open]>summary::before{transform:rotate(45deg);border-color:var(--accent);margin-top:-3px}
 .view-section[open]>summary{color:var(--accent)}
 .view-section>summary:hover{background:var(--hover);border-radius:8px}
-.view-section>summary small{margin-left:auto;font-size:13px;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
 .view-section .view-body{padding:0 4px 8px}
-.view-section .tag-view{border:none;padding:0;margin:0}
-.view-section .tag-actions b{margin-right:auto;font-size:13px;color:var(--mute)}
+.export-menu .mi small{white-space:normal;text-align:right}
+.export-menu button span{flex:none}
+.export-mark{border-bottom:1px solid var(--line);margin-bottom:5px;padding:0 10px 10px}
+.export-mark .chk{font-weight:600;cursor:pointer}
+.export-mark input{margin:0}
+.export-mark .hint{margin-left:30px;overflow-wrap:anywhere}
+.export-mark b{color:var(--ink);font-weight:600}
+.filter-menu>.hint{padding:6px 8px 0}
+#filterB .lbl{display:none}
 .view-section .ip-display{margin:0 0 6px}
 .view-section .ip-display>b{display:block;padding:9px 12px 5px}
 .view-section .mi{justify-content:flex-start;min-height:38px;padding:6px 8px;font-size:14px}
@@ -514,12 +521,11 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .view-presets b{color:var(--accent);font-size:15px}
 .view-presets small{display:block;color:var(--mute);margin-top:5px;line-height:1.4;font-size:13px}
 @media(max-width:380px){.view-tools small{display:none}}
-.tag-view{padding:0 0 8px;margin:0 0 6px;border-bottom:1px solid var(--line)}
 .tag-actions{display:flex;align-items:center;gap:6px;padding:0 6px;flex-wrap:wrap}
 .tag-actions small{margin-right:auto;color:var(--mute);font-variant-numeric:tabular-nums}
 .tag-actions button{border:0;background:none;color:var(--accent);font-size:13px;min-height:34px;padding:4px 6px;border-radius:6px;cursor:pointer}
 .tag-actions button:hover{background:var(--hover)}
-.tag-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));max-height:min(220px,30vh);overflow:auto;overscroll-behavior:contain}
+.tag-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));max-height:44vh;overflow:auto;overscroll-behavior:contain}
 .tag-options .mi{min-height:40px;padding:6px 8px;gap:7px;font-size:14px}
 .tag-options input{flex:none}
 .tag-options span{overflow-wrap:anywhere;flex:1}
@@ -629,6 +635,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 @media (max-width:2000px){#top .tb{padding:0 6px;gap:4px}#docName{width:160px}}
 @media (max-width:1629px){.brand,#penModeB .lbl,#themeB .lbl{display:none}}
 @media (max-width:1459px){.tb .lbl{display:none}}
+@media (min-width:1160px) and (max-width:1319px){#top{gap:4px}}
 @media (min-width:1260px){#exportB .lbl,#projB .lbl{display:inline}}
 @media (min-width:1160px) and (max-width:1259px){#top #docName{width:94px}}
 @media (min-width:1450px) and (max-width:1599px){#top #docName{width:124px}}
@@ -639,7 +646,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 @media (max-width:640px){.pg .caret{right:50%;top:2px;transform:translateX(50%);border-left-color:transparent;border-bottom-color:var(--mute)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}#pal{grid-row:3;grid-column:1;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 12px}#pal .ph{display:none}.pi{min-width:64px;touch-action:pan-x}.pi svg{width:34px;height:34px}#stage{grid-column:1;grid-row:2}#cmd{grid-row:4}#insp{top:auto;height:58%;bottom:var(--both,120px);width:100%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}.brand{display:none}#cmd .btn.help{display:none}}
 /* Rack browser */
 #app.rack{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-#app.rack :is(#editTools,#penModeB,#layoutB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
+#app.rack :is(#editTools,#penModeB,#viewB,#layoutB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
 #app.rack #stage.measuring{display:block;position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app.rack #top .sp{display:block}
 /* Keep a single row of touch targets for the active mode and its history. */
@@ -662,6 +669,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
   width:min(288px,calc(100vw - 24px));max-height:70vh;overflow:auto;overscroll-behavior:contain;
   padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 12px 32px rgba(0,0,0,.18)
  }
+ #app:not(.rack) #topActions :is(#filterB,#viewB){order:-1}
  #app:not(.rack) #topActions .tb{justify-content:flex-start;padding-inline:12px;gap:10px;min-height:46px;border-color:transparent}
  #app:not(.rack) #topActions .tb:not([aria-pressed=true]):hover{background:var(--hover);color:var(--ink)}
  #app.rack #toolRow,#app.rack #top .sp{display:none}
@@ -881,12 +889,12 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.35</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.36</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
     <div class="seg" id="discTools" role="toolbar" aria-label="討論工具" hidden>
-      <button class="tb" data-tool="select" title="查看 / 選取 (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="lbl">查看</span></button>
+      <button class="tb" data-tool="select" title="查看 / 選取 (V)"><svg viewBox="0 0 24 24"><path d="M5 4l14 8-6 2-3 6z"/></svg><span class="lbl">查看</span></button>
       <button class="tb" data-tool="pin" title="討論點 (N)：點設備或任意位置加上編號筆記"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z"/><path d="M10 9.5h4M12 7.5v4"/></svg><span class="lbl">討論點</span></button>
       <button class="tb" data-tool="pen" title="標註筆 (P)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="lbl">標註筆</span></button>
       <button class="tb" data-tool="hl" title="螢光筆 (H)"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h6l1-2"/><path d="M8 14l8-10 4 3-8 10z"/></svg><span class="lbl">螢光筆</span></button>
@@ -894,12 +902,12 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <button class="tb" data-tool="erase" title="擦除標註 (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/></svg><span class="lbl">擦除</span></button>
     </div>
     <div class="seg" id="drawTools" role="toolbar" aria-label="工具">
-      <button class="tb" data-tool="select" title="選取 / 移動 (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><span class="lbl">選取</span></button>
+      <button class="tb" data-tool="select" title="選取 / 移動 (V)"><svg viewBox="0 0 24 24"><path d="M5 4l14 8-6 2-3 6z"/></svg><span class="lbl">選取</span></button>
       <button class="tb" data-tool="link" title="連線 (L)"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7 16L17 8"/></svg><span class="lbl">連線</span></button>
       <button class="tb" data-tool="pen" title="手寫標註 (P)"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span class="lbl">手寫</span></button>
       <button class="tb" data-tool="erase" title="橡皮擦 (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/></svg><span class="lbl">擦除</span></button>
       <button class="tb" data-tool="zone" title="網段 / 區域框 (Z)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2.5"/></svg><span class="lbl">區域</span></button>
-      <button class="tb" data-tool="text" title="文字便條 (T)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span class="lbl">文字</span></button>
+      <button class="tb" data-tool="text" title="文字便條 (T)"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg><span class="lbl">文字</span></button>
     </div>
     <div class="seg" id="editTools">
       <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
@@ -910,7 +918,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <button class="tb plain" id="moreB" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="topActions"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg></button>
     <div id="topActions" role="group" aria-label="圖面工具">
     <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
-    <button class="tb plain" id="viewB" title="顯示 / 隱藏設備 TAG、IP 表、介面註記、Bond 資訊、叢集 VIP 與路由表"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
+    <button class="tb plain" id="filterB" title="設備篩選（TAG）" aria-label="設備篩選（TAG）" aria-controls="pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v2l-7 8v5l-4 2v-7L3 6z"/></svg><span class="lbl">設備篩選</span></button>
+    <button class="tb plain" id="viewB" title="顯示 / 隱藏設備資訊、IP 表、連線與畫布設定"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
     <button class="tb plain" id="themeB" title="切換淺色 / 深色 / 跟隨系統"><svg viewBox="0 0 24 24"></svg><span class="lbl">外觀</span></button>
     <div class="sp"></div>
     <button class="tb plain" id="layoutB" title="自動整理排版"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="lbl">整理</span></button>
@@ -955,7 +964,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.35" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.35" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.36" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.36" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1244,8 +1253,8 @@ function restoreSnapshot(raw){
  S.doc=JSON.parse(raw);S.doc.fileInfo??=readFileInfo(S.doc);S.doc.fileInfo.exportedAt=exportedAt;
  $('#docName').value=D().name;
 }
-function undo(){if(live?.active)return live.history(false);if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));restoreSnapshot(S.undo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
-function redo(){if(live?.active)return live.history(true);if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));restoreSnapshot(S.redo.pop());S.sel.clear();changed(true);if(!pop.hidden&&pop.querySelector('.view-menu'))viewPop($('#viewB'))}
+function undo(){if(live?.active)return live.history(false);if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));restoreSnapshot(S.undo.pop());S.sel.clear();changed(true);refreshDisplayPop()}
+function redo(){if(live?.active)return live.history(true);if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));restoreSnapshot(S.redo.pop());S.sel.clear();changed(true);refreshDisplayPop()}
 function updUndo(){if(live?.active){$('#undoB').disabled=!live.canUndo(false);$('#redoB').disabled=!live.canUndo(true);return}$('#undoB').disabled=!S.undo.length;$('#redoB').disabled=!S.redo.length}
 function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();updUndo()}
 
@@ -1739,7 +1748,7 @@ function shownIfs(n,used){
  return rows.filter(i=>ifFilled(i,d.ifNoteShow!==false)||used.has(i.n));
 }
 function renderWorld(){
- $('#viewB').classList.toggle('tag-filtered',!!D().hiddenTags?.length);
+ $('#filterB').classList.toggle('tag-filtered',!!D().hiddenTags?.length);
  if(S.mode==='rack'){renderRacks();return}
  renderTopology();
 }
@@ -3151,7 +3160,7 @@ function rackMissingReason(n,span){
 }
 function rackPending(items,excluded){
  const shown=items.filter(({n})=>!excluded?.has(n.id));
- if(items.length&&!shown.length)return '<p class="hint">這些設備已依 TAG 隱藏，可從「顯示」選單重新勾選。</p>';
+ if(items.length&&!shown.length)return '<p class="hint">這些設備已依 TAG 隱藏，可從「設備篩選」重新勾選。</p>';
  return shown.map(({n,index,span})=>{
   const reason=rackMissingReason(n,span);
   const info=[rackModel(n),n.location,n.rackId,n.rackUnit,rackPlacement(n)].filter(Boolean).join(' · ');
@@ -3646,7 +3655,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.35';
+const APP_VER='1.2.36';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3746,7 +3755,7 @@ function setTags(n,tags){
  cleanTagFilter(D());
  if(D().hiddenTags){
   clearHiddenSelection();
-  if(!S.sel.has(n.id)){changed();toast('設備已依 TAG 篩選隱藏，可從「顯示」重新勾選');return}
+  if(!S.sel.has(n.id)){changed();toast('設備已依 TAG 篩選隱藏，可從「設備篩選」重新勾選');return}
  }
  $('.device-tags',insp).innerHTML=tagChips(n,true);
  $('.hidden-by-tag',insp)?.remove?.();
@@ -3997,7 +4006,7 @@ function nodePanel(n){
  let h=`<div class="node-heading"><h2>${esc(t.label)}</h2>
  <form id="deviceTagForm"><input id="tagInput" aria-label="新增設備 TAG" placeholder="新增 TAG" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" aria-label="加入 TAG" title="加入 TAG（Enter）">＋</button></form></div>
  <div class="device-tags" aria-live="polite">${tagChips(n,true)}</div>
- ${D().hiddenTags?.length&&visibleTopology().excluded?.has(n.id)?'<div class="hint hidden-by-tag">這台設備已依 TAG 隱藏，可在「顯示」選單勾選。</div>':''}
+ ${D().hiddenTags?.length&&visibleTopology().excluded?.has(n.id)?'<div class="hint hidden-by-tag">這台設備已依 TAG 隱藏，可在「設備篩選」勾選。</div>':''}
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>版本</span><input class="in mono" data-f="ver" value="${esc(n.ver||'')}" placeholder="例：R81.20 Take 89" autocapitalize="off"></label></div>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
  <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>
@@ -4206,8 +4215,6 @@ function docPanel(){
  return `<h2 id="docTitle">${esc(d.name)}</h2>
  <div class="hint">${d.nodes.length} 台設備・${d.links.length} 條連線・${groups}</div>
  ${fileInfoPanel(D())}
- ${ipDisplayControls('panel')}
- <label class="chk"><input type="checkbox" data-d="rtShow"${d.rtShow?' checked':''}>圖上顯示路由表</label>
  ${checkPanel(d)}
  <h3>手寫筆顏色</h3>
  <div class="inkc">${INKS.map(c=>`<button data-a="inkc" data-c="${c}" style="background:${inkCol(c)}" aria-pressed="${S.inkColor===c}" aria-label="${INKN[c]}" title="${INKN[c]}"></button>`).join('')}</div>
@@ -4305,7 +4312,7 @@ function setDeviceIssue(o,enabled,color){
 let typing=false;
 insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
- if(el.tagName==='SELECT'||el.type==='checkbox'||el.dataset.ipChoice||el.id==='tagInput'||el.dataset.bond!=null)return;
+ if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
  if(el.dataset.f==='issueText'&&(S.mode!=='disc'||kindOf(o)!=='node'))return;
  if(o&&rackFields.includes(el.dataset.f)){
   // A partial value (e.g. U2 on the way to U25) may temporarily be forbidden.
@@ -4324,7 +4331,6 @@ insp.addEventListener('input',e=>{
  if(el.dataset.f==='issueText'){o.issueText=el.value;scheduleSave();return}
  if(el.dataset.dm){D().disc[el.dataset.dm]=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
- if(el.dataset.d==='rtShow')return;
  if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed','stackn'].includes(f))return;o[f]=el.value;
   if(f==='location')showLocations(el,el.value);
   if(f==='name'&&kindOf(o)==='node'){} renderWorld();scheduleSave();return}
@@ -4368,10 +4374,8 @@ insp.addEventListener('keydown',e=>{
  if((e.target.dataset.bond!=null||e.target.dataset.ff==='n')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
 });
 insp.addEventListener('change',e=>{
- if(e.target.dataset.ipChoice)return changeIpDisplay(e.target);
  const el=e.target;const o=byId([...S.sel][0]);
  if(o?.ifs&&o.type!=='sansw'&&(el.dataset.bond!=null||el.dataset.ff==='n'||el.dataset.ff==='vlan')){commitBond(o,el);return}
- if(el.dataset.d==='rtShow'){pushUndo();D().rtShow=el.checked;changed(false);return}
  if(el.dataset.dm==='date'){D().disc.date=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){pushUndo();o[el.dataset.dp]=el.value;changed();return}
  if(!o)return;
@@ -4509,7 +4513,7 @@ insp.addEventListener('click',e=>{
   case 'swap':{pushUndo();const g=groupOf(o);g.swap=!g.swap;
    if(!S.haBothIp&&['pa','fg'].includes(g.vendor))refreshHaTables(changed);else changed();
    toast(`Failover：${nodeBy(g.members[g.swap?1:0]).name} 成為 ${HAV[g.vendor].roles[g.mode][0]}`);break}
-  case 'selpeer':{const p=peerOf(o);if(p){if(visibleTopology().excluded?.has(p.id)){toast('另一台設備已依 TAG 隱藏，請在「顯示」中勾選');break}S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
+  case 'selpeer':{const p=peerOf(o);if(p){if(visibleTopology().excluded?.has(p.id)){toast('另一台設備已依 TAG 隱藏，請在「設備篩選」中勾選');break}S.sel=new Set([p.id]);renderWorld();renderInsp()}break}
   case 'resetip':resetIfPosition(o);break;
   case 'resetipsize':resetIfSize(o);break;
   case 'resetrt':resetRoutesView(o,'position');break;
@@ -4722,7 +4726,7 @@ function openCanvasMenu(x,y,target,onBackground){
 }
 
 function closePop(){pop.hidden=true}
-document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#viewB'))closePop()});
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#filterB,#viewB'))closePop()});
 function clearPop(anchor){const d=D();const nDraw=rackEntries(d).length+d.zones.length+d.notes.length+d.ink.length,nDisc=d.disc.pins.length+d.disc.ink.length;
  const item=(k,t,sub,dis)=>`<button class="mi" data-clr="${k}"${dis?' disabled style="opacity:.4"':''}><span>${t}</span><small>${sub}</small></button>`;
  openPop(anchor,`<div style="min-width:280px"><b style="display:block;padding:4px 10px 6px">快速清空</b>
@@ -4736,11 +4740,26 @@ pop.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b||b
  if(k==='all'){delete d.hiddenTags;d.nodes=[];d.rackExtras=[];d.links=[];d.zones=[];d.notes=[];d.ink=[];d.groups=[];d.disc={topic:'',date:'',people:'',summary:'',pins:[],ink:[]}}
  else if(k==='ink')d.ink=[];else if(k==='disc'){d.disc.pins=[];d.disc.ink=[]}else if(k==='dink')d.disc.ink=[];
  S.sel.clear();closePop();changed();toast('已清空，可按「復原」還原')});
+function filterPop(anchor){
+ const note=S.mode==='rack'?'<div class="hint">篩選與繪圖共用。隱藏的設備仍占用層位，機櫃匯出會保留全部設備。</div>':'';
+ const search=live?.readonly?'':'<div class="view-tools"><button class="mi" data-view-tool="search">搜尋設備<small>Ctrl / ⌘ F</small></button></div>';
+ openPop(anchor,'<div class="filter-menu">'+search+tagOptions(D())+note+'</div>');
+ pop.scrollTop=0;
+}
+function refreshDisplayPop(){
+ if(pop.hidden)return;
+ if(pop.querySelector('.filter-menu'))filterPop($('#filterB'));
+ else if(pop.querySelector('.view-menu'))viewPop($('#viewB'));
+}
+$('#filterB').onclick=e=>{
+ if(!pop.hidden&&pop.querySelector('.filter-menu')){closePop();return}
+ filterPop(e.currentTarget);
+};
 function tagOptions(d){
  const rows=tagCounts(d),off=hiddenTags(d);
- if(!rows.length||(!rows[0][0]&&!off.has('')))return '<div class="tag-view"><b style="padding:0 6px">設備 TAG</b><div class="hint">在設備側欄新增 TAG 後，就能在這裡勾選要顯示的設備。</div></div>';
+ if(!rows.length||(!rows[0][0]&&!off.has('')))return `<div class="tag-view"><div class="tag-actions"><b>設備 TAG</b><small>${d.nodes.length} / ${d.nodes.length} 台</small></div><div class="hint">在設備側欄新增 TAG 後，就能在這裡勾選要顯示的設備。</div></div>`;
  return `<section class="tag-view" aria-label="依設備 TAG 篩選">
-  <div class="tag-actions"><b>設備 TAG</b>${S.mode==='rack'?`<small id="tagCount" aria-live="polite">${visibleTopology(d).nodes.length} / ${d.nodes.length} 台</small>`:''}
+  <div class="tag-actions"><b>設備 TAG</b><small id="tagCount" aria-live="polite">${visibleTopology(d).nodes.length} / ${d.nodes.length} 台</small>
    <button type="button" data-tags="all">全選</button><button type="button" data-tags="none">全不選</button>
   </div>
   <div class="tag-options">${rows.map(([tag,count])=>`<label class="chk mi">
@@ -4776,7 +4795,7 @@ pop.addEventListener('click',e=>{
  applyTagOptions();
 });
 function searchDevices(){
- if(S.mode==='rack'||live?.readonly)return;
+ if(live?.readonly)return;
  showAux('搜尋設備',`<input class="in" id="deviceQuery" type="search" autocomplete="off" aria-label="搜尋設備" placeholder="設備名稱、IP、WWN 或介面">
   <p class="hint" id="deviceMatches" role="status"></p><div id="deviceResults"></div>`);
  const input=$('#deviceQuery'),box=$('#deviceResults'),nodes=visibleTopology().nodes;
@@ -4796,7 +4815,9 @@ function searchDevices(){
  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();box.querySelector('button')?.click()}};
  box.onclick=e=>{
   const b=e.target.closest('[data-result]'),n=b&&nodeBy(b.dataset.result);if(!n)return;
-  aux.close();setTool('select');S.armed=null;S.sel=new Set([n.id]);S.hover=null;
+  aux.close();
+  if(S.mode==='rack'){roomLocate({kind:'nodes',id:n.id,rack:true});return}
+  setTool('select');S.armed=null;S.sel=new Set([n.id]);S.hover=null;
   const r=cv.getBoundingClientRect(),k=Math.max(S.view.k,1);
   S.view={k,x:r.width/2-n.x*k,y:r.height/2-n.y*k};
   renderWorld();renderInsp();
@@ -4887,28 +4908,25 @@ function viewPresets(){
  };
  render();
 }
-// Use distinct radio names so both surfaces can be open at the same time.
-function ipDisplayControls(scope){
+function ipDisplayControls(){
  const mode=D().ifMode,ha=S.haBothIp?'both':'primary';
  const group=(key,title,choices,current,disabled=false)=>`<fieldset${disabled?' disabled':''}>
   <legend>${title}</legend><div class="ip-options">${choices.map(([value,label])=>
-   `<label><input type="radio" name="ip-${scope}-${key}" data-ip-choice="${key}" value="${value}"${current===value?' checked':''}>${label}</label>`
+   `<label><input type="radio" name="ip-menu-${key}" data-ip-choice="${key}" value="${value}"${current===value?' checked':''}>${label}</label>`
   ).join('')}</div></fieldset>`;
- const menu=scope==='menu';
- return `${menu?'<div class="ip-display"><b>IP 表（介面與 IP）</b>':'<details class="ip-display" open><summary>IP 表（介面與 IP）</summary>'}
+ return `<div class="ip-display"><b>IP 表（介面與 IP）</b>
   <label class="ip-scope">介面類型<select class="sel" data-ip-choice="scope"${mode==='none'?' disabled':''}>
    ${[['both','IP 與 WWN'],['ip','僅 IP'],['wwn','僅 WWN']].map(([val,label])=>`<option value="${val}"${val===S.ifScope?' selected':''}>${label}</option>`).join('')}
   </select></label>
   ${group('mode','介面顯示方式',[['filled','有填資料或已接線'],['all','全部介面（含空白）'],['none','隱藏 IP 表']],mode)}
   ${group('ha','PA／FG HA 顯示方式',[['primary','僅 Active／Primary'],['both','兩台都顯示']],ha,mode==='none')}
- ${menu?'</div>':'</details>'}`;
+ </div>`;
 }
 function changeIpDisplay(input){
  const d=D(),key=input.dataset.ipChoice,value=input.value;
  if(key==='scope'){
   if(d.ifMode==='none')return;
   storeScope(value);
-  for(const el of $$('[data-ip-choice="scope"]'))el.value=S.ifScope;
   refreshHaTables(renderWorld);
   return;
  }
@@ -4918,6 +4936,10 @@ function changeIpDisplay(input){
   pushUndo();
   d.ifMode=value;
   if(value!=='none')d.ifModeLast=value;
+  // Keep keyboard focus and scroll position when hiding or restoring the table.
+  const box=input.closest('.ip-display');
+  box.querySelector('[data-ip-choice="scope"]').disabled=value==='none';
+  box.querySelector('[data-ip-choice="ha"]').closest('fieldset').disabled=value==='none';
   changed(false);
  }else if(key==='ha'){
   if(d.ifMode==='none')return;
@@ -4925,20 +4947,14 @@ function changeIpDisplay(input){
   LS.set('nds:haBothIp',S.haBothIp?'1':'0');
   refreshHaTables(renderWorld);
  }
- // Update in place so arrow keys, focus and scroll position survive the change.
- for(const radio of $$('[data-ip-choice]')){
-  if(radio.dataset.ipChoice==='scope')radio.disabled=d.ifMode==='none';
-  if(radio.dataset.ipChoice===key)radio.checked=radio.value===value;
-  if(radio.dataset.ipChoice==='ha')radio.closest('fieldset').disabled=d.ifMode==='none';
- }
 }
-const viewSections=['tags','devices','ip','links','canvas'];
+const viewSections=['devices','ip','links','canvas'];
 function expandedViews(){
  try{
   const keys=JSON.parse(LS.get('nds:viewSections'));
   if(Array.isArray(keys))return new Set(keys.filter(k=>viewSections.includes(k)));
  }catch{}
- return new Set(['tags']);
+ return new Set();
 }
 function viewDisabled(key){
  if(key==='portCircle'||key==='portDrag')return !S.showPorts;
@@ -4954,26 +4970,19 @@ function viewToggle(key,label,example=''){
  return `<label class="chk mi"><input type="checkbox" data-display="${key}"${viewChecked(key)?' checked':''}${viewDisabled(key)?' disabled':''}>${label}${example?`<samp aria-hidden="true">${example}</samp>`:''}</label>`;
 }
 function viewPop(anchor){
- const d=D(),expanded=expandedViews();
- const section=(key,title,body,extra='')=>`<details class="view-section" data-section="${key}"${expanded.has(key)?' open':''}>
-  <summary>${title}${extra}</summary><div class="view-body">${body}</div></details>`;
+ const expanded=expandedViews();
+ const section=(key,title,body)=>`<details class="view-section" data-section="${key}"${expanded.has(key)?' open':''}>
+  <summary>${title}</summary><div class="view-body">${body}</div></details>`;
  const head='<div class="view-menu">';
- if(S.mode==='rack'){
-  openPop(anchor,head+tagOptions(d)+'<div class="hint" style="padding:6px 8px">篩選與繪圖共用。隱藏的設備仍占用層位，機櫃匯出會保留全部設備。</div></div>');
-  return;
- }
  const toggle=viewToggle;
- const tags=tagOptions(d);
  openPop(anchor,head+`<div class="view-tools">
-  <button class="mi" data-view-tool="search">搜尋設備<small>Ctrl / ⌘ F</small></button>
   <button class="mi" data-view-tool="presets">顯示範本</button>
  </div>`+
- section('tags','設備篩選',tags,`<small id="tagCount" aria-live="polite">${visibleTopology(d).nodes.length} / ${d.nodes.length} 台</small>`)+
  section('devices','設備資訊',
   toggle('showName','顯示設備名稱')+toggle('showModel','顯示設備型號')+
   toggle('hideDeviceVersion','顯示設備版本')+toggle('showSerial','顯示設備序號')+
   toggle('showHaFrame','顯示 HA 群組外框')+toggle('showHaRole','顯示 HA 角色'))+
- section('ip','IP 與網路資訊',ipDisplayControls('menu')+
+ section('ip','IP 與網路資訊',ipDisplayControls()+
   toggle('bondShow','顯示 Bond／LACP 資訊')+toggle('ifNoteShow','顯示介面註記（IP 表與 Bond）')+
   toggle('vipShow','顯示叢集 VIP')+toggle('rtShow','顯示路由表'))+
  section('links','連線與介面',
@@ -4989,7 +4998,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.35" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.36" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -5004,7 +5013,7 @@ pop.addEventListener('click',e=>{
  if(tool==='presets')viewPresets();
  if(tool==='reset'){
   applyDisplay(defaultView());
-  LS.set('nds:viewSections',JSON.stringify(['tags']));
+  LS.set('nds:viewSections','[]');
   viewPop($('#viewB'));toast('已恢復預設值，保留設備篩選與我的範本');
  }
 });
@@ -5136,14 +5145,15 @@ const fmtT=t=>{const d=new Date(t);const p=n=>String(n).padStart(2,'0');return `
 function openSample(){if(live?.active){toast('請先離開共享再開啟範例圖');return}if(!saveLocal())return;const d=sample();d.id=uid('d');d.updated=Date.now();loadDoc(d);closePop();if(saveLocal())toast('已開啟範例圖（另存為新圖面，可隨意修改）')}
 let delArm=0;
 $('#projB').onclick=e=>{const docs=allDocs();openPop(e.currentTarget,`<div>
- <button class="mi" data-p="new"><span>＋ 新增空白架構圖</span></button>
- <button class="mi" data-p="sample"><span>開啟範例圖</span><small>總部 HA＋分點 VPN</small></button>
- <button class="mi" data-p="copy"><span>複製目前這張</span></button>
- <button class="mi" data-p="history"><span>還原備份</span><small>最近 3 個舊版本</small></button>
- <button class="mi" data-p="import"><span>匯入 JSON</span><small>還原</small></button>
+ <div class="project-actions">
+  <button class="mi" data-p="new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 14h6m-3-3v6"/></svg><span>新增空白架構圖</span></button>
+  <button class="mi" data-p="sample"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/></svg><span>開啟範例圖</span><small>總部 HA＋分點 VPN</small></button>
+  <button class="mi" data-p="copy"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>複製目前這張</span></button>
+  <button class="mi" data-p="history"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v5h5M3.5 9a9 9 0 1 1 .5 7M12 7v5l3 2"/></svg><span>還原備份</span><small>最近 3 個舊版本</small></button>
+  <button class="mi" data-p="import"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg><span>匯入 JSON</span><small>還原</small></button>
+ </div>
  <div class="sep"></div>
  ${window.claude?'':`<a class="mi" href="guide/hq-branch.json?v=1.2.12" download="總部＋分點.json"><span>↓ 總部＋分點</span><small>下載範例 JSON</small></a>
- <a class="mi" href="guide/office.json?v=1.2.12" download="辦公室網路.json"><span>↓ 辦公室網路</span><small>下載練習 JSON</small></a>
  <a class="mi" href="guide/import-demo.json?v=1.2.12" download="匯入練習.json"><span>↓ 設備與 LLDP</span><small>下載完成圖 JSON</small></a>
  <a class="mi" href="guide/cisco-demo.json?v=1.2.12" download="Cisco 雙線聚合.json"><span>↓ Cisco 雙線聚合</span><small>IOS 與 CDP 完成圖 JSON</small></a>
  <div class="sep"></div>`}
@@ -5206,12 +5216,101 @@ $('#docName').addEventListener('change',()=>{const title=$('#docTitle',insp);if(
 
 /* ---------- export ---------- */
 let dlP=null;try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):null}catch(e){}
-$('#exportB').onclick=e=>openPop(e.currentTarget,`<div>
+// This preference belongs to the browser, never to the shared diagram or JSON backup.
+let watermarkOn=LS.get('nds:exportWatermark')==='1';
+function watermarkName(doc){
+ return String(doc.name??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim()||'未命名架構圖';
+}
+function exportMark(doc){
+ return watermarkOn?watermarkName(doc):'';
+}
+pop.addEventListener('change',e=>{
+ if(e.target.id!=='exportWatermark')return;
+ watermarkOn=e.target.checked;
+ LS.set('nds:exportWatermark',watermarkOn?'1':'0');
+});
+$('#exportB').onclick=e=>openPop(e.currentTarget,`<div class="export-menu">
+ <div class="export-mark">
+  <label class="chk"><input id="exportWatermark" type="checkbox"${watermarkOn?' checked':''} aria-describedby="watermarkInfo">匯出時加上浮水印</label>
+  <div id="watermarkInfo" class="hint">整頁重複斜印圖面名稱「<b>${esc(watermarkName(D()))}</b>」。JSON 備份除外。</div>
+ </div>
  <button class="mi" data-p="pptx"><span>PowerPoint (.pptx)</span><small>${rackEntries().some(n=>rackText(n.rackId)&&rackSpan(n.rackUnit))?'含拓撲圖、機櫃圖與明細':'含可編輯拓撲圖與明細'}</small></button>
  <button class="mi" data-p="xlsx"><span>Excel (.xlsx)</span><small>機櫃圖與設備清單，依位置分頁</small></button>
  ${S.mode==='rack'?'':'<button class="mi" data-p="png"><span>PNG 圖片</span><small>貼報告、傳給客戶</small></button><button class="mi" data-p="svg"><span>SVG 向量圖</span><small>可放大不失真</small></button>'}
  <button class="mi" data-p="json"><span>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button><div class="hint" style="padding:6px 10px">匯出一律用白底，方便放進文件。</div></div>`);
 const safeName=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').trim()||'network';
+// Use the same 360 × 200 tile for the vector pattern, slide text and Excel images.
+const markColor='475569',markAngle=30,markOpacity=0.14;
+function watermarkTile(name){
+ const chars=Array.from(name);
+ const measure=s=>tw(s,'bold 32px '+F_UI);
+ const count=Math.min(3,Math.max(1,Math.ceil(measure(name)/410)));
+ const step=Math.ceil(chars.length/count),lines=[];
+ for(let i=0;i<chars.length;i+=step)lines.push(chars.slice(i,i+step).join(''));
+ const size=Math.min(32,32*260/Math.max(1,...lines.map(measure)),100/lines.length);
+ return {lines,size};
+}
+function svgWatermark(name,x,y,w,h){
+ if(!name)return '';
+ const {lines,size}=watermarkTile(name);
+ const cols=clamp(Math.round(Math.sqrt(12*w/h/1.8)),1,24);
+ const rows=clamp(Math.round(Math.sqrt(12*h/w*1.8)),1,24);
+ const dx=w/cols,dy=h/rows,scale=Math.min(dx/360,dy/200);
+ const text=lines.map((line,i)=>`<text x="0" y="${(i-(lines.length-1)/2)*size*1.15+size*.34}" text-anchor="middle" style="fill:#${markColor};font-size:${size}px;font-weight:bold">${esc(line)}</text>`).join('');
+ let svg=`<g id="diagram-watermark" opacity="${markOpacity}" pointer-events="none">`;
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  svg+=`<g transform="translate(${x+(col+.5)*dx} ${y+(row+.5)*dy}) rotate(-${markAngle}) scale(${scale})">${text}</g>`;
+ }
+ return svg+'</g>';
+}
+function watermarkSlides(pptx,name,width,height,fontFace){
+ if(!name)return;
+ const {lines,size}=watermarkTile(name),w=width/4,h=height/3;
+ // Include slides added by automatically paginated tables.
+ for(const slide of pptx.slides){
+  for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+   slide.addText(lines.join('\n'),{
+    x:(col+.12)*w,y:(row+.5)*h-.25*lines.length,w:.76*w,h:.5*lines.length,
+    fontSize:size*Math.min(w/360,h/200)*72,fontFace,bold:true,margin:0,
+    align:'center',valign:'middle',fit:'shrink',wrap:false,paraSpaceAfter:0,paraSpaceBefore:0,
+    color:markColor,transparency:Math.round((1-markOpacity)*100),rotate:360-markAngle,
+    objectName:`浮水印 ${row*4+col+1}`
+   });
+  }
+ }
+}
+function watermarkSheets(book,name){
+ if(!name)return;
+ const {lines,size}=watermarkTile(name);
+ const canvas=document.createElement('canvas');
+ canvas.width=720;canvas.height=400;
+ const ctx=canvas.getContext('2d');
+ ctx.scale(2,2);ctx.translate(180,100);ctx.rotate(-markAngle*Math.PI/180);
+ ctx.fillStyle='#'+markColor;ctx.globalAlpha=markOpacity;
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size+'px '+F_UI;
+ lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*size*1.15));
+ // One transparent PNG reused across sheets. Anchor within the used range so
+ // the marks print with the data and never extend the worksheet's print area.
+ const id=book.addImage({base64:canvas.toDataURL('image/png'),extension:'png'});
+ for(const sheet of book.worksheets){
+  const heights=Array.from({length:sheet.rowCount},(_,i)=>sheet.getRow(i+1).height||15);
+  const total=heights.reduce((sum,h)=>sum+h,0);
+  if(!total)continue;
+  const bands=Math.max(1,Math.round(total/150)),pitch=total/bands;
+  const height=Math.min(100,pitch*.9);
+  let y=0,next=(pitch-height)/2;
+  for(const [row,points] of heights.entries()){
+   while(next<y+points){
+    for(const col of [1,5,8]){
+     const tl={nativeCol:col,nativeRow:row,nativeRowOff:Math.round((next-y)*12700)};
+     sheet.addImage(id,{tl,ext:{width:height*2.4,height:height*4/3}});
+    }
+    next+=pitch;
+   }
+   y+=points;
+  }
+ }
+}
 // The SVG is normally hidden in rack mode. Measure it offscreen without switching modes.
 function captureTopology(includeSVG=false){
  const keepSel=S.sel,keepHover=S.hover,stage=$('#stage'),rack=S.mode==='rack';
@@ -5226,13 +5325,14 @@ function captureTopology(includeSVG=false){
   if(rack)stage.classList.remove('measuring');else renderTopology();
  }
 }
-function exportSVG(){
+function exportSVG(mark=exportMark(D())){
  const {bb,inner}=captureTopology(true);
  const lg=legendSVG(bb.x,bb.y+bb.height+24);
  const pad=32,x=Math.floor(bb.x-pad),y=Math.floor(bb.y-pad),w=Math.ceil(Math.max(bb.width,200)+pad*2),h=Math.ceil(bb.height+(lg.h?lg.h+24:0)+pad*2);
  const P=PAL.light;
- let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><style>${SVGCSS}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.bg}"/>${inner}${lg.s}</svg>`;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><style>${SVGCSS}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.bg}"/>${inner}${lg.s}`;
  s=s.replace(/var\(--([\w-]+)\)/g,(m,k)=>P[k]||m);
+ s+=svgWatermark(mark,x,y,w,h)+'</svg>';
  return{s,w,h};
 }
 async function saveFile(name,data,doc,when=Date.now()){
@@ -5362,7 +5462,7 @@ async function addCoverComment(blob,author,credit){
  return zip.generateAsync({type:'blob',mimeType:mime+'presentation'});
 }
 async function exportPPTX(){
- const d=D();if(!rackEntries(d).length){toast('圖面是空的');return}
+ const d=D(),mark=exportMark(d);if(!rackEntries(d).length){toast('圖面是空的');return}
  toast('正在產生 PowerPoint…');
  try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
  try{
@@ -5520,6 +5620,7 @@ async function exportPPTX(){
    s2.addTable(rows,{...tblOpt([0.5,2.4,5.6,1.1,1.5,1.43]),y:meta?1.0:0.8})}
   if(c.summary){const s3=pptx.addSlide();s3.addText('結論 / 下一步',{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});s3.addText(c.summary,{x:0.4,y:0.85,w:12.5,h:6.2,fontSize:14,fontFace:FF,color:hx(P.ink),valign:'top',margin:0})}}}
  const cs=checks();if(cs.length){const rows=[[hdr('問題 / 檢查結果')],...cs.map(c=>[c.flag?{text:(c.color==='yellow'?'【黃色】':'【紅色】')+c.t,options:{color:c.color==='yellow'?'875800':hx(P.bad),bold:true}}:c.t])];titled('問題點與檢查').addTable(rows,tblOpt([12.53]))}
+ watermarkSlides(pptx,mark,SW,SH,FF);
  const credit='Developed by S.F.Wang';
  sl.addNotes(credit);
  const blob=await addCoverComment(await pptx.write({outputType:'blob'}),pptx.author,credit);
@@ -5680,12 +5781,14 @@ function addRackSheet(sheet,docName,{location,racks,items},full){
  });
 }
 async function exportXLSX(){
- const doc=D(),full=S.mode==='rack'&&S.rackFull;
+ const doc=D(),mark=exportMark(doc),full=S.mode==='rack'&&S.rackFull;
  if(!rackEntries(doc).length){toast('圖面尚無設備可匯出');return}
  toast('正在產生 Excel…');
  try{await loadExcel()}catch(e){toast('無法載入 Excel 匯出工具，請確認網路連線後再試');return}
  try{
-  const data=await rackWorkbook(doc,full).xlsx.writeBuffer();
+  const book=rackWorkbook(doc,full);
+  watermarkSheets(book,mark);
+  const data=await book.xlsx.writeBuffer();
   await saveFile(safeName(doc.name)+'-機櫃.xlsx',new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),doc);
  }catch(e){console.error(e);toast('Excel 產生失敗：'+(e.message||e))}
 }
@@ -7261,11 +7364,14 @@ let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.class
 document.addEventListener('keydown',e=>{
  if(aux.open||$('#jsonPreview').open||dropImport.open||sanDialog.open||liveDialog.open||deleteLinkDialog.open||live?.readonly)return;
  if(live?.editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();live.saveEdit();return}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!editingText(e.target)&&!act&&S.mode!=='rack'&&$('#modal').hidden){
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!editingText(e.target)&&!act&&!$('#rackPorts').open&&$('#modal').hidden){
   e.preventDefault();searchDevices();return;
  }
  if(e.key==='Escape'&&moreB.getAttribute('aria-expanded')==='true'){e.preventDefault();showMore(false);moreB.focus();return}
- if(!pop.hidden&&e.key==='Escape'&&pop.querySelector('.view-menu')){e.preventDefault();closePop();toolbarAnchor($('#viewB')).focus();return}
+ if(!pop.hidden&&e.key==='Escape'){
+  const button=pop.querySelector('.view-menu')?'#viewB':pop.querySelector('.filter-menu')?'#filterB':pop.querySelector('.export-menu')?'#exportB':null;
+  if(button){e.preventDefault();closePop();toolbarAnchor($(button)).focus();return}
+ }
  if(S.mode==='rack'){
   if($('#rackPorts').open)return;
   if(rackDrag&&e.key==='Escape'){e.preventDefault();cancelRackDrag();return}
@@ -7452,7 +7558,7 @@ function roomLocate({kind,id,rack}){
  const o=kind==='rackExtras'?D().rackExtras?.find(n=>n.id===id):byId(id);
  if(!o){toast('找不到此項目');return}
  const visible=visibleTopology();
- if(visible.excluded?.has(id)){toast('此項目已由 TAG 篩選隱藏，請先調整「顯示」');return}
+ if(visible.excluded?.has(id)){toast('此項目已由 TAG 篩選隱藏，請先調整「設備篩選」');return}
  if(rack){
   S.sel.clear();S.rackKey=rackKey(o);setMode('rack');
   const item=$('[data-rack-edit="'+rackEntries().indexOf(o)+'"]',rackView);
@@ -7509,7 +7615,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.35');
+  liveModule??=import('./live/client.mjs?v=1.2.36');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

@@ -50,37 +50,41 @@ function importer(){
   ].join('\n'))();
 }
 
-test('IP table controls share settings but keep independent radio groups and remember HA while hidden',()=>{
-  const {D,S}=importer(),saved=new Map(),radios=[];
-  const {controls,change}=Function('D','S','LS','$$','pushUndo','changed','refreshHaTables','renderWorld',
-    section('function ipDisplayControls(', 'function viewPop(')+
+test('IP and route display controls live in the menu and retain HA and port choices while hidden',()=>{
+  const {D,S}=importer(),saved=new Map();
+  const {controls,change}=Function('D','S','LS','pushUndo','changed','refreshHaTables','renderWorld',
+    section('const viewScopes=', 'function defaultView(')+
+    section('function ipDisplayControls(', 'const viewSections=')+
     'return {controls:ipDisplayControls,change:changeIpDisplay};'
-  )(D,S,saved,()=>radios,()=>{},()=>{},redraw=>redraw(),()=>{});
-  for(const scope of ['panel','menu']){
-    const ui=controls(scope);
-    const group={disabled:false};
-    for(const [,name,key,value,checked] of ui.matchAll(/name="([^"]+)" data-ip-choice="(\w+)" value="(\w+)"( checked)?/g)){
-      assert.equal(name,'ip-'+scope+'-'+key);
-      radios.push({dataset:{ipChoice:key},value,checked:!!checked,closest:()=>group});
-    }
-  }
-  const selected=()=>radios.filter(r=>r.checked).map(r=>r.value);
-  const choose=i=>{radios[i].checked=true;change(radios[i])};
-  assert.equal(radios.length,10);
-  assert.deepEqual(selected(),['filled','primary','filled','primary']);
-  choose(4);
+  )(D,S,saved,()=>{},()=>{},redraw=>redraw(),()=>{});
+  const panel=section('function docPanel()', '手寫筆顏色');
+  assert.doesNotMatch(panel,/ipDisplayControls|rtShow|ip-display/);
+  assert.match(panel,/fileInfoPanel[\s\S]*checkPanel/);
+  const menu=section('function viewPop(', "pop.addEventListener('toggle'");
+  assert.match(menu,/ipDisplayControls\(\)/);
+  assert.match(menu,/toggle\('rtShow'/);
+  const scope={},ha={};
+  const box={querySelector:selector=>selector.includes('scope')?scope:{closest:()=>ha}};
+  const choose=(ipChoice,value)=>change({dataset:{ipChoice},value,checked:true,closest:()=>box});
+  const selected=()=>[...controls().matchAll(/value="(\w+)" checked/g)].map(m=>m[1]);
+  assert.deepEqual(selected(),['filled','primary']);
+  choose('scope','wwn');
+  choose('ha','both');
   assert.equal(saved.get('nds:haBothIp'),'1');
-  choose(7);
-  assert.equal(D().ifMode,'none');
-  assert.deepEqual(selected(),['none','both','none','both']);
-  assert.ok(radios.filter(r=>r.dataset.ipChoice==='ha').every(r=>r.closest().disabled));
-  assert.match(controls('panel'),/<fieldset disabled>/);
-  choose(1);
-  assert.deepEqual(selected(),['all','both','all','both']);
-  assert.doesNotMatch(controls('menu'),/<fieldset disabled>/);
-  choose(8);
+  choose('mode','none');
+  assert.ok(scope.disabled&&ha.disabled);
+  assert.match(controls(),/<fieldset disabled>/);
+  choose('ha','primary');
+  choose('scope','ip');
+  assert.deepEqual(selected(),['none','both']);
+  choose('mode','all');
+  assert.equal(scope.disabled,false);
+  assert.equal(ha.disabled,false);
+  assert.match(controls(),/value="wwn" selected/);
+  assert.deepEqual(selected(),['all','both']);
+  choose('ha','primary');
   assert.equal(saved.get('nds:haBothIp'),'0');
-  assert.deepEqual(selected(),['all','primary','all','primary']);
+  assert.deepEqual(selected(),['all','primary']);
 });
 
 test('IP table modes distinguish blank, connected and configured interfaces',()=>{

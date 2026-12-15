@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.35｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.35 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.36｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.36 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.35</span></h1>
+      <h1>使用說明 <span>v1.2.36</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -94,16 +94,16 @@
         <div>
           <h3>先開一張空白圖</h3>
           <ol>
-            <li>點上方資料夾圖示「圖面」，選「＋ 新增空白架構圖」。原圖仍在清單中。</li>
+            <li>點上方資料夾圖示「圖面」，選「新增空白架構圖」。原圖仍在清單中。</li>
             <li>點左上角的「未命名架構圖」，改名為「辦公室網路」。</li>
           </ol>
           <p class="note"><b>想先看教學完成圖？</b><br><a href="office.json?v=1.2.12" download="辦公室網路.json">下載「辦公室網路」JSON</a>，選「圖面」→「匯入 JSON」，再選剛下載的檔案，按「確認匯入」。這張圖已配好 IP 和機櫃，也有一筆待辦，可直接練習<a href="#rack">查詢孔位</a>。</p>
         </div>
         <figure>
   <a class="shot" href="images/new.png?v=1.2.12-2" target="_blank" rel="noopener" style="--x:1011;--y:0;--w:441;--h:444" title="另開分頁查看完整截圖">
-    <img src="images/new.png?v=1.2.12-2" alt="圖面選單有新增空白架構圖和匯入 JSON，下方可下載總部＋分點、辦公室網路、設備與 LLDP、Cisco 雙線聚合。" width="1507" height="942">
+    <img src="images/new.png?v=1.2.12-2" alt="圖面選單中的新增空白架構圖和匯入 JSON 按鈕。" width="1507" height="942">
   </a>
-  <figcaption><b>圖 2</b> 在「圖面」選單下載範例，再選「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
+  <figcaption><b>圖 2</b> 下載教學檔後，選「圖面」→「匯入 JSON」。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
       <h3>用一行文字畫出骨架</h3>
@@ -120,7 +120,7 @@
     </section>
     <section id="connect">
       <h2><span>02</span>新增設備與連線</h2>
-      <p>要找現有設備，請開啟「顯示」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出未被 TAG 隱藏的設備。</p>
+      <p>要找現有設備，點眼睛圖示左側的漏斗「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出未被 TAG 隱藏的設備。</p>
       <p>在「顯示」→「連線與介面」勾選「突顯選取設備的直接連線」後，選取一台設備即可淡化不相關的設備與線路。常用的顯示設定可在「顯示」→「顯示範本」命名保存，方便日後切換。</p>
       <p>接著把一台無線基地台接到 SW1。這次直接在畫布上操作。</p>
       <ol>
@@ -166,9 +166,8 @@
       </div>
       <p>點空白處取消選取，這條線會變成橘色並標出「1G 光纖」。在側欄「檢查」查看有沒有重複 IP、網段不符或路由下一跳錯誤。這些檢查只使用圖面資料，無法確認實際設備是否連通。</p>
       <h3>用「顯示」調整圖面</h3>
-      <p>點工具列的眼睛圖示，手機請點「⋯」→「顯示」。首次只展開「設備篩選」，點分類名稱即可展開或收合。瀏覽器會記住展開狀態。調整時可直接看畫布上的變化。</p>
+      <p>點工具列的眼睛圖示，手機請點「⋯」→「顯示」。點下列四個分類名稱即可展開或收合。瀏覽器會記住展開狀態。調整時可直接看畫布上的變化。</p>
       <ul>
-        <li><b>設備篩選</b>　依 TAG 篩選設備。標題旁的數字是目前顯示台數與總台數。</li>
         <li><b>設備資訊</b>　分別顯示設備名稱、型號、版本、序號、HA 群組外框及角色。</li>
         <li><b>IP 與網路資訊</b>　設定介面表、PA／FG HA、Bond／LACP、介面註記、叢集 VIP 與路由表。</li>
         <li><b>連線與介面</b>　調整介面名稱、外框、速率、線材與 LAG 名稱，也能突顯直接連線。關閉介面名稱後，外框及拖曳選項會反灰，重新開啟時沿用原選擇。</li>
@@ -314,7 +313,7 @@
       <div class="pair">
         <div>
           <h3>依 TAG 篩選設備</h3>
-          <p>選「顯示」→「設備篩選」，按「全不選」再勾「核心」，就只會看到 Core。設備有多個 TAG 時，勾中任一個即可顯示。要還原整張圖，按「全選」。</p>
+          <p>點漏斗「設備篩選」，手機請點「⋯」→「設備篩選」。TAG 旁會顯示可見台數與總台數。按「全不選」再勾「核心」，就只會看到 Core。設備有多個 TAG 時，勾中任一個即可顯示。要還原整張圖，按「全選」。</p>
           <p>繪圖、討論和機櫃共用篩選條件。隱藏設備仍會占用層位，並顯示「已占用（TAG 隱藏）」。</p>
         </div>
         <figure>
@@ -361,7 +360,7 @@
         <div>
           <h3>從討論紀錄定位問題</h3>
           <p>在「總部＋分點」範例切到「討論」，點畫布空白處，在「檢查」點選 Branch-FGT 的紅色問題。畫布會跳到該設備，方便對照問題描述。</p>
-          <p>「檢查」與繪圖模式共用紅黃標記及網路設定檢查。若清單少了預期的項目，先在「顯示」→「設備篩選」按「全選」。</p>
+          <p>「檢查」與繪圖模式共用紅黃標記及網路設定檢查。若清單少了預期的項目，先在「設備篩選」按「全選」。</p>
         </div>
         <figure>
           <a class="shot" href="images/checks.png?v=1.2.12" target="_blank" rel="noopener" style="--x:1069;--y:64;--w:434;--h:303" title="另開分頁查看完整截圖">
@@ -477,6 +476,10 @@
   <figcaption><b>圖 20</b> 「匯出」選單最下方是 JSON 檔。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
+      <h3>匯出時加上浮水印</h3>
+      <p>在上方「匯出」選單勾選「匯出時加上浮水印」，確認下方顯示的圖面名稱，再選擇檔案格式。PNG、SVG、PowerPoint 每張投影片及 Excel 每張工作表的資料區都會重複斜印圖面名稱。要更改文字，請先修改左上角的圖面名稱。</p>
+      <p>開關預設關閉，瀏覽器會記住選擇。編輯畫布與 JSON 備份不受影響。PowerPoint 的文字與 Excel 的圖片浮水印都可以移除。</p>
+      <h3>匯出機櫃圖</h3>
       <p>PowerPoint 每座機櫃占一張投影片，正背面並排。即使畫面選「精簡」，簡報仍會逐層顯示 U42 到 U1，包含所有空位。若設備放在 U43 以上，會從最高層位開始，在同一張投影片顯示整櫃。</p>
       <p>在「機櫃」模式可匯出 PowerPoint、Excel 和 JSON。若要在 Excel 逐層列出空位，請先切到「全部」。若要匯出 PNG 或 SVG，請先切回「繪圖」或「討論」。</p>
       <h3 id="examples">下載範例，比對匯出結果</h3>
@@ -492,7 +495,7 @@
         <a href="import-demo.json?v=1.2.12" download="匯入練習.json">↓ Aruba 與 LLDP JSON</a>
         <a href="cisco-demo.json?v=1.2.12" download="Cisco 雙線聚合.json">↓ Cisco 與 CDP JSON</a>
       </div>
-      <p class="note"><b>PowerPoint 署名</b>　選取第一張投影片，開啟「註解」或下方的講者備忘稿，就能看到「Developed by S.F.Wang」。投影片正文維持原樣。</p>
+      <p class="note"><b>PowerPoint 署名</b>　選取第一張投影片，開啟「註解」或下方的講者備忘稿，就能看到「Developed by S.F.Wang」。這項署名與浮水印開關無關。</p>
       <div class="pair">
         <div>
       <h3>把圖帶到另一台裝置</h3>
@@ -516,7 +519,7 @@
       <h2><span>09</span>進階繪圖與 HA</h2>
       <h3>顯示 PA 或 FG 的 HA 介面 IP 表</h3>
       <p>Palo Alto 預設只在 Active 或 Active-Primary 顯示 IP 表，FortiGate 預設只在 Primary 顯示。按「切換主備」後，IP 表會跟著新主機顯示。點選備機仍可查看其介面資料。</p>
-      <p>開啟「顯示」→「IP 與網路資訊」中的「IP 表（介面與 IP）」。在繪圖模式下，也可點選畫布空白處，在右側屬性欄調整相同設定。兩處的選擇會同步更新。</p>
+      <p>開啟「顯示」→「IP 與網路資訊」中的「IP 表（介面與 IP）」。要切換整張圖的路由表，請在同一選單勾選或取消「顯示路由表」。</p>
       <ul>
         <li>「介面類型」預設為「IP 與 WWN」，也可選「僅 IP」或「僅 WWN」。</li>
         <li>「介面顯示方式」預設為「有填資料或已接線」。要查看空白介面，選「全部介面（含空白）」。選「隱藏 IP 表」時，介面類型與 HA 選項會反灰，再次顯示時沿用原選擇。</li>
@@ -602,7 +605,7 @@
       <div class="pair">
         <div>
           <h3>先選對匯入位置</h3>
-          <p>選「圖面」→「＋ 新增空白架構圖」，切到「繪圖」。在設備列「儲存」下方點「匯入」，選擇設備、LLDP／CDP 或 <a href="#san-import">SAN Switch</a>。手機請向左滑動底部設備列，找到「匯入」。</p>
+          <p>選「圖面」→「新增空白架構圖」，切到「繪圖」。在設備列「儲存」下方點「匯入」，選擇設備、LLDP／CDP 或 <a href="#san-import">SAN Switch</a>。手機請向左滑動底部設備列，找到「匯入」。</p>
           <p>若要直接看完成圖，請用上方的「圖面」→「匯入 JSON」選取完成圖，再按「確認匯入」。想自己操作，請從空白圖開始，依序使用兩份 TXT。</p>
         </div>
         <figure>
@@ -731,12 +734,12 @@
           <h3>底部快速輸入列和語法說明不見了？</h3>
           <p>底部快速輸入列預設關閉。點眼睛圖示「顯示」，在「畫布與操作」勾選「顯示底部快速輸入列」。隱藏時，右側的「快速輸入語法」也會收起，瀏覽器會記住這個設定。</p>
           <p>使用鍵盤時，先點畫布再按 <kbd>/</kbd>，就會重新顯示並聚焦輸入列。若只想看教學，可直接點「顯示」選單內的「使用說明」。</p>
-          <p>隱藏輸入列後，「使用說明」會留在視窗右下角。若 TAG 很多，可先收合「設備篩選」。</p>
+          <p>隱藏輸入列後，「使用說明」會留在視窗右下角。</p>
         </div>
         <figure>
           <div class="note" style="text-align:left">
             <b>顯示</b>
-            <p>▸ 設備篩選<br>▸ 設備資訊<br>▸ IP 與網路資訊<br>▸ 連線與介面</p>
+            <p>▸ 設備資訊<br>▸ IP 與網路資訊<br>▸ 連線與介面</p>
             <b>▾ 畫布與操作</b>
             <p>　☑ 顯示底部快速輸入列</p>
           </div>
@@ -766,7 +769,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.35 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.36 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

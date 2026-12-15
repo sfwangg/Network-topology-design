@@ -1,0 +1,89 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const html=readFileSync(new URL('index.html',import.meta.url),'utf8');
+function section(start,end){
+  const a=html.indexOf(start),b=html.indexOf(end,a+1);
+  assert.ok(a>=0&&b>a,start);
+  return html.slice(a,b);
+}
+function exportsFor(doc,LS=new Map(),document={}){
+  const handlers={};
+  const pop={addEventListener:(type,fn)=>handlers[type]=fn};
+  const api=Function('D','LS','pop','document',[
+    section('const esc=', 'let _u='),
+    section('const clamp=', 'const LS='),
+    section('let watermarkOn=',"$('#exportB').onclick"),
+    section('const markColor=','// The SVG is normally hidden'),
+    section('function exportSVG(', 'async function saveFile('),
+    "const F_UI='sans-serif',tw=s=>Array.from(s).length*24,SVGCSS='',PAL={light:{bg:'#fff'}};",
+    "const captureTopology=()=>({bb:{x:-300,y:20,width:1000,height:550},inner:'<g id=\"world\"/>'});",
+    "const legendSVG=()=>({h:0,s:''});",
+    'return {exportSVG,watermarkSlides,watermarkSheets,watermarkTile,exportMark};'
+  ].join('\n'))(()=>doc,LS,pop,document);
+  return {...api,toggle:checked=>handlers.change({target:{id:'exportWatermark',checked}})};
+}
+
+test('image watermark is opt-in, reflects renames and persists outside the diagram',()=>{
+  const doc={name:'A & <B>'},ls=new Map(),api=exportsFor(doc,ls);
+  const plain=api.exportSVG();
+  assert.doesNotMatch(plain.s,/diagram-watermark/);
+  api.toggle(true);
+  const marked=api.exportSVG();
+  assert.equal(marked.w,plain.w);
+  assert.equal(marked.h,plain.h);
+  assert.ok(marked.s.match(/A &amp; &lt;B&gt;/g).length>=6);
+  assert.match(marked.s,/rotate\(-30\)/);
+  assert.deepEqual(doc,{name:'A & <B>'});
+  doc.name='分點';
+  assert.match(exportsFor(doc,ls).exportSVG().s,/分點/);
+  api.toggle(false);
+  assert.deepEqual(exportsFor(doc,ls).exportSVG(),plain);
+});
+
+test('long names wrap without splitting surrogate pairs, blank names have a fallback',()=>{
+  const api=exportsFor({});api.toggle(true);
+  assert.equal(api.exportMark({name:'  '}),'未命名架構圖');
+  const name='機房🖥與伺服器'.repeat(7);
+  const {lines,size}=api.watermarkTile(name);
+  assert.ok(lines.length>1&&lines.length<=3&&size>0);
+  assert.equal(lines.join(''),name);
+  for(const line of lines)assert.ok(line.isWellFormed());
+});
+
+test('PowerPoint tiles every slide including additional table pages',()=>{
+  const api=exportsFor({});
+  const slides=Array.from({length:3},()=>({marks:[],addText(s,opts){this.marks.push({s,...opts})}}));
+  api.watermarkSlides({slides},'',13.333,7.5,'Arial');
+  assert.ok(slides.every(s=>s.marks.length===0));
+  api.watermarkSlides({slides},'總部',13.333,7.5,'Arial');
+  for(const slide of slides){
+    assert.equal(slide.marks.length,12);
+    assert.ok(slide.marks.every(m=>m.s==='總部'&&m.rotate===330&&m.transparency===86));
+  }
+});
+
+test('Excel reuses the stamp and fits it inside short, long and uneven worksheets',()=>{
+  const ctx={scale(){},translate(){},rotate(){},fillText(){}};
+  const api=exportsFor({},new Map(),{createElement:()=>({getContext:()=>ctx,toDataURL:()=>''})});
+  const sheets=[[15,21,15],[18,395,10,21,40,55,22]].map(rows=>({
+    rows,rowCount:rows.length,getRow:i=>({height:rows[i-1]}),
+    marks:[],addImage(id,range){this.marks.push({id,...range})}
+  }));
+  const book={worksheets:sheets,images:0,addImage(){return ++this.images}};
+  api.watermarkSheets(book,'');
+  assert.equal(book.images,0);
+  api.watermarkSheets(book,'總部');
+  assert.equal(book.images,1);
+  for(const sheet of sheets){
+    assert.ok(sheet.marks.length>=3);
+    for(const {tl,ext,id} of sheet.marks){
+      assert.equal(id,1);
+      const offset=tl.nativeRowOff/12700;
+      assert.ok(offset>=0&&offset<sheet.rows[tl.nativeRow]);
+      const remaining=sheet.rows.slice(tl.nativeRow).reduce((a,b)=>a+b,0)-offset;
+      assert.ok(ext.height*.75<=remaining+.001);
+    }
+  }
+});

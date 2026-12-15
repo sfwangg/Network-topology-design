@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.35
+# 網路架構速繪 v1.2.36
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.35](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.36](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -55,15 +55,14 @@
 ### 下載範例圖（JSON）
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
-- [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.35#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -79,16 +78,15 @@
 
 ### 搜尋設備與追蹤連線
 
-- 「顯示」→「搜尋設備」（Ctrl+F 或 ⌘F）可依設備名稱、IP、WWN、介面定位。搜尋範圍是畫布上未被 TAG 隱藏的設備。
+- 「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F）可依設備名稱、IP、WWN、介面定位。搜尋範圍是畫布上未被 TAG 隱藏的設備。
 - 「顯示」→「連線與介面」→「突顯選取設備的直接連線」預設關閉。開啟後選取一台設備，其他無直接連線的設備與線路會淡化。
 
 ### 顯示選單
 
-繪圖模式下，點工具列的眼睛圖示。首次只展開「設備篩選」，瀏覽器會記住展開的分類。調整選項可立即預覽。
+繪圖模式下，點工具列的眼睛圖示。選單分為四類，瀏覽器會記住展開的分類。調整選項可立即預覽。
 
 | 分類 | 可調整的內容 |
 | --- | --- |
-| 設備篩選 | 依 TAG 篩選，查看顯示台數與總台數 |
 | 設備資訊 | 名稱、型號、版本、序號、HA 群組外框與角色 |
 | IP 與網路資訊 | IP／WWN 介面表、PA／FG HA、Bond／LACP、介面註記、叢集 VIP、路由表 |
 | 連線與介面 | 介面名稱、外框與拖曳、速率、線材、光纖文字、LAG 名稱與直接連線 |
@@ -100,7 +98,7 @@
 
 ### 第一次使用
 
-從右下角或「顯示」選單開啟「使用說明」。選「圖面」→「＋ 新增空白架構圖」，點畫布後按 `/` 開啟預設隱藏的「底部快速輸入列」。輸入 `Internet - FW1 - Core - SW1`，按「加入」即可建立第一張圖。也可以在「顯示」→「畫布與操作」勾選「顯示底部快速輸入列」，瀏覽器會記住你的選擇。
+從右下角或「顯示」選單開啟「使用說明」。選「圖面」→「新增空白架構圖」，點畫布後按 `/` 開啟預設隱藏的「底部快速輸入列」。輸入 `Internet - FW1 - Core - SW1`，按「加入」即可建立第一張圖。也可以在「顯示」→「畫布與操作」勾選「顯示底部快速輸入列」，瀏覽器會記住你的選擇。
 
 在繪圖模式點選連線，可在右側的「走線」切換直線、上下緩彎、左右緩彎或弧線。對齊的設備適合用直線，想讓線繞過中間的文字時，可選兩個方向的弧線。每條連線的設定會隨 JSON 一起儲存。
 
@@ -118,7 +116,7 @@
 
 點選 Server →「編輯模式」→「＋WWN」，即可新增 `FC0`、`FC1` 等介面並填入 WWN。在畫布直連兩次或在快速輸入列輸入兩次 `SRV1 - Storage1`，Server 端第一條線預設用 `FC0`，第二條用 `FC1`。缺少的埠會自動新增，已使用的埠會跳過。Storage 端仍優先使用空閒的 `Fc0`。舊圖可點選連線，按「改用 WWN 介面」，原有的 IP 介面和位址都會保留。
 
-「顯示」→「IP 與網路資訊」的 IP 表與繪圖模式下點選畫布空白處的右側屬性欄共用三組選項。
+「顯示」→「IP 與網路資訊」提供以下三組 IP 表選項。整張圖的「顯示路由表」開關也在同一個選單。
 
 - **介面類型** 預設為「IP 與 WWN」，也可選「僅 IP」或「僅 WWN」。瀏覽器會記住選擇。
 - **介面顯示方式** 隨圖面儲存。預設選「有填資料或已接線」，也可選「全部介面（含空白）」或「隱藏 IP 表」。
@@ -258,11 +256,15 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 ### 依 TAG 顯示設備
 
-開啟「顯示」→「設備篩選」，可勾選各個 TAG 和「未加 TAG」。若只想看標有「核心」的設備，先按「全不選」，再勾「核心」。同一台設備有多個 TAG 時，勾選其中一個就會顯示。按「全選」可恢復顯示所有設備。
+點眼睛圖示左側的漏斗「設備篩選」，可搜尋設備、查看顯示台數與總台數、勾選各個 TAG 和「未加 TAG」。手機請點「⋯」→「設備篩選」。有 TAG 未勾選時，漏斗會顯示藍點。若只想看標有「核心」的設備，先按「全不選」，再勾「核心」。同一台設備有多個 TAG 時，勾選其中一個就會顯示。按「全選」可恢復顯示所有設備。
 
 「繪圖」、「討論」和「機櫃」共用同一張圖的篩選設定。隱藏設備時，相關連線和附在上面的討論點也會隱藏。機櫃圖與待配置清單直接顯示 TAG。隱藏的設備仍占用機櫃層位，也會參與重疊檢查。
 
 圖片及 PowerPoint 的拓撲圖沿用 TAG 篩選。PowerPoint 的機櫃圖與明細、Excel、JSON 仍包含所有設備。
+
+### 匯出浮水印
+
+在「匯出」勾選「匯出時加上浮水印」，即可在 PNG、SVG、PowerPoint 每張投影片及 Excel 各工作表的資料範圍內，用淡色重複斜印目前的圖面名稱。開關預設關閉，瀏覽器會記住選擇。浮水印不會出現在編輯畫布或 JSON 備份。PowerPoint 與 Excel 的浮水印可移除。
 
 ### 匯出機櫃圖與設備清單
 
