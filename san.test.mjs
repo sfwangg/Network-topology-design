@@ -21,14 +21,17 @@ function importer(){
     section('function emptyInterface(', '// Keep the device snapshot'),
     section('function usedIfs(', 'function ensureIf('),
     section('function ensureIf(', '// Bond is the logical'),
-    section('function syncBondVlan(', 'function interfaceGroups('),
+    section('const isPortChannel=', 'function addLacp('),
+    section('function bondVlan(', 'function interfaceGroups('),
+    section('const bondPorts=', 'const bondText='),
+    section('function linkInterfaceLabel(', 'function linkPanel('),
     section('function linkExists(', 'function mirrorLink('),
     section('function removeLink(', 'function canDelete('),
     section('const sanWWN=', 'const sanDialog='),
     `const S={doc:blank('SAN')},live=null,insp={},sanDialog={close(){}};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+     return {linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        nextIfName,emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,
        load(switches,peers=false){
@@ -37,6 +40,20 @@ function importer(){
        }}`
   ].join('\n'))();
 }
+
+test('link choices place VLAN and Zone after the address and preserve bond information',()=>{
+  const {linkInterfaceLabel}=importer();
+  const pa={type:'pa',ifs:[]};
+  const sub={n:'ethernet1/3.20',ip:'192.0.2.1/24',vlan:'VLAN 20 · dmz'};
+  assert.equal(linkInterfaceLabel(pa,sub),'ethernet1/3.20  192.0.2.1/24 · VLAN 20 · dmz');
+  assert.equal(linkInterfaceLabel(pa,{n:'tunnel.1',ip:'',vlan:'VPN'}),'tunnel.1 · VPN');
+  assert.equal(linkInterfaceLabel(pa,{n:'port1',ip:'',vlan:''}),'port1');
+  assert.equal(linkInterfaceLabel({type:'sansw',ifs:[]},{n:'fc1',wwn:'21:00:00:00:00:00:00:01',zone:'Lab'}),'fc1  21:00:00:00:00:00:00:01 · Lab');
+  const cp={type:'cp',ifs:[{n:'bond1',members:['eth1']}]};
+  assert.equal(linkInterfaceLabel(cp,{n:'eth1',vlan:'LAN'}),'eth1 · LACP bond1 · LAN');
+  assert.equal(linkInterfaceLabel(cp,{...sub,n:'bond1.20'}),'bond1.20  192.0.2.1/24 · VLAN 20 · dmz');
+  assert.equal(linkInterfaceLabel(cp,{n:'bond1.20',vlan:'LAN'}),'bond1.20 · VLAN 20 · LAN');
+});
 
 test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();

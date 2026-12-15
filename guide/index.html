@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.22｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.22 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.23｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.23 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.22</span></h1>
+      <h1>使用說明 <span>v1.2.23</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -151,6 +151,7 @@
         </div>
         <div>
           <h3>再選連線，設定另一端</h3>
+          <p>兩端的介面下拉選單會在 IP 後顯示 VLAN 和 Zone，例如 <code>ethernet1/3.20  192.0.2.1/24 · VLAN 20 · dmz</code>。若未填 IP，仍會顯示已填的 VLAN 和 Zone。</p>
           <p>點 FW1 與 Core 之間的線，在 Core 的 <code>Gi1/0/1</code> 填入 <code>10.10.10.2/30</code>。線材選「光纖」，速率選「1G」。</p>
           <p>將「走線」改為「弧線（上／左）」。線會繞向左側，兩端的埠號不變。要恢復原來的外觀，選「直線」。</p>
           <figure>
@@ -689,7 +690,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.22 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.23 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

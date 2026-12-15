@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.22</title>
+<title>網路架構速繪 v1.2.23</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -274,6 +274,7 @@ h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:650}
 .f{display:grid;gap:4px;margin-bottom:10px}
 .f>span{font-size:13px;color:var(--mute)}
 .in,.sel{font:16px/1.25 inherit;font-family:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.sel[data-l]{min-width:0;text-overflow:ellipsis}
 .in.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .in.bad{border-color:var(--bad);color:var(--bad)}
 .in:focus,.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
@@ -778,7 +779,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.22</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.23</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -852,7 +853,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.22" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.22" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.23" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.23" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3167,7 +3168,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.22';
+const APP_VER='1.2.23';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3589,19 +3590,36 @@ function nodePanel(n){
  <div class="acts" style="margin-top:14px"><button class="btn sm" data-a="dup">複製設備</button><button class="btn sm warn" data-a="del">刪除</button></div>`;
  return h;
 }
+function linkInterfaceLabel(n,i){
+ const bond=bondOf(n,i.n),sub=n.type==='cp'&&bondVlan(i.n);
+ const role=bond?bondType(bond)+' '+bond.n:hasBond(i)?'聚合介面':'';
+ const name=role?i.n+' · '+role:i.n;
+ const address=i.wwn||i.ip;
+ const zone=String(i.zone||i.vlan||'').trim();
+ const tag=sub?'VLAN '+sub.id:'';
+ const info=tag&&!zone.split('·').some(part=>part.trim().toUpperCase()===tag)?[tag,zone]:[zone];
+ return [address?name+'  '+address:name,...info].filter(Boolean).join(' · ');
+}
 function linkPanel(l){
  const routeField=`<label class="f"><span>走線</span><select class="sel" data-f="route">${CABLE_ROUTES.map(([id,name])=>opt(id,name,l.route||'')).join('')}</select></label><div class="hint">設備在同一行或同一列時，選「弧線」可繞開中間的文字。</div>`;
  const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
  if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
- const ifLabel=(n,i)=>{const b=bondOf(n,i.n),sub=n.type==='cp'&&bondVlan(i.n);return i.n+(b?' · '+bondType(b)+' '+b.n:sub?' · VLAN '+sub.id:hasBond(i)?' · 聚合介面':'')+(i.wwn||i.ip?'  '+(i.wwn||i.ip):'')};
  const portChoices=(n,cur)=>orderedIfs(n).filter(i=>{
   if(l.kind!=='eth'||cur===i.n)return true;
   if(n.type==='cp')return !isBond(i.n)&&!bondVlan(i.n);
   return !hasBond(i);
  });
- const ifSel=(n,cur,side)=>`<select class="sel" data-l="${side}">${opt('','（未指定）',cur)}${portChoices(n,cur).map(i=>opt(i.n,ifLabel(n,i),cur)).join('')}${editingInterfaces(l)?opt('__new','＋新增介面…',''):''}</select>`;
+ const ifSel=(n,cur,side)=>{
+  let title='';
+  const options=portChoices(n,cur).map(i=>{
+   const label=linkInterfaceLabel(n,i);
+   if(i.n===cur)title=label;
+   return opt(i.n,label,cur);
+  }).join('');
+  return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${editingInterfaces(l)?opt('__new','＋新增介面…',''):''}</select>`;
+ };
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
@@ -3836,7 +3854,15 @@ insp.addEventListener('input',e=>{
  if(el.dataset.vip!=null&&o){const g=groupOf(o);g.vips[el.dataset.vip]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.rt!=null&&o){const r=o.routes[+el.dataset.rt];r[el.dataset.rf]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.g&&o){const g=groupOf(o);if(el.dataset.g==='name'){g.name=el.value;renderWorld();scheduleSave()}return}
- if(el.dataset.lip&&o){const n=nodeBy(el.dataset.lip==='a'?o.a:o.b);const i=n.ifs.find(x=>x.n===(el.dataset.lip==='a'?o.ai:o.bi));if(i){i.ip=el.value;syncPeerIf(n,i,'ip')}renderWorld();scheduleSave();return}
+ if(el.dataset.lip&&o){
+  const side=el.dataset.lip,n=nodeBy(o[side]),i=n.ifs.find(x=>x.n===o[side+'i']);
+  if(i){
+   i.ip=el.value;syncPeerIf(n,i,'ip');
+   const select=$('select[data-l="'+side+'i"]',insp);
+   if(select?.selectedOptions[0])select.selectedOptions[0].textContent=select.title=linkInterfaceLabel(n,i);
+  }
+  renderWorld();scheduleSave();return;
+ }
 });
 function syncPeerIf(n,i,ff,old){const g=groupOf(n);if(!g)return;const p=peerOf(n);if(!p)return;
  if(ff==='n'){const pi=p.ifs.find(x=>x.n===old);if(pi&&g.sync)renameInterface(p,pi,i.n);return}
@@ -4253,7 +4279,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.22" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.23" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();

@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.22
+# 網路架構速繪 v1.2.23
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.22](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.23](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -49,13 +49,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.22#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.23#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -109,6 +109,8 @@ PowerPoint 的「設備清單」列出一般備註，已勾選的問題會列在
 ### 移動 IP 表與調整大小
 
 選取設備後，按「介面與 IP / Mask」右側的「編輯模式」，即可新增介面、子介面或 VLAN，調整 Bond 成員、排序及刪除介面。按「完成編輯」、切換設備或關閉側欄就會重新鎖定。IP、VLAN/Zone、註記和 VIP 仍可直接填寫。從連線屬性新增介面時，也要先按「編輯模式」。
+
+點選連線，兩端的介面下拉選單會在 IP 後顯示 VLAN 和 Zone，例如 `ethernet1/3.20  192.0.2.1/24 · VLAN 20 · dmz`。沒有 IP 的介面也會列出已填的 VLAN 和 Zone。
 
 在編輯模式下，拖曳每列左邊的六點把手，將藍線移到目標列前方再放開。也可在把手上按 ↑ 或 ↓ 調整順序。畫布 IP 表會沿用這個順序，原有連線不變。
 
