@@ -2,6 +2,7 @@ import {apply, validate} from './changes.mjs';
 
 const site = 'https://sfwangg.github.io';
 const uuid = () => crypto.randomUUID();
+const wireBytes=value=>new TextEncoder().encode(JSON.stringify(value)).byteLength;
 const secret = s => typeof s==='string' && /^[0-9a-f]{48}$/.test(s);
 const send = (ws,m) => { try { ws.send(JSON.stringify(m)); } catch {} };
 function stop(ws,reason) {
@@ -194,37 +195,69 @@ export class DiagramRoom {
   }
   // Published diagrams have their own protocol. A viewing ticket never
   // authorizes writes, meeting admission, history requests or revocation.
+  watchers(except){
+    return this.ctx.getWebSockets().filter(s=>s!==except&&s.readyState===1&&s.deserializeAttachment()?.watching);
+  }
+  linkStats(type){
+    const r=this.room;
+    return {type,until:r.until,online:this.watchers().length,rev:r.rev||0,
+      bytes:r.bytes||0,updated:r.updated||0,locked:!!r.proof,delta:true};
+  }
+  notifyManagers(except){
+    if(!this.room?.shared)return;
+    const stats=this.linkStats('linkStatus');
+    if(except?.deserializeAttachment()?.watching)stats.online=this.watchers(except).length;
+    for(const s of this.ctx.getWebSockets())if(s!==except&&s.deserializeAttachment()?.publisher)send(s,stats);
+  }
   sharedLink(ws,a,m) {
     const r=this.room,now=Date.now();
-    if(!r && a.create && m.type==='publish' && now-a.time<=20000) {
+    if(!r && a.create && ['publish','publishLocked'].includes(m.type) && now-a.time<=20000) {
+      if(m.type==='publishLocked'&&!secret(m.proof))return stop(ws,'invalid');
       if(!secret(m.key)||!secret(m.ticket)||m.key===m.ticket)return stop(ws,'invalid');
       const days=[1,3,7].includes(m.days)?m.days:7;
       const until=now+days*86400000;
-      const next={shared:true,until,key:m.key,ticket:m.ticket,data:validate(m.data)};
+      const next={shared:true,until,key:m.key,ticket:m.ticket,data:validate(m.data),
+        proof:m.type==='publishLocked'?m.proof:null,rev:0,updated:now,bytes:wireBytes(m.data)};
       this.save(next);this.room=next;
       this.ctx.waitUntil(this.ctx.storage.setAlarm(until));
       ws.serializeAttachment({publisher:true});
-      return send(ws,{type:'published',until});
+      return send(ws,this.linkStats('published'));
     }
     if(!r?.shared)return stop(ws,'expired');
-    if(m.type==='watch' && m.ticket===r.ticket && !a.publisher){
-      if(this.ctx.getWebSockets().filter(s=>s.deserializeAttachment()?.watching).length>=24)
-        return stop(ws,'full');
-      ws.serializeAttachment({watching:true});
-      return send(ws,{type:'snapshot',until:r.until,data:r.data});
+    const snapshot=()=>send(ws,{type:'snapshot',until:r.until,data:r.data,rev:r.rev||0});
+    if(a.watching&&m.type==='resync')return snapshot();
+    if(m.type==='watch' && m.ticket===r.ticket && !a.publisher&&!a.watching){
+      if(r.proof&&(!secret(m.proof)||m.proof!==r.proof)){
+        if(m.proof!=null){
+          a.attempts=(a.attempts||0)+1;
+          if(a.attempts>=3)return stop(ws,'rate');
+          ws.serializeAttachment(a);
+        }
+        return send(ws,{type:'unlock',wrong:m.proof!=null});
+      }
+      if(this.watchers().length>=24)return stop(ws,'full');
+      ws.serializeAttachment({watching:true,delta:m.delta===true});
+      snapshot();this.notifyManagers();return;
     }
     if(m.type==='manage' && m.key===r.key && !a.watching) {
       ws.serializeAttachment({publisher:true});
-      return send(ws,{type:'managed',until:r.until});
+      return send(ws,this.linkStats('managed'));
     }
     if(!a.publisher)return stop(ws,'expired');
     if(m.type==='revoke')return this.finish();
-    if(m.type!=='replace')return stop(ws,'invalid');
-    const next={...r,data:validate(m.data)};
+    if(!['replace','delta'].includes(m.type))return stop(ws,'invalid');
+    const delta=m.type==='delta',rev=r.rev||0;
+    if(delta&&m.base!==rev)return send(ws,this.linkStats('needSnapshot'));
+    const data=delta?apply(r.data,m.ops):validate(m.data);
+    const next={...r,data,rev:rev+1,updated:now,bytes:(r.bytes||0)+wireBytes(delta?m.ops:data)};
     this.save(next);this.room=next;
-    for(const peer of this.ctx.getWebSockets())if(peer.deserializeAttachment()?.watching)
-      send(peer,{type:'snapshot',until:r.until,data:next.data});
-    send(ws,{type:'published',until:r.until});
+    for(const peer of this.watchers()){
+      if(delta&&peer.deserializeAttachment().delta)
+        send(peer,{type:'delta',rev:next.rev,ops:m.ops});
+      else send(peer,{type:'snapshot',until:r.until,data,rev:next.rev});
+    }
+    send(ws,this.linkStats('published'));
+    this.notifyManagers(ws);
   }
   webSocketMessage(ws,raw) {
     const r=this.room,a=ws.deserializeAttachment();
@@ -238,7 +271,7 @@ export class DiagramRoom {
     let u;
     try {
       const m=JSON.parse(raw);
-      if(r?.shared||m.type==='publish')return this.sharedLink(ws,a,m);
+      if(r?.shared||m.type==='publish'||m.type==='publishLocked')return this.sharedLink(ws,a,m);
       if(!a.uid && m.type==='hello') return this.hello(ws,a,m);
       u=r?.users.find(p=>p.id===a.uid && p.conn===a.conn);
       if(!u) return stop(ws,'expired');
@@ -327,6 +360,7 @@ export class DiagramRoom {
   }
   webSocketClose(ws,code,reason) {
     try {ws.close(code,reason);} catch {}
+    if(this.room?.shared){if(ws.deserializeAttachment()?.watching)this.notifyManagers(ws);return}
     const uid=ws.deserializeAttachment()?.uid;
     for(const [k,v] of this.locks) if(v.uid===uid) this.locks.delete(k);
     this.members();

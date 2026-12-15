@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.30｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.30 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.31｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.31 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.30</span></h1>
+      <h1>使用說明 <span>v1.2.31</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -365,9 +365,9 @@
         <div>
           <h3 id="readonly">分享模式　讓對方隨時查看</h3>
           <ol>
-            <li>選「分享模式」，選擇 1、3 或 7 天，按「建立唯讀連結」，複製連結給檢視者。</li>
-            <li>任何持有連結的人都能直接檢視，無須會議碼。檢視者可縮放、捲動表格，但無法編輯或從工具匯出，仍可截圖。</li>
-            <li>在建立連結的瀏覽器修改原圖，對方會收到更新。關閉網頁後，連結仍會顯示最後同步的版本。各連結獨立計時，修改圖面不會延長期限。</li>
+            <li>選「分享模式」，設定 1、3 或 7 天和同步頻率。可填入分享密碼，再按「建立唯讀連結」。</li>
+            <li>複製連結給檢視者。未設密碼時，持有連結即可檢視。若有設定，請另外告知密碼。檢視者可縮放、捲動表格，但無法編輯或從工具匯出，仍可截圖。</li>
+            <li>在建立連結的瀏覽器修改原圖，預設儲存後即時同步。關閉網頁後，連結仍會顯示最後同步的版本。各連結獨立計時，修改圖面不會延長期限。</li>
           </ol>
         </div>
         <figure>
@@ -377,6 +377,10 @@
           <figcaption><b>圖 17</b> 先選連結有效期限，再建立唯讀連結。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
+      <h3>如何控制更新頻率？</h3>
+      <p>在「這台裝置的連結」可分別選擇即時、每 5 秒、每 30 秒或手動。選 5 秒或 30 秒時，從第一次儲存變更開始計時，到時間只送出最新版本。未修改圖面時不會定時上傳。</p>
+      <p>還在調整圖面時可按「暫停同步」，對方仍能看上一版。按「立即同步」只更新一次，原本的暫停或手動設定會保留。要讓新連結使用密碼，請在建立時填寫。舊連結需先結束後重建才能加上密碼。</p>
+      <p>每條連結會顯示在線人數、最後成功同步時間、同步次數與累計上傳量。在線人數按檢視連線計算。初次建立只計入上傳量，後續更新會優先傳送變更的部分。統計只計成功上傳的圖面資料，無法直接換算 Cloudflare 費用。</p>
       <h3>如何提前收回連結？</h3>
       <p>用建立連結的瀏覽器開啟唯讀頁，按「僅檢視」→「提前終止分享」→「確認終止」。該連結會永久失效，正在檢視的人也會離線。「離開分享」只會關閉自己的檢視畫面。</p>
       <p>也可以回原圖，按「共享」→「分享模式」，在「這台裝置的連結」找出要停用的項目，按「結束連結」。請保留瀏覽器的網站資料，才能管理連結與同步更新。</p>
@@ -727,7 +731,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.30 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.31 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
