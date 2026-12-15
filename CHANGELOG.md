@@ -1,5 +1,9 @@
 # 變更記錄
 
+## v1.2.18（2026-12-15）
+
+- 新建 NAS 和 Storage 節點時會自動加上 Storage 標籤，包含「匯入 SAN Switch」建立的儲存設備。
+
 ## v1.2.17（2026-12-15）
 
 - 新建 L2 Switch、L3 Core 和 SAN Switch 時分別加上 L2、L3 和 SAN-SW 標籤。舊圖面保留原有標籤。

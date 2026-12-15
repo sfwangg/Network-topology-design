@@ -37,16 +37,16 @@ function importer(){
   ].join('\n'))();
 }
 
-test('new switch tags preserve custom tags without duplicates',()=>{
+test('new switch and storage tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
-  for(const [type,tag] of [['sw','L2'],['l3','L3'],['sansw','SAN-SW']]){
+  for(const [type,tag] of [['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage']]){
     const n=addNode(type,0,0,{name:'Example',model:''});
     assert.deepEqual(n.tags,[tag]);
     const copy=insertNode({...n,tags:['Lab',tag]});
     assert.deepEqual(copy.tags,['Lab',tag]);
     assert.deepEqual(insertNode({...n,tags:['Lab']}).tags,['Lab',tag]);
   }
-  for(const type of ['storage','server','nas','router'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
+  for(const type of ['server','router'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
 });
 
 test('each online F-Port creates one FC peer with a WWN and survives refresh',()=>{
@@ -56,7 +56,7 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   const [a,b,server,disk]=D().nodes;
   assert.deepEqual(D().nodes.map(n=>n.type),['sansw','sansw','server','storage']);
   assert.deepEqual([server.name,disk.name],['Server01','Disk01']);
-  assert.deepEqual([a.tags,b.tags,server.tags,disk.tags],[['SAN-SW'],['SAN-SW'],undefined,undefined]);
+  assert.deepEqual([a.tags,b.tags,server.tags,disk.tags],[['SAN-SW'],['SAN-SW'],undefined,['Storage']]);
   delete a.tags;
   assert.equal(D().links.length,3);
   assert.deepEqual(D().links.slice(1).map(l=>[l.a,l.ai,l.b,l.bi,l.media,l.speed]),[
