@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.18</title>
+<title>網路架構速繪 v1.2.19</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -340,6 +340,15 @@ textarea.in{min-height:72px;resize:vertical}
 #insp:has([data-ff="n"][value^="Port-channel" i]){--if-name-width:106px}
 .ifh,.ifr{display:grid;grid-template-columns:var(--grip) minmax(var(--if-name-width,58px),1fr) 1.8fr 64px minmax(60px,1.15fr) var(--remove);gap:4px;align-items:center}
 .ifr .in{padding:7px 4px;text-overflow:ellipsis}
+.wwn-head,.wwn-head+.ift>.ifr{grid-template-columns:var(--grip) 48px 178px 48px minmax(0,1fr) var(--remove)}
+.ifr [data-ff="wwn"],.fcip-address .in{font-size:12px;min-width:0}
+.wwn-head+.ift>.ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 48px 1fr 48px 1.5fr var(--remove)}
+.fcip-address{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--mute)}
+@media(max-width:1239px){
+ .wwn-head,.wwn-head+.ift>.ifr,.wwn-head+.ift>.ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 48px minmax(0,1fr) 50px var(--remove)}
+ .wwn-head .if-note-head{display:none}
+ .wwn-head+.ift>.ifr [data-ff="note"]{grid-row:2;grid-column:2/5}
+}
 .ifr .san-zones{min-width:0;display:grid;gap:3px;text-align:center;font-size:13px;color:var(--mute)}
 .san-zones button{border:1px solid var(--line);border-radius:8px;min-height:33px;background:var(--card);color:var(--accent);font-weight:600;cursor:pointer}
 .san-zones button:hover{background:var(--hover)}
@@ -769,7 +778,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.18</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.19</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -843,7 +852,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.18" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.18" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.19" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.19" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1123,7 +1132,7 @@ function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();up
 
 /* ---------- node / link ops ---------- */
 function nextName(type){const p=(TYPES[type]||{}).prefix||'Node';const names=new Set(D().nodes.map(n=>n.name.toLowerCase()));if(['internet','users'].includes(type)&&!names.has(p.toLowerCase()))return p;for(let i=1;;i++){const c=p+i;if(!names.has(c.toLowerCase()))return c}}
-function emptyInterface(type,n){return type==='sansw'?{n,ip:'',zone:''}:{n,ip:'',vlan:''}}
+function emptyInterface(type,n){return type==='sansw'?{n,ip:'',zone:'',wwn:''}:{n,ip:'',vlan:''}}
 function mkIfs(type,mk){const m=mk&&modelBy(type,mk);return m?m.ifs.map(n=>emptyInterface(type,n)):[]}
 function addNode(type,x,y,o={}){
  const model=o.model!==undefined?o.model:(DEFMODEL[type]||'');
@@ -1516,7 +1525,7 @@ const ZC={blue:'#2f7fd1',green:'#1f9d55',amber:'#d08a00',red:'#d23a3a',purple:'#
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
 const ifNote=i=>String(i.note??'').trim();
 const ifFilled=(i,notes=true)=>!!(i.ip||i.wwn||i.zone||i.vlan||hasBond(i)||(notes&&ifNote(i)));
-const ifValue=(i,note)=>!i.ip&&!i.wwn&&!i.zone&&!i.vlan&&/^(?:F|E|VE)-Port\b/.test(note)?note:[i.wwn||i.ip||'—',ifInfo(i)].filter(Boolean).join('  ')+(note?' · '+note:'');
+const ifValue=(i,note)=>!i.ip&&!i.zone&&!i.vlan&&/^(?:F|E|VE)-Port\b/.test(note)?note:[i.wwn||i.ip||'—',ifInfo(i)].filter(Boolean).join('  ')+(note?' · '+note:'');
 function shownIfs(n,used){const d=D();if(d.ifMode==='none')return[];const rows=orderedIfs(n);if(d.ifMode==='all')return rows;return rows.filter(i=>ifFilled(i,d.ifNoteShow!==false)||used.has(i.n))}
 function renderWorld(){
  $('#viewB').classList.toggle('tag-filtered',!!D().hiddenTags?.length);
@@ -1693,7 +1702,7 @@ function linkGeoms(obs,d=visibleTopology()){
   const start=curve&&!curve.keepA?curve.port(false,ea):[x1+ux*ea,y1+uy*ea];
   const end=curve&&!curve.keepB?curve.port(true,eb):[x2-ux*eb,y2-uy*eb];
   // Spread switch port labels along long FC links, clear of the switch icon.
-  const fan=l.media==='fc'&&seg>260&&!curve&&cnt===1;
+  const fan=l.media==='fc'&&seg>260&&!curve&&cnt===1&&a.type!==b.type;
   const pa=fan&&a.type==='sansw'&&b.ifs.some(i=>i.wwn!=null)?at(.28):portPos(l.ai,...start,1);
   const pb=fan&&b.type==='sansw'&&a.ifs.some(i=>i.wwn!=null)?at(.72):portPos(l.bi,...end,-1);
   out.push({l,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,curve,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
@@ -3142,7 +3151,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.18';
+const APP_VER='1.2.19';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3381,7 +3390,7 @@ function interfaceRows(n,start=0){
   const handle=editing?`<button type="button" class="if-grip" data-if-grip="${ix}" aria-label="移動 ${esc(i.n)} 介面順序" aria-keyshortcuts="ArrowUp ArrowDown" title="拖曳排序，也可按 ↑ ↓ 移動${peer?' · 連到 '+esc(peer):''}">${dot}</button>`:dot;
   const remove=editing?`<button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button>`:'';
   const field=san?sanZoneField(i,ix,zones.get(sanKey(i.n))):`<input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone">`;
-  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱">${i.wwn!=null?`<input class="in mono" data-if="${ix}" data-ff="wwn" value="${esc(i.wwn)}" title="${esc(i.wwn)}" aria-label="WWN" placeholder="WWN" spellcheck="false">`:`<input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP">`}${field}<input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
+  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱">${i.wwn!=null?`<input class="in mono" data-if="${ix}" data-ff="wwn" value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="WWN" spellcheck="false">`:san?`<label class="fcip-address">FCIP<input class="in mono" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="FCIP" aria-label="FCIP 位址"></label>`:`<input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP">`}${field}<input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
   if(!san&&isBond(i.n))h+=bondField(n,i,ix);
   if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
   return h;
@@ -3514,16 +3523,17 @@ function nodePanel(n){
    <div class="hint" id="rackSideHint">左、右各占半寬，同時占用前後兩面。左右以正面為準。</div>
   </div>
  </details>`;
- const san=n.type==='sansw',hasWWN=n.ifs.some(i=>i.wwn!=null);
- const addressLabel=hasWWN?(n.ifs.every(i=>i.wwn!=null)?'WWN':'IP / WWN'):'IP / Mask';
+ const san=n.type==='sansw',hasWWN=san||n.ifs.some(i=>i.wwn!=null);
+ const addressLabel=san?'WWN':hasWWN?(n.ifs.every(i=>i.wwn!=null)?'WWN':'IP / WWN'):'IP / Mask';
+ const tableLabel=hasWWN?'介面表':' IP 表';
  if(san)h+=sanSummary(n);
  // interfaces
- h+=`<h3 class="if-heading">介面與 ${addressLabel} <span class="hint">（藍點＝已接線）</span>${interfaceToggle(n)}${hasIfPosition(n)?'<button data-a="resetip">重設 IP 表位置</button>':''}${hasIfSize(n)?'<button data-a="resetipsize">重設 IP 表大小</button>':''}</h3>
+ h+=`<h3 class="if-heading">介面與 ${addressLabel} <span class="hint">（藍點＝已接線）</span>${interfaceToggle(n)}${hasIfPosition(n)?`<button data-a="resetip">重設${tableLabel}位置</button>`:''}${hasIfSize(n)?`<button data-a="resetipsize">重設${tableLabel}大小</button>`:''}</h3>
  ${editingInterfaces(n)?`<div class="if-actions"><button class="btn sm" data-a="addif">＋新增介面</button>${san?'':'<button class="btn sm" data-a="addlacp" title="新增 LACP 聚合介面">＋LACP</button><button class="btn sm" data-a="addsub">＋子介面 / VLAN</button>'}<span class="hint">拖曳左側把手排序</span></div>`:''}
- <div class="ifh"><span></span><span>介面</span><span>${addressLabel}</span><span>${san?'Zone':'VLAN/Zone'}</span><span class="if-note-head">註記</span><span></span></div><div class="ift">`;
+ <div class="ifh${hasWWN?' wwn-head':''}"><span></span><span>介面</span><span>${addressLabel}</span><span>${san?'Zone':'VLAN/Zone'}</span><span class="if-note-head">註記</span><span></span></div><div class="ift">`;
  h+=interfaceRows(n);
  h+=`</div><div class="acts"><button class="btn sm" data-a="savetpl">存成型號範本</button></div>
- <div class="hint" style="margin-top:6px">${hasWWN?(n.ifs.some(i=>i.wwnInferred)?'NPIV 的 WWN 由 Alias 推定，請核對。':'WWN 為光纖通道埠的識別碼，請用冒號分隔 8 組十六進位數字。'):'IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。'}</div>`;
+ <div class="hint" style="margin-top:6px">${san?'FC 埠顯示對端 WWN。':''}${hasWWN?(n.ifs.some(i=>i.wwnInferred)?'NPIV 的 WWN 由 Alias 推定，請核對。':'WWN 為光纖通道埠的識別碼，請用冒號分隔 8 組十六進位數字。'):'IP 可輸入 <code>10.1.1.1/24</code> 或 <code>10.1.1.1 255.255.255.0</code>，離開欄位會自動轉成 CIDR。'}</div>`;
  // routes
  const ri=routeIssues(n),routeIfs=orderedIfs(n);
  h+=`<details class="route-details" data-node="${esc(n.id)}"${sectionOpen('.route-details')}>
@@ -4227,7 +4237,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.18" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.19" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -4267,7 +4277,7 @@ function loadDoc(d){if(live?.active)return;returnUntouched=false;S.doc=normalize
 function normalize(d){d.fileInfo=readFileInfo(d);normalizeRackExtras(d);d.nodes=d.nodes||[];d.links=d.links||[];d.zones=d.zones||[];d.notes=d.notes||[];d.ink=d.ink||[];d.groups=d.groups||[];d.ifMode=d.ifMode||'filled';if(d.rtShow===undefined)d.rtShow=true;d.nodes.forEach(n=>{
  // Before v1.0.44 a flagged device used its note as the problem description.
  if(n.issue&&n.issueText==null){n.issueText=n.note||'';n.note=''}
- n.ifs=n.ifs||[];if(n.type==='sansw')normalizeSan(n);else hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];cleanTagFilter(d);return d}
+ n.ifs=n.ifs||[];if(n.type==='sansw')normalizeSan(n,d.nodes);else hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];cleanTagFilter(d);return d}
 function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
@@ -4619,7 +4629,7 @@ async function exportPPTX(){
  for(const n of d.nodes){const m=modelBy(n.type,n.model);const r=roleOf(n);devRows.push([n.name,TYPES[n.type].label,m?m.n:'',{text:n.sn||'',options:{fontFace:MF}},{text:n.ver||'',options:{fontFace:MF}},r?(groupOf(n).name+' '+r.label):'',n.note||''])}
  titled('設備清單').addTable(devRows,tblOpt([1.65,1.35,1.84,1.78,1.67,1.82,2.42]));
  const hasNotes=d.nodes.some(n=>n.ifs.some(i=>ifNote(i)));
- const ifRows=[[hdr('設備'),hdr('型號'),hdr('介面'),hdr(d.nodes.some(n=>n.ifs.some(i=>i.wwn))?'IP / WWN':'IP / Mask'),hdr(d.nodes.every(n=>n.type==='sansw')?'Zone':'VLAN / Zone'),hdr('連到')]];
+ const ifRows=[[hdr('設備'),hdr('型號'),hdr('介面'),hdr(d.nodes.every(n=>n.type==='sansw'&&n.ifs.every(i=>i.wwn!=null))?'WWN':d.nodes.some(n=>n.ifs.some(i=>i.wwn!=null))?'IP / WWN':'IP / Mask'),hdr(d.nodes.every(n=>n.type==='sansw')?'Zone':'VLAN / Zone'),hdr('連到')]];
  if(hasNotes)ifRows[0].push(hdr('註記'));
  for(const n of d.nodes){const m=modelBy(n.type,n.model);const peer=new Map();for(const l of d.links){if(l.a===n.id&&l.ai)peer.set(l.ai,(nodeBy(l.b)||{}).name+(l.bi?' '+l.bi:'')+mdTag(l));if(l.b===n.id&&l.bi)peer.set(l.bi,(nodeBy(l.a)||{}).name+(l.ai?' '+l.ai:'')+mdTag(l))}
   const g=groupOf(n);
@@ -5596,12 +5606,23 @@ function sanLookup(sw,fabric,cfg=sw.cfg){
 }
 
 // Store each cfgshow once, on a member of the fabric. Other switches refer to it by ID.
-function sanConfig(sw){
- return sw?.cfg||(sw?.cfgId?D().nodes.find(n=>n.san?.cfgId===sw.cfgId&&n.san.cfg)?.san.cfg:null);
+function sanConfig(sw,nodes){
+ return sw?.cfg||(sw?.cfgId?(nodes||D().nodes).find(n=>n.san?.cfgId===sw.cfgId&&n.san.cfg)?.san.cfg:null);
 }
 // In old drawings the shared field held manual zone names and FCIP tags.
-function normalizeSan(n){
+function normalizeSan(n,nodes){
+ // Older drawings kept the remote WWN only in the switchshow snapshot.
+ const sw=n.san;
+ const ports=new Map((sw?.ports||[]).filter(p=>p.proto).map(p=>[sanKey(sanIfName(p)),p]));
+ const aliases=sanAliases(sanConfig(sw,nodes));
  for(const i of n.ifs){
+  const p=ports.get(sanKey(i.n));
+  const fcip=p?p.proto==='FCIP':/^ge\d+$/i.test(i.n)&&i.ip;
+  if(i.wwn==null&&!fcip){
+   if(sanWWN.test(i.ip)){i.wwn=i.ip;i.ip=''}
+   else if(p)Object.assign(i,sanPortAddress(p,sanPortInfo(p,aliases)));
+   else i.wwn='';
+  }
   const legacy=String(i.vlan||'').trim();
   const tag=/^(?:VLAN(?:\b|\d)|\d+$)/i.test(legacy);
   if(tag)i.previousTag??=legacy;
@@ -5614,6 +5635,12 @@ function normalizeSan(n){
 function switchSanFields(n,type){
  const from=n.type==='sansw'?'zone':'vlan',to=type==='sansw'?'zone':'vlan';
  for(const i of n.ifs){
+  if(type==='sansw'){
+   i.wwn=i.previousWWN??i.wwn??'';delete i.previousWWN;
+  }else{
+   if(i.wwn)i.previousWWN=i.wwn;
+   delete i.wwn;delete i.wwnInferred;
+  }
   const saved=i[from];i[to]=i.previousTag||'';delete i[from];
   if(saved)i.previousTag=saved;else delete i.previousTag;
  }
@@ -5643,12 +5670,17 @@ function sanMatch(sw){
  const names=candidates.filter(n=>sanKey(n.name)===sanKey(sw.name)&&(!n.san?.wwn||!sw.wwn));
  return match.length===1?match[0]:!match.length&&names.length===1?names[0]:null;
 }
+function sanPortAddress(p,{ids,inferred}){
+ if(p.proto==='FCIP')return {};
+ const wwn=sanOnline(p)&&ids.length===1&&sanWWN.test(ids[0])?ids[0]:'';
+ return wwn&&inferred?{wwn,wwnInferred:true}:{wwn};
+}
 function sanInterfaces(sw){
  const aliases=sanAliases(sw.cfg);
  return sw.ports.map(p=>{
-  const {names,ids}=sanPortInfo(p,aliases);
-  const peer=names[0]||ids[0]||'';
-  return {n:sanIfName(p),ip:p.ip||'',zone:'',note:sanOnline(p)?[p.kind,peer].filter(Boolean).join(' · '):''};
+  const info=sanPortInfo(p,aliases);
+  const peer=info.names[0]||info.ids[0]||'';
+  return {n:sanIfName(p),ip:p.ip||'',...sanPortAddress(p,info),zone:'',note:sanOnline(p)?[p.kind,peer].filter(Boolean).join(' · '):''};
  });
 }
 function sanFill(n,sw,cfgIds){
@@ -5670,6 +5702,11 @@ function sanFill(n,sw,cfgIds){
   const original=before.find(p=>p.n===i.n);
   if(next){
    const generated={...next};Object.assign(next,i);
+   if(!i.wwn||i.wwn===original?.wwn){
+    delete next.wwn;delete next.wwnInferred;
+    if(generated.wwn!=null)next.wwn=generated.wwn;
+    if(generated.wwnInferred)next.wwnInferred=true;
+   }else delete next.wwnInferred;
    for(const key of ['note','ip']){
     if(!i[key]||i[key]===original?.[key])next[key]=generated[key]|| (key==='note'?'':i[key]||'');
    }
@@ -5718,10 +5755,10 @@ function sanEndpointType(name){
 function sanEndpoints(sw){
  const aliases=sanAliases(sanConfig(sw));
  return sw.ports.filter(p=>sanOnline(p)&&p.kind==='F-Port').map(p=>{
-  const {names,ids,inferred}=sanPortInfo(p,aliases);
-  const wwn=ids.length===1&&sanWWN.test(ids[0])?ids[0]:'';
-  const port=sanIfName(p),name=names[0]||wwn||sw.name+'_'+port;
-  const guess=names.map(sanEndpointType).find(Boolean);
+  const info=sanPortInfo(p,aliases);
+  const {wwn,wwnInferred:inferred}=sanPortAddress(p,info);
+  const port=sanIfName(p),name=info.names[0]||wwn||sw.name+'_'+port;
+  const guess=info.names.map(sanEndpointType).find(Boolean);
   return {port,name,wwn,inferred:!!(wwn&&inferred),speed:p.speed,type:guess||'storage',unknown:!guess};
  });
 }

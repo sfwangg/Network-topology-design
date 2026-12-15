@@ -74,6 +74,41 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   validate(capture(D()));
 });
 
+test('SAN WWN migration uses the port name and shared configuration of the drawing being opened',()=>{
+  const {parseSanLog,sanBatch,load,normalizeSan,D}=importer();
+  const text=sample.replace('FC  F-Port  21:00:00:00:00:00:00:01','FC  F-Port  1 N Port + 1 NPIV public  Server01');
+  const {switches}=sanBatch([parseSanLog(text)]);
+  load(switches);
+  const [a,b]=JSON.parse(JSON.stringify(D().nodes));
+  b.san.cfg=a.san.cfg;delete a.san.cfg;delete D().nodes[0].san.cfg;
+  for(const i of a.ifs){delete i.wwn;delete i.wwnInferred}
+  a.ifs.reverse();
+  normalizeSan(a,[a,b]);
+  const port=name=>a.ifs.find(i=>i.n===name);
+  assert.equal(port('fc0').wwn,'21:00:00:00:00:00:00:01');
+  assert.equal(port('fc0').wwnInferred,true);
+  assert.equal(port('fc1').wwn,b.san.wwn);
+  assert.equal(port('fc2').wwn,'');
+  assert.ok(a.ifs.every(i=>!i.ip));
+});
+
+test('reimport updates remote WWNs, clears offline values and keeps manual edits',()=>{
+  const {parseSanLog,sanBatch,load,D}=importer();
+  const [a]=sanBatch([parseSanLog(sample)]).switches;
+  load([a]);
+  const n=D().nodes[0];
+  n.ifs[1].wwn='20:00:00:00:00:00:00:01';
+  const updated=structuredClone(a);
+  updated.ports[0].wwn='21:00:00:00:00:00:00:ff';
+  load([updated]);
+  assert.equal(n.ifs[0].wwn,updated.ports[0].wwn);
+  const offline=structuredClone(updated);
+  offline.ports[0].state='Offline';
+  load([offline]);
+  assert.equal(n.ifs[0].wwn,'');
+  assert.equal(n.ifs[1].wwn,'20:00:00:00:00:00:00:01');
+});
+
 test('classification, duplicate aliases, offline ports and occupied cables',()=>{
   const {parseSanLog,sanBatch,sanEndpointType,sanEndpoints,load,D}=importer();
   assert.equal(sanEndpointType('Lab_G900_1A'),'storage');
@@ -111,13 +146,17 @@ test('manual SAN ports use Zone alone and type changes keep Ethernet values sepa
   const n={type:'sansw',ifs:[emptyInterface('sansw','fc1/1')]};
   const extra=ensureIf(n,'fc1/2');
   assert.equal(extra.zone,'');
+  assert.equal(extra.wwn,'');
+  extra.wwn='21:00:00:00:00:00:00:02';
   assert.ok(n.ifs.every(i=>!('vlan' in i)));
   extra.zone='Manual_A';
   switchSanFields(n,'sw');n.type='sw';
   assert.equal(extra.vlan,'');
+  assert.equal(extra.wwn,undefined);
   extra.vlan='VLAN 10';
   switchSanFields(n,'sansw');n.type='sansw';
   assert.equal(extra.zone,'Manual_A');
+  assert.equal(extra.wwn,'21:00:00:00:00:00:00:02');
   assert.ok(!('vlan' in extra));
   const legacy={ifs:[{n:'fc0',vlan:'Storage_A'},{n:'ge0',vlan:'123'}],san:{ports:[{port:'ge0',vlan:'123'}]}};
   normalizeSan(legacy);
@@ -217,6 +256,8 @@ SAN-B:admin> portshow ipif ge0
   load(switches);
   assert.equal(D().nodes[1].ifs.find(i=>i.n==='ge0').ip,'192.0.2.10/24');
   assert.equal(D().nodes[1].ifs.find(i=>i.n==='ge0').zone,'');
+  assert.equal(D().nodes[1].ifs.find(i=>i.n==='ge0').wwn,undefined);
+  assert.equal(D().nodes[0].ifs.find(i=>i.n==='ve12').wwn,D().nodes[1].san.wwn);
   assert.ok(!JSON.stringify(D().nodes[1]).includes('"vlan"'));
   const [link]=D().links;
   assert.equal(link.kind,'dash');

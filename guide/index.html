@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.18｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.18 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.19｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.19 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.18</span></h1>
+      <h1>使用說明 <span>v1.2.19</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -549,10 +549,10 @@
         <li>在空白圖面選「匯入」→「匯入 SAN Switch」，讀取<a href="san-switch.txt" download>兩台 SAN Switch 的練習檔</a>。也可貼上文字，按「解析貼上的文字」。</li>
         <li>確認預覽有 SAN-A、SAN-B 與一個生效 Zone。展開「核對 2 個對端」，可檢查 Server01 為 Server、Disk01 為 Storage，並逐埠修改類型。無法辨識的 Alias 暫選 Storage。</li>
         <li>按「匯入到圖面」。預設每個上線 F-Port 會接到一個對端節點。點選 Disk01 可在 eth0 的 WWN 欄位查看位址。若只要交換器，匯入前取消勾選建立對端的選項。兩端的 E-Port 會自動接線。若有平行連線且無法辨識埠號配對，圖上會彙整顯示並標示「埠待核對」。</li>
-        <li>點 SAN-A，在右側介面表找到 fc0，按「Zone」欄的「1 個」，可看到 Server01 和 SAN-B 的 Port 1 上的 Disk01。切換到「已定義 Zone」可看到未生效的 Archive。</li>
+        <li>點 SAN-A，在右側介面表找到 fc0。「WWN」欄會顯示對端 Server01 的 <code>21:00:00:00:00:00:00:01</code>。按「Zone」欄的「1 個」，可看到 Server01 和 SAN-B 的 Port 1 上的 Disk01。切換到「已定義 Zone」可看到未生效的 Archive。</li>
       </ol>
       <p>實際匯入時可多選檔案。保留每台的 <code>switchshow</code>、同一 Fabric 的 <code>cfgshow</code> 和指令提示字元。若紀錄含 <code>portshow ipif</code>，也會帶入 FCIP 位址。NPIV 僅有名稱時，若 Alias 可對應唯一的 WWN，就會標示為推定值。重新匯入會保留已接線的節點及其類型。Zone 表示通訊權限，設備接線請以 Port 表核對。</p>
-      <p>手動新增的 SAN Switch 介面可在「Zone」欄註記名稱，不會改動匯入的生效設定。SAN Switch 的編輯模式不提供 VLAN 子介面或 LACP。</p>
+      <p>手動新增的 SAN Switch 介面可輸入對端 WWN，也可在「Zone」欄註記名稱，不會改動匯入的生效設定。SAN Switch 的編輯模式不提供 VLAN 子介面或 LACP。</p>
       <h3>讀取 Core-A 的設定</h3>
       <ol>
         <li>選「匯入設備」→「選擇檔案（可多選）」，開啟 <a href="core-a.txt" download>core-a.txt</a>。也可以複製檔案全文，貼到文字框後按「解析貼上的文字」。</li>
@@ -687,7 +687,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.18 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.19 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
