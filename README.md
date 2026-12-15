@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.28
+# 網路架構速繪 v1.2.29
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.28](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.29](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -49,13 +49,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.28#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.29#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -79,7 +79,19 @@
 
 選「儲存」→「Storage」可加入儲存設備，預設介面為 `Fc0` 和 `Fc1`，再新增介面時依序編號。也可以在快速輸入列輸入 `SW1 - Storage1`，或用 `Backup:storage` 指定設備名稱。
 
+新建 Server 預設只有 `eth0`。需要 `eth1` 時，可在「編輯模式」按「＋新增介面」，或直接連接第二條一般網路線。
+
 點選 Server →「編輯模式」→「＋WWN」，即可新增 `FC0`、`FC1` 等介面並填入 WWN。在畫布直連兩次或在快速輸入列輸入兩次 `SRV1 - Storage1`，Server 端第一條線預設用 `FC0`，第二條用 `FC1`。缺少的埠會自動新增，已使用的埠會跳過。Storage 端仍優先使用空閒的 `Fc0`。舊圖可點選連線，按「改用 WWN 介面」，原有的 IP 介面和位址都會保留。
+
+「顯示」→「客製化開關」會記住這台裝置的顯示偏好。以下三項預設不勾選。
+
+| 選項 | 勾選後的效果 |
+| --- | --- |
+| PA／FG HA 兩台都顯示 IP 表 | 顯示兩台防火牆的 IP 表。未勾選時，僅顯示 Active、Active-Primary 或 Primary 的 IP 表。切換主備時依角色更新。 |
+| 隱藏設備版本 | 隱藏設備名稱下方的版本，保留序號和側欄的版本欄位。 |
+| 隱藏線上的「光纖」文字 | `10G 光纖 · lag11` 顯示為 `10G · lag11`。保留線色、圖例和自訂標籤。 |
+
+「顯示速率與線材外框」預設開啟。取消勾選後，`16G FC` 等文字和線材顏色會保留，瀏覽器會記住選擇。匯出 PNG、SVG 和 PowerPoint 拓撲圖也會套用此設定。
 
 在「顯示」→「客製化開關」勾選「顯示介面名稱外圈」，即可為連線兩端的 `Gi1/0/3`、`Fc0` 等名稱加上圓框。取消勾選只會移除圓框，介面名稱仍會顯示。
 
@@ -99,7 +111,7 @@
 - 交換器兩端的 WWN 相符才會畫出互連線。無法確認平行連線的埠號配對時，圖上以一條線標示數量與「埠待核對」。Zone 代表允許通訊的設定。
 - 預設每個上線 F-Port 會建立一個 Storage 或 Server 節點，以 FC 連線接到該埠。展開「核對」可依 Alias 和 WWN 逐埠修正類型。無法辨識時暫選 Storage，沒有 Alias 時以 WWN 或交換器名稱加埠號命名。
 - SAN Switch 介面表的 WWN 欄顯示 FC、VE 埠的對端 WWN。開啟舊圖面時，會從已儲存的 Port 表補上 WWN。GE 埠的 FCIP 位址另行標示。
-- 匯入時新建的 Storage 使用 `Fc0`，Server 使用 `eth0`。兩種對端都以獨立欄位顯示 WWN。NPIV 僅在 Alias 對應單一 WWN 時標示推定值。重新匯入會保留既有節點的類型、位置和接線，若已接到不同設備會略過該埠。
+- 匯入 SAN Switch 時，新建的 Server 和 Storage 都使用 `Fc0` 顯示 WWN。既有 Server 的一般網路介面 `eth0` 會保留。開啟舊圖時，若 Server 的 `eth0` 是接到已匯入 SAN Switch 的 FC 介面、有 WWN 欄位且沒有 IP，會自動改用 `Fc0` 或下一個可用編號。NPIV 僅在 Alias 對應單一 WWN 時標示推定值。重新匯入會保留既有節點的類型、位置和接線，若已接到不同設備會略過該埠。
 - 重複匯入優先依交換器 WWN 更新。匯出 JSON 可保留 SAN 資料，分享前請確認設備名稱、WWN、IP 和 Zoning 可以提供給接收者。
 
 ### 設備備註與問題描述

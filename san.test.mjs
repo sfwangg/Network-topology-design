@@ -22,10 +22,13 @@ function importer(){
     section('function usedIfs(', 'function ensureIf('),
     section('function ensureIf(', '// Bond is the logical'),
     section('const isPortChannel=', 'function addLacp('),
-    section('function bondVlan(', 'function interfaceGroups('),
+    section('function bondVlan(', 'const bondPorts='),
     section('const bondPorts=', 'const bondText='),
     section('function linkInterfaceLabel(', 'function linkPanel('),
-    section('function directStorage(', 'function pairedLink('),
+    section('function hydrateBonds(', 'function pairedLink('),
+    section('function normalize(d)', 'function saveTpl('),
+    section('const HAV=', '/* ---------- routes'),
+    section('const ifNote=', 'function renderWorld('),
     section('const FIBER_RE=', 'function mediaStyle('),
     section('function removeLink(', 'function canDelete('),
     section('const sanWWN=', 'const sanDialog='),
@@ -33,18 +36,79 @@ function importer(){
     section('const EP=', "$('#cmdGo').onclick"),
     `const S={doc:blank('SAN'),view:{x:0,y:0,k:1}},live=null,insp={},sanDialog={close(){}};
      const freeSpot=()=>({x:50,y:50}),cv={getBoundingClientRect:()=>({width:800,height:600})};
+     const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
-       sanEndpoints,sanEndpointType,
+       sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
        load(switches,peers=false){
          const entries=new Map(peers?switches.map(s=>[s,sanEndpoints(s)]):[]);
          sanImport(switches,new Map(switches.map(s=>[s,sanMatch(s)])),true,entries);
        }}`
   ].join('\n'))();
 }
+
+test('only PA and FG HA peers follow the current primary for IP table visibility',()=>{
+  for(const [type,mode] of [['pa','ap'],['pa','aa'],['fg','ap'],['fg','aa'],['cp','ha'],['fw','ap']]){
+    const {S,D,addNode,makeHA,roleOf,shownIfs,usedIfs}=importer();
+    const a=addNode(type,0,0,{name:'FW-A',model:''}),b=addNode(type,300,0,{name:'FW-B',model:''});
+    a.ifs=[{n:'mgmt',ip:'192.0.2.1/24'}];b.ifs=[{n:'mgmt',ip:'192.0.2.2/24'}];
+    const visible=()=>[a,b].map(n=>shownIfs(n,usedIfs(n.id)).some(i=>i.n==='mgmt'));
+    assert.deepEqual(visible(),[true,true]);
+    const g=makeHA(a,mode,b),both=!['pa','fg'].includes(type);
+    assert.deepEqual(visible(),[true,both]);
+    g.sync=false;g.swap=true;
+    assert.equal(roleOf(b).active,true);
+    assert.deepEqual(visible(),[both,true]);
+    D().ifMode='all';
+    assert.deepEqual(visible(),[both,true]);
+    const snapshot=JSON.stringify(D());
+    S.haBothIp=true;
+    assert.deepEqual(visible(),[true,true]);
+    assert.equal(JSON.stringify(D()),snapshot);
+    D().ifMode='none';
+    assert.deepEqual(visible(),[false,false]);
+  }
+});
+
+test('device version visibility keeps the serial number and stored version, without a blank caption row',()=>{
+  const S={};
+  const {snLine,deviceCaptionY}=Function('S','modelBy',
+    section('const snLine=', 'function bondRings(')+'return {snLine,deviceCaptionY};'
+  )(S,()=>null);
+  const n={sn:'SN123',ver:'FortiOS 7.4.13'};
+  assert.equal(snLine(n),'S/N SN123 · 版本 FortiOS 7.4.13');
+  S.hideDeviceVersion=true;
+  assert.equal(snLine(n),'S/N SN123');
+  assert.equal(deviceCaptionY(n),62);
+  assert.equal(snLine({ver:n.ver}),'');
+  assert.equal(deviceCaptionY({ver:n.ver}),46);
+  S.hideDeviceVersion=false;
+  assert.equal(snLine({ver:n.ver}),'版本 FortiOS 7.4.13');
+});
+
+test('hiding fiber wording retains speeds, custom labels, FC and detailed media descriptions',()=>{
+  const S={};
+  const {midText,mediaText,linkMedia}=Function('S',[
+    section('const FIBER_RE=', 'function canDragPort('),
+    section('const LGN=', 'function lgLine('),
+    'const nodeBy=()=>null;return {midText,mediaText,linkMedia};'
+  ].join('\n'))(S);
+  const lag={kind:'eth',media:'fiber',label:'lag10'};
+  assert.equal(midText(lag),'光纖 · lag10');
+  S.hideFiber=true;
+  assert.equal(midText(lag),'lag10');
+  assert.equal(linkMedia(lag),'fiber');
+  assert.equal(midText({...lag,speed:'10G'}),'10G · lag10');
+  assert.equal(midText({kind:'eth',ai:'Te1/0/1'}),'');
+  assert.equal(midText({kind:'eth',ai:'Te1/0/1',speed:'10G'}),'10G');
+  assert.equal(midText({kind:'eth',media:'fc',speed:'16G'}),'16G FC');
+  assert.equal(midText({...lag,label:'備援光纖'}),'備援光纖');
+  assert.equal(midText(lag,false),'光纖 · lag10');
+  assert.equal(mediaText(lag,true),'光纖');
+});
 
 test('endpoint circles keep the port name and link target and adapt to the label width',()=>{
   const render=Function('S','tw','F_MONO',[
@@ -67,6 +131,48 @@ test('endpoint circles keep the port name and link target and adapt to the label
   assert.equal(other.match(/data-h="port-b"/g).length,2);
   state.portCircle=false;
   assert.equal(port(),plain);
+});
+
+test('speed and cable frames default on and toggle independently in SVG and PowerPoint',()=>{
+  const S={};
+  const draw=Function('S',[
+    section('const esc=', 'let _u='),
+    section('const FIBER_RE=', 'function canDragPort('),
+    section('function pillSVG(', 'function legendKinds('),
+    section('const LGN=', 'function lgLine('),
+    `const FN_SM='',tw=t=>t.length*6,nodeBy=()=>null;
+     const ST={roundRect:'roundRect'},P={fc:'pink','fc-text':'rose',fiber:'orange'};
+     const hx=v=>v,X=hx,Y=hx,L=hx,PT=hx,showPortLabel=()=>false;
+     return l=>{
+       const ml=midText(l),style=mediaStyle(linkMedia(l));
+       const geos=[{l,ml,style,mx:80,my:40}];
+       let ppt;
+       const T=(text,x,y,w,h,options)=>ppt={text,...options};`,
+    section('// link labels on top','for(const {x,y,w,lines} of labels)'),
+    `return {svg:pillSVG(ml,80,40,style||l.kind,showLinkFrame(l)),ppt};
+     }`
+  ].join('\n'))(S);
+  const fc={kind:'eth',media:'fc',speed:'16G'};
+  const original=draw(fc);
+  assert.match(original.svg,/class="mlb fc"/);
+  assert.equal(original.ppt.shape,'roundRect');
+  S.mediaFrame=false;S.portCircle=true;
+  for(const l of [fc,{kind:'eth',media:'fiber',speed:'10G'},
+    {kind:'eth',media:'other',mediaName:'DAC'},{kind:'eth',media:'rj45',speed:'1G'}]){
+    const {svg,ppt}=draw(l);
+    assert.doesNotMatch(svg,/<rect/);
+    assert.ok(svg.includes('>'+ppt.text+'</text>'));
+    assert.equal(ppt.line,undefined);
+    assert.equal(ppt.shape,undefined);
+  }
+  assert.match(draw(fc).svg,/class="ml fc halo" x="80" y="40">16G FC</);
+  assert.equal(draw(fc).ppt.color,original.ppt.color);
+  assert.match(draw({kind:'vpn'}).svg,/class="lock"/);
+  for(const kind of ['ha','vpn','stack','eth']){
+    assert.match(draw({kind,media:'rj45',label:'Standalone'}).svg,/class="mlb /);
+  }
+  S.mediaFrame=true;
+  assert.deepEqual(draw(fc),original);
 });
 
 function labelEditor(){
@@ -172,9 +278,22 @@ test('Storage defaults start at Fc0 and new ports avoid duplicates after reorder
   assert.equal(nextIfName(disk),'Fc2');
   disk.ifs=[];
   assert.equal(nextIfName(disk),'Fc0');
-  for(const type of ['server','nas']){
-    assert.deepEqual(addNode(type,0,0,{name:type}).ifs.map(i=>i.n),['eth0','eth1']);
+  assert.deepEqual(addNode('nas',0,0,{name:'NAS'}).ifs.map(i=>i.n),['eth0','eth1']);
+});
+
+test('new Servers start with only eth0 and add eth1 on demand',()=>{
+  const {D,addNode,addLink,runCommand,nextIfName}=importer();
+  const server=addNode('server',0,0,{name:'SRV1'});
+  assert.ok(runCommand('SRV2'));
+  for(const n of [server,D().nodes.find(n=>n.name==='SRV2')]){
+    assert.deepEqual(n.ifs.map(i=>i.n),['eth0']);
+    assert.equal(nextIfName(n),'eth1');
   }
+  const sw=addNode('sw',0,0,{name:'SW1'});
+  assert.equal(addLink(server.id,sw.id).ai,'eth0');
+  assert.deepEqual(server.ifs.map(i=>i.n),['eth0']);
+  assert.equal(addLink(sw.id,server.id).bi,'eth1');
+  assert.deepEqual(server.ifs.map(i=>i.n),['eth0','eth1']);
 });
 
 test('Server and Storage use free WWN ports in both directions without consuming IP ports',()=>{
@@ -187,15 +306,15 @@ test('Server and Storage use free WWN ports in both directions without consuming
   srv.ifs.reverse();
   const l=addLink(disk.id,srv.id);
   assert.deepEqual([l.ai,l.bi,linkMedia(l)],['Fc0','FC0','fc']);
-  assert.equal(nextIfName(srv),'eth2');
+  assert.equal(nextIfName(srv),'eth1');
   const second=addLink(srv.id,disk.id);
   assert.deepEqual([second.ai,second.bi],['FC1','Fc1']);
   const third=addLink(srv.id,disk.id);
   assert.deepEqual([third.ai,third.bi],['FC2','Fc2']);
   assert.equal(srv.ifs.find(i=>i.n==='FC2').wwn,'');
   ensureIf(srv,'Fc3');
-  assert.equal(addLink(srv.id,lan.id).ai,'eth1');
-  assert.equal(addLink(lan.id,srv.id).bi,'eth0');
+  assert.equal(addLink(srv.id,lan.id).ai,'eth0');
+  assert.equal(addLink(lan.id,srv.id).bi,'eth1');
   assert.equal(addLink(srv.id,lan.id).ai,'eth2');
   assert.equal(fc.wwn,'21:00:00:00:00:00:00:01');
 });
@@ -217,9 +336,10 @@ test('direct links default to Fc0 even after reordering, keeping occupied and ex
 });
 
 test('switching an old direct cable to WWN preserves its IP ports and existing WWNs',()=>{
-  const {addNode,addLink,assignStoragePorts,storagePortMismatch,linkMedia}=importer();
+  const {addNode,addLink,ensureIf,assignStoragePorts,storagePortMismatch,linkMedia}=importer();
   const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
   srv.ifs[0].ip='192.0.2.1/24';
+  ensureIf(srv,'eth1').ip='192.0.2.2/24';
   disk.ifs=[{n:'HBA-A',wwn:'50:00:00:00:00:00:00:01',ip:''}];
   const l=addLink(srv.id,disk.id,'eth',{unassigned:true});
   l.ai='eth0';l.bi='HBA-A';
@@ -228,7 +348,8 @@ test('switching an old direct cable to WWN preserves its IP ports and existing W
   assert.deepEqual([l.ai,l.bi],['FC0','HBA-A']);
   assert.equal(srv.ifs[0].ip,'192.0.2.1/24');
   assert.equal(storagePortMismatch(l,srv,disk),false);
-  srv.ifs[2].n=l.ai='HBA-B';
+  assert.equal(srv.ifs.find(i=>i.n==='eth1').ip,'192.0.2.2/24');
+  srv.ifs.find(i=>i.n==='FC0').n=l.ai='HBA-B';
   assert.equal(linkMedia(l),'fc');
   const next=addLink(srv.id,disk.id,'eth',{ai:'eth1'});
   assert.deepEqual([next.ai,next.bi],['FC0','Fc0']);
@@ -271,7 +392,7 @@ test('new direct cables create FC0, including empty devices and old Storage mode
   const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
   const l=addLink(srv.id,disk.id);
   assert.deepEqual([l.ai,l.bi,linkMedia(l)],['FC0','Fc0','fc']);
-  assert.deepEqual(srv.ifs.map(i=>i.n),['eth0','eth1','FC0']);
+  assert.deepEqual(srv.ifs.map(i=>i.n),['eth0','FC0']);
   const blank=addNode('server',0,0,{name:'SRV2',model:''});
   const old=addNode('storage',0,0,{name:'Storage2'});
   old.ifs=[{n:'eth0',ip:'192.0.2.3/24'}];
@@ -290,6 +411,60 @@ test('SAN import prefers manually added Server WWN ports over empty IP interface
   assert.equal(D().links.find(l=>l.b===srv.id).bi,'Fc0');
   assert.equal(fc.wwn,'21:00:00:00:00:00:00:01');
   assert.equal(srv.ifs[0].wwn,undefined);
+});
+
+test('SAN import keeps the Ethernet port on a pre-existing Server and binds WWN to Fc0',()=>{
+  for(const ip of ['','192.0.2.5/24']){
+    const {addNode,parseSanLog,sanBatch,load,D}=importer();
+    const srv=addNode('server',0,0,{name:'Server01'});
+    srv.ifs[0].ip=ip;
+    const {switches}=sanBatch([parseSanLog(sample)]);
+    load(switches,true);
+    load(switches,true);
+    assert.equal(D().nodes.length,4);
+    assert.equal(D().links.find(l=>l.b===srv.id).bi,'Fc0');
+    assert.deepEqual(srv.ifs.map(i=>i.n),['eth0','Fc0']);
+    assert.equal(srv.ifs[0].ip,ip);
+    assert.equal(srv.ifs[0].wwn,undefined);
+    assert.equal(srv.ifs[1].wwn,'21:00:00:00:00:00:00:01');
+  }
+});
+
+test('opening legacy SAN drawings migrates only the WWN endpoint and keeps both link directions intact',()=>{
+  const {parseSanLog,sanBatch,load,D,normalize}=importer();
+  const {switches}=sanBatch([parseSanLog(sample)]);
+  load(switches,true);
+  for(const reversed of [false,true]){
+    const doc=structuredClone(D()),server=doc.nodes[2],link=doc.links[1];
+    const port=server.ifs[0];
+    port.n=link.bi='eth0';
+    link.biX=42;link.biY=11;
+    if(reversed){
+      [link.a,link.b,link.ai,link.bi]=[link.b,link.a,link.bi,link.ai];
+      server.ifs.push({n:'FC0',ip:'',wwn:''});
+    }
+    const expected=reversed?'Fc1':'Fc0';
+    normalize(doc);normalize(doc);
+    assert.equal(port.n,expected);
+    assert.equal(reversed?link.ai:link.bi,expected);
+    assert.equal(reversed?link.bi:link.ai,'fc0');
+    assert.equal(port.wwn,'21:00:00:00:00:00:00:01');
+    assert.equal(link.biX,42);
+    assert.equal(doc.links.length,3);
+    validate(capture(doc));
+  }
+  for(const iface of [{n:'eth0',ip:'192.0.2.6/24'},{n:'eth0',ip:''},{n:'HBA-A',ip:'',wwn:'21:00:00:00:00:00:00:01'}]){
+    const doc=structuredClone(D());
+    doc.nodes[2].ifs=[{...iface}];doc.links[1].bi=iface.n;
+    normalize(doc);
+    assert.deepEqual(doc.nodes[2].ifs,[iface]);
+    assert.equal(doc.links[1].bi,iface.n);
+  }
+  D().nodes[2].ifs[0].n=D().links[1].bi='eth0';
+  load(switches,true);
+  assert.equal(D().nodes[2].ifs[0].n,'Fc0');
+  assert.equal(D().links[1].bi,'Fc0');
+  assert.equal(D().links.length,3);
 });
 
 test('SAN import reuses available Storage interfaces including legacy eth0',()=>{
@@ -318,8 +493,9 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   server.tags=['Lab'];
   assert.equal(D().links.length,3);
   assert.deepEqual(D().links.slice(1).map(l=>[l.a,l.ai,l.b,l.bi,l.media,l.speed]),[
-    [a.id,'fc0',server.id,'eth0','fc','16G'],[b.id,'fc1',disk.id,'Fc0','fc','16G']
+    [a.id,'fc0',server.id,'Fc0','fc','16G'],[b.id,'fc1',disk.id,'Fc0','fc','16G']
   ]);
+  assert.deepEqual(server.ifs,[{n:'Fc0',ip:'',wwn:'21:00:00:00:00:00:00:01'}]);
   assert.deepEqual(disk.ifs,[{n:'Fc0',ip:'',wwn:'50:00:00:00:00:00:00:02'}]);
   assert.ok(server.x<a.x&&disk.x>b.x);
   disk.x=1700;disk.name='Custom';
