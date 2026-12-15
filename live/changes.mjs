@@ -99,7 +99,7 @@ export function validate(d) {
     for(const o of d[k]) {
       check(idOK(o.id) && !ids.has(o.id));
       ids.add(o.id);
-      for(const field of ['x','y','w','h','num','ox','oy','ifX','ifY','ifW','ifH','rtX','rtY','rtW','rtH'])
+      for(const field of ['x','y','w','h','num','ox','oy','ifX','ifY','ifW','ifH','rtX','rtY','rtW','rtH','aiX','aiY','biX','biY'])
         if(o[field]!=null) check(Number.isFinite(o[field]) && Math.abs(o[field])<1e7);
       for (const field of ['type','kind','color','c','status','rackKind','vendor','mode'])
         if(o[field]!=null) check(idOK(o[field]) && !Object.hasOwn(Object.prototype,o[field]));

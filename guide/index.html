@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.27｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.27 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.28｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.28 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.27</span></h1>
+      <h1>使用說明 <span>v1.2.28</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -165,11 +165,18 @@
       <p>點空白處取消選取，這條線會變成橘色並標出「1G 光纖」。在側欄「檢查」查看有沒有重複 IP、網段不符或路由下一跳錯誤。這些檢查只使用圖面資料，無法確認實際設備是否連通。</p>
       <h3>為連線兩端的介面名稱加上圓框</h3>
       <p>點工具列的「顯示」，在「圖例」下方展開「客製化開關」，勾選「顯示介面名稱外圈」。線上的 <code>Gi1/0/3</code>、<code>Fc0</code> 等名稱會加上圓框，介面表中的文字維持原樣。取消勾選只會移除圓框。此功能預設關閉，瀏覽器會記住你的選擇。匯出 PNG、SVG 和 PowerPoint 拓撲圖時也會套用。</p>
+      <h3>移動連線兩端的介面名稱</h3>
+      <ol>
+        <li>在「顯示」→「客製化開關」勾選「允許拖曳介面名稱」。這個選項預設關閉，瀏覽器會記住你的選擇。</li>
+        <li>切換到「繪圖」模式，選「選取 / 移動」，拖曳線上的 <code>1/1/27</code> 或外圈。兩端可分別移動，隱藏外圈時也能拖曳文字。</li>
+        <li>調整好後，取消勾選即可鎖定位置。標籤會跟著各自的設備移動，位置隨圖面儲存，匯出 PNG、SVG 和 PowerPoint 時也會保留。</li>
+      </ol>
+      <p>若要恢復自動排列，開啟「允許拖曳介面名稱」，選取該條線，在右側「走線」下方按對應介面的重設位置按鈕。</p>
       <h3>讓連線繞開文字</h3>
       <p>設備錯開時，可選「上下緩彎」或「左右緩彎」。若設備在同一列或同一行，可試兩種弧線方向。標籤和討論點會跟著線走。JSON 會保留走線選項，PNG 和 SVG 呈現曲線，PowerPoint 的可編輯拓撲以短線段呈現。</p>
       <h3>用 WWN 連接 Server 與 Storage</h3>
-      <p>點選 Server，按「編輯模式」→「＋WWN」。在新增的 <code>Fc0</code> 欄位填入該埠的 WWN，例如 <code>21:00:00:00:00:00:00:01</code>。需要第二個埠時，再按一次「＋WWN」。一般網路介面仍用「＋新增介面」。</p>
-      <p>在畫布上直接連接 SRV1 和 Storage1，或在快速輸入列輸入 <code>SRV1 - Storage1</code>。兩端預設優先使用 <code>Fc0</code>，即使調整介面順序也一樣。若已占用，會改用其他空閒的 WWN 介面，沒有空閒介面時會自動新增。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
+      <p>點選 Server，按「編輯模式」→「＋WWN」。在新增的 <code>FC0</code> 欄位填入該埠的 WWN，例如 <code>21:00:00:00:00:00:00:01</code>。再按一次「＋WWN」即可新增 <code>FC1</code>。一般網路介面仍用「＋新增介面」。</p>
+      <p>在畫布上將 SRV1 和 Storage1 直連兩次，或在快速輸入列輸入兩次 <code>SRV1 - Storage1</code>。Server 端第一條線預設用 <code>FC0</code>，第二條用 <code>FC1</code>，從 Storage 端開始拉線也一樣。系統會跳過已占用的埠，自動新增缺少的埠，並保留舊圖的介面名稱與 WWN。Storage 端仍優先使用空閒的 <code>Fc0</code>。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
       <p>手動新增 Storage 時，介面從 <code>Fc0</code>、<code>Fc1</code> 開始編號。連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
       <div class="command"><code>SAN-SW1 - Storage1 #32G FC</code></div>
     </section>
@@ -579,9 +586,16 @@
         <dt>Check Point</dt><dd>Gaia clish 的 <code>show configuration</code> 文字。可讀取 Bond 成員並建立實體介面。未指定模式時預設標為 LACP，指定其他模式時標為 Bond。包含 <code>cphaprob -a if</code> 時可讀取 VIP 與 Sync，依 VIP 配對 ClusterXL。Maestro gclish 的多個成員段落會合併為一台 Security Group。</dd>
         <dt>Palo Alto</dt><dd><code>running-config.xml</code> 可讀取介面、Zone 與靜態路由。HA 配對會比對群組和對端 IP。</dd>
         <dt>FortiGate</dt><dd>設定備份 <code>.conf</code> 或 <code>show full-configuration</code> 文字。可讀取 VLAN、Zone、路由與心跳介面，依 HA 群組名稱和 ID 配對。</dd>
-        <dt>Aruba CX</dt><dd><code>show running-config</code> 文字，請保留開頭的 <code>!Version ArubaOS-CX</code>。VSX 依 system-mac 成對並畫出 ISL，VSF 的成員數會記在備註。</dd>
+        <dt>Aruba CX</dt><dd><code>show running-config</code> 文字，請保留開頭的 <code>!Version ArubaOS-CX</code>。VSX 依 system-mac 成對並畫出 ISL。多成員 VSF 可選擇是否建立堆疊。</dd>
         <dt>Cisco IOS／IOS XE</dt><dd>選取 <code>show running-config</code> 文字備份（可無副檔名）或貼上設定。預覽會列出 Port-channel 和成員埠。<code>channel-group</code> 的 <code>active</code> 和 <code>passive</code> 會標為 LACP。匯入後可查看介面註記、VLAN、trunk、SVI 與 IPv4 靜態路由。</dd>
       </dl>
+      <h3>匯入 Aruba VSF 堆疊</h3>
+      <ol>
+        <li>在「匯入設備」選取一份或多份 Aruba CX 設定檔，也可以逐份貼上解析。含多個 <code>vsf member</code> 的設定會顯示成員編號、備援成員及堆疊埠數量。</li>
+        <li>每份勾選的設定都要選擇匯入方式。例如兩份設定各有三個成員，兩份都選「建立 3 台堆疊」，會建立兩組共六台設備。選「匯入為單台設備」則將該份設定合併顯示在一台設備上。</li>
+        <li>核對台數後按「匯入到圖面」。建立堆疊時，<code>2/1/23</code> 會放在成員 2，管理介面、LAG、VLAN 介面及路由則放在編號最小的成員。匯入 LLDP 時會依堆疊主機名稱和埠號找到對應成員。</li>
+      </ol>
+      <p class="note">設定中的 <code>link</code> 只標示本機堆疊埠，介面註記會顯示 VSF Link 編號。圖上的堆疊線僅示意群組關係，實際對端埠請依接線紀錄核對。</p>
       <p><b>Check Point 介面註記</b>　匯入時，<code>set interface</code> 的 <code>comments</code> 文字會填在介面的「註記」欄。</p>
       <p>若舊圖將說明放在「VLAN/Zone」，請先選取該台 Check Point 設備，再從「匯入」→「匯入設備」讀取原檔。只勾選對應的一台設備，點「只修正舊版註記」。當介面名稱相同、VLAN/Zone 與原檔說明一致且註記空白時，才會出現這個按鈕。按鈕會列出可修正的筆數，原有接線與其他設定會保留，也可以復原。</p>
       <p class="note">匯入現有圖面前，建議先複製圖面。若勾選「寫入目前選取的…」，設定會寫入選取的設備。分享前請檢查圖上的名稱、IP、路由與備註。</p>
@@ -695,7 +709,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.27 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.28 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

@@ -29,11 +29,14 @@ function importer(){
     section('const FIBER_RE=', 'function mediaStyle('),
     section('function removeLink(', 'function canDelete('),
     section('const sanWWN=', 'const sanDialog='),
-    `const S={doc:blank('SAN')},live=null,insp={},sanDialog={close(){}};
+    section('function inferType(', 'function freeSpot('),
+    section('const EP=', "$('#cmdGo').onclick"),
+    `const S={doc:blank('SAN'),view:{x:0,y:0,k:1}},live=null,insp={},sanDialog={close(){}};
+     const freeSpot=()=>({x:50,y:50}),cv={getBoundingClientRect:()=>({width:800,height:600})};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
-       addLink,nextNumberedPort,linkMedia,assignStoragePorts,storagePortMismatch,
+       addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,
        load(switches,peers=false){
@@ -50,17 +53,83 @@ test('endpoint circles keep the port name and link target and adapt to the label
     'return portLabelSVG'
   ].join('\n'));
   const state={},label=render(state,t=>t.length*6,'monospace');
-  const port=()=>label('link1','Gi1/0/3',[100,20]);
+  const port=()=>label('link1','Gi1/0/3',[100,20],'a');
   const plain=port();
   assert.match(plain,/>Gi1\/0\/3<\/text>/);
   assert.doesNotMatch(plain,/port-circle/);
+  assert.match(plain,/data-h="port-a"/);
   state.portCircle=true;
   assert.match(port(),/<rect class="port-circle" data-k="link" data-id="link1"/);
   assert.match(port(),/>Gi1\/0\/3<\/text>/);
   const width=svg=>Number(svg.match(/width="([\d.]+)"/)[1]);
-  assert.ok(width(port())>width(label('link1','Fc0',[100,20])));
+  const other=label('link1','Fc0',[100,20],'b');
+  assert.ok(width(port())>width(other));
+  assert.equal(other.match(/data-h="port-b"/g).length,2);
   state.portCircle=false;
   assert.equal(port(),plain);
+});
+
+function labelEditor(){
+  const {D,addNode,addLink,linkMedia}=importer();
+  const a=addNode('sw',0,240,{name:'Aruba-A',model:''});
+  const b=addNode('sw',320,0,{name:'Aruba-B',model:''});
+  const l=addLink(a.id,b.id,'eth',{ai:'1/1/27',bi:'2/1/28'});
+  const S={mode:'draw',tool:'select'},live={};
+  const tools=Function('S','live','visibleTopology','linkMedia',[
+    section('function canDragPort(', 'function portLabelSVG('),
+    section('const CABLE_ROUTES=', 'function obstacles('),
+    section('function linkLayout(', 'function cableEnds('),
+    `const nodeBy=id=>visibleTopology().nodes.find(n=>n.id===id);
+     const clamp=(v,l,h)=>Math.min(h,Math.max(v,l)),F_MONO='',tw=t=>t.length*6,
+       linkWarn=()=>'',mediaStyle=()=>'',midText=()=>'',nodeBottom=()=>60,
+       obstacles=()=>[],bondOf=()=>null,bondRings=()=>[];
+     return {canDragPort,portMoveItem,clearPortPosition,flipLink,showPortLabel,
+       geometry:()=>linkLayout().geos[0]};`
+  ].join('\n'))(S,live,D,linkMedia);
+  return {a,b,l,D,S,live,...tools};
+}
+
+test('port dragging is opt-in and available only for editable drawing selections',()=>{
+  const {S,live,canDragPort}=labelEditor();
+  assert.equal(canDragPort(),false);
+  S.portDrag=true;
+  assert.equal(canDragPort(),true);
+  S.tool='link';
+  assert.equal(canDragPort(),false);
+  S.tool='select';S.mode='disc';
+  assert.equal(canDragPort(),false);
+  S.mode='draw';live.readonly=true;
+  assert.equal(canDragPort(),false);
+});
+
+test('endpoint positions are independent, stay with their device and survive locking and reversal',()=>{
+  const {a,b,l,D,S,geometry,portMoveItem,flipLink,clearPortPosition,showPortLabel}=labelEditor();
+  S.portDrag=true;
+  const initial=geometry();
+  const item=portMoveItem(l,'a');
+  item.o[item.kx]=item.x+40;
+  item.o[item.ky]=item.y-20;
+  assert.deepEqual(geometry().pa,[initial.pa[0]+40,initial.pa[1]-20]);
+  assert.deepEqual(geometry().pb,initial.pb);
+  Object.assign(l,{biX:-40,biY:25,route:'arc1'});
+  S.portCircle=true;S.portDrag=false;
+  a.x+=80;b.y-=30;
+  const moved=geometry();
+  assert.ok(moved.curve);
+  assert.deepEqual(moved.pa,[initial.pa[0]+120,initial.pa[1]-20]);
+  assert.deepEqual(moved.pb,[b.x-40,b.y+25]);
+  validate(capture(D()));
+  flipLink(l);
+  assert.deepEqual(geometry().pa,moved.pb);
+  assert.deepEqual(geometry().pb,moved.pa);
+  clearPortPosition(l,'a');
+  assert.equal(showPortLabel(l,'a',40),false);
+  assert.equal(showPortLabel(l,'b',40),true);
+  assert.deepEqual(geometry().pb,moved.pa);
+  assert.notDeepEqual(geometry().pa,moved.pb);
+  flipLink(l);
+  assert.equal(l.ai,'1/1/27');
+  assert.equal(Object.hasOwn(l,'biX'),false);
 });
 
 test('link choices place VLAN and Zone after the address and preserve bond information',()=>{
@@ -109,21 +178,21 @@ test('Storage defaults start at Fc0 and new ports avoid duplicates after reorder
 });
 
 test('Server and Storage use free WWN ports in both directions without consuming IP ports',()=>{
-  const {addNode,addLink,ensureIf,nextNumberedPort,nextIfName,linkMedia}=importer();
+  const {addNode,addLink,ensureIf,nextWWNPort,nextIfName,linkMedia}=importer();
   const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
   const lan=addNode('sw',0,0,{name:'SW1'});
-  const fc=ensureIf(srv,nextNumberedPort(srv,'Fc'));
-  assert.deepEqual(fc,{n:'Fc0',ip:'',vlan:'',wwn:''});
+  const fc=ensureIf(srv,nextWWNPort(srv));
+  assert.deepEqual(fc,{n:'FC0',ip:'',vlan:'',wwn:''});
   fc.wwn='21:00:00:00:00:00:00:01';
   srv.ifs.reverse();
   const l=addLink(disk.id,srv.id);
-  assert.deepEqual([l.ai,l.bi,linkMedia(l)],['Fc0','Fc0','fc']);
+  assert.deepEqual([l.ai,l.bi,linkMedia(l)],['Fc0','FC0','fc']);
   assert.equal(nextIfName(srv),'eth2');
   const second=addLink(srv.id,disk.id);
-  assert.deepEqual([second.ai,second.bi],['Fc1','Fc1']);
+  assert.deepEqual([second.ai,second.bi],['FC1','Fc1']);
   const third=addLink(srv.id,disk.id);
-  assert.deepEqual([third.ai,third.bi],['Fc2','Fc2']);
-  assert.equal(srv.ifs.find(i=>i.n==='Fc2').wwn,'');
+  assert.deepEqual([third.ai,third.bi],['FC2','Fc2']);
+  assert.equal(srv.ifs.find(i=>i.n==='FC2').wwn,'');
   ensureIf(srv,'Fc3');
   assert.equal(addLink(srv.id,lan.id).ai,'eth1');
   assert.equal(addLink(lan.id,srv.id).bi,'eth0');
@@ -134,6 +203,7 @@ test('Server and Storage use free WWN ports in both directions without consuming
 test('direct links default to Fc0 even after reordering, keeping occupied and explicitly selected ports',()=>{
   const {addNode,addLink,ensureIf}=importer();
   const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
+  ensureIf(srv,'Fc2');
   ensureIf(srv,'Fc1');
   ensureIf(srv,'Fc0');
   disk.ifs.reverse();
@@ -143,7 +213,7 @@ test('direct links default to Fc0 even after reordering, keeping occupied and ex
   assert.deepEqual([second.ai,second.bi],['Fc1','Fc1']);
   const srv2=addNode('server',0,0,{name:'SRV2'}),disk2=addNode('storage',0,0,{name:'Storage2'});
   const custom=addLink(srv2.id,disk2.id,'eth',{bi:'Fc1'});
-  assert.deepEqual([custom.ai,custom.bi],['Fc0','Fc1']);
+  assert.deepEqual([custom.ai,custom.bi],['FC0','Fc1']);
 });
 
 test('switching an old direct cable to WWN preserves its IP ports and existing WWNs',()=>{
@@ -155,26 +225,58 @@ test('switching an old direct cable to WWN preserves its IP ports and existing W
   l.ai='eth0';l.bi='HBA-A';
   assert.ok(storagePortMismatch(l,srv,disk));
   assignStoragePorts(l,srv,disk);
-  assert.deepEqual([l.ai,l.bi],['Fc0','HBA-A']);
+  assert.deepEqual([l.ai,l.bi],['FC0','HBA-A']);
   assert.equal(srv.ifs[0].ip,'192.0.2.1/24');
   assert.equal(storagePortMismatch(l,srv,disk),false);
   srv.ifs[2].n=l.ai='HBA-B';
   assert.equal(linkMedia(l),'fc');
   const next=addLink(srv.id,disk.id,'eth',{ai:'eth1'});
-  assert.deepEqual([next.ai,next.bi],['Fc0','Fc0']);
+  assert.deepEqual([next.ai,next.bi],['FC0','Fc0']);
 });
 
-test('new direct cables create Fc0, including empty devices and old Storage models',()=>{
+test('Server creates FC0 and FC1 before unrelated WWNs, preserving overrides and used ports',()=>{
+  const {D,addNode,addLink,ensureIf}=importer();
+  const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
+  const other=addNode('storage',0,0,{name:'Storage2'});
+  const custom=ensureIf(srv,'FC4');
+  custom.wwn='21:00:00:00:00:00:00:04';
+  const first=addLink(srv.id,disk.id);
+  assert.equal(first.ai,'FC0');
+  assert.equal(addLink(other.id,srv.id).bi,'FC1');
+  assert.equal(addLink(srv.id,disk.id,'eth',{ai:'FC4'}).ai,'FC4');
+  assert.equal(custom.wwn,'21:00:00:00:00:00:00:04');
+  D().links=D().links.filter(l=>l.id!==first.id);
+  assert.equal(addLink(other.id,srv.id).bi,'FC0');
+  assert.equal(srv.ifs.filter(i=>i.n==='FC0').length,1);
+  const legacy=addNode('server',0,0,{name:'SRV2'});
+  legacy.ifs.push({n:'fc0',ip:'192.0.2.8/24',vlan:''});
+  assert.equal(addLink(legacy.id,disk.id,'eth',{ai:'FC4'}).ai,'FC4');
+  assert.equal(addLink(disk.id,legacy.id).bi,'FC1');
+  assert.equal(legacy.ifs.find(i=>i.n==='fc0').ip,'192.0.2.8/24');
+});
+
+test('quick entry supports a second direct Server–Storage link and keeps LAN deduplication',()=>{
+  const {D,runCommand}=importer();
+  assert.ok(runCommand('SRV1 - Storage1; Storage1 - SRV1'));
+  assert.deepEqual(D().links.map(l=>[l.ai,l.bi]),[['FC0','Fc0'],['Fc1','FC1']]);
+  assert.ok(runCommand('SRV1 - SW1; SRV1 - SW1'));
+  assert.equal(D().links.length,3);
+  assert.equal(D().links[2].ai,'eth0');
+  assert.ok(runCommand('SRV2 - Storage2; SRV2 - Storage2'));
+  assert.deepEqual(D().links.slice(3).map(l=>l.ai),['FC0','FC1']);
+});
+
+test('new direct cables create FC0, including empty devices and old Storage models',()=>{
   const {addNode,addLink,linkMedia}=importer();
   const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
   const l=addLink(srv.id,disk.id);
-  assert.deepEqual([l.ai,l.bi,linkMedia(l)],['Fc0','Fc0','fc']);
-  assert.deepEqual(srv.ifs.map(i=>i.n),['eth0','eth1','Fc0']);
+  assert.deepEqual([l.ai,l.bi,linkMedia(l)],['FC0','Fc0','fc']);
+  assert.deepEqual(srv.ifs.map(i=>i.n),['eth0','eth1','FC0']);
   const blank=addNode('server',0,0,{name:'SRV2',model:''});
   const old=addNode('storage',0,0,{name:'Storage2'});
   old.ifs=[{n:'eth0',ip:'192.0.2.3/24'}];
   const reverse=addLink(old.id,blank.id);
-  assert.deepEqual([reverse.ai,reverse.bi],['Fc0','Fc0']);
+  assert.deepEqual([reverse.ai,reverse.bi],['Fc0','FC0']);
   assert.equal(old.ifs[0].ip,'192.0.2.3/24');
   assert.equal(blank.ifs[0].wwn,'');
 });
