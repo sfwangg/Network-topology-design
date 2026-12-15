@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.24
+# 網路架構速繪 v1.2.25
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.24](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.25](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -49,13 +49,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.24#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.25#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -192,7 +192,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 「防火牆」分類中的 Check Point、Palo Alto、FortiGate、其他防火牆、Maestro MHO 和 Check Point SMS 都會自動加上 `FW`。「外部」分類中的 Internet、MPLS/WAN 和雲端/VPC 都會自動加上 `Internet`。
 
-新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 `L2`、`L3` 和 `SAN-SW`。新建 NAS 和 Storage 都會加上 `Storage`。Server 自動加上 `Ser`，Router 自動加上 `Router`，負載平衡自動加上 `LB`。從 F-Port 匯入的 Server 和 Storage 也適用。可移除預設 TAG，開啟舊圖面時會保留原有標籤。在設備標題旁輸入自訂 TAG，按 Enter 或「＋」逐一加入，點「×」移除。標籤和機櫃資料都會隨圖面與 JSON 儲存。
+新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 `L2`、`L3` 和 `SAN-SW`。新建 NAS 和 Storage 都會加上 `Storage`。Server 自動加上 `Ser`，Router 自動加上 `Router`，負載平衡自動加上 `LB`，使用者自動加上 `User`。從 F-Port 匯入的 Server 和 Storage 也適用。可移除預設 TAG，開啟舊圖面時會保留原有標籤。在設備標題旁輸入自訂 TAG，按 Enter 或「＋」逐一加入，點「×」移除。標籤和機櫃資料都會隨圖面與 JSON 儲存。
 
 ### 依 TAG 顯示設備
 

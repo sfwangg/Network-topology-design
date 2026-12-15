@@ -58,7 +58,7 @@ test('link choices place VLAN and Zone after the address and preserve bond infor
 test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
   const defaults=[
-    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],['lb','LB'],
+    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],['lb','LB'],['users','User'],
     ['cp','FW'],['pa','FW'],['fg','FW'],['fw','FW'],['mho','FW'],['sms','FW'],
     ['internet','Internet'],['wan','Internet'],['cloud','Internet']
   ];
@@ -69,7 +69,7 @@ test('new device tags preserve custom tags without duplicates',()=>{
     assert.deepEqual(copy.tags,['Lab',tag]);
     assert.deepEqual(insertNode({...n,tags:['Lab']}).tags,['Lab',tag]);
   }
-  for(const type of ['ap','users'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
+  for(const type of ['ap','mgmt'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
 });
 
 test('Storage defaults start at Fc0 and new ports avoid duplicates after reordering',()=>{
