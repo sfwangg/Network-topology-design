@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.21</title>
+<title>網路架構速繪 v1.2.22</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -778,7 +778,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.21</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.22</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -852,7 +852,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.21" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.21" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.22" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.22" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1042,7 +1042,7 @@ const MODELS={
  l3:SWM, sw:SWM,
  sansw:[24,48].map(count=>({k:'san'+count,n:count+' 埠 FC',ifs:rng('fc1/',1,count)})),
  server:[{k:'srv',n:'伺服器',ifs:['eth0','eth1']}],
- storage:[{k:'storage',n:'儲存設備',ifs:['eth0','eth1']}],
+ storage:[{k:'storage',n:'儲存設備',ifs:['Fc0','Fc1']}],
  nas:[{k:'nas',n:'網路附加儲存',ifs:['eth0','eth1']}],
  lb:[{k:'lb',n:'通用 LB',ifs:['mgmt','1.1','1.2','1.3','1.4']}],
  mgmt:[{k:'mgmt',n:'一般PC',ifs:['eth0']}],
@@ -1132,7 +1132,11 @@ function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();up
 
 /* ---------- node / link ops ---------- */
 function nextName(type){const p=(TYPES[type]||{}).prefix||'Node';const names=new Set(D().nodes.map(n=>n.name.toLowerCase()));if(['internet','users'].includes(type)&&!names.has(p.toLowerCase()))return p;for(let i=1;;i++){const c=p+i;if(!names.has(c.toLowerCase()))return c}}
-function emptyInterface(type,n){return type==='sansw'?{n,ip:'',zone:'',wwn:''}:{n,ip:'',vlan:''}}
+function emptyInterface(type,n){
+ if(type==='sansw')return {n,ip:'',zone:'',wwn:''};
+ if(type==='storage'&&/^Fc\d+$/i.test(n))return {n,ip:'',vlan:'',wwn:''};
+ return {n,ip:'',vlan:''};
+}
 function mkIfs(type,mk){const m=mk&&modelBy(type,mk);return m?m.ifs.map(n=>emptyInterface(type,n)):[]}
 function addNode(type,x,y,o={}){
  const model=o.model!==undefined?o.model:(DEFMODEL[type]||'');
@@ -1221,7 +1225,13 @@ function pasteNodes(snapshot,point){
 function usedIfs(id,exceptLink){const s=new Set();for(const l of D().links){if(l.id===exceptLink)continue;if(l.a===id&&l.ai)s.add(l.ai);if(l.b===id&&l.bi)s.add(l.bi)}return s}
 const canHA=t=>!!(TYPES[t]&&(TYPES[t].fw||TYPES[t].ha));
 const RESV=/^(mgmt|mgt|sync|ha\d?|ha\d-[ab]|hsci|a|b)$/i;
-function nextIfName(n){let last=n.ifs[n.ifs.length-1];
+function nextIfName(n){
+ if(n.type==='storage'&&(!n.ifs.length||n.ifs.some(i=>/^Fc\d+$/i.test(i.n)))){
+  const names=new Set(n.ifs.map(i=>i.n.toLowerCase()));
+  let port=0;while(names.has('fc'+port))port++;
+  return 'Fc'+port;
+ }
+ let last=n.ifs[n.ifs.length-1];
  if(last&&n.type!=='cp'&&logicalPort(last.n))last=n.ifs.findLast(i=>!logicalPort(i.n)&&!i.n.includes('.'));
  if(n.type==='cp'&&last&&(isBond(last.n)||bondVlan(last.n))){
   let k=1;while(n.ifs.some(i=>i.n.toLowerCase()==='eth'+k))k++;return 'eth'+k;
@@ -3157,7 +3167,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.21';
+const APP_VER='1.2.22';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4243,7 +4253,7 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.21" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.22" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -5774,6 +5784,10 @@ function sanEndpointLinks(sw,entries){
  const linked=new Set(D().links.flatMap(l=>[l.a,l.b]));
  const compatible=n=>n&&['storage','server'].includes(n.type);
  const free=D().nodes.filter(n=>compatible(n)&&!linked.has(n.id));
+ // Match unconnected Storage nodes from older drawings that used eth0.
+ const unused=i=>!i.wwn&&!i.ip;
+ const defaultPort=n=>n.ifs.find(i=>unused(i)&&sanKey(i.n)===sanKey(MODELS[n.type][0].ifs[0]))
+  ||n.ifs.find(i=>unused(i)&&i.n==='eth0');
  let skipped=0;
  for(const e of entries){
   const port=sw.ifs.find(i=>sanKey(i.n)===sanKey(e.port))?.n||e.port;
@@ -5789,12 +5803,12 @@ function sanEndpointLinks(sw,entries){
   }else{
    const available=free.filter(n=>!linked.has(n.id));
    const matches=available.filter(n=>n.ifs.some(sameWWN));
-   const named=available.filter(n=>sameName(n)&&n.ifs.some(i=>i.n==='eth0'&&!i.wwn&&!i.ip));
+   const named=available.filter(n=>sameName(n)&&defaultPort(n));
    peer=matches.length===1?matches[0]:!matches.length&&named.length===1?named[0]:null;
-   if(peer)iface=peer.ifs.find(sameWWN)||peer.ifs.find(i=>i.n==='eth0');
+   if(peer)iface=peer.ifs.find(sameWWN)||defaultPort(peer);
    else{
     peer=addNode(e.type,sw.x,sw.y,{name:e.name,model:e.type==='server'?'srv':'storage'});
-    iface={n:'eth0',ip:'',wwn:''};peer.ifs=[iface];created.push(peer);
+    iface={n:peer.ifs[0].n,ip:'',wwn:''};peer.ifs=[iface];created.push(peer);
    }
    linked.add(peer.id);
    const l=addLink(sw.id,peer.id,'eth',{ai:port,bi:iface.n,noMirror:true});

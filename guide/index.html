@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.21｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.21 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.22｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.22 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.21</span></h1>
+      <h1>使用說明 <span>v1.2.22</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -164,7 +164,7 @@
       <p>點空白處取消選取，這條線會變成橘色並標出「1G 光纖」。在側欄「檢查」查看有沒有重複 IP、網段不符或路由下一跳錯誤。這些檢查只使用圖面資料，無法確認實際設備是否連通。</p>
       <h3>讓連線繞開文字</h3>
       <p>設備錯開時，可選「上下緩彎」或「左右緩彎」。若設備在同一列或同一行，可試兩種弧線方向。標籤和討論點會跟著線走。JSON 會保留走線選項，PNG 和 SVG 呈現曲線，PowerPoint 的可編輯拓撲以短線段呈現。</p>
-      <p>連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
+      <p>手動新增 Storage 時，介面從 <code>Fc0</code>、<code>Fc1</code> 開始編號。連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
       <div class="command"><code>SAN-SW1 - Storage1 #32G FC</code></div>
     </section>
     <section id="interfaces">
@@ -550,7 +550,7 @@
       <ol>
         <li>在空白圖面選「匯入」→「匯入 SAN Switch」，讀取<a href="san-switch.txt" download>兩台 SAN Switch 的練習檔</a>。也可貼上文字，按「解析貼上的文字」。</li>
         <li>確認預覽有 SAN-A、SAN-B 與一個生效 Zone。展開「核對 2 個對端」，可檢查 Server01 為 Server、Disk01 為 Storage，並逐埠修改類型。無法辨識的 Alias 暫選 Storage。</li>
-        <li>按「匯入到圖面」。預設每個上線 F-Port 會接到一個對端節點。點選 Disk01 可在 eth0 的 WWN 欄位查看位址。若只要交換器，匯入前取消勾選建立對端的選項。兩端的 E-Port 會自動接線。若有平行連線且無法辨識埠號配對，圖上會彙整顯示並標示「埠待核對」。</li>
+        <li>按「匯入到圖面」。預設每個上線 F-Port 會接到一個對端節點。點選 Disk01 可在 <code>Fc0</code> 的 WWN 欄位查看位址。Server01 的介面維持 <code>eth0</code>。若只要交換器，匯入前取消勾選建立對端的選項。兩端的 E-Port 會自動接線。若有平行連線且無法辨識埠號配對，圖上會彙整顯示並標示「埠待核對」。</li>
         <li>點 SAN-A，在右側介面表找到 fc0。「WWN」欄會顯示對端 Server01 的 <code>21:00:00:00:00:00:00:01</code>。按「Zone」欄的「1 個」，可看到 Server01 和 SAN-B 的 Port 1 上的 Disk01。切換到「已定義 Zone」可看到未生效的 Archive。</li>
       </ol>
       <p>實際匯入時可多選檔案。保留每台的 <code>switchshow</code>、同一 Fabric 的 <code>cfgshow</code> 和指令提示字元。若紀錄含 <code>portshow ipif</code>，也會帶入 FCIP 位址。NPIV 僅有名稱時，若 Alias 可對應唯一的 WWN，就會標示為推定值。重新匯入會保留已接線的節點及其類型。Zone 表示通訊權限，設備接線請以 Port 表核對。</p>
@@ -689,7 +689,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.21 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.22 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

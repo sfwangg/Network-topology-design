@@ -15,10 +15,11 @@ const section=(start,end)=>{
 function importer(){
   return Function([
     section('const cfgClean=', 'function cfgVendor('),
+    section('const rng=', 'function glyph('),
     section('let _u=', 'const clamp='),
     section('const blank=', 'function pushUndo('),
     section('function emptyInterface(', '// Keep the device snapshot'),
-    section('function usedIfs(', 'function nextIfName('),
+    section('function usedIfs(', 'function ensureIf('),
     section('function ensureIf(', '// Bond is the logical'),
     section('function syncBondVlan(', 'function interfaceGroups('),
     section('function linkExists(', 'function mirrorLink('),
@@ -26,9 +27,9 @@ function importer(){
     section('const sanWWN=', 'const sanDialog='),
     `const S={doc:blank('SAN')},live=null,insp={},sanDialog={close(){}};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
-       modelBy=()=>null,ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
+       ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
-       emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
+       nextIfName,emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,
        load(switches,peers=false){
          const entries=new Map(peers?switches.map(s=>[s,sanEndpoints(s)]):[]);
@@ -54,6 +55,34 @@ test('new device tags preserve custom tags without duplicates',()=>{
   for(const type of ['ap','users'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
 });
 
+test('Storage defaults start at Fc0 and new ports avoid duplicates after reordering',()=>{
+  const {addNode,nextIfName}=importer();
+  const disk=addNode('storage',0,0,{name:'Disk'});
+  assert.deepEqual(disk.ifs.map(i=>i.n),['Fc0','Fc1']);
+  assert.ok(disk.ifs.every(i=>i.wwn===''));
+  disk.ifs.reverse();
+  assert.equal(nextIfName(disk),'Fc2');
+  disk.ifs=[];
+  assert.equal(nextIfName(disk),'Fc0');
+  for(const type of ['server','nas']){
+    assert.deepEqual(addNode(type,0,0,{name:type}).ifs.map(i=>i.n),['eth0','eth1']);
+  }
+});
+
+test('SAN import reuses available Storage interfaces including legacy eth0',()=>{
+  for(const port of ['Fc0','eth0']){
+    const {addNode,parseSanLog,sanBatch,load,D}=importer();
+    const disk=addNode('storage',0,0,{name:'Disk01'});
+    if(port==='eth0')disk.ifs=[{n:port,ip:'',vlan:''}];
+    const {switches}=sanBatch([parseSanLog(sample)]);
+    load(switches,true);
+    load(switches,true);
+    assert.equal(D().nodes.length,4);
+    assert.equal(D().links.find(l=>l.b===disk.id).bi,port);
+    assert.equal(disk.ifs[0].wwn,'50:00:00:00:00:00:00:02');
+  }
+});
+
 test('each online F-Port creates one FC peer with a WWN and survives refresh',()=>{
   const {parseSanLog,sanBatch,load,D,S}=importer();
   const {switches}=sanBatch([parseSanLog(sample)]);
@@ -66,9 +95,9 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   server.tags=['Lab'];
   assert.equal(D().links.length,3);
   assert.deepEqual(D().links.slice(1).map(l=>[l.a,l.ai,l.b,l.bi,l.media,l.speed]),[
-    [a.id,'fc0',server.id,'eth0','fc','16G'],[b.id,'fc1',disk.id,'eth0','fc','16G']
+    [a.id,'fc0',server.id,'eth0','fc','16G'],[b.id,'fc1',disk.id,'Fc0','fc','16G']
   ]);
-  assert.deepEqual(disk.ifs,[{n:'eth0',ip:'',wwn:'50:00:00:00:00:00:00:02'}]);
+  assert.deepEqual(disk.ifs,[{n:'Fc0',ip:'',wwn:'50:00:00:00:00:00:00:02'}]);
   assert.ok(server.x<a.x&&disk.x>b.x);
   disk.x=1700;disk.name='Custom';
   S.doc=JSON.parse(JSON.stringify(D()));
