@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.2.16（2026-12-15）
+
+- SAN Switch 的「Zone」欄可直接點選生效 Zone 數量，查看該埠的成員及對端。手動建立的介面可填 Zone 名稱。
+- SAN Switch 不再顯示 VLAN、子介面與 LACP 編輯項目。FCIP 位址會保留，乙太網路標籤不會轉成 Zone。其他設備沿用原有的欄位。
+
 ## v1.2.15（2026-12-15）
 
 - 新增「匯入」→「匯入 SAN Switch」，可讀取多台 Brocade 的 switchshow、cfgshow 與 portshow ipif，預覽後新增或更新 SAN Switch。

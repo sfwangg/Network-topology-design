@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.15
+# 網路架構速繪 v1.2.16
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.15](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.16](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -49,13 +49,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.15#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.16#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -88,7 +88,8 @@
 在「繪圖」選「匯入」→「匯入 SAN Switch」，選擇文字檔或貼上指令輸出。可用[練習檔](guide/san-switch.txt)試匯兩台交換器。核對新增或更新清單，再按「匯入到圖面」。可按 Ctrl+Z 復原整批操作。
 
 - 每台保留一份 `switchshow`，同一 Fabric 可共用一份 `cfgshow`。保留提示字元可辨識設定來源及 `portshow ipif` 的 FCIP 位址。可將多台輸出合併為一份檔案，或一次選取多份。
-- 點選交換器，在「SAN 資訊」開啟 **Port**，按下生效 Zone 的數量可查看成員、WWN 與所在埠。**Zone** 可切換生效與已定義清單，**Alias** 可反查名稱。NPIV 只列別名時，會標示由 Alias 推定的 WWN。
+- 點選 SAN Switch，在介面表的 **Zone** 欄點選數量，可直接查看該埠的生效 Zone、成員、WWN 與對端位置。手動建立的介面可填寫 Zone 名稱，僅作為圖面註記。SAN Switch 的編輯模式不提供 VLAN 或 LACP。
+- 「SAN 資訊」中的 **Port** 可查詢整台交換器的埠，**Zone** 可切換生效與已定義清單，**Alias** 可反查名稱。NPIV 只列別名時，會標示由 Alias 推定的 WWN。
 - 交換器兩端的 WWN 相符才會畫出互連線。無法確認平行連線的埠號配對時，圖上以一條線標示數量與「埠待核對」。F-Port 對端保留在介面表，Zone 代表允許通訊的設定。
 - 重複匯入優先依交換器 WWN 更新。匯出 JSON 可保留 SAN 資料，分享前請確認設備名稱、WWN、IP 和 Zoning 可以提供給接收者。
 

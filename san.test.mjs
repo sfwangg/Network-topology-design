@@ -17,7 +17,7 @@ function importer(){
     section('const cfgClean=', 'function cfgVendor('),
     section('let _u=', 'const clamp='),
     section('const blank=', 'function pushUndo('),
-    section('function mkIfs(', '// Keep the device snapshot'),
+    section('function emptyInterface(', '// Keep the device snapshot'),
     section('function usedIfs(', 'function nextIfName('),
     section('function ensureIf(', '// Bond is the logical'),
     section('function syncBondVlan(', 'function interfaceGroups('),
@@ -28,9 +28,45 @@ function importer(){
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        load(switches){sanImport(switches,new Map(switches.map(s=>[s,sanMatch(s)])),true)}}`
   ].join('\n'))();
 }
+
+test('manual SAN ports use Zone alone and type changes keep Ethernet values separate',()=>{
+  const {emptyInterface,ensureIf,switchSanFields,normalizeSan}=importer();
+  const n={type:'sansw',ifs:[emptyInterface('sansw','fc1/1')]};
+  const extra=ensureIf(n,'fc1/2');
+  assert.equal(extra.zone,'');
+  assert.ok(n.ifs.every(i=>!('vlan' in i)));
+  extra.zone='Manual_A';
+  switchSanFields(n,'sw');n.type='sw';
+  assert.equal(extra.vlan,'');
+  extra.vlan='VLAN 10';
+  switchSanFields(n,'sansw');n.type='sansw';
+  assert.equal(extra.zone,'Manual_A');
+  assert.ok(!('vlan' in extra));
+  const legacy={ifs:[{n:'fc0',vlan:'Storage_A'},{n:'ge0',vlan:'123'}],san:{ports:[{port:'ge0',vlan:'123'}]}};
+  normalizeSan(legacy);
+  assert.deepEqual(legacy.ifs.map(i=>i.zone),['Storage_A','']);
+  assert.ok([...legacy.ifs,...legacy.san.ports].every(i=>!('vlan' in i)));
+});
+
+test('SAN interface column follows effective membership across shared configs and port order',()=>{
+  const {parseSanLog,sanBatch,load,D,sanInterfaceZones}=importer();
+  const {switches}=sanBatch([parseSanLog(sample)]);
+  load(switches);
+  const [a,b]=D().nodes;
+  assert.equal(sanInterfaceZones(a).get('fc2').zones.length,0);
+  b.ifs.reverse();
+  const {zones,index}=sanInterfaceZones(b).get('fc1');
+  assert.equal(index,1);
+  assert.deepEqual(zones.map(z=>z.name),['Server01_Disk01']);
+  b.ifs[0].zone='Manual_B';
+  load(switches);
+  assert.equal(b.ifs.find(i=>i.n==='fc2').zone,'Manual_B');
+  assert.ok(D().nodes.every(n=>n.ifs.every(i=>'zone' in i&&!('vlan' in i))));
+});
 
 test('one fabric, separate logs, inactive zones and reciprocal ports',()=>{
   const {parseSanLog,sanBatch,sanWires,sanLookup}=importer();
@@ -98,7 +134,7 @@ test('no invented endpoints for NPIV or parallel VE ports, preserves FCIP IP',()
     .replaceAll(/^.*E-Port.*$/gm,line=>[12,13].map(i=>line.replace(/^\s*\d+\s+\d+/,i+' '+i).replace('FC  E-Port','VE  VE-Port')).join('\n'))
     +`\nge0 cu 1G Online FCIP Copper
 SAN-B:admin> portshow ipif ge0
- ge0.dp0 192.0.2.10 / 24 AUTO 0 U R M I`;
+ ge0.dp0 192.0.2.10 / 24 AUTO 103 U R M I`;
   const {switches}=sanBatch([parseSanLog(text)]);
   const [a]=switches;
   const info=sanLookup(a,switches).ports.get(a.ports[0]);
@@ -107,6 +143,8 @@ SAN-B:admin> portshow ipif ge0
   assert.equal(a.ports[0].wwn,undefined);
   load(switches);
   assert.equal(D().nodes[1].ifs.find(i=>i.n==='ge0').ip,'192.0.2.10/24');
+  assert.equal(D().nodes[1].ifs.find(i=>i.n==='ge0').zone,'');
+  assert.ok(!JSON.stringify(D().nodes[1]).includes('"vlan"'));
   const [link]=D().links;
   assert.equal(link.kind,'dash');
   assert.equal(link.ai,'');
