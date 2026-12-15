@@ -43,6 +43,26 @@ function importer(){
   ].join('\n'))();
 }
 
+test('endpoint circles keep the port name and link target and adapt to the label width',()=>{
+  const render=Function('S','tw','F_MONO',[
+    section('const esc=', 'let _u='),
+    section('function portLabelWidth(', 'function pillSVG('),
+    'return portLabelSVG'
+  ].join('\n'));
+  const state={},label=render(state,t=>t.length*6,'monospace');
+  const port=()=>label('link1','Gi1/0/3',[100,20]);
+  const plain=port();
+  assert.match(plain,/>Gi1\/0\/3<\/text>/);
+  assert.doesNotMatch(plain,/port-circle/);
+  state.portCircle=true;
+  assert.match(port(),/<rect class="port-circle" data-k="link" data-id="link1"/);
+  assert.match(port(),/>Gi1\/0\/3<\/text>/);
+  const width=svg=>Number(svg.match(/width="([\d.]+)"/)[1]);
+  assert.ok(width(port())>width(label('link1','Fc0',[100,20])));
+  state.portCircle=false;
+  assert.equal(port(),plain);
+});
+
 test('link choices place VLAN and Zone after the address and preserve bond information',()=>{
   const {linkInterfaceLabel}=importer();
   const pa={type:'pa',ifs:[]};
@@ -109,6 +129,21 @@ test('Server and Storage use free WWN ports in both directions without consuming
   assert.equal(addLink(lan.id,srv.id).bi,'eth0');
   assert.equal(addLink(srv.id,lan.id).ai,'eth2');
   assert.equal(fc.wwn,'21:00:00:00:00:00:00:01');
+});
+
+test('direct links default to Fc0 even after reordering, keeping occupied and explicitly selected ports',()=>{
+  const {addNode,addLink,ensureIf}=importer();
+  const srv=addNode('server',0,0,{name:'SRV1'}),disk=addNode('storage',0,0,{name:'Storage1'});
+  ensureIf(srv,'Fc1');
+  ensureIf(srv,'Fc0');
+  disk.ifs.reverse();
+  const first=addLink(srv.id,disk.id);
+  assert.deepEqual([first.ai,first.bi],['Fc0','Fc0']);
+  const second=addLink(disk.id,srv.id);
+  assert.deepEqual([second.ai,second.bi],['Fc1','Fc1']);
+  const srv2=addNode('server',0,0,{name:'SRV2'}),disk2=addNode('storage',0,0,{name:'Storage2'});
+  const custom=addLink(srv2.id,disk2.id,'eth',{bi:'Fc1'});
+  assert.deepEqual([custom.ai,custom.bi],['Fc0','Fc1']);
 });
 
 test('switching an old direct cable to WWN preserves its IP ports and existing WWNs',()=>{

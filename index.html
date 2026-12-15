@@ -176,7 +176,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.26</title>
+<title>網路架構速繪 v1.2.27</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -420,6 +420,11 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .mi.cur{background:var(--hover);font-weight:650}
 #viewB.tag-filtered{position:relative;border-color:var(--sel);color:var(--sel)}
 #viewB.tag-filtered::after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--sel)}
+.view-custom{border-top:1px solid var(--line);margin-top:6px}
+.view-custom summary{padding:11px 6px;cursor:pointer;font-weight:650}
+.view-custom summary::marker{color:var(--accent)}
+.view-custom .mi{justify-content:flex-start}
+.view-custom samp{margin-left:auto;border:1px solid var(--mute);color:var(--mute);border-radius:20px;padding:1px 7px;font-size:12px}
 .tag-view{padding:0 0 8px;margin:0 0 6px;border-bottom:1px solid var(--line)}
 .tag-actions{display:flex;align-items:center;gap:6px;padding:0 6px;flex-wrap:wrap}
 .tag-actions small{margin-right:auto;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -780,7 +785,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.26</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.27</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -854,7 +859,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.26" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.26" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.27" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.27" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -974,6 +979,7 @@ text{font-family:${F_UI};fill:var(--ink)}
 .bond-ring{filter:var(--bondShadow)}
 .bond-label{font:600 11.5px ${F_MONO};text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .el{font-size:11px;font-family:${F_MONO};fill:var(--mute);text-anchor:middle;dominant-baseline:central}
+.port-circle{fill:var(--card);stroke:var(--mute);stroke-width:1}
 .mlb{fill:var(--card);stroke:var(--line)}
 .ml{font-size:11.5px;text-anchor:middle;dominant-baseline:central}
 .ml.vpn{fill:var(--vpn);font-weight:650}
@@ -1350,7 +1356,11 @@ function autoIf(n,peer,exceptLink,kind='eth'){
  if(!n.ifs.length&&!wwn)return '';
  const used=usedIfs(n.id,exceptLink);
  const available=i=>!used.has(i.n)&&!RESV.test(i.n)&&!logicalPort(i.n);
- if(wwn)return n.ifs.find(i=>i.wwn!=null&&available(i))?.n||ensureIf(n,nextNumberedPort(n,'Fc')).n;
+ if(wwn){
+  const ports=n.ifs.filter(i=>i.wwn!=null&&available(i));
+  const preferred=directStorage(n,peer,kind)&&ports.find(i=>/^Fc0$/i.test(i.n));
+  return (preferred||ports[0]||ensureIf(n,nextNumberedPort(n,'Fc'))).n;
+ }
  const free=n.ifs.filter(i=>available(i)&&(n.type!=='server'||i.wwn==null));
  const wanSide=peer&&['internet','wan','cloud'].includes(peer.type);
  let f=wanSide?free.find(i=>/wan|ext|untrust/i.test(i.n))||free[0]:free.find(i=>!/^wan/i.test(i.n))||free[0];
@@ -1611,8 +1621,8 @@ function topologyMarkup(d,sel,dragging){
   const s=sel.has(l.id);
   const dpath=cablePath(G);
   lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.style?' '+G.style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
-  if(l.ai&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${pa[0].toFixed(1)}" y="${pa[1].toFixed(1)}">${esc(l.ai)}</text>`;
-  if(l.bi&&seg>60)lab+=`<text class="el halo" data-k="link" data-id="${l.id}" x="${pb[0].toFixed(1)}" y="${pb[1].toFixed(1)}">${esc(l.bi)}</text>`;
+  if(l.ai&&seg>60)lab+=portLabelSVG(l.id,l.ai,pa);
+  if(l.bi&&seg>60)lab+=portLabelSVG(l.id,l.bi,pb);
   if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,G.style||l.kind)}</g>`;
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
@@ -1648,6 +1658,15 @@ function mediaText(l,showCopper=false){
  return [[l.speed,name].filter(Boolean).join(' '),md==='fc'&&l.fcNote].filter(Boolean).join(' · ')
 }
 function midText(l){if(l.kind==='vpn')return l.label||'VPN';return [mediaText(l),l.label].filter(Boolean).join(' · ')}
+function portLabelWidth(name){
+ return tw(name,'11px '+F_MONO)+(S.portCircle?12:8);
+}
+function portLabelSVG(id,name,[x,y]){
+ const text=`<text class="el${S.portCircle?'':' halo'}" data-k="link" data-id="${id}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${esc(name)}</text>`;
+ if(!S.portCircle)return text;
+ const w=portLabelWidth(name);
+ return `<rect class="port-circle" data-k="link" data-id="${id}" x="${(x-w/2).toFixed(1)}" y="${(y-8).toFixed(1)}" width="${w.toFixed(1)}" height="16" rx="8"/>`+text;
+}
 function pillSVG(t,mx,my,cls){const lock=cls==='vpn';const w=tw(t,FN_SM)+14+(lock?14:0);const x0=mx-w/2;
  return `<rect class="mlb ${cls}" x="${x0}" y="${my-10}" width="${w}" height="20" rx="10"/>`+(lock?`<path class="lock" d="M${x0+9} ${my-1}v-3a3.5 3.5 0 0 1 7 0v3"/><rect class="lockb" x="${x0+7.5}" y="${my-1.5}" width="10" height="7.5" rx="1.5"/>`:'')+`<text class="ml ${cls}" x="${mx+(lock?7:0)}" y="${my}">${esc(t)}</text>`}
 function legendKinds(d=visibleTopology()){const k=new Set();for(const l of d.links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','fc','other','vpn','ha','stack','dash'].filter(x=>k.has(x))}
@@ -1734,7 +1753,7 @@ function linkGeoms(obs,d=visibleTopology()){
   // Put labels on opposite sides of parallel cables instead of overprinting them.
   const portPos=(t,x,y,direction)=>{
    if(!t||cnt<2||l.kind!=='eth'||seg<=60)return [x,y];
-   const half=tw(t,'11px '+F_MONO)/2+4;
+   const half=portLabelWidth(t)/2;
    if(Math.abs(uy)<.5)y+=Math.sign(ny*off)*4;
    else{
     const side=off<0?-1:1;
@@ -2013,7 +2032,7 @@ function bondRings(geos){
   // Keep the port names outside the ring, including the longer names on optical ports.
   for(const {g,a,dx,dy} of legs){
    const pos=a?g.pa:g.pb,name=a?g.l.ai:g.l.bi;
-   const half=tw(name,'11px '+F_MONO)/2+3;
+   const half=portLabelWidth(name)/2-1;
    const clearX=(v?ry:rx)+half,clearY=(v?rx:ry)+9;
    if(Math.abs(pos[0]-x)>=clearX||Math.abs(pos[1]-y)>=clearY)continue;
    const gap=Math.abs(dx)>Math.abs(dy)?(clearX-Math.sign(dx)*(pos[0]-x))/Math.abs(dx)
@@ -2044,17 +2063,32 @@ function bondVlanLines(n,bond,font){
 // the canvas, image export, PowerPoint and fit-to-screen.
 function linkLayout(d=visibleTopology()){
  const obs=obstacles(d),geos=linkGeoms(obs,d),rings=bondRings(geos),labels=[];
- if(!rings.length||D().bondShow===false)return {geos,rings,labels};
+ const showBonds=rings.length&&d.bondShow!==false;
+ if(!showBonds&&!S.portCircle)return {geos,rings,labels};
  const reserve=(x,y,w,h)=>obs.push({x:x-w/2,y:y-h/2,w,h});
  const segments=[];
  for(const g of geos){
-  const pts=cablePoints(g);
-  for(let k=1;k<pts.length;k++)segments.push([pts[k-1],pts[k]]);
+  if(showBonds){
+   const pts=cablePoints(g);
+   for(let k=1;k<pts.length;k++)segments.push([pts[k-1],pts[k]]);
+  }
   if(g.seg<=60)continue;
-  for(const [name,p] of [[g.l.ai,g.pa],[g.l.bi,g.pb]]){
-   if(name)reserve(...p,tw(name,'11px '+F_MONO)+8,18);
+  for(const [name,p,dir] of [[g.l.ai,g.pa,1],[g.l.bi,g.pb,-1]]){
+   if(!name)continue;
+   const w=portLabelWidth(name);
+   // On a crowded switch, try the next clear spot along the same cable.
+   if(S.portCircle&&!g.curve){
+    const room=g.seg*.45-Math.hypot(p[0]-(dir>0?g.x1:g.x2),p[1]-(dir>0?g.y1:g.y2));
+    for(let step=0;step<=Math.min(room,144);step+=10){
+     const x=p[0]+dir*g.ux*step,y=p[1]+dir*g.uy*step;
+     if(obs.some(o=>x+w/2+2>o.x&&x-w/2-2<o.x+o.w&&y+10>o.y&&y-10<o.y+o.h))continue;
+     p[0]=x;p[1]=y;break;
+    }
+   }
+   reserve(...p,w,18);
   }
  }
+ if(!showBonds)return {geos,rings,labels};
  for(const r of rings)reserve(r.x,r.y,2*(r.angle?r.ry:r.rx),2*(r.angle?r.rx:r.ry));
  for(const {n,bond,x,y,rx,ry,u,v} of rings){
   const note=D().ifNoteShow!==false?ifNote(bond):'';
@@ -3202,7 +3236,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.26';
+const APP_VER='1.2.27';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4335,9 +4369,13 @@ function viewPop(anchor){
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="rt"${d.rtShow?' checked':''}>路由表</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="disc"${S.discShow!==false?' checked':''}>討論點與標註（繪圖模式時）</label>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="lg"${S.legendOn!==false?' checked':''}>圖例</label>
+ <details class="view-custom">
+  <summary>客製化開關</summary>
+  <label class="chk mi"><input type="checkbox" data-v="portCircle"${S.portCircle?' checked':''}>顯示介面名稱外圈<samp aria-hidden="true">Gi1/0/3</samp></label>
+ </details>
  <b style="display:block;padding:10px 6px 6px;border-top:1px solid var(--line);margin-top:6px">介面</b>
  <label class="chk mi" style="justify-content:flex-start"><input type="checkbox" data-v="cmd"${S.cmdOn!==false?' checked':''}>底部快速輸入列</label>
- <a class="mi" href="guide/index.html?v=1.2.26" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
+ <a class="mi" href="guide/index.html?v=1.2.27" target="_blank" rel="noopener"><span>使用說明 ↗</span><small>另開分頁</small></a>
  <div class="hint" style="padding:6px 8px">隱藏只影響畫面與匯出圖，資料都還在，PPT 的表格頁照樣會列出。</div></div>`)}
 $('#viewB').onclick=e=>{if(!pop.hidden&&pop.querySelector('.view-menu')){closePop();return}viewPop(e.currentTarget)};
 pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const d=D();
@@ -4350,6 +4388,7 @@ pop.addEventListener('change',e=>{const v=e.target.dataset.v;if(!v)return;const 
  else if(v==='rt'){pushUndo();d.rtShow=e.target.checked;changed()}
  else if(v==='disc'){S.discShow=e.target.checked;LS.set('nds:disc',S.discShow?'1':'0');renderWorld()}
  else if(v==='lg'){S.legendOn=e.target.checked;LS.set('nds:legend',S.legendOn?'1':'0');renderWorld()}
+ else if(v==='portCircle'){S.portCircle=e.target.checked;LS.set('nds:portCircle',S.portCircle?'1':'0');renderWorld()}
  else if(v==='cmd'){setCmdShow(e.target.checked)}});
 function setCmdShow(on){S.cmdOn=on;LS.set('nds:cmd',on?'1':'0');$('#app').classList.toggle('nocmd',!on);requestAnimationFrame(()=>{layoutVars();renderWorld();renderInsp()})}
 
@@ -4683,7 +4722,11 @@ async function exportPPTX(){
  }
  // link labels on top
  for(const G of geos){const {l,pa,pb,seg,mx,my,ml,warn}=G;
-  const lbl=(t,x,y)=>{const w=tw(t,'11px '+F_MONO)+8;T(t,X(x-w/2),Y(y-8),L(w),L(16),{fill:{color:'FFFFFF'},fontFace:MF,color:hx(P.mute),fontSize:PT(11)})};
+  const lbl=(t,x,y)=>{
+   const w=portLabelWidth(t);
+   const outline=S.portCircle?{shape:ST.roundRect,rectRadius:L(8),line:{color:hx(P.mute),width:LW(1)}}:{};
+   T(t,X(x-w/2),Y(y-8),L(w),L(16),{...outline,fill:{color:'FFFFFF'},fontFace:MF,color:hx(P.mute),fontSize:PT(11)});
+  };
   if(l.ai&&seg>60)lbl(l.ai,...pa);if(l.bi&&seg>60)lbl(l.bi,...pb);
   if(ml){const t=l.kind==='vpn'?'🔒 '+ml:ml;const w=tw(t,FN_SM)+18;const cc=l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:P[G.style];T(t,X(mx-w/2),Y(my-10),L(w),L(20),{shape:ST.roundRect,rectRadius:L(10),fill:{color:'FFFFFF'},line:{color:hx(cc||P.line),width:cc?1.2:0.75},color:hx(G.style==='fc'?P['fc-text']:cc||P.ink),bold:!!cc,fontSize:PT(11.5)})}
   if(warn){const wy=my+(ml?-22:0);T('!',X(mx-9),Y(wy-9),L(18),L(16),{shape:ST.triangle,fill:{color:hx(P.bad)},color:'FFFFFF',bold:true,fontSize:PT(10),valign:'bottom'})}
@@ -6452,6 +6495,7 @@ window.addEventListener('hashchange',()=>{if(/^#(live|view)=/.test(location.hash
 
 /* ---------- boot ---------- */
 try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}
+S.portCircle=LS.get('nds:portCircle')==='1';
 S.inkColor=LS.get('nds:ink')||'red';S.hlColor=LS.get('nds:hl')||'hl';S.legendOn=LS.get('nds:legend')!=='0';S.cmdOn=LS.get('nds:cmd')==='1';$('#app').classList.toggle('nocmd',!S.cmdOn);S.discShow=LS.get('nds:disc')!=='0';
 let boot=null;const last=LS.get('nds:last');
 if(last){try{boot=JSON.parse(LS.get('nds:doc:'+last))}catch(e){}}
