@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.29｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.29 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.30｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.30 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.29</span></h1>
+      <h1>使用說明 <span>v1.2.30</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -120,6 +120,8 @@
     </section>
     <section id="connect">
       <h2><span>02</span>新增設備與連線</h2>
+      <p>要找現有設備，請開啟「顯示」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出未被 TAG 隱藏的設備。</p>
+      <p>在「顯示」→「客製化開關」勾選「追蹤選取設備的直接連線」後，選取一台設備即可淡化不相關的設備與線路。常用的顯示設定可在「顯示」→「顯示範本」命名保存，方便日後切換。</p>
       <p>接著把一台無線基地台接到 SW1。這次直接在畫布上操作。</p>
       <ol>
         <li>在左側設備列展開「其他」，點「Wi-Fi AP」，再點 SW1 右邊的空白處，畫面會出現 <b>AP1</b>。手機上的設備列在畫布下方，可左右滑動。</li>
@@ -410,6 +412,8 @@
     </section>
     <section id="save">
       <h2><span>08</span>匯出、備份與還原</h2>
+      <p><b>還原本機備份。</b>「圖面」→「還原備份」會列出最近 3 個舊版本。核對時間與設備數量後按「還原」。若選錯，可按 Ctrl+Z 或 ⌘Z。刪除圖面或清除網站資料也會移除這些版本。</p>
+      <p>若出現儲存警示，請先用「匯出 JSON」備份目前內容，再檢查瀏覽器空間和權限並按「重試」。</p>
       <p class="note"><b>要繼續編輯，請保留 JSON。</b> 圖面會自動儲存在目前裝置的瀏覽器中。換瀏覽器、換裝置、清除網站資料或關閉無痕視窗前，請先備份。</p>
       <div class="pair">
         <div>
@@ -550,7 +554,9 @@
     </section>
     <section id="import">
       <h2><span>11</span>匯入設備設定檔</h2>
+      <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
+      <p><b>拖曳檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
       <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
         <a href="core-a.txt" download>↓ ① 設備設定檔 TXT</a>
@@ -613,6 +619,7 @@
     </section>
     <section id="neighbors">
       <h2><span>12</span>匯入 LLDP／CDP 鄰居表</h2>
+      <p>若多份檔案都缺少本機設備名稱，請分別在檔名下方填入來源設備。只有第一份會帶入已選取設備的名稱。若圖上有同名設備，請先核對 IP、WWN 或座標，選定目標後才能畫線。</p>
       <h3>Aruba CX 練習</h3>
       <p>鄰居表記錄每個連接埠接到哪一台設備。沿用上一節的 Core-A，讓工具自動補上兩台接入交換器。</p>
       <ol>
@@ -720,7 +727,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.29 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.30 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

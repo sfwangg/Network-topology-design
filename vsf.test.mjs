@@ -22,7 +22,11 @@ function importer(){
     `S.doc=blank('test');
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
-    return {cfgAdd,cfgImport,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+    const confirm=()=>!!S.accept;
+    return {cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+      reset(){cfgState.devs.length=0;S.sel.clear()},
+      startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
+      lldpAdd,lldpPlan,lldpImport,
       neighbors(rows){lldpState={rows};lldpImport()}};`
   ].join('\n'))();
 }
@@ -50,6 +54,74 @@ interface vlan 10
 ip route 0.0.0.0/0 198.51.100.254
 `;
 }
+
+test('reimport updates the selected stack in place only when the member IDs match',()=>{
+  const a=importer();
+  a.cfgAdd(config('Stack'),'stack.txt');
+  a.devs[0].vsfMode='stack';a.cfgImport();
+  const group=a.D().groups[0],ids=group.members.slice();
+  a.reset();a.cfgAdd(config('Stack').replace('192.0.2.5','192.0.2.6'),'new.txt');
+  a.devs[0].vsfMode='stack';
+  assert.ok(a.cfgPlan().blocked);
+  a.devs[0].action='update:'+group.id;
+  assert.equal(a.cfgPlan().updates.length,3);
+  a.cfgImport();
+  assert.deepEqual(a.D().nodes.map(n=>n.id),ids);
+  assert.ok(a.D().nodes[0].ifs.some(i=>i.ip==='192.0.2.6/24'));
+  a.reset();a.cfgAdd(config('Stack',[1,2]),'two.txt');
+  Object.assign(a.devs[0],{vsfMode:'stack',action:'update:'+group.id});
+  assert.ok(a.cfgPlan().blocked);
+});
+
+const fixture=file=>readFileSync(new URL('guide/'+file,import.meta.url),'utf8');
+test('duplicate name requires a decision, and a connected removed port survives an approved update',()=>{
+  const a=importer(),config=fixture('core-a.txt');
+  a.cfgAdd(config,'a.txt');a.cfgAdd(config.replace('Core-A','Core-B'),'b.txt');a.cfgImport();
+  const [n,peer]=a.D().nodes;
+  const link=a.addLink(n.id,peer.id,'eth',{ai:'1/1/2',bi:'1/1/1'});
+  a.reset();a.cfgAdd(config.replace('1/1/2','1/1/3').replace('192.0.2.1/','192.0.2.11/'),'again.txt');
+  assert.ok(a.cfgPlan().blocked);
+  a.devs[0].action='skip';assert.equal(a.cfgPlan().devs.length,0);
+  a.devs[0].action='update:'+n.id;
+  const plan=a.cfgPlan();
+  assert.deepEqual(plan.updates[0].keep.map(i=>i.n),['1/1/2']);
+  assert.match(plan.html,/192\.0\.2\.11/);
+  const before=JSON.stringify(a.D());
+  a.cfgImport();assert.equal(JSON.stringify(a.D()),before);
+  a.S.accept=true;a.cfgImport();
+  assert.equal(a.D().nodes.length,2);
+  assert.ok(n.ifs.some(i=>i.n===link.ai));
+  assert.ok(n.ifs.some(i=>i.n==='1/1/3'));
+  assert.equal(a.D().links[0].id,link.id);
+  assert.equal(a.S.undo.at(-1),before);
+});
+
+test('two promptless CDP files each require a host and resolve their ports separately',()=>{
+  const a=importer(),st=a.startNeighbors(),cdp=fixture('cisco-cdp.txt');
+  a.lldpAdd(cdp,'east.txt');a.lldpAdd(cdp.replaceAll('East','West'),'west.txt');
+  st.sources[0].host='Core-East';
+  assert.ok(a.lldpPlan().blocked);
+  st.sources[1].host='Core-West';
+  const plan=a.lldpPlan();
+  assert.equal(plan.blocked,false);
+  assert.equal(plan.links.length,4);
+  for(const l of plan.links)assert.ok(l.B.includes(l.A.split('-')[1]));
+});
+
+test('same-name LLDP endpoints require a specific device instead of the first match',()=>{
+  const a=importer(),config=fixture('core-a.txt');
+  a.cfgAdd(config,'a.txt');a.cfgImport();a.reset();
+  a.cfgAdd(config,'copy.txt');a.devs[0].action='new';a.cfgImport();
+  const st=a.startNeighbors();
+  a.lldpAdd(fixture('neighbors.txt'),'lldp.txt');
+  assert.ok(a.lldpPlan().blocked);
+  const chosen=a.D().nodes[1];
+  st.targets.set('core-a',chosen.id);
+  assert.equal(a.lldpPlan().blocked,false);
+  a.lldpImport();
+  assert.equal(a.D().links.length,2);
+  assert.ok(a.D().links.every(l=>l.a===chosen.id));
+});
 
 test('two independent VSF choices are required before changing the drawing',()=>{
   const {cfgAdd,cfgImport,devs,D,S,vsfChoice,roleOf}=importer();
