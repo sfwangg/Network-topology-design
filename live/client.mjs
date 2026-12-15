@@ -1,4 +1,4 @@
-import {createLinks} from './links.mjs?v=1.2.31';
+import {createLinks} from './links.mjs?v=1.2.32';
 import {createPresence} from './presence.mjs?v=1.2.4';
 import {createVersions} from './versions.mjs?v=1.2.4';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
@@ -33,7 +33,7 @@ export function createLive(ui) {
   function modeTabs(share){
     return '<div class="live-modes" role="group" aria-label="共享模式">'+
       '<button type="button" data-live="meeting" aria-pressed="'+!share+'">會議模式<small>共同編輯 · 最長 2 小時</small></button>'+
-      '<button type="button" data-live="sharing" aria-pressed="'+share+'">分享模式<small>僅供檢視 · 最長 7 天</small></button></div>';
+      '<button type="button" data-live="sharing" aria-pressed="'+share+'">分享模式<small>預設唯讀 · 最長 7 天</small></button></div>';
   }
   const links=createLinks({...ui,modeTabs},{endpoint,random,frame,errors,status,open});
   const canWrite = ()=>s?.ready && ['host','edit'].includes(s.role);
@@ -42,7 +42,7 @@ export function createLive(ui) {
   const fmt = t=>new Date(t).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'});
   function status() {
     const n=pending().length;
-    const label=links.viewing?'僅檢視':!s?'共享':!s.ready?'連線中':s.role==='pending'?'等待中':s.role==='view'?'僅檢視':'共享中';
+    const label=links.editing?'編輯中':links.viewing?'僅檢視':!s?'共享':!s.ready?'連線中':s.role==='pending'?'等待中':s.role==='view'?'僅檢視':'共享中';
     button.querySelector('.lbl').textContent=label;
     button.setAttribute('aria-label',label);
     button.title=s?.ready?roles[s.role]+' · '+fmt(s.until)+' 結束':label;
@@ -51,7 +51,7 @@ export function createLive(ui) {
     notice.hidden=!s || dialog.open || !(n || !s.ready || s.role==='pending');
     notice.textContent=n?n+' 位成員等候核准':s?.ready?'等候主持人核准':'正在重新連線…';
     $('#moreB').classList.toggle('online',!!s?.ready);
-    if(links.viewing){notice.hidden=dialog.open;notice.textContent='僅檢視 · 分享資訊';}
+    if(links.viewing){notice.hidden=dialog.open;notice.textContent=links.notice;}
     presence.controls();update();
   }
   function frame(title,html) {
@@ -71,7 +71,7 @@ export function createLive(ui) {
           '<label>共享時間<select name="minutes" class="sel"><option value="30">30 分鐘</option><option value="60" selected>1 小時</option><option value="120">2 小時</option></select></label>'}
         </div>
         ${joining?'':'<label class="meeting-pass">主持人密碼（請向作者索取）<input class="in" name="password" type="password" required maxlength="128" autocomplete="off" placeholder="僅建立會議時需要"></label><p>開始後，這張圖的設備、IP、機櫃、備註和討論紀錄（含隱藏項目）會暫存於 Cloudflare。請確認可以分享這些資料。你可以逐一核准成員及設定編輯權限。</p><p>結束或到期時會清除線上會議資料及歷史版本，最新圖面保留在主持人裝置。成員可自行保留匯出檔，並可跟隨你的畫布視角。</p>'}
-        ${!joining&&links.current().length?'<p><strong>此圖面有生效中的唯讀連結，會議修改會依各連結的設定同步。</strong></p>':''}
+        ${!joining&&links.current().length?'<p><strong>此圖面有生效中的分享連結，會議修改會依各連結的設定同步。</strong></p>':''}
         <div role="alert">${esc(error)}</div>
         <footer><button type="button" class="btn" data-live="close">取消</button><button class="btn pri" type="submit">${joining?'要求加入':'開始會議'}</button></footer>
       </form>`);
@@ -179,7 +179,7 @@ export function createLive(ui) {
   dialog.addEventListener('close',()=>{if(!s){invite=null;error='';}status();});
   dialog.addEventListener('submit',ev=>{
     ev.preventDefault();
-    if(s)return;
+    if(s||links.viewing)return;
     const fd=new FormData(ev.target),name=fd.get('name').trim();
     if(!name){ev.target.elements.name.focus();return;}
     if(!invite) {
@@ -398,11 +398,13 @@ export function createLive(ui) {
     }finally{presence.controls();}
   }
   function dirty(){
+    if(links.viewing)return links.dirty();
     if(!canWrite())return;
     s.dirty=true;presence.controls();
     clearTimeout(timer);timer=setTimeout(flush,150);
   }
   function history(redo) {
+    if(links.viewing)return links.history(redo);
     flush();
     if(!canWrite()||s.queue.length)return;
     const ops=(redo?s.redo:s.undo).pop();
@@ -435,9 +437,9 @@ export function createLive(ui) {
   }
   function historyReplace(){window.history.replaceState(null,'',location.pathname+location.search);}
   return {open,boot,dirty,history,lock,preview,flush,publish:links.sync,
-    get viewing(){return links.viewing;},
+    get viewing(){return links.viewing;},get editing(){return links.editing;},saveEdit:links.saveEdit,
     laserPoint:presence.laserPoint,changedView:presence.changedView,stopFollowing:presence.stop,get host(){return !!s?.host;},
     get active(){return links.viewing||!!s;},get guest(){return links.viewing||!!s&&!s.host;},
-    get readonly(){return links.viewing||!!s&&!canWrite();},
-    canUndo:redo=>canWrite()&&!s.queue.length && !!(redo?s.redo:s.undo).length};
+    get readonly(){return links.viewing?!links.editing:!!s&&!canWrite();},
+    canUndo:redo=>links.viewing?links.canUndo(redo):canWrite()&&!s.queue.length && !!(redo?s.redo:s.undo).length};
 }

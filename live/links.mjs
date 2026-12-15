@@ -4,26 +4,28 @@ const prefix='nds:publish:';
 const stamp=t=>new Date(t).toLocaleString('zh-TW',{hour12:false});
 const linkURL=l=>location.origin+location.pathname+'#view='+l.id+'.'+l.ticket;
 const sizes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(2)+' MiB';
-const options=value=>[[0,'即時'],[5,'每 5 秒'],[30,'每 30 秒'],[-1,'手動']].map(([k,label])=>
- `<option value="${k}"${k===(value??0)?' selected':''}>${label}</option>`).join('');
+// Legacy automatic settings (instant, 5 seconds or unset) use the same 30-second window.
+const syncInterval=value=>Number(value)===-1?-1:30;
+const options=value=>[[30,'每 30 秒'],[-1,'手動']].map(([k,label])=>
+ `<option value="${k}"${k===syncInterval(value)?' selected':''}>${label}</option>`).join('');
 const list=()=>{
   const items=[];
   try{
     for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&k!==prefix+'probe'){
       const l=JSON.parse(localStorage[k]);
       if(l.until<=Date.now())localStorage.removeItem(k);
-      else items.push(l);
+      else {l.interval=syncInterval(l.interval);items.push(l)}
     }
   }catch{}
   return items.sort((a,b)=>b.created-a.created);
 };
 
 // Derive an independent credential for each ticket. No password is stored in the URL or browser storage.
-export async function viewProof(password,ticket){
+export async function viewProof(password,ticket,role='view'){
   const encoder=new TextEncoder();
   const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,
-    salt:encoder.encode('nds-view-v1:'+ticket)},key,192);
+    salt:encoder.encode('nds-'+role+'-v1:'+ticket)},key,192);
   return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('');
 }
 
@@ -58,9 +60,10 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
   }
   function summary(l){
     const w=writers.get(l.id);
-    const state=w?.sent?'同步中':l.paused?'已暫停':l.interval===-1?'手動':w?.failed?'等候重試':l.pending?'等待同步':'自動同步';
+    const state=w?.sent?'同步中':l.edited?'已保留編輯版':l.paused?'已暫停':l.interval===-1?'手動':w?.failed?'等候重試':l.pending?'等待同步':'自動同步';
     const viewers=w?.ready&&w.online!=null?w.online+' 人在線':'在線人數待確認';
-    return `<div class="link-meta"><b>${viewers}</b><span>${state}${l.pending&&!w?.sent?' · 有未同步變更':''}</span><span>${l.locked?'密碼保護':'持連結可看'}</span></div>
+    return `<div class="link-meta"><b>${viewers}</b><span>${state}${l.pending&&!w?.sent?' · 有未同步變更':''}</span><span>${l.locked?'密碼保護':'持連結可看'}${l.editable?' · 可用密碼編輯':''}</span></div>
+      ${l.edited?'<div class="link-warning">編輯者已儲存變更，原圖同步已停止。按「立即同步」可確認以原圖覆蓋分享版本。</div>':''}
       <div>最後成功同步　${l.updated?stamp(l.updated):'尚無紀錄'}</div>
       <div>同步 ${l.rev??0} 次 · 累計上傳 ${sizes(l.bytes||0)}</div>`;
   }
@@ -68,9 +71,10 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     const l=lookup(id);if(!l)return;
     for(const el of dialog.querySelectorAll('.link-item'))if(el.dataset.id===id){
       el.querySelector('.link-status').innerHTML=summary(l);
+      el.querySelector('[data-link=pause]').disabled=!!l.edited;
       el.querySelector('[data-link=pause]').textContent=l.paused?'恢復同步':'暫停同步';
       el.querySelector('[data-link=now]').disabled=!!writers.get(id)?.sent;
-      el.querySelector('[data-link=interval]').value=String(l.interval??0);
+      el.querySelector('[data-link=interval]').value=String(l.interval);
       el.querySelector('strong').textContent=l.name;
     }
   }
@@ -81,17 +85,17 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       <div class="link-status" role="status">${summary(l)}</div>
       <div class="link-tools link-sync">
         <select class="sel" data-link="interval" aria-label="同步頻率">${options(l.interval)}</select>
-        <button class="btn" data-link="pause">${l.paused?'恢復同步':'暫停同步'}</button>
+        <button class="btn" data-link="pause" ${l.edited?'disabled':''}>${l.paused?'恢復同步':'暫停同步'}</button>
         <button class="btn pri" data-link="now" ${writers.get(l.id)?.sent?'disabled':''}>立即同步</button>
       </div>
-      <div class="link-tools"><input readonly class="in" aria-label="唯讀連結" value="${esc(linkURL(l))}">
+      <div class="link-tools"><input readonly class="in" aria-label="分享連結" value="${esc(linkURL(l))}">
       <button class="btn" data-link="copy">複製連結</button>
       ${endButton(l.id,'結束連結')}</div>
     </section>`).join('');
   }
   function management(){
     const items=current();
-    return items.length?'<details id="linkManagement"><summary>管理唯讀連結（'+items.length+'）</summary>'+rows(items)+'</details>':'';
+    return items.length?'<details id="linkManagement"><summary>管理分享連結（'+items.length+'）</summary>'+rows(items)+'</details>':'';
   }
   function panel(message=''){
     const items=list(),d=doc();
@@ -100,10 +104,12 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       <div class="link-create"><label>連結有效期限<select id="linkDays" class="sel">
         <option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option>
       </select></label><label>同步頻率<select id="linkInterval" class="sel">${options()}</select></label></div>
-      <div class="link-create"><label>分享密碼（選填）<input class="in" id="linkPassword" type="password" autocomplete="new-password" maxlength="128" placeholder="留空免密碼"></label>
-      <button class="btn pri" data-link="create" ${creating?'disabled':''}>${creating?'建立中…':'建立唯讀連結'}</button></div>
+      <div class="link-create link-passwords"><label>分享密碼（選填）<input class="in" id="linkPassword" type="password" autocomplete="new-password" maxlength="128" placeholder="留空免密碼"></label>
+      <label>編輯密碼（選填）<input class="in" id="linkEditPassword" type="password" autocomplete="new-password" maxlength="128" placeholder="留空僅供檢視"></label></div>
+      <p>設定編輯密碼後，檢視者可輸入密碼編輯分享副本，也能終止這條分享。請使用與分享密碼不同的密碼。</p>
+      <button class="btn pri link-submit" data-link="create" ${creating?'disabled':''}>${creating?'建立中…':'建立分享連結'}</button>
       <p>持有連結並通過密碼驗證（如有設定）的人可以檢視完整圖面，含隱藏設備、IP、備註與討論。資料暫存於 Cloudflare。</p>
-      <div role="alert">${esc(message)}</div>
+      <div id="linkError" role="alert">${esc(message)}</div>
       ${items.length?'<h3>這台裝置的連結（'+items.length+'）</h3>'+rows(items):''}
       <p>暫停或手動模式下，按「立即同步」只會送出當前版本一次。更新不延長期限。關閉網頁後仍可檢視最後同步版本。</p>
       <p>在線人數按檢視連線計算。同步次數不含建立，累計上傳包含建立時的圖面，僅計成功上傳的資料。請保留此瀏覽器的網站資料。</p>
@@ -124,21 +130,28 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     if(msg)toast(msg);
   }
   function setStats(l,m){
-    if(m.rev!=null)Object.assign(l,{rev:m.rev,updated:m.updated,bytes:m.bytes,locked:!!m.locked});
+    if(m.rev!=null)Object.assign(l,{rev:m.rev,updated:m.updated,bytes:m.bytes,locked:!!m.locked,editable:!!m.editable,edited:!!m.edited});
   }
   async function publish(){
     if(creating)return;
     let data;
     try{data=validate(capture(doc()))}catch(e){return panel(errors[e.message]||errors.invalid)}
-    const password=$('#linkPassword').value;
+    const password=$('#linkPassword').value,editPassword=$('#linkEditPassword').value;
+    if(editPassword&&(!editPassword.trim()||password===editPassword)){
+      $('#linkError').textContent='編輯密碼不能只含空白，也不能和分享密碼相同。';
+      $('#linkEditPassword').focus();return;
+    }
     const l={docId:doc().id,name:doc().name,key:random(),ticket:random(),created:Date.now(),
-      interval:Number($('#linkInterval').value),locked:!!password};
+      interval:syncInterval($('#linkInterval').value),locked:!!password};
     const days=Number($('#linkDays').value);
     try{localStorage.setItem(prefix+'probe','1');localStorage.removeItem(prefix+'probe')}
     catch{return panel('無法儲存管理權限，請允許網站儲存資料。')}
     ui.persist();creating=true;panel();
-    let proof;
-    try{if(password)proof=await viewProof(password,l.ticket)}
+    let proof,editProof;
+    try{
+      if(password)proof=await viewProof(password,l.ticket);
+      if(editPassword)editProof=await viewProof(editPassword,l.ticket,'edit');
+    }
     catch{creating=false;return repaint('無法建立密碼保護，未發布圖面。')}
     const ws=new WebSocket(endpoint+'new');
     const timeout=setTimeout(()=>ws.close(),15000);
@@ -151,15 +164,15 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       const m=JSON.parse(e.data);
       if(m.type==='created'){
         l.id=m.id;
-        ws.send(JSON.stringify({type:proof?'publishLocked':'publish',ticket:l.ticket,key:l.key,proof,data,days}));
+        ws.send(JSON.stringify({type:editProof?'publishEditable':proof?'publishLocked':'publish',ticket:l.ticket,key:l.key,proof,editProof,data,days}));
       }else if(m.type==='published'){
-        if(proof&&!m.locked){ws.send(JSON.stringify({type:'revoke'}));return finish('服務端未啟用密碼保護，已取消建立。')}
+        if((proof&&!m.locked)||(editProof&&!m.editable)){ws.send(JSON.stringify({type:'revoke'}));return finish('服務端未啟用密碼保護，已取消建立。')}
         l.until=m.until;setStats(l,m);
         try{save(l)}catch{
           ws.send(JSON.stringify({type:'revoke'}));return finish('無法儲存管理權限，已取消建立。');
         }
         Object.assign(writer(l),{base:data,baseRev:m.rev});
-        finish();toast('已建立唯讀連結');
+        finish();toast(m.editable?'已建立可用密碼編輯的分享連結':'已建立唯讀連結');
         const latest=source(l);
         if(latest&&JSON.stringify(capture(latest))!==JSON.stringify(data))sync(latest);
       }else if(m.type==='closed')finish(errors[m.reason]||errors.offline);
@@ -175,7 +188,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     refresh(l.id);return true;
   }
   function cancelQueue(w){
-    clearTimeout(w.timer);clearTimeout(w.retry);w.timer=w.retry=w.next=null;w.once=false;
+    clearTimeout(w.timer);clearTimeout(w.retry);w.timer=w.retry=w.next=null;w.once=false;w.overwrite=null;
   }
   function dispose(w){
     cancelQueue(w);clearTimeout(w.timeout);writers.delete(w.id);w.ws?.close();
@@ -184,6 +197,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
   function queue(l,data,once=false){
     const w=writer(l);
     if(w.ending)return;
+    if(l.edited&&!once){l.pending=true;remember(l);return}
     if(!once&&(l.paused||l.interval===-1)){
       // A delayed autosave can follow an explicit push of the same version.
       const current=w.sent||w.next||(w.baseRev===l.rev?w.base:null);
@@ -197,9 +211,9 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     l.pending=true;
     if(!remember(l))return;
     if(!once&&(l.paused||l.interval===-1))return;
-    if(once){cancelQueue(w);w.once=true}
+    if(once){cancelQueue(w);w.once=true;if(l.edited)w.overwrite=l.rev}
     w.next=data;
-    if(!once&&l.interval>0&&!w.once){
+    if(!w.once){
       if(!w.timer)w.timer=setTimeout(()=>{w.timer=null;pump(w)},l.interval*1000);
     }else pump(w);
   }
@@ -209,10 +223,11 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     if(!links.length)return;
     let data;
     try{data=validate(capture(d))}
-    catch(e){toast('唯讀連結未更新。'+(errors[e.message]||errors.invalid));return}
+    catch(e){toast('分享連結未更新。'+(errors[e.message]||errors.invalid));return}
     for(const l of links)queue(l,data);
   }
   function sendCurrent(l,once){
+    if(l.edited&&(!once||!confirm('這會以本機原圖覆蓋編輯者已儲存的分享版本。確定要繼續嗎？')))return;
     const d=source(l);
     if(!d||d.id!==l.docId)return toast('找不到原圖，無法同步。');
     try{queue(l,validate(capture(d)),once)}
@@ -222,7 +237,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     dispose(w);localStorage.removeItem(prefix+w.id);
     if(viewer?.id===w.id)leave();
     else repaint();
-    toast(w.revoking?'分享已終止':'唯讀連結已到期或已結束');
+    toast(w.revoking?'分享已終止':'分享連結已到期或已結束');
   }
   function pump(w){
     if(writers.get(w.id)!==w)return;
@@ -234,7 +249,10 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
         w.revoking=true;w.ws.send(JSON.stringify({type:'revoke'}));
       }else if(w.next&&!w.sent&&!w.timer){
         if(!w.once&&(l.paused||l.interval===-1)){cancelQueue(w);return}
-        const message=linkUpdate(w.delta&&w.baseRev===l.rev?w.base:null,l.rev,w.next);
+        if(l.edited&&w.overwrite!==l.rev){cancelQueue(w);return}
+        const message=linkUpdate(!l.edited&&w.delta&&w.baseRev===l.rev?w.base:null,l.rev,w.next);
+        if(l.edited)message.overwrite=w.overwrite;
+        w.overwrite=null;
         w.sentOnce=w.once;w.once=false;
         if(!message){w.next=null;l.pending=false;remember(l);return}
         w.sent=w.next;w.next=null;w.dirty=false;
@@ -256,9 +274,14 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
         dispose(w);repaint(errors[m.reason]||errors.offline);return;
       }
       if(!latest)return dispose(w);
-      if(!['managed','published','needSnapshot','linkStatus'].includes(m.type))return;
+      if(!['managed','published','needSnapshot','linkStatus','protected'].includes(m.type))return;
       setStats(latest,m);w.online=m.online;w.delta=m.delta;
       if(m.type==='managed'){clearTimeout(timer);w.ready=true;w.failed=false}
+      if(m.type==='protected'){
+        clearTimeout(w.timeout);w.sent=null;cancelQueue(w);
+        toast('分享版本已變更，已停止覆蓋。請先確認最新內容。');
+      }
+      if(m.edited&&w.overwrite!==m.rev)cancelQueue(w);
       if(m.type==='needSnapshot'){
         clearTimeout(w.timeout);w.base=null;
         if(!w.next){w.next=w.sent;w.once=w.sentOnce}
@@ -286,13 +309,13 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
         if(w.next)toast('同步未完成，請再按一次立即同步。');
         cancelQueue(w);
       }
-      if(w.next&&!w.failed)toast('唯讀連結尚未更新，將自動重試。');
+      if(w.next&&!w.failed)toast('分享連結尚未更新，將自動重試。');
       w.failed=true;refresh(w.id);
       if(w.next||shown())w.retry=setTimeout(()=>{w.retry=null;if(w.next||shown())pump(w)},10000);
     };
   }
   function resume(){
-    for(const l of list())if(l.pending&&!l.paused&&l.interval!==-1&&!writers.has(l.id))sendCurrent(l,false);
+    for(const l of list())if(l.pending&&!l.edited&&!l.paused&&l.interval!==-1&&!writers.has(l.id))sendCurrent(l,false);
   }
   function configure(l){
     const w=writer(l);
@@ -311,7 +334,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
   dialog.addEventListener('change',e=>{
     if(e.target.dataset.link!=='interval')return;
     const l=lookup(e.target.closest('.link-item').dataset.id);
-    if(l){l.interval=Number(e.target.value);configure(l)}
+    if(l){l.interval=syncInterval(e.target.value);configure(l)}
   });
   dialog.addEventListener('close',()=>{
     endDialog.close();
@@ -323,6 +346,11 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     endDialog.onclose=()=>{
       endDialog.onclose=null;
       if(endDialog.returnValue!=='end'||!dialog.open)return;
+      if(viewer?.editing&&viewer.id===id){
+        viewer.revoking=true;
+        viewer.ws.send(JSON.stringify({type:'revoke'}));
+        return;
+      }
       const l=list().find(item=>item.id===id&&item.key);
       if(!l)return repaint('找不到此連結的管理權限，請使用建立連結的瀏覽器。');
       const w=writer(l);
@@ -335,7 +363,19 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
   dialog.addEventListener('click',async e=>{
     const b=e.target.closest('[data-link]');if(!b)return;
     const action=b.dataset.link;
-    if(action==='leave')return leave();
+    if(action==='leave'){
+      if(viewer?.sending)return toast('正在儲存，請稍後再離開。');
+      if(viewer?.dirty&&!confirm('尚有未儲存的變更。確定放棄變更並離開分享嗎？'))return;
+      return leave();
+    }
+    if(action==='saveEdit')return saveEdit();
+    if(action==='reloadEdit'&&viewer?.remote){
+      if(confirm('放棄未儲存的修改並載入最新分享版本？')){
+        acceptData(viewer,viewer.remote.data,viewer.remote.rev);
+        dialog.close();
+      }
+      return;
+    }
     if(action==='create')return publish();
     const row=b.closest('.link-item');
     if(action==='pause'||action==='now'){
@@ -373,17 +413,103 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       }catch{if(viewer===v)leave('無法驗證分享密碼，請使用支援的瀏覽器。')}
     };
   }
+  function editState(v){
+    return v.sending?'儲存中…':v.remote?'分享版本已更新':v.dirty?'有未儲存變更':'已同步';
+  }
+  function editStatus(v){
+    status();
+    if(dialog.open&&$('#saveShareEdit')){
+      $('#saveShareEdit').disabled=!!v.sending||!v.dirty;
+      $('#editState').textContent=editState(v);
+      $('#reloadShareEdit').hidden=!v.remote;
+    }
+  }
+  function checkpoint(v){
+    clearTimeout(v.timer);
+    if(!v.changed)return;
+    v.changed=false;
+    const current=capture(doc());
+    if(JSON.stringify(current)===JSON.stringify(v.drawn))return;
+    v.undo.push(v.drawn);if(v.undo.length>30)v.undo.shift();
+    v.redo=[];v.drawn=current;
+  }
+  function dirty(){
+    const v=viewer;if(!v?.editing)return;
+    v.dirty=v.changed=true;
+    clearTimeout(v.timer);
+    v.timer=setTimeout(()=>{checkpoint(v);editStatus(v)},200);
+    editStatus(v);
+  }
+  function history(redo){
+    const v=viewer;if(!v?.editing)return;
+    checkpoint(v);
+    const target=(redo?v.redo:v.undo).pop();if(!target)return;
+    (redo?v.undo:v.redo).push(v.drawn);
+    v.drawn=target;v.dirty=true;
+    install(doc(),target);ui.refresh(false,true);editStatus(v);
+  }
+  function acceptData(v,data,rev,first=false){
+    clearTimeout(v.timer);
+    Object.assign(v,{data,rev,drawn:data,undo:[],redo:[],remote:null,changed:false,dirty:false});
+    install(doc(),data);ui.refresh(first,!first);editStatus(v);
+  }
+  function incoming(v,data,rev,first=false){
+    if(v.editing&&(v.dirty||v.sending)){
+      v.remote={data,rev};editStatus(v);
+      toast('分享圖面已有新版本，已保留你的修改。請開啟「編輯中」確認。');
+    }else acceptData(v,data,rev,first);
+  }
+  function saveEdit(){
+    const v=viewer;if(!v?.editing||!v.dirty||v.sending)return;
+    checkpoint(v);
+    if(v.remote&&!confirm('分享版本已變更。確定以你的圖面覆蓋最新版本嗎？取消可保留修改，或另選「載入最新版本」。'))return;
+    try{
+      const data=validate(capture(doc())),base=v.remote||v;
+      const message=linkUpdate(base.data,base.rev,data);
+      if(!message){acceptData(v,data,base.rev);return}
+      v.ws.send(JSON.stringify({...message,base:base.rev}));
+      v.sending=data;v.dirty=false;editStatus(v);
+    }catch(e){toast(errors[e.message]||errors.invalid)}
+  }
+  window.addEventListener('beforeunload',e=>{
+    if(viewer?.editing&&(viewer.dirty||viewer.sending)){e.preventDefault();e.returnValue=true}
+  });
   function viewerPanel(message=''){
     const owner=viewer.until&&list().some(l=>l.id===viewer.id&&l.ticket===viewer.ticket&&l.key);
-    frame('分享模式 · 僅檢視',`<p>${viewer.until?'此圖面會同步更新，連結將於 '+stamp(viewer.until)+' 失效。':'正在載入唯讀圖面…'}</p>
+    const v=viewer,canEnd=owner||v.editing;
+    frame(v.editing?'分享模式 · 編輯中':'分享模式 · 僅檢視',`<p>${v.until?'連結將於 '+stamp(v.until)+' 失效。':'正在載入分享圖面…'}</p>
+      ${v.editing?`<p>按「儲存變更」或 Ctrl+S 更新這條連結的分享副本，其他人會看到更新。建立者的本機原圖不會變更。</p>
+        <div class="link-tools"><strong id="editState" role="status">${editState(v)}</strong>
+          <button id="reloadShareEdit" class="btn" data-link="reloadEdit" ${v.remote?'':'hidden'}>載入最新版本</button>
+          <button id="saveShareEdit" class="btn pri" data-link="saveEdit" ${v.sending||!v.dirty?'disabled':''}>儲存變更</button></div>`:
+        v.editable?`<form id="editUnlock" class="link-create">
+          <label>編輯密碼<input type="password" class="in" autocomplete="off" id="editPassword" maxlength="128" required></label>
+          <button class="btn pri">切換為編輯模式</button></form>
+          <p>通過驗證後可編輯分享副本，也能提前終止分享。</p>`:''}
       <div role="alert">${esc(message)}</div>
-      <footer class="viewer-actions"><button class="btn ${owner?'':'danger'}" data-link="leave">離開分享</button>
-      ${owner?endButton(viewer.id,'提前終止分享'):''}
-      ${viewer.until?'<button class="btn pri" data-live="close">回到圖面</button>':''}</footer>`);
+      <footer class="viewer-actions"><button class="btn ${canEnd?'':'danger'}" data-link="leave">離開分享</button>
+      ${canEnd?endButton(v.id,'提前終止分享'):''}
+      ${v.until?'<button class="btn pri" data-live="close">回到圖面</button>':''}</footer>`);
+    if(v.editable&&!v.editing){
+      const input=$('#editPassword');
+      $('#editUnlock').onsubmit=async e=>{
+        e.preventDefault();e.stopPropagation();
+        if(input.disabled||v.authorizing)return;
+        input.disabled=v.authorizing=true;
+        try{
+          const proof=await viewProof(input.value,v.ticket,'edit');
+          input.value='';
+          if(viewer===v)v.ws.send(JSON.stringify({type:'unlockEdit',proof}));
+        }catch{
+          v.authorizing=false;
+          if(viewer===v)viewerPanel('無法驗證編輯密碼，請重試。');
+        }
+      };
+    }
   }
   function leave(reason){
     const v=viewer;if(!v)return;
-    viewer=null;clearTimeout(v.expire);clearTimeout(v.timeout);
+    viewer=null;clearTimeout(v.expire);clearTimeout(v.timeout);clearTimeout(v.timer);
     v.ws.close();window.history.replaceState(null,'',location.pathname+location.search);
     if(v.until)ui.exit(false);
     status();dialog.close();
@@ -404,36 +530,64 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       if(m.type==='closed'){
         const writer=writers.get(id);
         if(m.reason==='expired'&&writer?.revoking)return ended(writer);
-        return leave(m.reason==='expired'?'此唯讀連結已失效或已由建立者結束。':errors[m.reason]||errors.offline);
+        if(m.reason==='expired'&&v.revoking){
+          if(lookup(v.id))localStorage.removeItem(prefix+v.id);
+          leave();toast('分享已終止');return;
+        }
+        return leave(m.reason==='expired'?'分享連結已失效或已提前終止。':errors[m.reason]||errors.offline);
       }
       if(m.type==='unlock'&&!v.until)return unlock(v,m.wrong);
+      if(m.type==='editDenied'){
+        v.authorizing=false;
+        if(dialog.open)viewerPanel('編輯密碼不正確，請再試一次。');
+        else toast('編輯密碼不正確');
+        return;
+      }
+      if(m.type==='editGranted'&&v.until){
+        v.authorizing=false;v.editing=true;
+        dialog.close();status();ui.refresh(false,true);
+        toast('已切換為編輯模式。請按「編輯中」→「儲存變更」。');return;
+      }
+      if(m.type==='editConflict'&&v.sending){
+        v.sending=null;v.dirty=true;incoming(v,m.data,m.rev);
+        if(dialog.open)viewerPanel('其他人已儲存新版本。可載入最新版，或確認後覆蓋。');
+        return;
+      }
+      if(m.type==='published'&&v.sending){
+        v.data=v.sending;v.rev=m.rev;v.sending=null;v.remote=null;
+        editStatus(v);toast('已儲存分享圖面');return;
+      }
       if(m.type==='delta'&&v.until){
-        if(Date.now()>=v.until)return leave('此唯讀連結已到期。');
+        if(Date.now()>=v.until)return leave('此分享連結已到期。');
         if(v.resync)return;
         try{
-          if(m.rev!==v.rev+1)throw Error();
-          v.data=apply(v.data,m.ops);v.rev=m.rev;
+          const base=v.remote||v;
+          if(m.rev!==base.rev+1)throw Error();
+          incoming(v,apply(base.data,m.ops),m.rev);
         }catch{
           v.resync=true;ws.send(JSON.stringify({type:'resync'}));return;
         }
-        install(doc(),v.data);ui.refresh(false,true);return;
+        return;
       }
       if(m.type!=='snapshot')return;
-      if(m.until<=Date.now())return leave('此唯讀連結已到期。');
+      if(m.until<=Date.now())return leave('此分享連結已到期。');
       const first=!v.until;
       if(first){
         clearTimeout(v.timeout);
         ui.enter(false);v.until=m.until;
-        v.expire=setTimeout(()=>leave('此唯讀連結已到期。'),Math.max(0,m.until-Date.now()));
+        v.expire=setTimeout(()=>leave('此分享連結已到期。'),Math.max(0,m.until-Date.now()));
         dialog.close();toast('分享模式 · 僅檢視');
       }
-      v.rev=m.rev;v.data=m.data;v.resync=false;
-      install(doc(),v.data);ui.refresh(first,!first);status();
+      v.editable=!!m.editable;v.resync=false;
+      incoming(v,m.data,m.rev,first);
     };
     ws.onclose=()=>{if(viewer===v)leave('連線中斷。請重新開啟分享連結。');};
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&viewer?.until&&Date.now()>=viewer.until)leave('此唯讀連結已到期。');
+    if(!document.hidden&&viewer?.until&&Date.now()>=viewer.until)leave('此分享連結已到期。');
   });
-  return {panel,management,current,sync,resume,watch,viewerPanel,get viewing(){return !!viewer;}};
+  return {panel,management,current,sync,resume,watch,viewerPanel,dirty,history,saveEdit,
+    get viewing(){return !!viewer},get editing(){return !!viewer?.editing},
+    get notice(){return viewer?.editing?'編輯中 · '+editState(viewer):viewer?.editable?'僅檢視 · 輸入編輯密碼':'僅檢視 · 分享資訊'},
+    canUndo:redo=>!!viewer?.editing&&(redo?!!viewer.redo.length:!!(viewer.changed||viewer.undo.length))};
 }

@@ -201,7 +201,8 @@ export class DiagramRoom {
   linkStats(type){
     const r=this.room;
     return {type,until:r.until,online:this.watchers().length,rev:r.rev||0,
-      bytes:r.bytes||0,updated:r.updated||0,locked:!!r.proof,delta:true};
+      bytes:r.bytes||0,updated:r.updated||0,locked:!!r.proof,delta:true,
+      editable:!!r.editProof,edited:!!r.edited};
   }
   notifyManagers(except){
     if(!this.room?.shared)return;
@@ -211,20 +212,34 @@ export class DiagramRoom {
   }
   sharedLink(ws,a,m) {
     const r=this.room,now=Date.now();
-    if(!r && a.create && ['publish','publishLocked'].includes(m.type) && now-a.time<=20000) {
+    if(!r && a.create && ['publish','publishLocked','publishEditable'].includes(m.type) && now-a.time<=20000) {
       if(m.type==='publishLocked'&&!secret(m.proof))return stop(ws,'invalid');
+      const editable=m.type==='publishEditable';
+      if(editable&&(!secret(m.editProof)||[m.ticket,m.key,m.proof].includes(m.editProof)||
+         (m.proof!=null&&!secret(m.proof))))return stop(ws,'invalid');
       if(!secret(m.key)||!secret(m.ticket)||m.key===m.ticket)return stop(ws,'invalid');
       const days=[1,3,7].includes(m.days)?m.days:7;
       const until=now+days*86400000;
       const next={shared:true,until,key:m.key,ticket:m.ticket,data:validate(m.data),
-        proof:m.type==='publishLocked'?m.proof:null,rev:0,updated:now,bytes:wireBytes(m.data)};
+        proof:m.type==='publish'?null:m.proof||null,editProof:editable?m.editProof:null,rev:0,updated:now,bytes:wireBytes(m.data)};
       this.save(next);this.room=next;
       this.ctx.waitUntil(this.ctx.storage.setAlarm(until));
       ws.serializeAttachment({publisher:true});
       return send(ws,this.linkStats('published'));
     }
     if(!r?.shared)return stop(ws,'expired');
-    const snapshot=()=>send(ws,{type:'snapshot',until:r.until,data:r.data,rev:r.rev||0});
+    const snapshot=()=>send(ws,{type:'snapshot',until:r.until,data:r.data,rev:r.rev||0,editable:!!r.editProof});
+    // Only a viewer admitted on this socket may request edit privileges.
+    if(a.watching&&r.editProof&&m.type==='unlockEdit'){
+      if(!secret(m.proof)||m.proof!==r.editProof){
+        a.editAttempts=(a.editAttempts||0)+1;
+        if(a.editAttempts>=3)return stop(ws,'rate');
+        ws.serializeAttachment(a);
+        return send(ws,{type:'editDenied'});
+      }
+      ws.serializeAttachment({...a,editor:true,editAttempts:0});
+      return send(ws,{type:'editGranted'});
+    }
     if(a.watching&&m.type==='resync')return snapshot();
     if(m.type==='watch' && m.ticket===r.ticket && !a.publisher&&!a.watching){
       if(r.proof&&(!secret(m.proof)||m.proof!==r.proof)){
@@ -243,18 +258,22 @@ export class DiagramRoom {
       ws.serializeAttachment({publisher:true});
       return send(ws,this.linkStats('managed'));
     }
-    if(!a.publisher)return stop(ws,'expired');
+    const editing=!!(r.editProof&&a.watching&&a.editor);
+    if(!a.publisher&&!editing)return stop(ws,'expired');
     if(m.type==='revoke')return this.finish();
     if(!['replace','delta'].includes(m.type))return stop(ws,'invalid');
     const delta=m.type==='delta',rev=r.rev||0;
+    if(editing&&m.base!==rev)return send(ws,{type:'editConflict',data:r.data,rev});
+    // A publisher must explicitly acknowledge the exact edited revision before replacing it.
+    if(a.publisher&&r.edited&&m.overwrite!==rev)return send(ws,this.linkStats('protected'));
     if(delta&&m.base!==rev)return send(ws,this.linkStats('needSnapshot'));
     const data=delta?apply(r.data,m.ops):validate(m.data);
-    const next={...r,data,rev:rev+1,updated:now,bytes:(r.bytes||0)+wireBytes(delta?m.ops:data)};
+    const next={...r,data,rev:rev+1,edited:editing,updated:now,bytes:(r.bytes||0)+wireBytes(delta?m.ops:data)};
     this.save(next);this.room=next;
-    for(const peer of this.watchers()){
+    for(const peer of this.watchers(ws)){
       if(delta&&peer.deserializeAttachment().delta)
         send(peer,{type:'delta',rev:next.rev,ops:m.ops});
-      else send(peer,{type:'snapshot',until:r.until,data,rev:next.rev});
+      else send(peer,{type:'snapshot',until:r.until,data,rev:next.rev,editable:!!r.editProof});
     }
     send(ws,this.linkStats('published'));
     this.notifyManagers(ws);
@@ -263,7 +282,7 @@ export class DiagramRoom {
     const r=this.room,a=ws.deserializeAttachment();
     if(r && Date.now()>=r.until) return this.finish();
     if(raw==='ping' && (a.uid||a.watching||a.publisher)) { send(ws,{type:'pong'});return; }
-    if(typeof raw!=='string'||raw.length>1250000||(!a.create&&!a.uid&&!a.publisher&&raw.length>1024)) return stop(ws,'size');
+    if(typeof raw!=='string'||raw.length>1250000||(!a.create&&!a.uid&&!a.publisher&&!a.editor&&raw.length>1024)) return stop(ws,'size');
     const now=Date.now();
     if(!a.start || now-a.start>=1000) {a.start=now;a.count=0;}
     if(++a.count>35) return stop(ws,'rate');
@@ -271,7 +290,7 @@ export class DiagramRoom {
     let u;
     try {
       const m=JSON.parse(raw);
-      if(r?.shared||m.type==='publish'||m.type==='publishLocked')return this.sharedLink(ws,a,m);
+      if(r?.shared||m.type==='publish'||m.type==='publishLocked'||m.type==='publishEditable')return this.sharedLink(ws,a,m);
       if(!a.uid && m.type==='hello') return this.hello(ws,a,m);
       u=r?.users.find(p=>p.id===a.uid && p.conn===a.conn);
       if(!u) return stop(ws,'expired');
