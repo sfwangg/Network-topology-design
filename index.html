@@ -209,7 +209,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.36</title>
+<title>網路架構速繪 v1.2.37</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -272,6 +272,28 @@ button{font:inherit;color:inherit}
 .ph{font-size:11px;color:var(--mute);padding:8px 4px 2px;text-align:center}
 #stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--bg);touch-action:none}
 #world .trace-dim{opacity:.16}
+#world .path-lit .lk{stroke:var(--accent);stroke-width:5}
+#world .path-step{fill:var(--accent);stroke:var(--card);stroke-width:1.5}
+#world .fold-device{cursor:pointer;fill:var(--card);stroke:var(--accent);stroke-width:2}
+#world .fold-device:hover rect:last-of-type{fill:var(--hover)}
+#world .fold-device text{stroke:none;fill:var(--ink);text-anchor:middle;font-size:13px;font-weight:650}
+#canvasActions{position:absolute;z-index:4;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 18px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:12px;box-shadow:0 2px 10px #0002;width:max-content}
+#stage:has(#liveBar:not([hidden])) #canvasActions,#app.disc #canvasActions{top:56px}
+#canvasActions button{border:none;color:var(--accent);padding:0 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#canvasActions button:hover,#zoomCtl #mapToggle[aria-pressed=true]{background:var(--hover);color:var(--accent)}
+#canvasActions span{font-size:13px;padding:0 6px;color:var(--mute)}
+#zoomCtl #mapToggle{display:grid;place-items:center}
+#miniMap{position:absolute;bottom:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px #0002;width:min(210px,42vw,38vh);touch-action:none;cursor:crosshair;overflow:hidden;color:var(--accent)}
+#miniMap:focus-visible{outline:2px solid var(--accent)}
+#mapWindow{stroke:currentColor;stroke-width:1.5;fill:currentColor;fill-opacity:.12}
+.topo-pair,.align-grid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.align-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.align-grid button,.topo-pair button{padding:0 4px}
+.topo-pair select{width:100%;margin-top:5px}
+.topo-row{padding:10px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.topo-row small{color:var(--mute)}
+.topo-row .acts{margin-top:6px}
+@media(max-width:440px){.topo-pair{grid-template-columns:1fr}.align-grid button{font-size:13px}}
 #stage.import-ready::after{content:"放開檔案，選擇匯入方式";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:15;padding:14px 20px;border:2px dashed var(--accent);border-radius:12px;background:var(--card);color:var(--accent);font-weight:600;white-space:nowrap;box-shadow:0 6px 24px #0002}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
 #cv.panning{cursor:grabbing}
@@ -486,6 +508,9 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .view-tools .mi{background:var(--chrome);font-weight:600}
 .view-tools .mi:hover{background:var(--hover)}
 .view-tools small{font-weight:400}
+.filter-menu .view-tools{display:grid;grid-template-columns:minmax(0,1fr)}
+.filter-menu .view-tools .mi{justify-content:space-between;gap:8px}
+@media(max-width:480px){#zoomCtl #mapToggle,#zoomCtl #zOut,#zoomCtl #zIn{min-width:36px}#zoomCtl #zPct{min-width:52px!important}}
 .view-section,.view-footer{border-top:1px solid var(--line)}
 .view-section>summary{display:flex;align-items:center;gap:10px;padding:10px 9px;font-weight:650;font-size:15px;cursor:pointer;list-style:none}
 .view-section>summary::-webkit-details-marker{display:none}
@@ -496,9 +521,24 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .view-section .view-body{padding:0 4px 8px}
 .export-menu .mi small{white-space:normal;text-align:right}
 .export-menu button span{flex:none}
-.export-mark{border-bottom:1px solid var(--line);margin-bottom:5px;padding:0 10px 10px}
+.export-mark{border-top:1px solid var(--line);margin-top:5px;padding:8px 10px 4px}
+.mark-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .export-mark .chk{font-weight:600;cursor:pointer}
 .export-mark input{margin:0}
+#editWatermark{display:inline-flex;align-items:center;gap:5px;color:var(--accent);margin-left:auto}
+#editWatermark svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#markForm{display:grid;gap:10px;margin-top:12px}
+#markForm label{font-weight:600}
+#markForm .in{font-size:16px}
+#markPreview{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px}
+#markForm .acts{justify-content:flex-end;margin:2px 0 0}
+#markError{color:var(--bad)}
+@media(max-width:375px){
+ .export-mark{padding-inline:2px}
+ .export-mark .chk{font-size:14px;gap:6px}
+ #editWatermark{padding-inline:7px;font-size:13px}
+ #editWatermark svg{display:none}
+}
 .export-mark .hint{margin-left:30px;overflow-wrap:anywhere}
 .export-mark b{color:var(--ink);font-weight:600}
 .filter-menu>.hint{padding:6px 8px 0}
@@ -889,7 +929,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.36</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.37</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -954,7 +994,11 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <div id="penBadge" hidden></div>
     <div id="modeBadge" hidden>討論模式：架構已鎖定，只記筆記</div>
     <div id="legend"><button id="lgB" aria-expanded="true">圖例</button><div class="lg" id="lgBody"></div></div>
-    <div id="zoomCtl"><button id="zOut" aria-label="縮小">−</button><button id="zPct" title="回到 100%">100%</button><button id="zIn" aria-label="放大">+</button></div>
+    <div id="canvasActions" role="group" aria-label="拓撲工具" hidden></div>
+    <div id="zoomCtl">
+      <svg id="miniMap" viewBox="0 0 200 128" tabindex="0" role="group" aria-label="小地圖，點選、拖曳或用方向鍵移動畫面" hidden><g id="mapGraph"></g><rect id="mapWindow" rx="2"/></svg>
+      <button id="mapToggle" title="小地圖" aria-label="小地圖" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg></button>
+      <button id="zOut" aria-label="縮小">−</button><button id="zPct" title="回到 100%">100%</button><button id="zIn" aria-label="放大">+</button></div>
   </main>
 
   <aside id="insp" aria-label="屬性"></aside>
@@ -964,7 +1008,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.36" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.36" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.37" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.37" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1762,7 +1806,21 @@ function renderTopology(){
  const dragging=act?.type==='move'&&act.moved?act.hi:null;
  cv.classList.toggle('port-movable',canDragPort());
  cv.classList.toggle('port-moving',!!dragging?.h?.startsWith('port-'));
- const d=visibleTopology();
+ const base=visibleTopology();
+ const interactive=!previewDoc&&!exportingTopology;
+ if(interactive)topologyPrefs();
+ const hops=interactive&&tracePair?shortestPath(base,...tracePair):null;
+ if(interactive&&tracePair&&!hops){tracePair=null;toast('目前圖面已無此路徑，結束追蹤')}
+ const reveal=new Set(hops?.flatMap(h=>[h.from,h.to]));
+ const d=interactive?foldTopology(base,folds,reveal):base;
+ if(interactive){
+  canvasView=d;
+  const hidden=d[foldInfo]?.hidden;
+  if(hidden){
+   for(const id of S.sel)if(hidden.has(id))S.sel.delete(id);
+   if(hidden.has(S.pendingLink))S.pendingLink=null;
+  }
+ }
  // Cache only for this pass. Edits, exports and diagram switches cannot reuse stale geometry.
  const used=new Map(D().nodes.map(n=>[n.id,new Set()]));
  for(const l of D().links){if(l.ai)used.get(l.a)?.add(l.ai);if(l.bi)used.get(l.b)?.add(l.bi)}
@@ -1770,8 +1828,10 @@ function renderTopology(){
  let markup;
  try{markup=topologyMarkup(d,S.sel,dragging)}finally{S.frame=null}
  world.innerHTML=markup;
- if(S.traceLinks&&S.sel.size===1&&!previewDoc)traceNeighbors(d,[...S.sel][0]);
- renderLegend(d);
+ if(hops)markPath(hops);
+ else if(S.traceLinks&&S.sel.size===1&&interactive)traceNeighbors(d,[...S.sel][0]);
+ if(interactive){canvasTools(hops);drawMap(d,hops)}
+ renderLegend(base);
  applyView();
 }
 function topologyMarkup(d,sel,dragging){
@@ -1801,10 +1861,10 @@ function topologyMarkup(d,sel,dragging){
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
  for(const n of d.nodes){const ib=ifGeom(n,used.get(n.id));if(ib)h+=`<rect class="ib${dragging?.h==='iptable'&&dragging.id===n.id?' ip-dragging':''}" data-h="iptable" data-k="node" data-id="${n.id}" x="${n.x+ib.x}" y="${n.y+ib.y}" width="${ib.W}" height="${ib.H}" rx="8"/>`;const rg=rtGeom(n);if(rg)h+=`<rect class="ib${dragging?.h==='rttable'&&dragging.id===n.id?' ip-dragging':''}" data-h="rttable" data-k="node" data-id="${n.id}" x="${n.x+rg.x}" y="${n.y+rg.y}" width="${rg.W}" height="${rg.H}" rx="8"/>`}
- h+=lh;
+ h+=foldLines(d)+lh;
  for(const {x,y,rx,ry,angle} of rings)h+=`<ellipse class="bond-ring" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${angle} ${x} ${y})" fill="none" stroke="${BOND_COLOR}" stroke-width="2.4" pointer-events="none"/>`;
  for(const n of d.nodes)h+=nodeSVG(n,sel.has(n.id),used.get(n.id));
- h+=lab;
+ h+=lab+foldCards(d);
  for(const {x,y,w,lines} of labels)lines.forEach((t,k)=>{
   h+=`<text class="bond-label halo" x="${x+w/2}" y="${y+9+k*16}">${esc(t)}</text>`;
  });
@@ -2444,7 +2504,7 @@ function inkPath(pts,size){
  for(let i=1;i<pts2.length-1;i++){const [x,y]=pts2[i],[x2,y2]=pts2[i+1];d+=`Q${x.toFixed(1)} ${y.toFixed(1)} ${((x+x2)/2).toFixed(1)} ${((y+y2)/2).toFixed(1)}`}
  return d+'Z';
 }
-function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%';live?.changedView()}
+function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%';updateMapWindow();live?.changedView()}
 
 /* ---------- palette ---------- */
 const PALETTE=[{k:'fw',h:'防火牆',ts:firewallTypes,fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:externalTypes,fold:true},{k:'end',h:'端點',ts:['server','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
@@ -2573,6 +2633,8 @@ function setPenMode(on,manual){S.penMode=on;if(manual)S.penManual=true;$('#penMo
 cv.addEventListener('pointerdown',e=>{
  closePop();
  if(e.button===2)return;
+ const fold=e.target.closest('[data-fold]');
+ if(fold&&S.tool==='select'&&!S.armed){unfold(fold.dataset.fold);fit();return}
  if(e.pointerType==='pen'&&!S.penSeen){S.penSeen=true;if(!S.penManual&&!S.penMode){setPenMode(true);toast('偵測到 Apple Pencil：筆負責畫與拖曳，手指負責平移縮放')}}
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(e.pointerType==='touch'){
@@ -2690,6 +2752,7 @@ function traceNeighbors(d,id){
 }
 // Move the affected SVG groups and cables. Recompute collision avoidance on release.
 function prepareMove(a){
+ if(canvasView?.[foldInfo]||tracePair)return null;
  if(!a.items.length||a.items.some(it=>it.kx||kindOf(it.o)!=='node'||it.o.group))return null;
  const d=visibleTopology(),items=new Map(a.items.map(it=>[it.o.id,it]));
  const links=d.links.filter(l=>items.has(l.a)||items.has(l.b));
@@ -2742,7 +2805,7 @@ cv.addEventListener('pointermove',e=>{
     for(const it of act.items){if(!it.kx){it.x=it.o.x;it.y=it.o.y}}
     act.preview=prepareMove(act);
     // moving a zone takes the nodes inside it along
-    const zs=act.items.filter(it=>kindOf(it.o)==='zone');for(const z of zs){for(const n of [...(S.lockNodes?[]:visibleTopology().nodes),...D().notes]){if(n.x>z.o.x&&n.x<z.o.x+z.o.w&&n.y>z.o.y&&n.y<z.o.y+z.o.h&&!act.items.some(it=>it.o===n))act.items.push({o:n,x:n.x,y:n.y})}}}
+    const zs=act.items.filter(it=>kindOf(it.o)==='zone');for(const z of zs){for(const n of [...(S.lockNodes?[]:canvasView.nodes),...D().notes]){if(n.x>z.o.x&&n.x<z.o.x+z.o.w&&n.y>z.o.y&&n.y<z.o.y+z.o.h&&!act.items.some(it=>it.o===n))act.items.push({o:n,x:n.x,y:n.y})}}}
    {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}live?.preview(act.items);scheduleMove(act);break;
   case 'link':{const from=nodeBy(act.from);if(!from)break;const tgt=document.elementFromPoint(e.clientX,e.clientY);const hi=hitInfo(tgt);act.to=hi.k==='node'&&hi.id!==act.from?hi.id:null;const tn=act.to&&nodeBy(act.to);over.innerHTML=`<path class="pv" d="M${from.x} ${from.y}L${tn?tn.x:w.x} ${tn?tn.y:w.y}"/>`+(tn?`<rect class="selring" x="${tn.x-35}" y="${tn.y-35}" width="70" height="70" rx="15"/>`:'');break}
   case 'marquee':case 'zone':{if(!act.moved)break;const x=Math.min(w.x,act.w0.x),y=Math.min(w.y,act.w0.y);over.innerHTML=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(w.x-act.w0.x)}" height="${Math.abs(w.y-act.w0.y)}" rx="${act.type==='zone'?16:2}"/>`;break}
@@ -2792,7 +2855,7 @@ function endPointer(e){
   case 'link':{if(cancelled)break;if(a.to){pushUndo();const l=addLink(a.from,a.to,'eth');if(l)S.sel=new Set([l.id]);changed()}else if(!a.moved){
     // tap-tap linking in link tool
     if(S.pendingLink&&S.pendingLink!==a.from){pushUndo();const l=addLink(S.pendingLink,a.from,'eth');S.pendingLink=null;if(l)S.sel=new Set([l.id]);changed()}else{S.pendingLink=a.from;S.sel=new Set([a.from]);renderWorld();renderInsp();toast('再點另一台設備即可連線')}}else renderWorld();break}
-  case 'marquee':{if(!a.moved){S.sel.clear();renderWorld();renderInsp();break}const x0=Math.min(w.x,a.w0.x),x1=Math.max(w.x,a.w0.x),y0=Math.min(w.y,a.w0.y),y1=Math.max(w.y,a.w0.y);const inR=o=>o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1;S.sel=new Set([...visibleTopology().nodes.filter(inR),...D().notes.filter(inR)].map(o=>o.id));renderWorld();renderInsp();break}
+  case 'marquee':{if(!a.moved){S.sel.clear();renderWorld();renderInsp();break}const x0=Math.min(w.x,a.w0.x),x1=Math.max(w.x,a.w0.x),y0=Math.min(w.y,a.w0.y),y1=Math.max(w.y,a.w0.y);const inR=o=>o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1;S.sel=new Set([...canvasView.nodes.filter(inR),...D().notes.filter(inR)].map(o=>o.id));renderWorld();renderInsp();break}
   case 'zone':{if(cancelled)break;let x=Math.min(w.x,a.w0.x),y=Math.min(w.y,a.w0.y),ww=Math.abs(w.x-a.w0.x),hh=Math.abs(w.y-a.w0.y);if(!a.moved||ww<40){ww=360;hh=240;x=a.w0.x-40;y=a.w0.y-40}pushUndo();const z={id:uid('z'),name:'網段 '+(D().zones.length+1),x:snap(x),y:snap(y),w:Math.max(120,snap(ww)),h:Math.max(80,snap(hh)),color:'blue'};D().zones.push(z);S.sel=new Set([z.id]);setTool('select');changed();break}
   case 'tableScroll':
    if(!a.moved&&!cancelled&&!a.hi.h.endsWith('-scroll')){S.sel=new Set([a.n.id]);renderWorld();renderInsp()}
@@ -2891,7 +2954,7 @@ const THEME_NM={auto:'跟隨系統',light:'淺色',dark:'深色'};
 function updThemeB(){const b=$('#themeB');b.querySelector('svg').innerHTML=THEME_IC[themePref];b.querySelector('.lbl').textContent=THEME_NM[themePref];b.title='外觀：'+THEME_NM[themePref]+'（點一下切換）'}
 $('#themeB').onclick=()=>{themePref={auto:'light',light:'dark',dark:'auto'}[themePref];LS.set('nds:theme',themePref);applyTheme();updThemeB();toast('外觀：'+THEME_NM[themePref])};
 updThemeB();
-$('#layoutB').onclick=()=>{if(S.lockNodes)return toast('設備位置已鎖定，請在「顯示 → 畫布與操作」解除鎖定');pushUndo();autoLayout(visibleTopology());changed();fit()};
+$('#layoutB').onclick=()=>{if(S.lockNodes)return toast('設備位置已鎖定，請在「顯示 → 畫布與操作」解除鎖定');const view=canvasView?.[foldInfo]?canvasView:visibleTopology();if(!view.nodes.length)return toast('請先展開群組再整理排版');pushUndo();autoLayout(view);changed();fit()};
 const narrow=()=>matchMedia('(max-width:1099px)').matches;
 function showPanel(on){if(!on&&ifEditTarget){ifEditTarget=null;renderInsp()}S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
 $('#panelB').onclick=()=>showPanel(!S.panel);
@@ -2907,7 +2970,9 @@ function refreshHaTables(redraw){
  if(full&&!inView())fit();
 }
 function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
- const d=visibleTopology();const pts=[];for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
+ const d=canvasView?.[foldInfo]&&D().id===canvasView.id&&!previewDoc?canvasView:visibleTopology();const pts=[];
+ for(const g of d[foldInfo]?.folded||[])pts.push([g.x-60,g.y-48],[g.x+60,g.y+48]);
+ for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
  if(d.links.some(l=>l.route||hasPortPosition(l,'a')||hasPortPosition(l,'b'))||(d.bondShow!==false&&d.nodes.some(n=>n.ifs.some(hasBond)))){
   const {geos,labels}=linkLayout(d);
   for(const g of geos){
@@ -2936,7 +3001,8 @@ function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
  }
  const r=cv.getBoundingClientRect();if(!pts.length){S.view={x:r.width/2,y:r.height/3,k:1};applyView();return}
  const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
- const k=clamp(Math.min((r.width-40)/(x1-x0),(r.height-40)/(y1-y0)),.2,1.4);S.view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-(y1-y0)*k)/2-y0*k};applyView()}
+ const height=r.height-mapInset();
+ const k=clamp(Math.min((r.width-40)/(x1-x0),(height-40)/(y1-y0)),.2,1.4);S.view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(height-(y1-y0)*k)/2-y0*k};applyView()}
 
 function autoLayout(d=D()){
  if(S.lockNodes||!d.nodes.length)return;
@@ -3655,7 +3721,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.36';
+const APP_VER='1.2.37';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3732,7 +3798,7 @@ function visibleTopology(d=D()){
  return {...d,nodes,links,groups,disc:{...d.disc,pins},excluded};
 }
 function visibleMembers(g){
- return visibleTopology().groups.find(v=>v.id===g.id)?.members||[];
+ return (S.mode!=='rack'&&canvasView?.[foldInfo]?canvasView:visibleTopology()).groups.find(v=>v.id===g.id)?.members||[];
 }
 function clearHiddenSelection(view=visibleTopology()){
  const hidden=view.excluded;
@@ -4145,7 +4211,7 @@ function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const c
  ${canStack?`<div class="card" style="border-color:var(--stack)"><b>這 ${nodes.length} 台組成堆疊</b><div class="acts"><button class="btn sm" data-a="pairstack">建立堆疊</button></div></div>`:''}
  ${canPair?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
  ${g?`<div class="card ha"><b>${groupTerm(g)}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯${g.vendor==='stack'?'堆疊':' HA '}設定與各自的介面。</div></div>`:''}
- <div class="acts"><button class="btn sm" data-a="alignh">水平對齊</button><button class="btn sm" data-a="alignv">垂直對齊</button><button class="btn sm warn" data-a="del">全部刪除</button></div>`}
+ <div class="acts">${nodes.length>=2?'<button class="btn sm" data-topo="align">對齊排列</button><button class="btn sm" data-topo="fold">設備群組</button>':''}${nodes.length===2?'<button class="btn sm" data-topo="path">追蹤路徑</button>':''}<button class="btn sm warn" data-a="del">全部刪除</button></div>`}
 function validFileTime(t){return Number.isFinite(t)&&t>1&&t<=8640000000000000}
 function fileTime(t,empty){
  if(!validFileTime(t))return empty;
@@ -4545,7 +4611,6 @@ insp.addEventListener('click',e=>{
   }
   case 'flip':pushUndo();flipLink(o);changed();break;
   case 'zcolor':pushUndo();o.color=b.dataset.c;changed();break;
-  case 'alignh':case 'alignv':{pushUndo();const ns=[...S.sel].map(byId).filter(x=>x&&x.x!=null);const k=a==='alignh'?'y':'x';const avg=snap(ns.reduce((s,n)=>s+n[k],0)/ns.length);ns.forEach(n=>n[k]=avg);changed();break}
  }
 });
 function focusLast(sel){setTimeout(()=>{const els=$$(sel,insp);const el=els[els.length-1];if(el){el.focus();el.scrollIntoView({block:'center'})}},20)}
@@ -4743,7 +4808,10 @@ pop.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(!b||b
 function filterPop(anchor){
  const note=S.mode==='rack'?'<div class="hint">篩選與繪圖共用。隱藏的設備仍占用層位，機櫃匯出會保留全部設備。</div>':'';
  const search=live?.readonly?'':'<div class="view-tools"><button class="mi" data-view-tool="search">搜尋設備<small>Ctrl / ⌘ F</small></button></div>';
- openPop(anchor,'<div class="filter-menu">'+search+tagOptions(D())+note+'</div>');
+ const tools=S.mode==='rack'?'':`<div class="view-tools">
+  <button class="mi" data-view-tool="path">網路路徑追蹤<small>起點 → 終點</small></button>
+  <button class="mi" data-view-tool="fold">設備群組<small>建立、收合與展開</small></button></div>`;
+ openPop(anchor,'<div class="filter-menu">'+search+tools+tagOptions(D())+note+'</div>');
  pop.scrollTop=0;
 }
 function refreshDisplayPop(){
@@ -4817,7 +4885,8 @@ function searchDevices(){
   const b=e.target.closest('[data-result]'),n=b&&nodeBy(b.dataset.result);if(!n)return;
   aux.close();
   if(S.mode==='rack'){roomLocate({kind:'nodes',id:n.id,rack:true});return}
-  setTool('select');S.armed=null;S.sel=new Set([n.id]);S.hover=null;
+  revealDevices([n.id]);
+  tracePair=null;setTool('select');S.armed=null;S.sel=new Set([n.id]);S.hover=null;
   const r=cv.getBoundingClientRect(),k=Math.max(S.view.k,1);
   S.view={k,x:r.width/2-n.x*k,y:r.height/2-n.y*k};
   renderWorld();renderInsp();
@@ -4998,7 +5067,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.36" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.37" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -5010,6 +5079,8 @@ pop.addEventListener('toggle',e=>{
 pop.addEventListener('click',e=>{
  const tool=e.target.closest('[data-view-tool]')?.dataset.viewTool;
  if(tool==='search')searchDevices();
+ if(tool==='path')pathDialog();
+ if(tool==='fold')foldDialog();
  if(tool==='presets')viewPresets();
  if(tool==='reset'){
   applyDisplay(defaultView());
@@ -5172,7 +5243,7 @@ pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!
  else if(p==='cfg'){closePop();openCfg()}
  else if(p==='open'){if(!saveLocal())return;openById(b.dataset.id);closePop()}
  else if(p==='del'){if(Date.now()-delArm>3000){delArm=Date.now();b.querySelector('span').textContent='再點一次確認刪除「'+D().name+'」';return}
-  const id=D().id;LS.del('nds:doc:'+id);historyFor(id,()=>[]).catch(()=>toast('無法清除歷史備份'));setIdx(idx().filter(x=>x.id!==id));if(cloud){cloudList=cloudList.filter(x=>x.id!==id);cloud.db.doc(cloud.col+'/'+id).delete().catch(()=>{})}
+  const id=D().id;LS.del('nds:doc:'+id);LS.del(watermarkKey(D()));LS.del('nds:folds:'+id);historyFor(id,()=>[]).catch(()=>toast('無法清除歷史備份'));setIdx(idx().filter(x=>x.id!==id));if(cloud){cloudList=cloudList.filter(x=>x.id!==id);cloud.db.doc(cloud.col+'/'+id).delete().catch(()=>{})}
   const rest=allDocs();closePop();if(rest.length)openById(rest[0].id);else{loadDoc(blank());saveLocal()}toast('已刪除')}
  else if(p==='png'||p==='svg'||p==='json'){closePop();doExport(p)}
  else if(p==='pptx'){closePop();exportPPTX()}
@@ -5218,26 +5289,83 @@ $('#docName').addEventListener('change',()=>{const title=$('#docTitle',insp);if(
 let dlP=null;try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):null}catch(e){}
 // This preference belongs to the browser, never to the shared diagram or JSON backup.
 let watermarkOn=LS.get('nds:exportWatermark')==='1';
-function watermarkName(doc){
- return String(doc.name??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim()||'未命名架構圖';
+const watermarkKey=doc=>'nds:watermarkText:'+doc.id;
+const cleanWatermark=text=>String(text??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
+const watermarkName=doc=>cleanWatermark(doc.name)||'未命名架構圖';
+const customWatermark=doc=>cleanWatermark(LS.get(watermarkKey(doc)));
+function saveWatermarkText(doc,text){
+ const value=cleanWatermark(text);
+ if(value)LS.set(watermarkKey(doc),value);
+ else LS.del(watermarkKey(doc));
+ return customWatermark(doc)===value;
 }
 function exportMark(doc){
- return watermarkOn?watermarkName(doc):'';
+ return watermarkOn?(customWatermark(doc)||watermarkName(doc)):'';
 }
 pop.addEventListener('change',e=>{
  if(e.target.id!=='exportWatermark')return;
  watermarkOn=e.target.checked;
  LS.set('nds:exportWatermark',watermarkOn?'1':'0');
 });
-$('#exportB').onclick=e=>openPop(e.currentTarget,`<div class="export-menu">
- <div class="export-mark">
-  <label class="chk"><input id="exportWatermark" type="checkbox"${watermarkOn?' checked':''} aria-describedby="watermarkInfo">匯出時加上浮水印</label>
-  <div id="watermarkInfo" class="hint">整頁重複斜印圖面名稱「<b>${esc(watermarkName(D()))}</b>」。JSON 備份除外。</div>
- </div>
+$('#exportB').onclick=e=>exportPop(e.currentTarget);
+function exportPop(anchor){
+ const doc=D(),custom=customWatermark(doc);
+ openPop(anchor,`<div class="export-menu">
  <button class="mi" data-p="pptx"><span>PowerPoint (.pptx)</span><small>${rackEntries().some(n=>rackText(n.rackId)&&rackSpan(n.rackUnit))?'含拓撲圖、機櫃圖與明細':'含可編輯拓撲圖與明細'}</small></button>
  <button class="mi" data-p="xlsx"><span>Excel (.xlsx)</span><small>機櫃圖與設備清單，依位置分頁</small></button>
  ${S.mode==='rack'?'':'<button class="mi" data-p="png"><span>PNG 圖片</span><small>貼報告、傳給客戶</small></button><button class="mi" data-p="svg"><span>SVG 向量圖</span><small>可放大不失真</small></button>'}
- <button class="mi" data-p="json"><span>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button><div class="hint" style="padding:6px 10px">匯出一律用白底，方便放進文件。</div></div>`);
+ <button class="mi" data-p="json"><span>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button>
+ <div class="hint" style="padding:6px 10px">匯出一律用白底，方便放進文件。</div>
+ <div class="export-mark">
+  <div class="mark-row">
+   <label class="chk"><input id="exportWatermark" type="checkbox"${watermarkOn?' checked':''} aria-describedby="watermarkInfo">匯出時加上浮水印</label>
+   <button type="button" class="btn sm" id="editWatermark" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 20 4-1L21 6l-3-3L5 16zM15 6l3 3"/></svg>編輯浮水印</button>
+  </div>
+  <div id="watermarkInfo" class="hint">整頁重複斜印${custom?'自訂文字':'圖面名稱'}「<b>${esc(custom||watermarkName(doc))}</b>」。JSON 備份除外。</div>
+ </div></div>`);
+ $('#editWatermark',pop).onclick=()=>editWatermark(doc);
+ pop.scrollTop=0;
+}
+function editWatermark(doc){
+ showAux('編輯浮水印',`<form id="markForm">
+  <div class="mark-row">
+   <label for="markText">浮水印文字</label>
+   <button type="button" class="btn sm" id="markReset">使用圖面名稱</button>
+  </div>
+  <input id="markText" class="in" type="text" autocomplete="off" aria-describedby="markHelp" placeholder="${esc(watermarkName(doc))}" value="${esc(customWatermark(doc))}">
+  <div class="hint" id="markHelp">留白時會自動使用圖面名稱。自訂文字只保存在此瀏覽器，僅套用於這張圖。</div>
+  <svg id="markPreview" viewBox="0 0 720 296" role="img" aria-label="浮水印預覽"></svg>
+  ${watermarkOn?'':'<div class="hint">目前浮水印已關閉。匯出前請勾選「匯出時加上浮水印」。</div>'}
+  <div id="markError" role="alert" hidden></div>
+  <div class="acts"><button class="btn" type="button" id="markCancel">取消</button><button class="btn pri" type="submit">儲存</button></div>
+ </form>`);
+ const input=$('#markText'),preview=$('#markPreview');
+ function update(){
+  const text=cleanWatermark(input.value)||watermarkName(doc);
+  preview.innerHTML=svgWatermark(text,0,0,720,296);
+  preview.setAttribute('aria-label','浮水印預覽：'+text);
+ }
+ input.oninput=update;
+ $('#markReset').onclick=()=>{input.value='';update();input.focus()};
+ $('#markCancel').onclick=()=>aux.close();
+ $('#markForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!saveWatermarkText(doc,input.value)){
+   const error=$('#markError');
+   error.hidden=false;
+   error.textContent='無法儲存浮水印，請確認瀏覽器允許儲存網站資料且有足夠空間。';
+   return;
+  }
+  aux.close();
+ };
+ aux.addEventListener('close',()=>{
+  const anchor=$('#exportB');
+  if(aux.open||anchor.disabled||D().id!==doc.id)return;
+  exportPop(anchor);
+  $('#editWatermark',pop).focus();
+ },{once:true});
+ update();input.focus();input.select();
+}
 const safeName=s=>String(s).replace(/[^\p{L}\p{N} ._-]+/gu,' ').trim()||'network';
 // Use the same 360 × 200 tile for the vector pattern, slide text and Excel images.
 const markColor='475569',markAngle=30,markOpacity=0.14;
@@ -5315,13 +5443,13 @@ function watermarkSheets(book,name){
 function captureTopology(includeSVG=false){
  const keepSel=S.sel,keepHover=S.hover,stage=$('#stage'),rack=S.mode==='rack';
  try{
-  S.sel=new Set();S.hover=null;
+  exportingTopology=true;S.sel=new Set();S.hover=null;
   if(rack)stage.classList.add('measuring');
   renderTopology();
   if(includeSVG)$$('[data-h="rt-scroll"],[data-h="ip-scroll"]',world).forEach(el=>el.remove());
   return {bb:world.getBBox(),inner:includeSVG?world.innerHTML:''};
  }finally{
-  S.sel=keepSel;S.hover=keepHover;
+  exportingTopology=false;S.sel=keepSel;S.hover=keepHover;
   if(rack)stage.classList.remove('measuring');else renderTopology();
  }
 }
@@ -7395,7 +7523,7 @@ document.addEventListener('keydown',e=>{
  if(inField){if(e.key==='Escape')e.target.blur();return}
  if(mod&&!e.shiftKey&&!e.altKey&&!e.isComposing&&/^[cv]$/i.test(e.key)){nodeClipboard(e,e.key.toLowerCase());return}
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSel();return}
- if(e.key==='Escape'){S.sel.clear();S.armed=null;S.pendingLink=null;$$('.pi').forEach(p=>p.classList.remove('armed'));closePop();renderWorld();renderInsp();return}
+ if(e.key==='Escape'){tracePair=null;S.sel.clear();S.armed=null;S.pendingLink=null;$$('.pi').forEach(p=>p.classList.remove('armed'));closePop();renderWorld();renderInsp();return}
  if(e.key==='/'){e.preventDefault();if(S.cmdOn===false)setCmdShow(true);$('#cmdIn').focus();return}
  if(e.key==='+'||e.key==='='){zoomCenter(1.25);return}
  if(e.key==='-'||e.key==='_'){zoomCenter(0.8);return}
@@ -7404,7 +7532,7 @@ document.addEventListener('keydown',e=>{
  const map=S.mode==='disc'?{v:'select',n:'pin',p:'pen',h:'hl',l:'laser',e:'erase'}:{v:'select',l:'link',p:'pen',e:'erase',z:'zone',t:'text'};if(!mod&&map[e.key.toLowerCase()])setTool(map[e.key.toLowerCase()]);
 });
 function layoutVars(){const r=$('#stage').getBoundingClientRect();root.style.setProperty('--stgr',Math.max(0,innerWidth-r.right)+'px');$('#app').classList.toggle('inspR',innerWidth-r.right>40);root.style.setProperty('--toph',r.top+'px');root.style.setProperty('--both',(innerHeight-r.bottom)+'px')}
-addEventListener('resize',()=>{layoutVars();applyView()});layoutVars();try{new ResizeObserver(()=>layoutVars()).observe($('#stage'))}catch(_){}
+addEventListener('resize',()=>{layoutVars();applyView()});layoutVars();try{new ResizeObserver(()=>{layoutVars();updateMapWindow()}).observe($('#stage'))}catch(_){}
 
 /* ---------- sample ---------- */
 function sample(){
@@ -7571,6 +7699,8 @@ function roomLocate({kind,id,rack}){
  const discussion=kind==='pins'||kind==='marks';
  if(S.mode==='rack')S.fitOnExit=false;
  if(S.mode==='rack'||(discussion&&S.mode!=='disc'))setMode(discussion?'disc':'draw');
+ const target=kind==='pins'&&o.target?byId(o.target):o;
+ if(target)revealDevices(target.members||[target.id,target.a,target.b]);
  S.armed=null;S.sel=new Set(kind==='groups'?visibleMembers(o):[id]);setTool('select');
  if(kind==='pins'&&o.noPos){showPanel(true);return}
  if(narrow())showPanel(false);
@@ -7615,7 +7745,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.36');
+  liveModule??=import('./live/client.mjs?v=1.2.37');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
@@ -7631,6 +7761,338 @@ async function openLive(boot=false){
 }
 $('#shareB').onclick=()=>{closePop();showMore(false);openLive()};
 window.addEventListener('hashchange',()=>{if(/^#(live|view)=/.test(location.hash)&&!live?.active)openLive(true)});
+
+/* ---------- 拓撲工具：只走可見連線，保留實際介面與方向 ---------- */
+function shortestPath(d,start,end){
+ const adj=new Map(d.nodes.map(n=>[n.id,[]]));
+ if(!adj.has(start)||!adj.has(end)||start===end)return null;
+ for(const l of d.links){
+  if(!adj.has(l.a)||!adj.has(l.b))continue;
+  adj.get(l.a).push({to:l.b,link:l});
+  adj.get(l.b).push({to:l.a,link:l});
+ }
+ const queue=[start],parents=new Map([[start,null]]);
+ for(let i=0;i<queue.length&&!parents.has(end);i++){
+  const from=queue[i];
+  for(const {to,link} of adj.get(from)){
+   if(parents.has(to))continue;
+   parents.set(to,{from,to,link});queue.push(to);
+  }
+ }
+ if(!parents.has(end))return null;
+ const hops=[];
+ for(let id=end;id!==start;){
+  const hop=parents.get(id);
+  hops.push(hop);id=hop.from;
+ }
+ return hops.reverse();
+}
+const alignLabels={left:'靠左',centerX:'垂直置中',right:'靠右',top:'靠上',centerY:'水平置中',bottom:'靠下',spaceX:'水平等距',spaceY:'垂直等距'};
+function alignmentPlan(nodes,mode){
+ const spacing=mode==='spaceX'||mode==='spaceY';
+ if(nodes.length<(spacing?3:2)||!Object.hasOwn(alignLabels,mode))return [];
+ const axis=['left','right','centerX','spaceX'].includes(mode)?'x':'y';
+ const order=[...nodes].sort((a,b)=>a[axis]-b[axis]);
+ const lo=order[0][axis],hi=order.at(-1)[axis];
+ const mid=order.reduce((sum,n)=>sum+n[axis],0)/order.length;
+ const pos=['left','top'].includes(mode)?lo:['right','bottom'].includes(mode)?hi:Math.round(mid);
+ return order.map((node,i)=>({node,axis,value:spacing?lo+(hi-lo)*i/(order.length-1):pos}))
+  .filter(({node,value},i)=>node[axis]!==value&&(!spacing||i>0&&i<order.length-1));
+}
+// Folding is a view projection. Never replace the saved endpoints or HA/stack membership.
+const foldInfo=Symbol('display groups');
+function foldTopology(d,groups,reveal){
+ if(!groups.some(g=>g.closed))return d;
+ const folded=[],owners=new Map(),byNode=new Map(d.nodes.map(n=>[n.id,n]));
+ for(const g of groups){
+  if(!g.closed)continue;
+  const members=g.members.map(id=>byNode.get(id)).filter(Boolean);
+  if(members.length<2||members.some(n=>owners.has(n.id)||reveal?.has(n.id)))continue;
+  const center=k=>Math.round(members.reduce((s,n)=>s+n[k],0)/members.length);
+  const proxy={id:g.id,name:g.name,x:center('x'),y:center('y'),count:members.length};
+  folded.push(proxy);
+  for(const n of members)owners.set(n.id,proxy);
+ }
+ if(!folded.length)return d;
+ const nodes=d.nodes.filter(n=>!owners.has(n.id));
+ const positions=[...nodes];
+ for(const p of folded){
+  while(positions.some(n=>Math.abs(n.x-p.x)<110&&Math.abs(n.y-p.y)<84))p.y+=90;
+  positions.push(p);
+ }
+ const bundles=new Map(),links=d.links.filter(l=>{
+  if(!owners.has(l.a)&&!owners.has(l.b))return true;
+  const a=owners.get(l.a)||byNode.get(l.a),b=owners.get(l.b)||byNode.get(l.b);
+  if(a&&b&&a!==b){
+   const key=JSON.stringify([a.id,b.id].sort());
+   if(!bundles.has(key))bundles.set(key,{a,b,count:0});
+   bundles.get(key).count++;
+  }
+  return false;
+ });
+ const visible=ids=>ids.filter(id=>!owners.has(id));
+ const remaining=d.groups.map(g=>({...g,members:visible(g.members)})).filter(g=>g.members.length>1);
+ const hidden=new Set(owners.keys());
+ for(const l of d.links)if(owners.has(l.a)||owners.has(l.b))hidden.add(l.id);
+ const disc={...d.disc,pins:d.disc.pins.filter(p=>!hidden.has(p.target))};
+ return {...d,nodes,links,groups:remaining,disc,[foldInfo]:{folded,bundles:[...bundles.values()],hidden}};
+}
+function mapTransform(points){
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+ for(const p of points){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+ if(!points.length)return {x:100,y:64,k:.1};
+ const k=Math.min(180/(x1-x0+120),108/(y1-y0+120));
+ return {x:100-(x1+x0)*k/2,y:64-(y1+y0)*k/2,k};
+}
+function mapView(m,x,y,width,height,k){
+ return {k,x:width/2-(x-m.x)*k/m.k,y:height/2-(y-m.y)*k/m.k};
+}
+
+// Per-diagram view preferences stay out of exported diagrams and shared changes.
+let topoKey='',folds=[],tracePair=null,exportingTopology=false,canvasView=null;
+function topologyPrefs(){
+ const key='nds:folds:'+D().id;
+ if(topoKey===key)return;
+ topoKey=key;tracePair=null;folds=[];
+ try{
+  const data=JSON.parse(LS.get(key)||'[]');
+  if(Array.isArray(data))folds=data.filter(g=>g&&typeof g.id==='string'&&typeof g.name==='string'&&Array.isArray(g.members));
+ }catch{}
+}
+function saveFolds(){
+ if(!LS.set(topoKey,JSON.stringify(folds)))toast('瀏覽器空間不足，這次群組設定只保留到關閉網頁');
+ S.sel.clear();S.pendingLink=null;S.hover=null;S.armed=null;
+ renderWorld();renderInsp();
+}
+function revealDevices(ids){
+ let dirty=false;
+ for(const group of folds){
+  if(group.closed&&group.members.some(id=>ids.includes(id))){group.closed=false;dirty=true}
+ }
+ if(dirty)saveFolds();
+}
+function unfold(id){
+ const g=folds.find(g=>g.id===id);
+ if(g){g.closed=false;saveFolds()}
+}
+function selectedDevices(){
+ if(!S.sel.size)return [];
+ const byNode=new Map((canvasView||visibleTopology()).nodes.map(n=>[n.id,n]));
+ return [...S.sel].map(id=>byNode.get(id)).filter(Boolean);
+}
+function foldDialog(){
+ const d=visibleTopology(),selected=selectedDevices(),all=new Map(D().nodes.map(n=>[n.id,n]));
+ const exists=ids=>ids.filter(id=>all.has(id));
+ const groups=folds.filter(g=>exists(g.members).length>=2);
+ const taken=new Set(groups.flatMap(g=>g.members));
+ const candidates=d.nodes.filter(n=>!taken.has(n.id));
+ const initial=new Set(selected.map(n=>n.id)),tags=tagCounts({nodes:candidates});
+ showAux('設備群組',`<p class="hint">勾選至少兩台設備。收合後會合併對外連線，點群組即可展開。群組僅記在此瀏覽器，匯出時會展開。</p>
+ <div id="foldRows">${groups.map(g=>`<div class="topo-row"><b>${esc(g.name)}</b> · ${exists(g.members).length} 台
+ <div class="acts"><button class="btn sm" data-fold-toggle="${esc(g.id)}">${g.closed?'展開':'收合'}</button><button class="btn sm warn" data-fold-remove="${esc(g.id)}">解散群組</button></div></div>`).join('')}</div>
+ <h3>建立群組</h3>
+ <form id="foldForm">
+ <input class="in" aria-label="群組名稱" id="foldName" maxlength="36" placeholder="群組名稱，例如 台北機房" required>
+ <div class="hint">僅列出未加入其他顯示群組的可見設備，原有 HA 與堆疊設定會保留。</div>
+ <div class="acts"><select class="sel" id="foldTag" aria-label="依 TAG 批次選取" style="flex:1;min-width:100px">
+ <option value="">依 TAG 批次選取</option><option value="all">全選</option><option value="none">全不選</option>
+ ${tags.map(([tag,count],i)=>`<option value="${i}">${esc(tag||'未加 TAG')} · ${count} 台</option>`).join('')}</select></div>
+ <div style="max-height:28vh;overflow:auto">${candidates.map(n=>`<label class="chk mi"><input type="checkbox" value="${esc(n.id)}" ${initial.has(n.id)?'checked':''}>${esc(n.name)}</label>`).join('')}</div>
+ <div class="acts"><button id="foldSubmit" class="btn pri">建立並收合</button><span class="hint" id="foldStatus"></span></div></form>`);
+ const form=$('#foldForm'),name=$('#foldName');
+ const boxes=[...form.querySelectorAll('input[type=checkbox]')];
+ const members=()=>boxes.filter(el=>el.checked).map(el=>el.value);
+ $('#foldTag').onchange=e=>{
+  const choice=e.target.value;if(!choice)return;
+  const tag=tags[choice]?.[0];
+  boxes.forEach((el,i)=>el.checked=choice==='all'||tagKeys(candidates[i]).includes(tag));
+  if(tag&&!name.value)name.value=tag.slice(0,36);
+  e.target.value='';update();
+ };
+ const update=()=>{
+  const count=members().length;
+  $('#foldStatus').textContent='已選 '+count+' 台';
+  $('#foldSubmit').disabled=count<2||!name.value.trim();
+ };
+ form.oninput=update;update();
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const ids=members();
+  if(ids.length<2||!name.value.trim())return;
+  folds.push({id:uid('fold'),name:name.value.trim(),members:ids,closed:true});
+  tracePair=null;aux.close();saveFolds();fit();
+ };
+ $('#foldRows').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const g=groups.find(g=>g.id===(b.dataset.foldToggle||b.dataset.foldRemove));if(!g)return;
+  if(b.dataset.foldRemove)folds=folds.filter(item=>item!==g);
+  else{g.closed=!g.closed;if(g.closed)tracePair=null}
+  aux.close();saveFolds();fit();
+ };
+ if(selected.length>=2)name.focus();
+}
+function foldLines(d){
+ return (d[foldInfo]?.bundles||[]).map(({a,b,count})=>`<g pointer-events="none" stroke="var(--mute)"><path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke-width="3"/>
+ ${count>1?`<text class="halo" x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-6}" fill="var(--ink)" text-anchor="middle" font-size="14">×${count}</text>`:''}</g>`).join('');
+}
+function foldCards(d){
+ return (d[foldInfo]?.folded||[]).map(g=>`<g transform="translate(${g.x},${g.y})" class="fold-device" data-fold="${esc(g.id)}" tabindex="0" role="button" aria-label="展開 ${esc(g.name)}">
+ <title>${esc(g.name)} · ${g.count} 台，點一下展開</title><rect x="-42" y="-31" rx="9" width="92" height="52"/><rect x="-48" y="-25" rx="9" width="92" height="52"/>
+ <text x="-2" y="-4">${esc(g.name.length>6?g.name.slice(0,5)+'…':g.name)}</text>
+ <text x="-2" y="16" style="fill:var(--accent)">⊞ ${g.count} 台</text></g>`).join('');
+}
+
+function pathDialog(){
+ const d=visibleTopology(),devices=new Map(d.nodes.map(n=>[n.id,n]));
+ const pair=tracePair||selectedDevices().map(n=>n.id);
+ const options=i=>'<option value="">請選擇設備</option>'+d.nodes.map(n=>`<option value="${esc(n.id)}" ${n.id===pair[i]?'selected':''}>${esc(n.name)}</option>`).join('');
+ showAux('網路路徑追蹤',`<p class="hint">依 TAG 篩選後的雙向接線找出連線數最少的一條路徑。包含 HA、堆疊與備援線，不判斷 VLAN、路由、設備狀態或防火牆規則。</p>
+ <div class="topo-pair"><label>起點<select class="in" id="pathFrom">${options(0)}</select></label>
+ <label>終點<select class="in" id="pathTo">${options(1)}</select></label></div>
+ <div class="acts"><button id="pathShow" class="btn pri">在圖上標示</button><button id="pathSwap" class="btn">交換起終點</button></div>
+ <div id="pathResult" aria-live="polite" style="margin-top:14px"></div>`);
+ const start=$('#pathFrom'),end=$('#pathTo'),show=$('#pathShow'),result=$('#pathResult');
+ function update(){
+  const a=start.value,b=end.value,hops=shortestPath(d,a,b);
+  show.disabled=!hops;
+  if(!hops){
+   result.textContent=!a||!b?'請選擇起點和終點。':a===b?'請選擇不同的設備。':'找不到連接路徑，請檢查接線或 TAG 篩選。';
+   return;
+  }
+  result.innerHTML=`<b>${hops.length+1} 台設備 · ${hops.length} 段連線</b>`+hops.map(({from,to,link:l},i)=>{
+   const [outPort,inPort]=l.a===from?[l.ai,l.bi]:[l.bi,l.ai];
+   return `<div class="topo-row">${i+1}. ${esc(devices.get(from).name)} <small>${esc(outPort||'')}</small> → ${esc(devices.get(to).name)} <small>${esc(inPort||'')} · ${esc(midText(l)||l.kind)}</small></div>`;
+  }).join('');
+ }
+ start.onchange=end.onchange=update;update();
+ $('#pathSwap').onclick=()=>{[start.value,end.value]=[end.value,start.value];update()};
+ show.onclick=()=>{
+  const hops=shortestPath(visibleTopology(),start.value,end.value);
+  if(!hops)return toast('圖面已更新，請重新選擇路徑');
+  tracePair=[start.value,end.value];aux.close();S.sel.clear();S.armed=null;live?.stopFollowing();setTool('select');
+  const nodes=[start.value,...hops.map(h=>h.to)].map(nodeBy);
+  const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const w=cv.clientWidth,top=$('#canvasActions').offsetTop+$('#canvasActions').offsetHeight+12;
+  const bottom=Math.min(cv.clientHeight*.5,Math.max($('#legend').offsetHeight+20,mapInset(),72));
+  const h=Math.max(100,cv.clientHeight-top-bottom);
+  const k=clamp(Math.min((w-40)/(x1-x0+160),h/(y1-y0+180)),.15,1.4);
+  S.view={k,x:w/2-(x0+x1)*k/2,y:top+h/2-(y0+y1)*k/2};applyView();
+ };
+}
+function markPath(hops){
+ const ids=[hops[0].from,...hops.map(h=>h.to)];
+ const keep=new Set([...ids,...hops.map(h=>h.link.id)]);
+ for(const el of world.children){
+  if(el.dataset.k==='node'||el.dataset.k==='link')el.classList.add(keep.has(el.dataset.id)?'path-lit':'trace-dim');
+  else if(el.matches('.fold-device,.bond-ring,.bond-label,.hagrp'))el.classList.add('trace-dim');
+ }
+ const nodes=new Map(canvasView.nodes.map(n=>[n.id,n]));
+ world.insertAdjacentHTML('beforeend',ids.map((id,i)=>{
+  const n=nodes.get(id);
+  return `<g transform="translate(${n.x+26},${n.y-26})" pointer-events="none"><circle class="path-step" r="12"/><text y="4" font-size="12" font-weight="700" text-anchor="middle" fill="var(--accent-ink)">${i+1}</text></g>`;
+ }).join(''));
+}
+function alignDialog(){
+ const ns=selectedDevices();
+ if(live?.readonly||S.mode!=='draw'||ns.length<2)return;
+ if(S.lockNodes)return toast('設備位置已鎖定，請在「顯示 → 畫布與操作」解除鎖定');
+ const buttons=keys=>keys.map(key=>`<button class="btn" data-align="${key}" ${key.startsWith('space')&&ns.length<3?'disabled':''}>${alignLabels[key]}</button>`).join('');
+ showAux('設備對齊工具',`<div id="alignTools"><p class="hint">已選 ${ns.length} 台設備。水平置中會排成一列，垂直置中會排成一欄。</p>
+ <div class="align-grid">${buttons(['left','centerX','right','top','centerY','bottom'])}</div>
+ <b>等距排列</b><div class="hint">選取至少三台，固定兩端設備，平均分配中間的間距。</div>
+ <div class="topo-pair">${buttons(['spaceX','spaceY'])}</div></div>`);
+ $('#alignTools').onclick=e=>{
+  const b=e.target.closest('[data-align]');if(!b||S.lockNodes||live?.readonly||S.mode!=='draw')return;
+  const plan=alignmentPlan(selectedDevices(),b.dataset.align);
+  aux.close();
+  if(!plan.length)return toast('目前不需要調整位置');
+  pushUndo();
+  for(const {node,axis,value} of plan)node[axis]=value;
+  changed();
+ };
+}
+function canvasTools(hops){
+ const bar=$('#canvasActions'),ns=selectedDevices();
+ let html='';
+ if(hops)html=`<button class="btn sm" data-topo="path">${esc(nodeBy(tracePair[0]).name)} → ${esc(nodeBy(tracePair[1]).name)} · ${hops.length} 段</button><button class="btn sm" data-topo="clear">結束追蹤</button>`;
+ else if(ns.length>=2&&S.mode==='draw'&&S.tool==='select'&&!live?.readonly){
+  html=`<span>${ns.length} 台</span><button class="btn sm" data-topo="align">對齊排列</button><button class="btn sm" data-topo="fold">設備群組</button>${ns.length===2?'<button class="btn sm" data-topo="path">追蹤路徑</button>':''}`;
+ }
+ bar.hidden=!html;bar.innerHTML=html;
+}
+function canvasAction(action){
+ if(action==='align')alignDialog();
+ if(action==='fold')foldDialog();
+ if(action==='path')pathDialog();
+ if(action==='clear'){tracePair=null;renderWorld();renderInsp()}
+}
+for(const parent of [$('#canvasActions'),insp])parent.addEventListener('click',e=>canvasAction(e.target.closest('[data-topo]')?.dataset.topo));
+cv.addEventListener('keydown',e=>{
+ if(e.target.dataset.fold&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();unfold(e.target.dataset.fold);fit()}
+});
+
+/* ---------- 小地圖：移動視角時只更新視窗框 ---------- */
+const miniMap=$('#miniMap'),mapToggle=$('#mapToggle');
+let mapMatrix=null,mapPointer=null;
+function drawMap(d,hops){
+ if(miniMap.hasAttribute('hidden'))return;
+ const points=d.nodes.concat(d[foldInfo]?.folded||[]);
+ const m=mapMatrix=mapTransform(points),xy=n=>[m.x+n.x*m.k,m.y+n.y*m.k];
+ const nodes=new Map(points.map(n=>[n.id,n]));
+ const path=new Set(hops?.flatMap(h=>[h.from,h.to,h.link.id]));
+ const line=(a,b)=>a&&b?'M'+xy(a)+'L'+xy(b):'';
+ let lines='',lit='';
+ for(const l of d.links){
+  const seg=line(nodes.get(l.a),nodes.get(l.b));
+  if(path.has(l.id))lit+=seg;else lines+=seg;
+ }
+ for(const {a,b} of d[foldInfo]?.bundles||[])lines+=line(a,b);
+ $('#mapGraph').innerHTML=`<path fill="none" stroke="var(--mute)" opacity=".5" d="${lines}"/><path fill="none" stroke="currentColor" stroke-width="2" d="${lit}"/>`+points.map(n=>{
+  const [x,y]=xy(n),active=path.has(n.id)||S.sel.has(n.id);
+  return `<circle cx="${x}" cy="${y}" r="${active||n.count?3.5:2}" fill="${active||n.count?'currentColor':'var(--ink)'}"><title>${esc(n.name)}</title></circle>`;
+ }).join('');
+ updateMapWindow();
+}
+function mapInset(){
+ return miniMap.hasAttribute('hidden')?0:Math.min(cv.clientHeight*.48,cv.getBoundingClientRect().bottom-miniMap.getBoundingClientRect().top+12);
+}
+function updateMapWindow(){
+ const m=mapMatrix;if(!m||miniMap.hasAttribute('hidden'))return;
+ const rect=$('#mapWindow'),v=S.view,k=m.k/v.k;
+ const x=m.x-v.x*k,y=m.y-v.y*k;
+ const w=Math.max(3,cv.clientWidth*k),h=Math.max(3,cv.clientHeight*k);
+ const left=clamp(x,1,196),top=clamp(y,1,124);
+ rect.setAttribute('x',left);rect.setAttribute('y',top);
+ rect.setAttribute('width',clamp(x+w-left,3,199-left));
+ rect.setAttribute('height',clamp(y+h-top,3,127-top));
+}
+function mapEnabled(on){
+ miniMap.toggleAttribute('hidden',!on);
+ mapToggle.setAttribute('aria-pressed',String(on));
+}
+mapEnabled(LS.get('nds:miniMap')==='1');
+mapToggle.onclick=()=>{
+ const on=miniMap.hasAttribute('hidden');mapEnabled(on);LS.set('nds:miniMap',on?'1':'0');
+ if(on)renderWorld();
+};
+function mapPan(e){
+ if(mapPointer!==e.pointerId||!mapMatrix)return;
+ const r=miniMap.getBoundingClientRect();
+ S.view=mapView(mapMatrix,clamp((e.clientX-r.left)*200/r.width,0,200),clamp((e.clientY-r.top)*128/r.height,0,128),cv.clientWidth,cv.clientHeight,S.view.k);
+ applyView();
+}
+miniMap.onpointerdown=e=>{
+ if(e.button!==0||mapPointer!=null)return;
+ e.preventDefault();live?.stopFollowing();mapPointer=e.pointerId;miniMap.setPointerCapture(e.pointerId);mapPan(e);
+};
+miniMap.onpointermove=mapPan;
+miniMap.onlostpointercapture=()=>{mapPointer=null};
+miniMap.onkeydown=e=>{
+ const move={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+ if(!move)return;
+ live?.stopFollowing();e.preventDefault();e.stopPropagation();S.view.x+=move[0]*cv.clientWidth/4;S.view.y+=move[1]*cv.clientHeight/4;applyView();
+};
 
 /* ---------- boot ---------- */
 try{TPL=JSON.parse(LS.get('nds:tpl')||'[]')}catch(e){TPL=[]}

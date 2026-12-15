@@ -10,6 +10,7 @@ function section(start,end){
 }
 function exportsFor(doc,LS=new Map(),document={}){
   const handlers={};
+  LS.del=k=>LS.delete(k);
   const pop={addEventListener:(type,fn)=>handlers[type]=fn};
   const api=Function('D','LS','pop','document',[
     section('const esc=', 'let _u='),
@@ -20,7 +21,7 @@ function exportsFor(doc,LS=new Map(),document={}){
     "const F_UI='sans-serif',tw=s=>Array.from(s).length*24,SVGCSS='',PAL={light:{bg:'#fff'}};",
     "const captureTopology=()=>({bb:{x:-300,y:20,width:1000,height:550},inner:'<g id=\"world\"/>'});",
     "const legendSVG=()=>({h:0,s:''});",
-    'return {exportSVG,watermarkSlides,watermarkSheets,watermarkTile,exportMark};'
+    'return {exportSVG,watermarkSlides,watermarkSheets,watermarkTile,exportMark,saveWatermarkText,customWatermark};'
   ].join('\n'))(()=>doc,LS,pop,document);
   return {...api,toggle:checked=>handlers.change({target:{id:'exportWatermark',checked}})};
 }
@@ -40,6 +41,31 @@ test('image watermark is opt-in, reflects renames and persists outside the diagr
   assert.match(exportsFor(doc,ls).exportSVG().s,/分點/);
   api.toggle(false);
   assert.deepEqual(exportsFor(doc,ls).exportSVG(),plain);
+});
+
+test('watermark text is local to one diagram and follows its name again after reset',()=>{
+  const a={id:'a',name:'總部'},b={id:'b',name:'分點'},ls=new Map();
+  const api=exportsFor(a,ls);
+  assert.equal(api.saveWatermarkText(a,'  機密 & <QA>  '),true);
+  assert.equal(api.exportMark(a),'');
+  api.toggle(true);
+  const reloaded=exportsFor(a,ls);
+  assert.equal(reloaded.exportMark(a),'機密 & <QA>');
+  assert.equal(reloaded.exportMark(b),'分點');
+  assert.match(reloaded.exportSVG().s,/機密 &amp; &lt;QA&gt;/);
+  assert.deepEqual(a,{id:'a',name:'總部'});
+  a.name='新總部';
+  assert.equal(reloaded.exportMark(a),'機密 & <QA>');
+  assert.equal(reloaded.saveWatermarkText(a,'  '),true);
+  assert.equal(reloaded.customWatermark(a),'');
+  assert.equal(exportsFor(a,ls).exportMark(a),'新總部');
+});
+
+test('watermark editor reports when browser storage rejects a change',()=>{
+  const doc={id:'a',name:'Office'},ls=new Map(),api=exportsFor(doc,ls);
+  ls.set=()=>false;
+  assert.equal(api.saveWatermarkText(doc,'Draft'),false);
+  assert.equal(api.customWatermark(doc),'');
 });
 
 test('long names wrap without splitting surrogate pairs, blank names have a fallback',()=>{

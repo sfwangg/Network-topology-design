@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.36
+# 網路架構速繪 v1.2.37
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.36](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.37](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -56,13 +56,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.36#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.37#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -262,9 +262,18 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 圖片及 PowerPoint 的拓撲圖沿用 TAG 篩選。PowerPoint 的機櫃圖與明細、Excel、JSON 仍包含所有設備。
 
+### 拓撲工具
+
+- **網路路徑追蹤**　點「設備篩選」→「網路路徑追蹤」，選擇起點與終點，查看逐段介面並按「在圖上標示」。也能按住 Shift 依序選兩台，點「追蹤路徑」。只沿 TAG 篩選後的雙向接線尋找連線數最少的一條路徑，包含 HA、堆疊與備援，不推算實際封包轉送。
+- **對齊排列**　在繪圖模式按 Shift 點選或拖框選取多台設備。可靠左、靠右、靠上、靠下或置中對齊。三台以上可固定兩端，水平或垂直等距排列。一次操作可一次復原。
+- **小地圖**　點右下角縮放列左側的地圖圖示開關，點選或拖曳可移動畫面。小地圖取得焦點後也可用方向鍵移動。預設關閉，瀏覽器會記住選擇。
+- **設備群組**　點「設備篩選」→「設備群組」，可按 TAG 批次勾選或手動選取至少兩台。命名後按「建立並收合」。群組只顯示對外接線，重複的接線以數量表示。點群組可展開，在原選單可再次收合或解散。群組只存於這台瀏覽器，依圖面記錄。匯出會展開群組，保留既有的 TAG 篩選規則。
+
 ### 匯出浮水印
 
-在「匯出」勾選「匯出時加上浮水印」，即可在 PNG、SVG、PowerPoint 每張投影片及 Excel 各工作表的資料範圍內，用淡色重複斜印目前的圖面名稱。開關預設關閉，瀏覽器會記住選擇。浮水印不會出現在編輯畫布或 JSON 備份。PowerPoint 與 Excel 的浮水印可移除。
+在「匯出」選單最下方勾選「匯出時加上浮水印」，即可在 PNG、SVG、PowerPoint 每張投影片及 Excel 各工作表的資料範圍內，用淡色重複斜印目前的圖面名稱。點右側的「編輯浮水印」可自訂文字並即時預覽。按「使用圖面名稱」再儲存，即可恢復跟隨圖面名稱。
+
+開關預設關閉，瀏覽器會記住選擇。自訂文字僅保存在此瀏覽器，依圖面分開記錄。浮水印不會出現在編輯畫布或 JSON 備份。PowerPoint 與 Excel 的浮水印可移除。
 
 ### 匯出機櫃圖與設備清單
 

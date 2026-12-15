@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.36｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.36 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.37｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.37 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.36</span></h1>
+      <h1>使用說明 <span>v1.2.37</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -122,6 +122,14 @@
       <h2><span>02</span>新增設備與連線</h2>
       <p>要找現有設備，點眼睛圖示左側的漏斗「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出未被 TAG 隱藏的設備。</p>
       <p>在「顯示」→「連線與介面」勾選「突顯選取設備的直接連線」後，選取一台設備即可淡化不相關的設備與線路。常用的顯示設定可在「顯示」→「顯示範本」命名保存，方便日後切換。</p>
+      <details>
+        <summary>找路徑、對齊設備、使用小地圖與收合群組</summary>
+        <p><b>追蹤路徑</b>　點「設備篩選」→「網路路徑追蹤」，選好起點和終點後，確認每段的兩端介面，按「在圖上標示」。數字表示沿途的設備順序。點上方路徑可再看明細，按「結束追蹤」回到原圖。</p>
+        <p>追蹤只看 TAG 篩選後的接線，會暫時展開沿途的群組。每條線都視為雙向，包含 HA、堆疊與備援線。系統只標示連線數最少的一條路徑，無法據此判斷實際封包能否通過。</p>
+        <p><b>對齊排列</b>　在繪圖模式用「選取」工具，按住 Shift 逐台點選或拖框，再按「對齊排列」。選三台以上可等距排列，最外側兩台保持不動。位置不合適時，按一次「復原」即可。</p>
+        <p><b>小地圖</b>　按右下角縮放列的地圖圖示，藍框表示目前視野。點選或拖曳小地圖移到目標區域，再按一次圖示就能關閉。</p>
+        <p><b>設備群組</b>　點「設備篩選」→「設備群組」，可用 TAG 批次勾選，或自行勾選兩台以上，輸入名稱後按「建立並收合」。對外連線旁的 ×2 代表兩條線。點群組即可展開，回原選單可再次收合或解散。群組設定只存在這台瀏覽器，不更動 HA、堆疊或設備位置，匯出時會展開。</p>
+      </details>
       <p>接著把一台無線基地台接到 SW1。這次直接在畫布上操作。</p>
       <ol>
         <li>在左側設備列展開「其他」，點「Wi-Fi AP」，再點 SW1 右邊的空白處，畫面會出現 <b>AP1</b>。手機上的設備列在畫布下方，可左右滑動。</li>
@@ -477,7 +485,8 @@
 </figure>
       </div>
       <h3>匯出時加上浮水印</h3>
-      <p>在上方「匯出」選單勾選「匯出時加上浮水印」，確認下方顯示的圖面名稱，再選擇檔案格式。PNG、SVG、PowerPoint 每張投影片及 Excel 每張工作表的資料區都會重複斜印圖面名稱。要更改文字，請先修改左上角的圖面名稱。</p>
+      <p>在「匯出」選單最下方勾選「匯出時加上浮水印」，再選擇檔案格式。PNG、SVG、PowerPoint 每張投影片及 Excel 每張工作表的資料區都會重複斜印圖面名稱。</p>
+      <p>點開關右側的「編輯浮水印」，輸入自訂文字，確認預覽後按「儲存」。文字只保存在此瀏覽器，僅用於目前這張圖。按「使用圖面名稱」再儲存，浮水印就會隨圖面改名。編輯文字不會改變開關狀態。</p>
       <p>開關預設關閉，瀏覽器會記住選擇。編輯畫布與 JSON 備份不受影響。PowerPoint 的文字與 Excel 的圖片浮水印都可以移除。</p>
       <h3>匯出機櫃圖</h3>
       <p>PowerPoint 每座機櫃占一張投影片，正背面並排。即使畫面選「精簡」，簡報仍會逐層顯示 U42 到 U1，包含所有空位。若設備放在 U43 以上，會從最高層位開始，在同一張投影片顯示整櫃。</p>
@@ -769,7 +778,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.36 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.37 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
