@@ -243,7 +243,47 @@ test('published links have an absolute lifetime even across updates and eviction
     assert.ok(h.empty());
   }
 });
-test('viewers cannot modify, revoke or join as meeting participants, owner can revoke immediately',async()=>{
+test('only an admitted viewer can explicitly end a share without an edit password',async()=>{
+  for(const locked of [false,true]){
+    const h=harness(),owner=h.connect(true),data=capture(sample()),proof='d'.repeat(48);
+    owner.post({type:locked?'publishLocked':'publish',key,ticket,proof,data});
+    const end={type:'revokeView',confirm:true};
+    const stranger=h.connect();
+    if(locked)stranger.post({type:'watch',ticket});
+    await stranger.post(end);
+    assert.equal(h.empty(),false);
+    const unconfirmed=h.connect();
+    unconfirmed.post({type:'watch',ticket,proof});
+    await unconfirmed.post({type:'revokeView',confirm:false});
+    assert.equal(h.empty(),false);
+    const a=h.connect(),b=h.connect();
+    for(const ws of [a,b])ws.post({type:'watch',ticket,proof});
+    h.reload();
+    await a.post(end);
+    assert.ok(h.empty());
+    for(const ws of [owner,a,b])assert.equal(ws.last('closed').reason,'expired');
+  }
+});
+test('direct viewer termination checks edit password without granting edit access',async()=>{
+  const h=harness(),owner=h.connect(true),data=capture(sample()),editProof='c'.repeat(48);
+  owner.post({type:'publishEditable',key,ticket,editProof,data});
+  const viewer=h.connect(),other=h.connect();
+  for(const ws of [viewer,other])ws.post({type:'watch',ticket});
+  const end={type:'revokeView',confirm:true};
+  await viewer.post({...end,proof:ticket});
+  assert.ok(viewer.last('revokeDenied'));
+  assert.equal(h.empty(),false);
+  other.post({type:'unlockEdit',proof:ticket});
+  other.post(end);
+  other.post(end);
+  assert.equal(other.last('closed').reason,'rate');
+  assert.equal(h.empty(),false);
+  await viewer.post({...end,proof:editProof});
+  assert.equal(viewer.last('editGranted'),undefined);
+  assert.equal(owner.last('closed').reason,'expired');
+  assert.ok(h.empty());
+});
+test('viewers cannot modify, use publisher commands or join as meeting participants, owner can revoke immediately',async()=>{
   const h=harness(),owner=publish(h);
   const viewer=h.connect();viewer.post({type:'watch',ticket});
   const data=capture(sample());data.info.name='forged';

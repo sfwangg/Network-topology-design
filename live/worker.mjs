@@ -193,8 +193,8 @@ export class DiagramRoom {
     else this.sync(ws,u);
     this.members();
   }
-  // Published diagrams have their own protocol. A viewing ticket never
-  // authorizes writes, meeting admission, history requests or revocation.
+  // A viewing ticket alone cannot write or end a share. Only admitted viewers
+  // can confirm termination, with a separate edit proof when configured.
   watchers(except){
     return this.ctx.getWebSockets().filter(s=>s!==except&&s.readyState===1&&s.deserializeAttachment()?.watching);
   }
@@ -229,14 +229,18 @@ export class DiagramRoom {
     }
     if(!r?.shared)return stop(ws,'expired');
     const snapshot=()=>send(ws,{type:'snapshot',until:r.until,data:r.data,rev:r.rev||0,editable:!!r.editProof});
-    // Only a viewer admitted on this socket may request edit privileges.
-    if(a.watching&&r.editProof&&m.type==='unlockEdit'){
+    // Direct termination does not grant edit privileges. Both paths share
+    // the same failed-attempt counter for the edit password.
+    const ending=m.type==='revokeView'&&m.confirm===true;
+    if(a.watching&&ending&&!r.editProof)return this.finish();
+    if(a.watching&&r.editProof&&(m.type==='unlockEdit'||ending)){
       if(!secret(m.proof)||m.proof!==r.editProof){
         a.editAttempts=(a.editAttempts||0)+1;
         if(a.editAttempts>=3)return stop(ws,'rate');
         ws.serializeAttachment(a);
-        return send(ws,{type:'editDenied'});
+        return send(ws,{type:ending?'revokeDenied':'editDenied'});
       }
+      if(ending)return this.finish();
       ws.serializeAttachment({...a,editor:true,editAttempts:0});
       return send(ws,{type:'editGranted'});
     }

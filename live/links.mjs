@@ -106,7 +106,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       </select></label><label>同步頻率<select id="linkInterval" class="sel">${options()}</select></label></div>
       <div class="link-create link-passwords"><label>分享密碼（選填）<input class="in" id="linkPassword" type="password" autocomplete="new-password" maxlength="128" placeholder="留空免密碼"></label>
       <label>編輯密碼（選填）<input class="in" id="linkEditPassword" type="password" autocomplete="new-password" maxlength="128" placeholder="留空僅供檢視"></label></div>
-      <p>設定編輯密碼後，檢視者可輸入密碼編輯分享副本，也能終止這條分享。請使用與分享密碼不同的密碼。</p>
+      <p><strong>未設編輯密碼時，所有進入圖面的檢視者都能終止分享。</strong>設定後，其他人需輸入編輯密碼才能修改分享副本或終止分享。</p>
       <button class="btn pri link-submit" data-link="create" ${creating?'disabled':''}>${creating?'建立中…':'建立分享連結'}</button>
       <p>持有連結並通過密碼驗證（如有設定）的人可以檢視完整圖面，含隱藏設備、IP、備註與討論。資料暫存於 Cloudflare。</p>
       <div id="linkError" role="alert">${esc(message)}</div>
@@ -340,15 +340,36 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     endDialog.close();
     if(viewer&&!viewer.until)leave();
   });
-  function confirmEnd(id){
-    if(endDialog.open||writers.get(id)?.ending)return;
+  function ownsLink(v){
+    const local=lookup(v.id);
+    return !!(local?.key&&local.ticket===v.ticket);
+  }
+  function confirmEnd(id,wrong=false){
+    const v=viewer?.id===id?viewer:null;
+    if(endDialog.open||writers.get(id)?.ending||v?.revoking||v?.authorizing)return;
+    const fromView=v?.until&&!v.editing&&!ownsLink(v);
+    const needsPassword=!!(fromView&&v.editable);
+    const input=$('#endSharePassword');
+    $('#endShareAuth').hidden=!needsPassword;
+    $('#endShareError').textContent=wrong?'編輯密碼不正確，請再試一次。':'';
+    input.disabled=!needsPassword;
+    input.value='';
     endDialog.returnValue='';
-    endDialog.onclose=()=>{
+    endDialog.onclose=async()=>{
       endDialog.onclose=null;
-      if(endDialog.returnValue!=='end'||!dialog.open)return;
-      if(viewer?.editing&&viewer.id===id){
-        viewer.revoking=true;
-        viewer.ws.send(JSON.stringify({type:'revoke'}));
+      const password=input.value;
+      input.value='';input.disabled=true;
+      if(endDialog.returnValue!=='end'||!dialog.open||(v&&v!==viewer))return;
+      if(v?.editing||fromView){
+        v.revoking=true;
+        try{
+          const proof=needsPassword?await viewProof(password,v.ticket,'edit'):undefined;
+          if(viewer!==v)return;
+          v.ws.send(JSON.stringify(v.editing?{type:'revoke'}:{type:'revokeView',confirm:true,proof}));
+        }catch{
+          v.revoking=false;
+          if(viewer===v)repaint('無法終止分享，請確認連線後重試。');
+        }
         return;
       }
       const l=list().find(item=>item.id===id&&item.key);
@@ -359,6 +380,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
       pump(w);
     };
     endDialog.showModal();
+    if(needsPassword)input.focus();
   }
   dialog.addEventListener('click',async e=>{
     const b=e.target.closest('[data-link]');if(!b)return;
@@ -475,8 +497,7 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
     if(viewer?.editing&&(viewer.dirty||viewer.sending)){e.preventDefault();e.returnValue=true}
   });
   function viewerPanel(message=''){
-    const owner=viewer.until&&list().some(l=>l.id===viewer.id&&l.ticket===viewer.ticket&&l.key);
-    const v=viewer,canEnd=owner||v.editing;
+    const v=viewer;
     frame(v.editing?'分享模式 · 編輯中':'分享模式 · 僅檢視',`<p>${v.until?'連結將於 '+stamp(v.until)+' 失效。':'正在載入分享圖面…'}</p>
       ${v.editing?`<p>按「儲存變更」或 Ctrl+S 更新這條連結的分享副本，其他人會看到更新。建立者的本機原圖不會變更。</p>
         <div class="link-tools"><strong id="editState" role="status">${editState(v)}</strong>
@@ -485,10 +506,11 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
         v.editable?`<form id="editUnlock" class="link-create">
           <label>編輯密碼<input type="password" class="in" autocomplete="off" id="editPassword" maxlength="128" required></label>
           <button class="btn pri">切換為編輯模式</button></form>
-          <p>通過驗證後可編輯分享副本，也能提前終止分享。</p>`:''}
+          <p>若只想終止分享，請按「提前終止分享」${ownsLink(v)?'確認終止。':'並在確認視窗輸入編輯密碼。'}</p>`:
+        v.until?'<p>「離開分享」只會讓你離開。選擇「提前終止分享」並確認後，所有人都會離線。</p>':''}
       <div role="alert">${esc(message)}</div>
-      <footer class="viewer-actions"><button class="btn ${canEnd?'':'danger'}" data-link="leave">離開分享</button>
-      ${canEnd?endButton(v.id,'提前終止分享'):''}
+      <footer class="viewer-actions"><button class="btn" data-link="leave">離開分享</button>
+      ${v.until?endButton(v.id,'提前終止分享'):''}
       ${v.until?'<button class="btn pri" data-live="close">回到圖面</button>':''}</footer>`);
     if(v.editable&&!v.editing){
       const input=$('#editPassword');
@@ -537,6 +559,12 @@ export function createLinks(ui,{endpoint,random,frame,errors,status,open}){
         return leave(m.reason==='expired'?'分享連結已失效或已提前終止。':errors[m.reason]||errors.offline);
       }
       if(m.type==='unlock'&&!v.until)return unlock(v,m.wrong);
+      if(m.type==='revokeDenied'&&v.revoking){
+        v.revoking=false;
+        if(dialog.open)confirmEnd(v.id,true);
+        else toast('編輯密碼不正確，分享仍有效。');
+        return;
+      }
       if(m.type==='editDenied'){
         v.authorizing=false;
         if(dialog.open)viewerPanel('編輯密碼不正確，請再試一次。');

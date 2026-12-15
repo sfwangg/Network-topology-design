@@ -1,4 +1,4 @@
-import {createLinks} from './links.mjs?v=1.2.32';
+import {createLinks} from './links.mjs?v=1.2.33';
 import {createPresence} from './presence.mjs?v=1.2.4';
 import {createVersions} from './versions.mjs?v=1.2.4';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';

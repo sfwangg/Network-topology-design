@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.32
+# 網路架構速繪 v1.2.33
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.32](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.33](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -9,10 +9,12 @@
 1. 選取「共享」→「分享模式」，選擇 1、3 或 7 天和同步頻率，可分別填入分享密碼及編輯密碼。按「建立分享連結」再複製連結。手機請先點「⋯」。
 2. 未設分享密碼時，持有連結即可檢視。若已設定，請另行告知檢視者密碼。要替舊連結加密碼，請結束後重新建立。唯讀狀態停用編輯和匯出，但無法阻止他人截圖或保存已收到的資料。分享內容包含隱藏設備、IP、備註及討論紀錄。
 3. 在建立連結的瀏覽器編輯原圖，預設選「每 30 秒」，從儲存變更起算，30 秒內的修改只同步最新一版。選「手動」或「暫停同步」時，按「立即同步」只更新一次。關閉網頁後，仍可查看 Cloudflare 上最後同步的版本。各連結從建立時計時，最長 7 天，修改不會延長期限。
-4. 使用建立連結的瀏覽器開啟唯讀圖面，按「僅檢視」→「提前終止分享」→「確認終止」。該連結會永久失效，使用此連結的檢視者會離線。按「離開分享」只會離開自己的檢視畫面。
+4. 按「僅檢視」→「提前終止分享」，按提示驗證後選「確認終止」。連結會永久失效、所有人都會離線，分享副本會一併清除。按「離開分享」只會離開自己的檢視畫面。
 5. 也可在「共享」→「分享模式」的「這台裝置的連結」或會議中的「管理分享連結」按「結束連結」。請保留建立連結時的瀏覽器網站資料，以便管理及同步。
 
-**編輯密碼** 留空時只有檢視功能。設定後，開啟連結仍預設唯讀。先通過分享密碼驗證（如有），按「僅檢視」輸入獨立的編輯密碼，選「切換為編輯模式」。按「編輯中」→「儲存變更」或 Ctrl+S 更新分享副本。編輯者也可按「提前終止分享」→「確認終止」，請只把編輯密碼交給可終止分享的人。
+**終止分享的權限**　未設編輯密碼時，任何已進入圖面的檢視者都能確認後終止分享，包含既有連結。若有設定，檢視者需在終止視窗輸入編輯密碼。持有管理權限的建立者與通過驗證的編輯者可直接確認。
+
+**編輯密碼**　留空時無法編輯。設定後，開啟連結仍預設唯讀。先通過分享密碼驗證（如有），按「僅檢視」輸入獨立的編輯密碼，選「切換為編輯模式」。按「編輯中」→「儲存變更」或 Ctrl+S 更新分享副本。編輯者也可按「提前終止分享」→「確認終止」，請只把編輯密碼交給可終止分享的人。
 
 編輯者儲存後，該連結停止接收本機原圖的自動更新。建立者可按「立即同步」並確認以原圖覆蓋。編輯不會回寫建立者的本機原圖，連結失效後分享副本也會清除。
 
@@ -55,13 +57,13 @@
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [辦公室網路](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/office.json)　含 5 台設備、4 條連線、1 筆討論待辦與 3 個 TAG。可在 A-01 機櫃點選 U20 的 Core 查看孔位對接表。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.32#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.33#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
