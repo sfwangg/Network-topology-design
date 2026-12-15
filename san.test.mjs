@@ -58,7 +58,7 @@ test('link choices place VLAN and Zone after the address and preserve bond infor
 test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
   const defaults=[
-    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],
+    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],['lb','LB'],
     ['cp','FW'],['pa','FW'],['fg','FW'],['fw','FW'],['mho','FW'],['sms','FW'],
     ['internet','Internet'],['wan','Internet'],['cloud','Internet']
   ];
