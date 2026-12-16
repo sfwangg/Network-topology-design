@@ -104,11 +104,12 @@ test('one JSON on the grid or a device goes directly to preview, mixed drops sta
   assert.equal(opened.length,4);
 });
 
-test('the sample connects SMS to the core and uses matching VLANs on both ends of nine LACP trunks',()=>{
+test('the sample connects SMS to the core and uses matching VLANs on both ends of fifteen LACP trunks',()=>{
   const {nodes,links}=sampleDoc();
   const node=id=>nodes.find(n=>n.id===id);
   const iface=(id,name)=>node(id).ifs.find(i=>i.n===name);
-  assert.equal(links.length,178);
+  assert.equal(links.length,184);
+  assert.equal(nodes.flatMap(n=>n.ifs).filter(i=>i.bondMode==='lacp').length,30);
   const sms=links.filter(l=>[l.a,l.b].includes('TPE_SMS'));
   assert.deepEqual(sms.map(l=>[l.a,l.ai,l.b,l.bi]),[['TPE_CORE_A','Gi1/0/4','TPE_SMS','Mgmt']]);
   assert.match(iface('TPE_CORE_A','Gi1/0/4').vlan,/VLAN 90/);
@@ -120,6 +121,8 @@ test('the sample connects SMS to the core and uses matching VLANs on both ends o
   for(const site of ['TPE','TXG','KHH']){
     for(const [src,dst,po,vlans,speed] of [
       ['CORE_A','SW1','Po11','20,21,90','10G'],
+      ['CORE_A','SW2','Po12','20,30,90','1G'],
+      ['CORE_B','SW5','Po15','40,90','1G'],
       ['CORE_B','SW6','Po16','20,21,90','10G'],
       ['SW5','NAS','Po40','40,90','1G']
     ]){

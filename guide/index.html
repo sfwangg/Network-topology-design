@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.1｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.1 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.2｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.2 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.1</span></h1>
+      <h1>使用說明 <span>v1.3.2</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -89,7 +89,7 @@
           <figcaption><b>圖 1</b> 手機版的「圖面」在右上角「⋯」內。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
-      <p class="note">在「圖面」選「開啟範例圖」，可另開一份三地九櫃範例。選「↓ 三地九櫃」可下載相同的 JSON。89 個節點和 178 條連線分布於台北、台中與高雄。各站 Po11、Po16 以兩條 10G 連線承載 VLAN 20、21、90。Po40 以兩條 1G 連接 NAS，bond0.40 傳送備份資料，bond0.90 供管理使用。台北 SMS 接到 TPE-CORE-A 的 Gi1/0/4。點選路由器、防火牆或核心交換器可查看模擬路由表。切到「儲存層」，點 SAN 交換器的「Zone」查看跨站備份與多路徑配置。</p>
+      <p class="note">在「圖面」選「開啟範例圖」，可另開一份三地九櫃範例。選「↓ 三地九櫃」可下載相同的 JSON。89 個節點和 184 條連線分布於台北、台中與高雄。每站有 5 組多 VLAN LACP，三地共 15 組。Po11、Po16 各以雙 10G 承載 VLAN 20、21、90。Po12 以雙 1G 承載 VLAN 20、30、90。Po15、Po40 分別以雙 1G 連接核心與 SW5、SW5 與 NAS，承載 VLAN 40、90。bond0.40 傳送備份資料，bond0.90 供管理使用。台北 SMS 接到 TPE-CORE-A 的 Gi1/0/4。點選路由器、防火牆或核心交換器可查看模擬路由表。切到「儲存層」，點 SAN 交換器的「Zone」查看跨站備份與多路徑配置。</p>
       <p>要跟著舊版截圖練習，可<a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">下載「總部＋分點」JSON</a>。在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。</p>
       <div class="pair">
         <div>
@@ -796,7 +796,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.1 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.2 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
