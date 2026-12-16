@@ -49,7 +49,7 @@ function canvas(){
   const events={},grid={},names={},opened=[],stage=new EventTarget(),dialog=new EventTarget();
   stage.classList={toggle(_,on){stage.ready=on},remove(){stage.ready=false}};
   dialog.showModal=()=>{dialog.open=true};
-  const suggestion={},choices=['cfg','lldp','san'].map(kind=>({kind,classList:new Set()}));
+  const suggestion={},choices=['cfg','lldp','san','hds'].map(kind=>({kind,classList:new Set()}));
   for(const button of choices)button.classList.remove=button.classList.delete;
   const recommended=()=>choices.filter(b=>b.classList.has('recommended'));
   const elements={'#stage':stage,'#gridbg':grid,'#dropImport':dialog,'#dropChoices':{},'#dropSuggestion':suggestion,
@@ -63,6 +63,7 @@ function canvas(){
     'function loadCfgFiles(files){opened.push([kind,files])}',
     'function importJsonFile(file){opened.push(["json",file])}function toast(msg){opened.push(["toast",msg])}',
     'function openSanImport(files){opened.push(["san",files])}',
+    'function openHdsImport(files){opened.push(["hds",files])}',
     section('const cfgClean=', 'function parseNeighbors('),
     section('function openImport(', '/* ---------- pointer interaction')
   ].join('\n'))({addEventListener:(k,f)=>events[k]=f},new EventTarget(),select,S,live,opened);
@@ -91,6 +92,16 @@ test('only a consistent batch highlights a choice and the user can override it',
     close(expected[0]==='lldp'?'cfg':'cancel');
   }
   assert.deepEqual(opened,[['cfg',[cdp,lldp]]]);
+});
+
+test('拖曳 TAR 建議 HDS Storage 並傳遞原始檔案',async()=>{
+  const {send,close,opened,recommended}=canvas();
+  const file=new File(['ARCHIVE/'],'report.TAR');
+  send('drop',[file]);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(recommended(),['hds']);
+  close('hds');
+  assert.deepEqual(opened,[['hds',[file]]]);
 });
 
 test('a late file read or close event cannot affect the next dialog',async()=>{

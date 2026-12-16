@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.3.8（2026-12-16）
+
+- 支援拖放或選取 HDS CreateConfigurationReport.tar，核對後匯入 FC 配置。雙擊 Storage 可查看主機端 WWPN、LUN 映射、儲存池、RAID 與實體硬碟。
+- HDS 與 Brocade 依上線 F-Port 的 WWPN 配對，多個埠可連到同一台 Storage。遇到衝突保留原接線。
+
 ## v1.3.7（2026-12-16）
 
 - PowerPoint、Excel、PNG 和 SVG 支援「自選節點」。可沿用畫布選取，或搜尋並勾選設備。

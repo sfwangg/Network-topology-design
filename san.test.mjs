@@ -42,7 +42,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {parseHds,hdsPlan,hdsApply,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -53,6 +53,98 @@ function importer(){
        }}`
   ].join('\n'))();
 }
+
+
+// Synthetic, deliberately small report. No production WWPNs or serial numbers in fixtures.
+function hdsFixture(){
+ const files={
+  'ReportSummary.txt':'StartTime=20260102120000',
+  'CSV/DkcInfo.csv':'Storage System Type,Serial Number#,IP Address,Subnet Mask\nVSP Test,123,192.0.2.7,255.255.255.0',
+  'CSV/LunPortInfo.csv':'Port,WWN,CHB Location,Channel Speed\n1A,5000000000000001,CHB-1A,Auto\n2A,5000000000000002,CHB-2A,Auto',
+  'CSV/WwnInfo.csv':'Port,Host Group,WWN,Nickname\n1A,G00,2100000000000001,"App, ""A"""\n2A,G00,2100000000000002,App',
+  'CSV/LunInfo.csv':'Port,Host Group,LUN#,LDEV#\n1A,G00,0000,00:01:00\n2A,G00,0000,00:01:00',
+  'CSV/LdevInfo.csv':'LDEV#,LDEV Name,Volume Size(MB),Pool ID,Pool Name,ECC Group,LDEV Attribute\n00:00:00,Basic,123,0,DATA,1-1,Pool\n00:01:00,LOG,1048576,0,DATA,-,Regular',
+  'CSV/PdevInfo.csv':'PDEV Location,ECC Group,RAID Level,Device Capacity,Device Type\nS01,1-1,RAID5,1TB,SAS\nS02,Spare Drive,,1TB,SAS',
+  'CSV/ChapUserInfo.csv':'do not retain',
+  'HTML/index.html':'<script>unused</script>'
+ };
+ const chunks=[];
+ for(const [name,value] of Object.entries(files)){
+  const body=Buffer.from(name.endsWith('.csv')?'<<Test>>\r\n'+value:value);
+  const head=Buffer.alloc(512);
+  head.write(name);head.write(body.length.toString(8).padStart(11,' ')+' ',124);
+  head.fill(32,148,156);
+  head.write(head.reduce((a,b)=>a+b,0).toString(8).padStart(6,'0')+'\0 ',148);
+  chunks.push(head,body,Buffer.alloc((512-body.length%512)%512));
+ }
+ return Buffer.concat([...chunks,Buffer.alloc(1024)]);
+}
+function hdsSwitch(api){
+ const log=sample.split('SAN-A:admin> cfgshow')[0].split('   0   0')[0]+
+  ' 0 0 010000 id N16 Online FC F-Port 50:00:00:00:00:00:00:01\n 1 1 010100 id N16 Online FC F-Port 50:00:00:00:00:00:00:02\n';
+ return api.sanBatch([api.parseSanLog(log)]).switches;
+}
+test('HDS TAR 僅保留拓樸資料，CSV 支援引號，兩條路徑共用一個 LDEV',()=>{
+ const api=importer(),data=hdsFixture(),h=api.parseHds(data);
+ assert.equal(h.ip,'192.0.2.7/24');
+ assert.equal(h.date,'2026-01-02');
+ assert.equal(h.hosts[0].name,'App, "A"');
+ assert.equal(h.ports[1].wwn,'50:00:00:00:00:00:00:02');
+ assert.equal(h.luns.length,2);
+ assert.equal(api.hdsVolumes(h).length,1);
+ assert.equal(api.hdsSize(api.hdsVolumes(h)[0]),'1.00 TiB');
+ assert.doesNotMatch(JSON.stringify(h),/retain|unused/);
+ assert.throws(()=>api.parseHds(data.subarray(0,744)),/不完整/);
+ data[0]^=1;
+ assert.throws(()=>api.parseHds(data),/TAR/);
+});
+test('HDS 匯入不根據授權建立實體接線，重匯保留手動管理位址及名稱',()=>{
+ const api=importer(),h=api.parseHds(hdsFixture());
+ const n=api.hdsApply(h,api.hdsPlan(h),true);
+ assert.equal(api.D().links.length,0);
+ n.name='My array';n.ifs[0].ip='192.0.2.101/24';
+ api.hdsApply(h,api.hdsPlan(h),true);
+ assert.equal(api.D().nodes.length,1);
+ assert.equal(n.name,'My array');
+ assert.equal(n.ifs[0].ip,'192.0.2.101/24');
+ assert.equal(n.ifs.length,3);
+ assert.deepEqual(api.normalize(JSON.parse(JSON.stringify(api.D()))).nodes[0].hds,h);
+ const edited=structuredClone(h);
+ edited.ports[0].wwn='50:00:00:00:00:00:00:03';
+ api.hdsApply(edited,api.hdsPlan(edited),true);
+ assert.equal(n.ifs.length,3);
+ assert.equal(n.ifs.find(i=>i.n==='FC 1A').wwn,edited.ports[0].wwn);
+});
+for(const order of ['HDS first','SAN first','SAN no peers']){
+ test('HDS 與 Brocade 依實際 F-Port 配對，多埠共用一台設備 · '+order,()=>{
+  const api=importer(),h=api.parseHds(hdsFixture()),sw=hdsSwitch(api);
+  if(order!=='HDS first')api.load(sw,order==='SAN first');
+  const ids=api.D().links.map(l=>l.id);
+  const n=api.hdsApply(h,api.hdsPlan(h),true);
+  if(order==='HDS first')api.load(sw,true);
+  if(ids.length)assert.deepEqual(api.D().links.map(l=>l.id),ids);
+  api.load(sw,true);
+  api.hdsApply(h,api.hdsPlan(h),true);
+  assert.equal(api.D().nodes.length,2);
+  assert.deepEqual(api.D().links.map(l=>[l.ai,l.bi,l.b,l.media]),[['fc0','FC 1A',n.id,'fc'],['fc1','FC 2A',n.id,'fc']]);
+  assert.doesNotThrow(()=>validate(capture(api.D())));
+ });
+}
+test('HDS 遇到多筆相同 WWPN、已占用線路或序號衝突不強制配對',()=>{
+ const api=importer(),h=api.parseHds(hdsFixture()),sw=hdsSwitch(api);
+ api.load(sw);
+ const node=api.D().nodes[0];
+ node.san.ports[1].wwn=node.san.ports[0].wwn;
+ node.ifs[1].wwn=node.ifs[0].wwn;
+ assert.ok(api.hdsPlan(h).ports.every(p=>!p.connect));
+ node.san.ports.pop();
+ const server=api.addNode('server',1,2);
+ api.addLink(node.id,server.id,'eth',{ai:'fc0',bi:'Fc0',noMirror:true});
+ assert.equal(api.hdsPlan(h).ports[0].connect,false);
+ api.hdsApply(h,api.hdsPlan(h),true);
+ assert.equal(api.D().links.length,1);
+ assert.throws(()=>api.hdsPlan({...h,sn:'different'}),/序號/);
+});
 
 test('IP and route display controls live in the menu and retain HA and port choices while hidden',()=>{
   const {D,S,layerScope,activeLayer}=importer(),saved=new Map();
