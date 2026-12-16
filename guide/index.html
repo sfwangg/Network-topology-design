@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.46｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.46 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.0｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.0 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.46</span></h1>
+      <h1>使用說明 <span>v1.3.0</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -125,7 +125,7 @@
       <p>例如一台伺服器的 eth0 接網路交換器，FC0 接 SAN Switch。切換圖層，畫布就會改顯示對應的介面與線路。「全部」只會看到一台伺服器。兩層可分開拖曳、對齊、調整介面表與排版。名稱、序號和接線資料共用，刪除設備會從兩層一起移除。</p>
       <p><b>快速定位同一台設備</b>　在共用設備上按右鍵，選「定位到網路層」或「定位到儲存層」。在單一圖層只會看到另一層的按鈕。切換後，畫布會將這台設備置中並選取，保留兩層原有位置。若設備被「只顯示已連線設備」隱藏或收合在群組中，會暫時顯示，取消選取後恢復。</p>
       <p>若設備太多，點「設備篩選」勾選「只顯示已連線設備」，即可隱藏在這一層沒有可見連線的設備。此選項可以分層設定。TAG 篩選仍套用到整張圖。儲存層有大量單接 SAN Switch 的設備時，可用「自動整理排版」依埠序排列對端。</p>
-      <p>舊圖的區域、便條與手寫筆跡保留在「全部」。在單一圖層加的標註不會出現在另一層。PNG、SVG 及簡報拓撲圖依目前圖層匯出。若要保留所有設備與各層排版，請匯出 JSON。機櫃與設備明細仍包含完整資料。</p>
+      <p>舊圖的區域、便條與手寫筆跡保留在「全部」。在單一圖層加的標註不會出現在另一層。匯出圖片、簡報或 Excel 時可以複選圖層。若要還原所有設備與各層排版，請匯出 JSON。</p>
       <h3>搜尋設備與追蹤連線</h3>
       <p>要找現有設備，點眼睛圖示左側的漏斗「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出目前圖層篩選後的設備與對應介面。</p>
       <p>點漏斗「設備篩選」，在「網路路徑追蹤」下方勾選「突顯選取設備的直接連線」。選取一台設備後，未直接相連的設備和線路會淡化。點畫布空白處可取消選取。常用的顯示設定可在「顯示」→「顯示範本」命名保存，方便日後切換。</p>
@@ -339,7 +339,7 @@
           <figcaption><b>圖 13</b> 「全選」可找回被篩選掉的設備。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
-      <p>圖片和 PowerPoint 拓撲圖會沿用篩選結果。PowerPoint 的機櫃圖與明細、Excel 和 JSON 仍保留所有設備。</p>
+      <p>各層拓撲圖與設備明細沿用篩選結果。機櫃配置和 JSON 完整備份不受篩選影響。</p>
     </section>
     <section id="meeting">
       <h2><span>06</span>記錄討論與待辦</h2>
@@ -481,8 +481,8 @@
             <li><b>JSON</b>　保留設備、連線和討論資料，供日後在速繪工具還原。</li>
             <li><b>PNG</b>　白底圖片，適合貼進文件或訊息。</li>
             <li><b>SVG</b>　向量圖，適合放大或列印。</li>
-            <li><b>PowerPoint</b>　含拓撲圖、已配置的機櫃圖與設備明細，圖形可編輯。首次載入匯出元件需要網路。</li>
-            <li><b>Excel</b>　依位置分工作表，每頁有機櫃配置與可篩選的設備清單。未填位置的設備會另外列出。</li>
+            <li><b>PowerPoint</b>　每個圖層各有一頁可編輯拓撲圖。設備明細合併勾選的圖層，共用設備只列一次。首次載入匯出元件需要網路。</li>
+            <li><b>Excel</b>　每個圖層各有一張可篩選的設備與介面工作表。勾選機櫃後，會按位置增加機櫃配置與設備清單。</li>
           </ul>
         </div>
         <figure>
@@ -492,13 +492,17 @@
   <figcaption><b>圖 20</b> 「匯出」選單最下方是 JSON 檔。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
       </div>
+      <h3 id="export-layers">選擇匯出圖層與機櫃</h3>
+      <p>點「匯出」，選擇 PowerPoint、Excel、PNG 或 SVG。預設勾選目前圖層。可同時勾選「網路層」與「儲存層」，分開輸出兩層。勾選「全部」會輸出一張合併總覽。</p>
+      <p>勾選「包含機櫃」會保留所有設備的實際占位，包括未勾選圖層或已篩除的設備。若只需要機櫃，可取消所有圖層，單獨勾選機櫃。沒有已配置機櫃時，該選項會停用。</p>
+      <p>PNG 和 SVG 會為每個圖層與每座機櫃各產生一張圖片。例如勾選兩層和一座機櫃，會收到一個含三張圖的 ZIP 檔。只有一張時直接下載圖片。JSON 會直接下載完整備份。</p>
       <h3>匯出時加上浮水印</h3>
       <p>在「匯出」選單最下方勾選「匯出時加上浮水印」，再選擇檔案格式。PNG、SVG、PowerPoint 每張投影片及 Excel 每張工作表的資料區都會重複斜印圖面名稱。</p>
       <p>點開關右側的「編輯浮水印」，輸入自訂文字，確認預覽後按「儲存」。文字只保存在此瀏覽器，僅用於目前這張圖。按「使用圖面名稱」再儲存，浮水印就會隨圖面改名。編輯文字不會改變開關狀態。</p>
       <p>開關預設關閉，瀏覽器會記住選擇。編輯畫布與 JSON 備份不受影響。PowerPoint 的文字與 Excel 的圖片浮水印都可以移除。</p>
       <h3>匯出機櫃圖</h3>
       <p>PowerPoint 每座機櫃占一張投影片，正背面並排。即使畫面選「精簡」，簡報仍會逐層顯示 U42 到 U1，包含所有空位。若設備放在 U43 以上，會從最高層位開始，在同一張投影片顯示整櫃。</p>
-      <p>在「機櫃」模式可匯出 PowerPoint、Excel 和 JSON。若要在 Excel 逐層列出空位，請先切到「全部」。若要匯出 PNG 或 SVG，請先切回「繪圖」或「討論」。</p>
+      <p>在「機櫃」模式也能匯出所有格式。若要在 Excel 逐層列出空位，請先將機櫃層位顯示切到「全部」。</p>
       <h3 id="examples">下載範例，比對匯出結果</h3>
       <p>下列三個檔案來自同一張辦公室網路圖。打開簡報第 2 頁，可對照 Excel「辦公室」工作表中的 A-01 機櫃，以及<a href="#rack">機櫃教學</a>中的三台設備。</p>
       <div class="downloads">
@@ -789,7 +793,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.46 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.0 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

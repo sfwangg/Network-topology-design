@@ -8,6 +8,28 @@ function section(start,end){
   assert.ok(a>=0&&b>a,start);
   return html.slice(a,b);
 }
+test('圖層圖片 ZIP 使用 UTF-8 名稱、正確 CRC 及各檔案的獨立位置',async()=>{
+  const archive=Function(section('async function imageArchive(', '/* ---------- PowerPoint export')+'return imageArchive;')();
+  const files=['01-網路層.svg','02-儲存層.svg','03-機櫃.svg'].map(name=>({name,data:new Blob(['123456789'])}));
+  const bytes=Buffer.from(await (await archive(files)).arrayBuffer());
+  const end=bytes.length-22;
+  assert.equal(bytes.readUInt32LE(end),0x06054b50);
+  assert.equal(bytes.readUInt16LE(end+10),3);
+  let i=bytes.readUInt32LE(end+16);
+  for(const {name} of files){
+    assert.equal(bytes.readUInt32LE(i),0x02014b50);
+    const local=bytes.readUInt32LE(i+42),size=bytes.readUInt16LE(i+28);
+    assert.equal(bytes.readUInt32LE(local),0x04034b50);
+    assert.equal(bytes.readUInt16LE(local+6),0x800);
+    assert.equal(bytes.readUInt32LE(local+14),0xcbf43926);
+    assert.equal(bytes.toString('utf8',i+46,i+46+size),name);
+    assert.equal(bytes.toString('utf8',local+30,local+30+size),name);
+    assert.equal(bytes.toString('utf8',local+30+size,local+39+size),'123456789');
+    i+=46+size;
+  }
+  assert.equal(i,end);
+});
+
 function exportsFor(doc,LS=new Map(),document={}){
   const handlers={};
   LS.del=k=>LS.delete(k);

@@ -145,6 +145,16 @@
 #auxDialog{width:min(540px,calc(100vw - 28px));max-width:none;max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px}
 #auxDialog::backdrop{background:#09111e75}
 #auxDialog .acts{align-items:center}
+#exportScope fieldset{margin:12px 0;padding:0;border:none;min-width:0}
+#exportScope legend{padding:0 0 8px;color:var(--mute);font-size:14px}
+#exportScope label{display:flex;align-items:center;gap:10px;min-height:48px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;cursor:pointer;background:var(--chrome)}
+#exportScope label:has(:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+#exportScope label:has(:disabled){opacity:.58;cursor:default}
+#exportScope input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--accent)}
+#exportScope small{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}
+#exportScope .acts{justify-content:flex-end;margin-top:16px}
+#exportScope .hint{line-height:1.6}
+#exportSummary{margin:12px 0;font-size:14px;color:var(--accent)}
 #auxDialog .mi{overflow-wrap:anywhere;white-space:normal;width:100%;text-align:left}
 #saveAlert{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;padding:8px 12px;z-index:45;background:var(--card);color:var(--bad);border:2px solid var(--bad);border-radius:10px;box-shadow:0 5px 16px #0002}
 #dropImport{width:min(472px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto}
@@ -231,7 +241,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.46</title>
+<title>網路架構速繪 v1.3.0</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -562,7 +572,16 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .view-section>summary:hover{background:var(--hover);border-radius:8px}
 .view-section .view-body{padding:0 4px 8px}
 .export-menu .mi small{white-space:normal;text-align:right}
-.export-menu button span{flex:none}
+.export-menu .mi>span{display:inline-flex;align-items:center;gap:10px;flex:none}
+.export-menu .mi svg{width:21px;height:21px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+.export-menu [data-p=pptx] svg{color:light-dark(#c24119,#ff8b61)}
+.export-menu [data-p=xlsx] svg{color:var(--ok)}
+.export-menu [data-p=svg] svg{color:var(--ha)}
+.export-menu [data-p=json] svg{color:var(--fiber)}
+@media(max-width:420px){
+ .export-menu .mi{flex-wrap:wrap;gap:2px}
+ .export-menu .mi small{flex-basis:100%;padding-left:31px;text-align:left}
+}
 .export-mark{border-top:1px solid var(--line);margin-top:5px;padding:8px 10px 4px}
 .mark-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .export-mark .chk{font-weight:600;cursor:pointer}
@@ -974,7 +993,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.46</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.0</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1059,7 +1078,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.46" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.46" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.0" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.0" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1338,7 +1357,14 @@ const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],lin
 let previewDoc=null;
 const D=()=>previewDoc||S.doc;
 // The document owns each device once. Layers only project membership and geometry.
+// Export each layer synchronously so a download never changes the editor's active tab.
+let exportLayer=null;
+function withExportLayer(layer,build){
+ const previous=exportLayer;
+ try{exportLayer=layer;return build()}finally{exportLayer=previous}
+}
 function activeLayer(){
+ if(exportLayer)return exportLayer;
  return S.mode==='draw'&&!previewDoc&&['network','storage'].includes(S.drawingLayer)?S.drawingLayer:'all';
 }
 function inLayer(n,layer){
@@ -3934,7 +3960,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.46';
+const APP_VER='1.3.0';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4018,7 +4044,7 @@ function visibleTopology(d=D(),layer=activeLayer()){
  if(split&&S.connectedOnly?.[layer]){
   const connected=new Set(links.flatMap(l=>[l.a,l.b]));
   nodes=nodes.filter(n=>{
-   if(connected.has(n.id)||(layer===activeLayer()&&n.id===S.layerFocus))return true;
+   if(connected.has(n.id)||(layer===S.drawingLayer&&n.id===S.layerFocus))return true;
    excluded.add(n.id);return false;
   });
  }
@@ -5323,7 +5349,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.46" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.0" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -5513,9 +5539,8 @@ pop.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!
  else if(p==='del'){if(Date.now()-delArm>3000){delArm=Date.now();b.querySelector('span').textContent='再點一次確認刪除「'+D().name+'」';return}
   const id=D().id;LS.del('nds:doc:'+id);LS.del(watermarkKey(D()));LS.del('nds:folds:'+id);historyFor(id,()=>[]).catch(()=>toast('無法清除歷史備份'));setIdx(idx().filter(x=>x.id!==id));if(cloud){cloudList=cloudList.filter(x=>x.id!==id);cloud.db.doc(cloud.col+'/'+id).delete().catch(()=>{})}
   const rest=allDocs();closePop();if(rest.length)openById(rest[0].id);else{loadDoc(blank());saveLocal()}toast('已刪除')}
- else if(p==='png'||p==='svg'||p==='json'){closePop();doExport(p)}
- else if(p==='pptx'){closePop();exportPPTX()}
- else if(p==='xlsx'){closePop();exportXLSX()}
+ else if(p==='json'){closePop();doExport(p)}
+ else if(['png','svg','pptx','xlsx'].includes(p))chooseExport(p);
 });
 function confirmJsonImport(d,duplicate){
  const dialog=$('#jsonPreview'),body=$('.preview-body',dialog);
@@ -5579,11 +5604,12 @@ $('#exportB').onclick=e=>exportPop(e.currentTarget);
 function exportPop(anchor){
  const doc=D(),custom=customWatermark(doc);
  openPop(anchor,`<div class="export-menu">
- <button class="mi" data-p="pptx"><span>PowerPoint (.pptx)</span><small>${rackEntries().some(n=>rackText(n.rackId)&&rackSpan(n.rackUnit))?'含拓撲圖、機櫃圖與明細':'含可編輯拓撲圖與明細'}</small></button>
- <button class="mi" data-p="xlsx"><span>Excel (.xlsx)</span><small>機櫃圖與設備清單，依位置分頁</small></button>
- ${S.mode==='rack'?'':'<button class="mi" data-p="png"><span>PNG 圖片</span><small>貼報告、傳給客戶</small></button><button class="mi" data-p="svg"><span>SVG 向量圖</span><small>可放大不失真</small></button>'}
- <button class="mi" data-p="json"><span>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button>
- <div class="hint" style="padding:6px 10px">${activeLayer()==='all'?'匯出一律用白底，方便放進文件。':'圖片與簡報拓撲圖只含目前圖層。JSON、機櫃與設備明細保留全部資料。'}</div>
+ <button class="mi" data-p="pptx"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 3h20M4 3v13h16V3M12 16v5m-4 0h8M8 12V9m4 3V6m4 6V8"/></svg>PowerPoint (.pptx)</span><small>${rackEntries().some(n=>rackText(n.rackId)&&rackSpan(n.rackUnit))?'含拓撲圖、機櫃圖與明細':'含可編輯拓撲圖與明細'}</small></button>
+ <button class="mi" data-p="xlsx"><span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M10 9v12M16 9v12"/><path d="M4 4h16v4H4z" stroke="none" fill="currentColor" opacity=".24"/></svg>Excel (.xlsx)</span><small>分層設備清單，可附機櫃圖</small></button>
+ <button class="mi" data-p="png"><span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.7"/><path d="m3 17 4-4 4 4 6-7 4 5M9 19l2-2"/></svg>PNG 圖片</span><small>貼報告、傳給客戶</small></button>
+ <button class="mi" data-p="svg"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 6h14M3 16C3 10 7 7 12 7s9 3 9 9"/><rect x="1" y="4" width="4" height="4" rx=".8"/><rect x="19" y="4" width="4" height="4" rx=".8"/><rect x="1" y="16" width="4" height="4" rx=".8"/><rect x="19" y="16" width="4" height="4" rx=".8"/></svg>SVG 向量圖</span><small>可放大不失真</small></button>
+ <button class="mi" data-p="json"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h2M15 3h2a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-2M12 9h.01M12 15h.01"/></svg>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button>
+ <div class="hint" style="padding:6px 10px">選擇格式後，可勾選圖層與機櫃。JSON 會備份完整圖面。</div>
  <div class="export-mark">
   <div class="mark-row">
    <label class="chk"><input id="exportWatermark" type="checkbox"${watermarkOn?' checked':''} aria-describedby="watermarkInfo">匯出時加上浮水印</label>
@@ -5707,6 +5733,65 @@ function watermarkSheets(book,name){
   }
  }
 }
+const exportNames={all:'全部',network:'網路層',storage:'儲存層'};
+function chooseExport(kind){
+ const doc=D(),image=kind==='png'||kind==='svg',excel=kind==='xlsx';
+ const format={pptx:'PowerPoint',xlsx:'Excel',png:'PNG',svg:'SVG'}[kind];
+ const count=rackInventory(rackEntries(doc)).racks.filter(r=>r.items.length).length;
+ const row=(key,title,detail,enabled,checked)=>`<label><input type="checkbox" value="${key}"${enabled?'':' disabled'}${checked&&enabled?' checked':''}>${title}<small>${detail}</small></label>`;
+ const layers=Object.entries(exportNames).map(([key,name])=>{
+  const v=visibleTopology(doc,key),ok=v.nodes.length||(!excel&&(v.notes.length||v.zones.length||v.ink.length));
+  return row(key,key==='all'?'全部（合併總覽）':name,ok?`${v.nodes.length} 台 · ${v.links.length} 條線`:'沒有可匯出的內容',ok,key===activeLayer());
+ }).join('');
+ const rackDefault=S.mode==='rack'||!image;
+ showAux('匯出 '+format,`<form id="exportScope">
+  <fieldset><legend>選擇圖層（可複選）</legend>${layers}</fieldset>
+  ${row('rack','包含機櫃',count?count+' 座完整機櫃':'尚無已配置的機櫃',count,rackDefault)}
+  <div class="hint">圖層沿用設備篩選。${count?'機櫃保留所有設備的實際占位，不受圖層或篩選影響。':''}</div>
+  <div role="status" id="exportSummary"></div>
+  <div class="acts"><button type="button" class="btn" id="exportCancel">取消</button><button class="btn pri" type="submit">匯出 ${format}</button></div>
+ </form>`);
+ const form=$('#exportScope'),submit=$('[type=submit]',form);
+ const options=()=>({layers:$$('input:checked:not([value=rack])',form).map(i=>i.value),rack:$('[value=rack]',form).checked});
+ function update(){
+  const {layers,rack}=options(),n=layers.length,images=n+(rack?count:0);
+  submit.disabled=!images;
+  $('#exportSummary').textContent=!images?'請至少勾選一個圖層或機櫃。':image?
+   (images===1?'匯出 1 張 '+format+' 圖片。':`匯出 ${images} 張 ${format} 圖片，合併下載為一個 ZIP 檔。`):
+   [n&&(excel?`${n} 張圖層工作表`:`${n} 頁拓撲圖及所選設備明細`),rack&&(excel?'依位置分頁的機櫃清單':count+' 頁機櫃圖')].filter(Boolean).join(' ＋ ');
+ }
+ form.onchange=update;update();
+ $('#exportCancel').onclick=()=>aux.close();
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(submit.disabled||D()!==doc||live?.readonly)return;
+  const scope=options();aux.close();
+  if(image)doExport(kind,scope);
+  else if(excel)exportXLSX(scope);
+  else exportPPTX(scope);
+ };
+}
+// Detail tables use the union of the chosen layers; a dual-interface device
+// contributes only the interfaces in its selected, visible layers.
+function exportDetails(doc,layers){
+ const views=layers.map(key=>[key,visibleTopology(doc,key)]);
+ const membership=new Map(),ids=new Set();
+ for(const [layer,v] of views){
+  for(const n of v.nodes){
+   if(!membership.has(n.id))membership.set(n.id,new Set());
+   membership.get(n.id).add(layer);
+  }
+  for(const items of [v.links,v.groups,v.disc.pins])for(const o of items)ids.add(o.id);
+ }
+ const nodes=doc.nodes.filter(n=>membership.has(n.id)).map(n=>{
+  const keys=membership.get(n.id);
+  if(keys.has('all'))return n;
+  return {...n,ifs:n.ifs.filter(i=>keys.has(i.wwn!=null?'storage':'network')),routes:keys.has('network')?n.routes:[]};
+ });
+ const included=o=>ids.has(o.id);
+ return {...doc,nodes,links:doc.links.filter(included),groups:doc.groups.filter(included).map(g=>({...g,members:g.members.filter(id=>membership.has(id))})),
+  disc:{...doc.disc,pins:doc.disc.pins.filter(included)}};
+}
 // The SVG is normally hidden in rack mode. Measure it offscreen without switching modes.
 function captureTopology(includeSVG=false){
  const keepSel=S.sel,keepHover=S.hover,stage=$('#stage'),rack=S.mode==='rack';
@@ -5718,7 +5803,7 @@ function captureTopology(includeSVG=false){
   return {bb:world.getBBox(),inner:includeSVG?world.innerHTML:''};
  }finally{
   exportingTopology=false;S.sel=keepSel;S.hover=keepHover;
-  if(rack)stage.classList.remove('measuring');else renderTopology();
+  if(rack)stage.classList.remove('measuring');else withExportLayer(null,renderTopology);
  }
 }
 function exportSVG(mark=exportMark(D())){
@@ -5752,7 +5837,7 @@ async function downloadFile(name,data){
  if(dl){try{await dl.save({filename:name,data});toast('已匯出 '+name);return true}catch(e){if(e&&e.code!=='declined')toast('匯出失敗：'+(e.message||e.code))}return}
  const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已匯出 '+name);return true;
 }
-async function doExport(kind){
+async function doExport(kind,scope){
  const d=D(),base=safeName(d.name);
  if(kind==='json'){
   const used=new Set(d.nodes.map(n=>n.model)),when=Date.now(),fileName=base+'.json';
@@ -5760,14 +5845,67 @@ async function doExport(kind){
   const out={...d,fileInfo,templates:TPL.filter(t=>used.has(t.k))};
   await saveFile(fileName,JSON.stringify(out,null,1),d,when);return
  }
- const view=visibleTopology(d);
- if(!view.nodes.length&&!view.ink.length&&!view.notes.length&&!view.zones.length){toast('目前圖層是空的');return}
- const {s,w,h}=exportSVG();
- if(kind==='svg'){await saveFile(base+'.svg',s,d);return}
- const sc=clamp(Math.sqrt(16e6/(w*h)),0.5,2);
- const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{if(b)saveFile(base+'.png',b,d);else toast('PNG 產生失敗，請改用 SVG')},'image/png')};
- img.onerror=()=>toast('PNG 產生失敗，請改用 SVG');
- img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+ try{
+  const mark=exportMark(d),images=scope.layers.map(key=>({
+   name:exportNames[key],...withExportLayer(key,()=>exportSVG(mark))
+  }));
+  if(scope.rack){
+   for(const rack of rackInventory(rackEntries(d)).racks){
+    if(!rack.items.length)continue;
+    const name=safeName(`機櫃-${rack.location||'未填位置'}-${rack.id}`);
+    images.push({name,...rackSVG(rack,mark)});
+   }
+  }
+  if(!images.length)return toast('沒有可匯出的內容');
+  const files=[];
+  for(const [i,img] of images.entries()){
+   const data=kind==='svg'?new Blob([img.s],{type:'image/svg+xml'}):await pngBlob(img);
+   files.push({name:`${String(i+1).padStart(2,'0')}-${img.name}.${kind}`,data});
+  }
+  if(files.length===1)await saveFile(base+'-'+images[0].name+'.'+kind,files[0].data,d);
+  else await saveFile(base+'-'+kind.toUpperCase()+'.zip',await imageArchive(files),d);
+ }catch(e){console.error(e);toast('圖片匯出失敗：'+e.message)}
+}
+async function pngBlob({s,w,h}){
+ const scale=Math.min(2,Math.sqrt(16e6/(w*h)),16000/Math.max(w,h));
+ const img=new Image(),url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+ try{
+  img.src=url;await img.decode();
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('請改用 SVG')),'image/png'));
+ }finally{URL.revokeObjectURL(url)}
+}
+
+// Store the files in a single UTF-8 ZIP without requiring an online library or
+// permission for multiple browser downloads. PNGs are already compressed.
+async function imageArchive(files){
+ const enc=new TextEncoder(),parts=[],directory=[],now=new Date();
+ const crcTable=Uint32Array.from({length:256},(_,v)=>{
+  for(let i=0;i<8;i++)v=v&1?(v>>>1)^0xedb88320:v>>>1;
+  return v;
+ });
+ let offset=0;
+ for(const {name,data} of files){
+  const path=enc.encode(name),bytes=new Uint8Array(await data.arrayBuffer());
+  if(offset+30+path.length+bytes.length>=0xffffffff||files.length>65535)throw new Error('檔案過大，請分批匯出');
+  let crc=-1;for(const b of bytes)crc=(crc>>>8)^crcTable[(crc^b)&255];
+  const header=new DataView(new ArrayBuffer(30));
+  header.setUint32(0,0x04034b50,true);header.setUint16(4,20,true);header.setUint16(6,0x800,true);
+  header.setUint16(10,now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,true);
+  header.setUint16(12,(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate(),true);
+  header.setUint32(14,~crc,true);header.setUint32(18,bytes.length,true);header.setUint32(22,bytes.length,true);
+  header.setUint16(26,path.length,true);
+  const entry=new DataView(new ArrayBuffer(46));
+  entry.setUint32(0,0x02014b50,true);entry.setUint16(4,20,true);
+  new Uint8Array(entry.buffer).set(new Uint8Array(header.buffer,4),6);entry.setUint32(42,offset,true);
+  parts.push(header,path,data);directory.push(entry,path);
+  offset+=30+path.length+bytes.length;
+ }
+ const end=new DataView(new ArrayBuffer(22)),index=new Blob(directory);
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+ end.setUint32(12,index.size,true);end.setUint32(16,offset,true);
+ return new Blob([...parts,index,end],{type:'application/zip'});
 }
 
 /* ---------- PowerPoint export (editable shapes) ---------- */
@@ -5778,14 +5916,35 @@ function iconPNG(type){return new Promise(res=>{const P=PAL.light;const svg=`<sv
 // A rack always occupies one slide. Use the same U scale across all faces,
 // regardless of the compact/full setting used by the editor and Excel.
 function addRackSlide(pptx,rack,fontFace){
+ const ink='142438';
+ const slide=pptx.addSlide();slide.background={color:'FFFFFF'};
+ const box=(x,y,w,h,color,name,line={type:'none'})=>slide.addShape(pptx.ShapeType.rect,{x,y,w,h,objectName:name,fill:{color},line});
+ const text=(s,x,y,w,h,fontSize,options={})=>slide.addText(s,{x,y,w,h,fontSize,fontFace,margin:0,color:ink,align:'center',valign:'middle',wrap:false,fit:'shrink',paraSpaceBefore:0,paraSpaceAfter:0,...options});
+ drawRackPage(rack,fontFace,box,text);
+}
+function rackSVG(rack,mark){
+ const w=1920,h=1080,scale=144,font='Microsoft JhengHei';
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="white"/><g font-family="${font},sans-serif">`;
+ const box=(x,y,width,height,color,name,line={})=>{
+  s+=`<rect x="${x*scale}" y="${y*scale}" width="${width*scale}" height="${height*scale}" fill="#${esc(color)}"${line.color?' stroke="#'+esc(line.color)+'"':''}/>`;
+ };
+ const text=(content,x,y,width,height,size,opt={})=>{
+  if(opt.fill)box(x,y,width,height,opt.fill.color);
+  const align=opt.align||'center',anchor=align==='left'?'start':align==='right'?'end':'middle';
+  const tx=x+(align==='left'?(opt.margin?.[0]||0)/72:align==='right'?width:width/2);
+  const runs=Array.isArray(content)?content:[{text:content,options:{}}];
+  const spans=runs.map(({text,options:o})=>`<tspan font-weight="${o.bold||opt.bold?700:400}" font-size="${(o.fontSize||size)*2}" fill="#${esc(o.color||opt.color||'142438')}">${esc(text)}</tspan>`).join('');
+  s+=`<text x="${tx*scale}" y="${(y+height/2)*scale}" dominant-baseline="central" text-anchor="${anchor}">${spans}</text>`;
+ };
+ drawRackPage(rack,font,box,text);
+ return {s:s+'</g>'+svgWatermark(mark,0,0,w,h)+'</svg>',w,h};
+}
+function drawRackPage(rack,fontFace,box,text){
  const rows=rackRows(rack,true),faces=visibleRackFaces(rack);
  const W=12.53,left=.4,axis=.66,gap=.1,rail=.075,col=(W-axis)/faces.length-gap;
  const y0=.9,bottom=7.27,dy=(bottom-y0)/rows.length,pad=Math.min(.004,dy*.04);
  const navy='263445',ink='142438',muted='46596F',red='A11C2E';
  const units=(lo,hi)=>lo===hi?'U'+lo:`U${lo}–U${hi}`;
- const slide=pptx.addSlide();slide.background={color:'FFFFFF'};
- const box=(x,y,w,h,color,name,line={type:'none'})=>slide.addShape(pptx.ShapeType.rect,{x,y,w,h,objectName:name,fill:{color},line});
- const text=(s,x,y,w,h,fontSize,options={})=>slide.addText(s,{x,y,w,h,fontSize,fontFace,margin:0,color:ink,align:'center',valign:'middle',wrap:false,fit:'shrink',paraSpaceBefore:0,paraSpaceAfter:0,...options});
  const measure=(s,pt)=>tw(s,'bold '+pt+'pt "'+fontFace+'"')/96;
  const sizeToFit=(s,pt,w)=>Math.max(1,Math.floor(2*pt*Math.min(1,w/measure(s,pt)))/2);
  const title=`機櫃配置圖　${rack.location||'未填位置'} / ${rack.id}`;
@@ -5858,23 +6017,27 @@ async function addCoverComment(blob,author,credit){
  zip.file('ppt/comments/comment1.xml',`<p:cmLst xmlns:p="${ns}"><p:cm authorId="0" dt="${new Date().toISOString()}" idx="1"><p:pos x="7400" y="80"/><p:text>${esc(credit)}</p:text></p:cm></p:cmLst>`);
  return zip.generateAsync({type:'blob',mimeType:mime+'presentation'});
 }
-async function exportPPTX(){
- const d=D(),mark=exportMark(d);if(!rackEntries(d).length){toast('圖面是空的');return}
+async function exportPPTX({layers,rack:includeRacks}){
+ const doc=D(),mark=exportMark(doc);
  toast('正在產生 PowerPoint…');
  try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
  try{
  const P=PAL.light,hx=c=>String(c).replace('#','').toUpperCase();const FF='Microsoft JhengHei',MF='Consolas';
+ const SW=13.333,SH=7.5,TOP=0.62;
+ const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.title=doc.name;pptx.company='';pptx.author='S.F.Wang';
+ const ST=pptx.ShapeType,icons={};
+ if(layers.length)await Promise.all([...new Set(doc.nodes.map(n=>n.type))].map(async t=>{icons[t]=await iconPNG(t)}));
+ if(D()!==doc)return toast('圖面已切換，請重新匯出');
+ const d=exportDetails(doc,layers);
+ for(const layer of layers)withExportLayer(layer,()=>{
  const {bb}=captureTopology();
- const view=visibleTopology(d);
+ const view=visibleTopology(doc);
  const pad=24,bx0=bb.x-pad,by0=bb.y-pad,bw=bb.width+pad*2,bh=bb.height+pad*2;
- const SW=13.333,SH=7.5,TOP=0.62;const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
+ const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
  const ox=(SW-bw*sc)/2,oy=TOP+((SH-TOP-0.15)-bh*sc)/2;
  const X=x=>+(ox+(x-bx0)*sc).toFixed(4),Y=y=>+(oy+(y-by0)*sc).toFixed(4),L=v=>Math.max(0.01,+(v*sc).toFixed(4)),PT=px=>Math.max(3,+(px*sc*72).toFixed(1)),LW=px=>Math.max(0.5,+(px*sc*72).toFixed(2));
- const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.title=d.name;pptx.company='';pptx.author='S.F.Wang';
- const ST=pptx.ShapeType;
- const icons={};for(const t of new Set(view.nodes.map(n=>n.type)))icons[t]=await iconPNG(t);
  const sl=pptx.addSlide();sl.background={color:'FFFFFF'};
- sl.addText(d.name,{x:0.3,y:0.14,w:12.7,h:0.42,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});
+ sl.addText(d.name+'　／　'+exportNames[layer],{x:0.3,y:0.14,w:12.7,h:0.42,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});
  const T=(txt,x,y,w,h,o={})=>sl.addText(txt,{x,y,w,h,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle',align:'center',wrap:false,...o});
  // Topology slide follows the same tag selection as the canvas.
  // zones
@@ -5972,12 +6135,14 @@ async function exportPPTX(){
  }
  // legend (slide coordinates)
  {const ks=S.legendOn===false?[]:legendKinds(view);if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ });
  // detail slides
  const mdTag=l=>{const text=mediaText(l,true);return text?'（'+text+'）':''};
  const hdr=t=>({text:t,options:{bold:true,fill:{color:'F3F4F6'},color:hx(P.ink)}});
  const tblOpt=cw=>({x:0.4,y:0.8,w:12.53,colW:cw,fontFace:FF,fontSize:11,color:hx(P.ink),border:{type:'solid',pt:0.5,color:hx(P.line)},autoPage:true,autoPageRepeatHeader:true,autoPageHeaderRows:1,newSlideStartY:0.8,margin:0.05,valign:'middle'});
  const titled=t=>{const s2=pptx.addSlide();s2.addText(t,{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});return s2};
- const {racks,pending}=rackInventory(rackEntries(d));
+ if(includeRacks){
+ const {racks,pending}=rackInventory(rackEntries(doc));
  for(const rack of racks)if(rack.items.length)addRackSlide(pptx,rack,FF);
  const incomplete=pending.filter(({n})=>rackText(n.rackId)||rackText(n.rackUnit)||rackText(n.rackSide));
  if(incomplete.length){
@@ -5985,6 +6150,8 @@ async function exportPPTX(){
   for(const {n,span} of incomplete)rows.push([n.name,rackText(n.location),rackText(n.rackId),rackText(n.rackUnit),rackText(rackPlacement(n)),rackMissingReason(n,span)]);
   titled('機櫃資料待補').addTable(rows,tblOpt([2.3,2.2,1.6,1.8,1.5,3.13]));
  }
+ }
+ if(d.nodes.length){
  const devRows=[[hdr('設備'),hdr('類型'),hdr('型號'),hdr('序號 S/N'),hdr('版本'),hdr('HA 角色'),hdr('備註')]];
  for(const n of d.nodes){const m=modelBy(n.type,n.model);const r=roleOf(n);devRows.push([n.name,TYPES[n.type].label,m?m.n:'',{text:n.sn||'',options:{fontFace:MF}},{text:n.ver||'',options:{fontFace:MF}},r?(groupOf(n).name+' '+r.label):'',n.note||''])}
  titled('設備清單').addTable(devRows,tblOpt([1.65,1.35,1.84,1.78,1.67,1.82,2.42]));
@@ -6016,12 +6183,14 @@ async function exportPPTX(){
   if(pins.length){const rows=[[hdr('#'),hdr('對象'),hdr('討論內容'),hdr('狀態'),hdr('負責人'),hdr('時間')],...pins.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return [{text:String(p.num),options:{bold:true,color:hx(col)}},pinTarget(p),p.text||'',{text:st,options:{color:hx(col),bold:true}},p.owner||'',fmtT(p.ts)]})];
    s2.addTable(rows,{...tblOpt([0.5,2.4,5.6,1.1,1.5,1.43]),y:meta?1.0:0.8})}
   if(c.summary){const s3=pptx.addSlide();s3.addText('結論 / 下一步',{x:0.4,y:0.2,w:12.5,h:0.45,fontSize:20,bold:true,fontFace:FF,color:hx(P.ink),margin:0});s3.addText(c.summary,{x:0.4,y:0.85,w:12.5,h:6.2,fontSize:14,fontFace:FF,color:hx(P.ink),valign:'top',margin:0})}}}
- const cs=checks();if(cs.length){const rows=[[hdr('問題 / 檢查結果')],...cs.map(c=>[c.flag?{text:(c.color==='yellow'?'【黃色】':'【紅色】')+c.t,options:{color:c.color==='yellow'?'875800':hx(P.bad),bold:true}}:c.t])];titled('問題點與檢查').addTable(rows,tblOpt([12.53]))}
+ const cs=checks(d);if(cs.length){const rows=[[hdr('問題 / 檢查結果')],...cs.map(c=>[c.flag?{text:(c.color==='yellow'?'【黃色】':'【紅色】')+c.t,options:{color:c.color==='yellow'?'875800':hx(P.bad),bold:true}}:c.t])];titled('問題點與檢查').addTable(rows,tblOpt([12.53]))}
+ }
+ if(!pptx.slides.length)return toast('沒有可匯出的內容');
  watermarkSlides(pptx,mark,SW,SH,FF);
  const credit='Developed by S.F.Wang';
- sl.addNotes(credit);
+ pptx.slides[0].addNotes(credit);
  const blob=await addCoverComment(await pptx.write({outputType:'blob'}),pptx.author,credit);
- await saveFile(safeName(d.name)+'.pptx',blob,d);
+ await saveFile(safeName(doc.name)+'.pptx',blob,doc);
  }catch(e){console.error(e);toast('PowerPoint 產生失敗：'+(e&&e.message||e))}
 }
 
@@ -6046,8 +6215,59 @@ function locationSheetName(location,taken){
   taken.add(key);return name;
  }
 }
-function rackWorkbook(doc,full){
+function addLayerSheet(book,doc,key,taken){
+ const d=exportDetails(doc,[key]),name=exportNames[key];
+ taken.add(name);
+ const sheet=book.addWorksheet(name,{views:[{state:'frozen',ySplit:3,showGridLines:false}],
+  pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:3'}});
+ sheet.columns=[24,15,23,21,15,18,27,20,28,25].map(width=>({width}));
+ const headers=['設備','類型','型號','序號 S/N','版本','介面','IP / WWN','VLAN / Zone','連到','註記'];
+ const stripe=(row,color,size)=>{
+  row.height=size+14;
+  row.eachCell(c=>{
+   c.font={name:'Microsoft JhengHei',bold:true,size,color:{argb:'FFFFFFFF'}};
+   c.fill={type:'pattern',pattern:'solid',fgColor:{argb:color}};
+   c.alignment={vertical:'middle',indent:1};
+  });
+ };
+ sheet.mergeCells('A1:J1');sheet.getCell('A1').value=doc.name+'　／　'+name;
+ stripe(sheet.getRow(1),'FF162B45',14);
+ sheet.mergeCells('A2:J2');sheet.getCell('A2').value=`${d.nodes.length} 台設備　·　${d.links.length} 條連線`;
+ sheet.getRow(2).height=22;
+ stripe(sheet.addRow(headers),'FF275B88',11);
+ const devices=new Map(d.nodes.map(n=>[n.id,n.name])),ports=new Map();
+ for(const l of d.links)for(const [a,b] of [['a','b'],['b','a']]){
+  const id=l[a],port=l[a+'i']||'';
+  if(!ports.has(id))ports.set(id,new Map());
+  const map=ports.get(id);
+  if(!map.has(port))map.set(port,[]);
+  map.get(port).push([devices.get(l[b]),l[b+'i']].filter(Boolean).join(' '));
+ }
+ d.nodes.forEach((n,idx)=>{
+  const links=ports.get(n.id)||new Map(),rows=[];
+  for(const i of orderedIfs(n)){
+   const peers=links.get(i.n);
+   if(ifFilled(i)||peers)rows.push([i.n,i.wwn??i.ip,ifInfo(i),peers?.join('、'),ifNote(i)]);
+   links.delete(i.n);
+  }
+  for(const [port,peers] of links)rows.push([port,'','',peers.join('、'),'']);
+  if(!rows.length)rows.push(['','','','','']);
+  for(const fields of rows){
+   const row=sheet.addRow([n.name,TYPES[n.type]?.label,modelBy(n.type,n.model)?.n,n.sn,n.ver,...fields].map(x=>String(x??'')));
+   row.height=32;
+   row.eachCell((c,col)=>{
+    c.numFmt='@';c.font={name:'Microsoft JhengHei',size:10,bold:col===1,color:{argb:'FF142438'}};
+    c.alignment={vertical:'middle',wrapText:true};
+    if(idx%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF0F5FA'}};
+   });
+  }
+ });
+ sheet.autoFilter='A3:J'+sheet.rowCount;
+}
+function rackWorkbook(doc,full,{layers,rack:includeRacks}){
  const book=new ExcelJS.Workbook(),taken=new Set(),sites=new Map();
+ for(const layer of layers)addLayerSheet(book,doc,layer,taken);
+ if(!includeRacks)return book;
  const {racks,pending}=rackInventory(rackEntries(doc));
  const site=location=>{
   if(!sites.has(location))sites.set(location,{location,racks:[],items:[]});
@@ -6177,16 +6397,17 @@ function addRackSheet(sheet,docName,{location,racks,items},full){
   sheet.getRow(row).height=Math.min(409,height);
  });
 }
-async function exportXLSX(){
+async function exportXLSX(scope){
  const doc=D(),mark=exportMark(doc),full=S.mode==='rack'&&S.rackFull;
  if(!rackEntries(doc).length){toast('圖面尚無設備可匯出');return}
  toast('正在產生 Excel…');
  try{await loadExcel()}catch(e){toast('無法載入 Excel 匯出工具，請確認網路連線後再試');return}
  try{
-  const book=rackWorkbook(doc,full);
+  if(D()!==doc)return toast('圖面已切換，請重新匯出');
+  const book=rackWorkbook(doc,full,scope);
   watermarkSheets(book,mark);
   const data=await book.xlsx.writeBuffer();
-  await saveFile(safeName(doc.name)+'-機櫃.xlsx',new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),doc);
+  await saveFile(safeName(doc.name)+(scope.rack?'-設備與機櫃.xlsx':'-設備.xlsx'),new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),doc);
  }catch(e){console.error(e);toast('Excel 產生失敗：'+(e.message||e))}
 }
 
@@ -8179,7 +8400,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.46');
+  liveModule??=import('./live/client.mjs?v=1.3.0');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

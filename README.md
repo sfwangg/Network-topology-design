@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.46
+# 網路架構速繪 v1.3.0
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.46](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -56,13 +56,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.46#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.0#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -90,7 +90,7 @@
 
 只想看有接線的設備時，到「設備篩選」勾選「只顯示已連線設備」。兩層可分別設定，TAG 篩選則套用到整張圖。回到「全部」可查看舊圖原有的區域、便條和手寫筆跡。
 
-PNG、SVG 與 PowerPoint 的拓撲圖按目前圖層匯出。JSON 保存整張圖與各層排版，機櫃、Excel 和簡報明細仍保留全部設備。
+匯出時可複選圖層。「全部」是一張合併總覽。若要分開看兩層，請同時勾選「網路層」與「儲存層」。JSON 保存整張圖與各層排版。
 
 ### 搜尋設備與追蹤連線
 
@@ -281,7 +281,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 「繪圖」、「討論」和「機櫃」共用同一張圖的篩選設定。隱藏設備時，相關連線和附在上面的討論點也會隱藏。機櫃圖與待配置清單直接顯示 TAG。隱藏的設備仍占用機櫃層位，也會參與重疊檢查。
 
-圖片及 PowerPoint 的拓撲圖沿用 TAG 篩選。PowerPoint 的機櫃圖與明細、Excel、JSON 仍包含所有設備。
+各層拓撲圖、設備與介面清單沿用設備篩選。勾選「包含機櫃」時會另外匯出完整機櫃，不受圖層與篩選影響。JSON 仍保存所有設備。
 
 ### 拓撲工具
 
@@ -296,11 +296,18 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 開關預設關閉，瀏覽器會記住選擇。自訂文字僅保存在此瀏覽器，依圖面分開記錄。浮水印不會出現在編輯畫布或 JSON 備份。PowerPoint 與 Excel 的浮水印可移除。
 
-### 匯出機櫃圖與設備清單
+### 匯出圖層、機櫃圖與設備清單
 
-在「繪圖」、「討論」或「機櫃」選擇「匯出」→「PowerPoint (.pptx)」。首頁的註解與講者備忘稿均會顯示「Developed by S.F.Wang」。拓撲圖後依序列出已配置的機櫃，再接設備清單等明細。每座機櫃占一張投影片，正背面並排，從 U42 到 U1 逐層顯示，包含空位。若設備超過 U42，會從最高層位開始，在同一張投影片顯示整櫃。設備名稱和層位都可在 PowerPoint 中編輯。已填部分機櫃資料但無法定位的設備會另列在「機櫃資料待補」表。
+選擇 PowerPoint、Excel、PNG 或 SVG 後，勾選要匯出的圖層及是否包含機櫃。預設勾選目前圖層。若有已配置的機櫃，PowerPoint、Excel 及從機櫃模式匯出的圖片也會預先勾選機櫃。只勾「包含機櫃」就能單獨匯出機櫃。
 
-選擇「匯出」→「Excel (.xlsx)」會下載一份活頁簿，每個位置各有一張工作表。同一地點的機櫃圖依編號排列，以黑色橫線區分設備與空位。下方是可篩選的設備清單，包含序號、版本、TAG 與配置狀態。位置留空的設備列在「未填位置」。若工作表名稱因長度或特殊字元而調整，表內仍保留原始位置名稱。
+- **PowerPoint**　每個圖層各有一頁可編輯拓撲圖。設備明細合併勾選的圖層，同一台設備只計一次。
+- **Excel**　每個圖層各有一張設備與介面工作表，可依欄位篩選。
+- **PNG、SVG**　每個圖層、每座機櫃各產生一張圖片。單張直接下載，多張合併為一個 ZIP。
+- **JSON**　直接備份完整圖面、討論與機櫃資料，不需選擇範圍。
+
+在「繪圖」、「討論」或「機櫃」選擇「匯出」→「PowerPoint (.pptx)」。首頁的註解與講者備忘稿均會顯示「Developed by S.F.Wang」。若勾選機櫃，拓撲圖後會依序列出已配置的機櫃，再接設備清單等明細。每座機櫃占一張投影片，正背面並排，從 U42 到 U1 逐層顯示，包含空位。若設備超過 U42，會從最高層位開始，在同一張投影片顯示整櫃。設備名稱和層位都可在 PowerPoint 中編輯。已填部分機櫃資料但無法定位的設備會另列在「機櫃資料待補」表。
+
+選擇「匯出」→「Excel (.xlsx)」並勾選機櫃，會在同一份活頁簿為每個位置增加一張工作表。同一地點的機櫃圖依編號排列，以黑色橫線區分設備與空位。下方是可篩選的設備清單，包含序號、版本、TAG 與配置狀態。位置留空的設備列在「未填位置」。若工作表名稱因長度或特殊字元而調整，表內仍保留原始位置名稱。
 
 PowerPoint 固定顯示整櫃。Excel 預設採用精簡層位，若要逐層列出所有空位，請在「機櫃」切到「全部」再匯出。首次匯出需連網載入工具，檔案在瀏覽器內產生。
 

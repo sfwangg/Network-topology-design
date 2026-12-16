@@ -20,6 +20,7 @@ function importer(){
     section('function ip2n(', 'const maskOf='),
     section('const blank=', 'function pushUndo('),
     section('function deviceTags(', 'function tagChips('),
+    section('function exportDetails(', '// The SVG is normally hidden'),
     section('function nextName(', '// Keep the device snapshot'),
     section('function usedIfs(', 'function ensureIf('),
     section('function ensureIf(', '// Bond is the logical'),
@@ -41,7 +42,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -161,6 +162,36 @@ test('跨層定位只提供共用節點的其他圖層，依 ID 置中且保留�
   assert.equal(S.connectedOnly.network,true);
   assert.equal(JSON.stringify(D()),snapshot);
   S.mode='disc';assert.deepEqual(layerDestinations(host),[]);
+});
+
+test('複選圖層匯出按介面與連線取聯集，保留完整機櫃資料及使用中的圖層',()=>{
+  const {S,D,addNode,addLink,exportDetails,activeLayer,withExportLayer,nodeBy}=importer();
+  const host=addNode('server',10,20),disk=addNode('storage',100,0),sw=addNode('sw',0,200);
+  host.ifs.push({n:'HBA',wwn:''});
+  host.routes=[{dst:'0.0.0.0/0',gw:'192.0.2.1'}];
+  host.networkLayout={x:50,y:100};host.storageLayout={x:-130,y:20};
+  disk.rackId='R1';disk.rackUnit='U3';
+  const ip=addLink(sw.id,host.id,'eth',{layer:'network'});
+  const fc=addLink(host.id,disk.id,'eth',{layer:'storage'});
+  const doc=D(),saved=JSON.stringify(doc);
+  S.mode='draw';S.drawingLayer='storage';
+  const net=exportDetails(doc,['network']),san=exportDetails(doc,['storage']);
+  assert.deepEqual(net.links,[ip]);assert.deepEqual(san.links,[fc]);
+  assert.deepEqual(net.nodes.map(n=>n.id),[host.id,sw.id]);
+  assert.deepEqual(san.nodes.map(n=>n.id),[host.id,disk.id]);
+  assert.deepEqual(net.nodes[0].ifs.map(i=>i.n),['eth0']);
+  assert.deepEqual(san.nodes[0].ifs.map(i=>i.n),['HBA']);
+  assert.deepEqual(san.nodes[0].routes,[]);
+  assert.equal(exportDetails(doc,['network','storage']).nodes.length,3);
+  assert.equal(exportDetails(doc,['all','storage','network']).links.length,2);
+  assert.equal(exportDetails(doc,[]).nodes.length,0);
+  assert.equal(withExportLayer('network',()=>nodeBy(host.id).x),50);
+  assert.throws(()=>withExportLayer('all',()=>{throw new Error('aborted')}),/aborted/);
+  assert.equal(activeLayer(),'storage');assert.equal(nodeBy(host.id).x,-130);
+  assert.equal(JSON.stringify(doc),saved);
+  doc.hiddenTags=['Storage'];
+  assert.equal(exportDetails(doc,['storage']).links.length,0);
+  assert.equal(doc.nodes[1].rackUnit,'U3');
 });
 
 test('各層位置、介面表與標註可分開編輯，設備資料與 JSON 維持單一來源',()=>{

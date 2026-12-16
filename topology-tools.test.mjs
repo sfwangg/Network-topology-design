@@ -16,7 +16,7 @@ test('直接連線開關只在設備篩選顯示，沿用目前的勾選狀態',
   const S={mode:'draw',traceLinks:true};
   const menu=Function('S',[
     'const live=null,previewDoc=null,pop={},D=()=>({}),tagOptions=()=>"",openPop=(_,html)=>pop.html=html;',
-    html.slice(html.indexOf('function activeLayer('),html.indexOf('function inLayer(')),
+    html.slice(html.indexOf('let exportLayer='),html.indexOf('function inLayer(')),
     html.slice(html.indexOf('const viewDefaults='),html.indexOf('function storeViewFlag(')),
     html.slice(html.indexOf('function viewDisabled('),html.indexOf('function viewPop(')),
     html.slice(html.indexOf('function filterPop('),html.indexOf('function refreshDisplayPop(')),
