@@ -43,6 +43,8 @@ test('問題點依所選圖層的可見設備計算，跨層共用設備只算�
   const shared={id:'A',issue:true},yellow={id:'B',issue:true,issueColor:'yellow'};
   const layers={network:{nodes:[shared,{id:'C',issue:false}]},storage:{nodes:[{...shared},yellow]}};
   assert.deepEqual(exportIssues(layers,[]),[]);
+  assert.deepEqual(exportIssues(layers,['network','storage'],new Set(['B'])),[yellow]);
+  assert.deepEqual(exportIssues(layers,['network'],new Set(['B'])),[]);
   assert.deepEqual(exportIssues(layers,['network']),[shared]);
   assert.deepEqual(exportIssues(layers,['network','storage']).map(n=>n.id),['A','B']);
 });

@@ -42,7 +42,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -198,6 +198,33 @@ test('跨層定位只提供共用節點的其他圖層，依 ID 置中且保留�
   S.mode='disc';assert.deepEqual(layerDestinations(host),[]);
 });
 
+test('自選節點只匯出所選設備之間的線、群組及關聯討論點，保留孤立節點與原圖',()=>{
+  const {D,addNode,addLink,exportDetails,exportNodeView}=importer();
+  const a=addNode('sw',0,0),b=addNode('sw',100,0),c=addNode('sw',200,0);
+  const ab=addLink(a.id,b.id),bc=addLink(b.id,c.id);
+  const doc=D();
+  doc.groups=[{id:'stack',members:[a.id,b.id,c.id]}];
+  doc.disc.pins=[a,ab,c,bc].map((o,i)=>({id:'p'+i,target:o.id}));
+  doc.disc.pins.push({id:'free'});
+  doc.disc.summary='全圖討論';
+  doc.zones=[{id:'zone'}];doc.ink=[{id:'ink'}];doc.notes=[{id:'note'}];
+  const saved=JSON.stringify(doc),ids=new Set([a.id,b.id]);
+  const view=exportNodeView(doc,ids);
+  assert.equal(exportNodeView(doc,null),doc);
+  assert.deepEqual(view.nodes,[a,b]);
+  assert.deepEqual(view.links,[ab]);
+  assert.deepEqual(view.groups[0].members,[a.id,b.id]);
+  assert.deepEqual(view.disc.pins.map(p=>p.id),['p0','p1']);
+  assert.equal(view.zones.length+view.ink.length+view.notes.length,0);
+  const single=exportDetails(doc,['all'],new Set([c.id]));
+  assert.deepEqual(single.nodes,[c]);
+  assert.deepEqual(single.links,[]);
+  assert.deepEqual(single.groups,[]);
+  assert.equal(single.disc.summary,undefined);
+  assert.deepEqual(single.disc.pins.map(p=>p.id),['p2']);
+  assert.equal(JSON.stringify(doc),saved);
+});
+
 test('複選圖層匯出按介面與連線取聯集，保留完整機櫃資料及使用中的圖層',()=>{
   const {S,D,addNode,addLink,exportDetails,activeLayer,withExportLayer,nodeBy}=importer();
   const host=addNode('server',10,20),disk=addNode('storage',100,0),sw=addNode('sw',0,200);
@@ -210,6 +237,9 @@ test('複選圖層匯出按介面與連線取聯集，保留完整機櫃資料�
   const doc=D(),saved=JSON.stringify(doc);
   S.mode='draw';S.drawingLayer='storage';
   const net=exportDetails(doc,['network']),san=exportDetails(doc,['storage']);
+  const subset=exportDetails(doc,['network','storage'],new Set([host.id,disk.id]));
+  assert.deepEqual(subset.nodes.map(n=>n.id),[host.id,disk.id]);
+  assert.deepEqual(subset.links,[fc]);
   assert.deepEqual(net.links,[ip]);assert.deepEqual(san.links,[fc]);
   assert.deepEqual(net.nodes.map(n=>n.id),[host.id,sw.id]);
   assert.deepEqual(san.nodes.map(n=>n.id),[host.id,disk.id]);

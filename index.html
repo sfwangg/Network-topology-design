@@ -154,6 +154,23 @@
 #exportScope small{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}
 #exportScope .acts{justify-content:flex-end;margin-top:16px}
 #exportScope .hint{line-height:1.6}
+#exportNodeRange,.pick-tools,.pick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#exportNodeRange{margin:10px 0 14px}
+#exportNodeCount,#pickCount{margin-right:auto;font-size:14px;font-weight:600}
+#exportCustom{color:var(--accent);border-color:var(--accent)}
+#exportNodeHint{margin:-6px 0 12px;overflow-wrap:anywhere}
+#pickSearch{width:100%;font-size:16px}
+#pickSelected[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+@media(max-width:540px){#pickCount{width:100%}#pickList{height:32dvh}}
+.pick-tools{margin:10px 0}
+#pickList{height:clamp(140px,39dvh,380px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;background:var(--chrome)}
+#pickList label{display:flex;gap:10px;align-items:center;padding:9px 12px;min-height:48px;cursor:pointer;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#pickList label:has(:checked){background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+#pickList label:hover{background:var(--card)}
+#pickList input{accent-color:var(--accent);width:19px;height:19px;flex:none;margin:0}
+#pickList small{display:block;color:var(--mute);margin-top:3px;font-size:13px}
+#pickList p{padding:14px;text-align:center}
+.pick-actions{justify-content:flex-end;margin-top:14px}
 #exportIssues>div{display:flex;flex-wrap:wrap;gap:8px}
 #exportIssues label{flex:1 1 190px}
 #exportIssues legend{color:var(--ink);font-weight:600}
@@ -246,7 +263,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.6</title>
+<title>網路架構速繪 v1.3.7</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1017,7 +1034,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.6</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.7</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1102,7 +1119,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.6" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.6" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.7" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.7" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2376,7 +2393,7 @@ function renderWorld(){
 function visibleVips(d,g){
  return activeLayer()!=='storage'&&d.vipShow!==false&&g.vendor==='cp'?Object.entries(g.vips||{}).filter(([,ip])=>ip):[];
 }
-function renderTopology(issueColors){
+function renderTopology(exportView){
  $('#gridbg').style.opacity=S.showGrid===false?'0':'';
  cv.classList.toggle('ip-movable',!live?.readonly&&S.mode==='draw'&&S.tool==='select');
  cv.dataset.tableResize=act?.type==='tableResize'&&act.moved?act.hi.h:'';
@@ -2386,7 +2403,7 @@ function renderTopology(issueColors){
  const interactive=!previewDoc&&!exportingTopology;
  // A cross-layer jump can reveal one filtered device until selection changes.
  if(interactive&&(S.sel.size!==1||!S.sel.has(S.layerFocus)))S.layerFocus=null;
- const base=exportIssueView(visibleTopology(),issueColors);
+ const base=exportView||visibleTopology();
  if(interactive){
   topologyPrefs();
   clearHiddenSelection(base);
@@ -2531,7 +2548,7 @@ function pillSVG(t,mx,my,cls,framed=true){
 function legendKinds(d=visibleTopology()){const k=new Set();for(const l of d.links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','fc','other','vpn','ha','stack','dash'].filter(x=>k.has(x))}
 const LGN={rj45:'RJ45 銅線',fiber:'光纖',fc:'FC',other:'其他線材',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
 function lgLine(k,x1,y,x2){const c='lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'||k==='stack'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
-function legendSVG(x,y){const ks=S.legendOn===false?[]:legendKinds();if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
+function legendSVG(x,y,view){const ks=S.legendOn===false?[]:legendKinds(view);if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
 function renderLegend(d){const ks=S.legendOn===false?[]:legendKinds(d);const el=$('#legend');el.hidden=!ks.length;$('#lgBody').innerHTML=ks.map(k=>`<svg viewBox="0 0 44 14">${lgLine(k,2,7,42)}</svg><span>${LGN[k]}</span>`).join('')}
 function vsfHalfWidth(n){
@@ -4376,7 +4393,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.6';
+const APP_VER='1.3.7';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5771,7 +5788,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.6" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.7" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -6065,7 +6082,7 @@ function exportPop(anchor){
  <button class="mi" data-p="png"><span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.7"/><path d="m3 17 4-4 4 4 6-7 4 5M9 19l2-2"/></svg>PNG 圖片</span><small>貼報告、傳給客戶</small></button>
  <button class="mi" data-p="svg"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 6h14M3 16C3 10 7 7 12 7s9 3 9 9"/><rect x="1" y="4" width="4" height="4" rx=".8"/><rect x="19" y="4" width="4" height="4" rx=".8"/><rect x="1" y="16" width="4" height="4" rx=".8"/><rect x="19" y="16" width="4" height="4" rx=".8"/></svg>SVG 向量圖</span><small>可放大不失真</small></button>
  <button class="mi" data-p="json"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h2M15 3h2a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-2M12 9h.01M12 15h.01"/></svg>JSON 檔</span><small>換裝置或備份，匯入即可還原</small></button>
- <div class="hint" style="padding:6px 10px">選擇格式後，可勾選圖層與機櫃。JSON 會備份完整圖面。</div>
+ <div class="hint" style="padding:6px 10px">選擇格式後，可自選節點、圖層與機櫃。JSON 會備份完整圖面。</div>
  <div class="export-mark">
   <div class="mark-row">
    <label class="chk"><input id="exportWatermark" type="checkbox"${watermarkOn?' checked':''} aria-describedby="watermarkInfo">匯出時加上浮水印</label>
@@ -6191,10 +6208,10 @@ function watermarkSheets(book,name){
 }
 const exportNames={all:'全部',network:'網路層',storage:'儲存層'};
 // A shared device contributes one issue even when several selected layers contain it.
-function exportIssues(doc,layers){
+function exportIssues(doc,layers,nodeIds){
  const byId=new Map();
  for(const key of layers)for(const n of visibleTopology(doc,key).nodes){
-  if(n.issue)byId.set(n.id,n);
+  if(n.issue&&(!nodeIds||nodeIds.has(n.id)))byId.set(n.id,n);
  }
  return [...byId.values()];
 }
@@ -6218,15 +6235,23 @@ function chooseExport(kind){
  const format={pptx:'PowerPoint',xlsx:'Excel',png:'PNG',svg:'SVG'}[kind];
  const count=rackInventory(rackEntries(doc)).racks.filter(r=>r.items.length).length;
  const row=(key,title,detail,enabled,checked)=>`<label><input type="checkbox" value="${key}"${enabled?'':' disabled'}${checked&&enabled?' checked':''}>${title}<small>${detail}</small></label>`;
+ const views=new Map(Object.keys(exportNames).map(key=>[key,visibleTopology(doc,key)]));
  const layers=Object.entries(exportNames).map(([key,name])=>{
-  const v=visibleTopology(doc,key),ok=v.nodes.length||(!excel&&(v.notes.length||v.zones.length||v.ink.length));
+  const v=views.get(key),ok=v.nodes.length||(!excel&&(v.notes.length||v.zones.length||v.ink.length));
   return row(key,key==='all'?'全部（合併總覽）':name,ok?`${v.nodes.length} 台 · ${v.links.length} 條線`:'沒有可匯出的內容',ok,key===activeLayer());
  }).join('');
  const rackDefault=S.mode==='rack'||!image;
  showAux('匯出 '+format,`<form id="exportScope">
   <fieldset id="exportLayers"><legend>選擇圖層（可複選）</legend>${layers}</fieldset>
+  <div id="exportNodeRange">
+   <span id="exportNodeCount" role="status"></span>
+   <button type="button" class="btn sm" id="exportCanvas"></button>
+   <button type="button" class="btn sm" id="exportReset" hidden>取消自選</button>
+   <button type="button" class="btn sm" id="exportCustom">自選節點</button>
+  </div>
+  <div class="hint" id="exportNodeHint" hidden></div>
   ${row('rack','包含機櫃',count?count+' 座完整機櫃':'尚無已配置的機櫃',count,rackDefault)}
-  <div class="hint">圖層沿用設備篩選。${count?'機櫃保留所有設備的實際占位，不受圖層或篩選影響。':''}</div>
+  <div class="hint">圖層沿用設備篩選。${count?'機櫃保留所有設備的實際占位，不受自選節點或篩選影響。':''}</div>
   <fieldset id="exportIssues" hidden>
    <legend>要匯出哪些問題點？</legend>
    <div>${['red','yellow'].map(color=>row(color,issueSymbol(color)+(color==='red'?'紅色問題點':'黃色問題點'),'',true,true)).join('')}</div>
@@ -6234,26 +6259,116 @@ function chooseExport(kind){
   </fieldset>
   <div role="status" id="exportSummary"></div>
   <div class="acts"><button type="button" class="btn" id="exportCancel">取消</button><button class="btn pri" type="submit">匯出 ${format}</button></div>
- </form>`);
+ </form>
+ <section id="exportPicker" hidden>
+  <p class="hint">從已勾選的圖層挑選節點。只匯出所選設備與彼此間的連線，機櫃仍保留完整占位。</p>
+  <input class="in" type="search" id="pickSearch" aria-label="搜尋節點" placeholder="搜尋名稱、TAG、IP 或 WWN">
+  <div class="pick-tools">
+   <span id="pickCount" role="status"></span>
+   <button class="btn sm" id="pickSelected" aria-pressed="false">只看已選</button>
+   <button class="btn sm" id="pickAll">全選結果</button>
+   <button class="btn sm" id="pickNone">全部清除</button>
+  </div>
+  <div id="pickList"></div>
+  <div class="pick-actions"><button class="btn" id="pickCancel">取消</button><button class="btn pri" id="pickApply">套用選取</button></div>
+ </section>`);
  const form=$('#exportScope'),submit=$('[type=submit]',form);
  const issues=$('#exportIssues',form);
+ const layerInputs=$$('#exportLayers input',form);
+ const checkedLayers=()=>layerInputs.filter(i=>i.checked).map(i=>i.value);
+ const available=()=>{
+  const ids=new Set(checkedLayers().flatMap(key=>views.get(key).nodes.map(n=>n.id)));
+  return doc.nodes.filter(n=>ids.has(n.id));
+ };
+ let nodeIds=null;
+ const picker=$('#exportPicker'),search=$('#pickSearch'),list=$('#pickList');
+ const custom=$('#exportCustom'),canvas=$('#exportCanvas'),reset=$('#exportReset');
+ const title=$('#auxTitle'),originalTitle=title.textContent;
+ const fromCanvas=(nodes=available())=>new Set(nodes.filter(n=>S.sel.has(n.id)).map(n=>n.id));
+ const onlyPicked=$('#pickSelected');
+ let draft,entries;
+ function countPicked(){
+  const q=search.value.trim().toLowerCase(),selectedOnly=onlyPicked.getAttribute('aria-pressed')==='true';
+  let matches=0;
+  for(const e of entries){
+   e.row.hidden=(selectedOnly&&!draft.has(e.id))||!e.keywords.includes(q);
+   if(!e.row.hidden)matches++;
+  }
+  $('p',list).hidden=!!matches;
+  $('#pickCount').textContent=`已選 ${draft.size} 台 · 符合 ${matches} 台`;
+  $('#pickAll').disabled=!matches;
+  $('#pickNone').disabled=$('#pickApply').disabled=!draft.size;
+ }
+ function showPicked(){
+  for(const e of entries)e.input.checked=draft.has(e.id);
+  countPicked();
+ }
+ function finishPick(ids){
+  nodeIds=ids;picker.hidden=true;form.hidden=false;title.textContent=originalTitle;
+  update();custom.focus();
+ }
+ custom.onclick=()=>{
+  const nodes=available();
+  draft=nodeIds?new Set(nodes.filter(n=>nodeIds.has(n.id)).map(n=>n.id)):fromCanvas(nodes);
+  entries=nodes.map(n=>{
+   const type=TYPES[n.type]?.label||n.type,tags=deviceTags(n);
+   const info=[...new Set([type,n.location,n.rackId,n.sn&&'S/N '+n.sn,...tags].filter(Boolean))].join(' · ');
+   const keywords=[n.name,info,n.sn,...n.ifs.flatMap(i=>[i.ip,i.wwn])].join(' ').toLowerCase();
+   return {id:n.id,keywords,html:`<label><input type="checkbox"><span><b>${esc(n.name)}</b><small>${esc(info)}</small></span></label>`};
+  });
+  list.innerHTML=entries.map(e=>e.html).join('')+'<p class="hint" hidden>找不到符合的節點</p>';
+  entries.forEach((e,i)=>{
+   e.row=list.children[i];e.input=$('input',e.row);
+   e.input.onchange=()=>{if(e.input.checked)draft.add(e.id);else draft.delete(e.id);countPicked()};
+  });
+  onlyPicked.setAttribute('aria-pressed','false');search.value='';form.hidden=true;picker.hidden=false;title.textContent='自選節點';
+  showPicked();list.scrollTop=aux.scrollTop=0;search.focus();
+ };
+ search.oninput=()=>{list.scrollTop=0;countPicked()};
+ onlyPicked.onclick=()=>{
+  const active=onlyPicked.getAttribute('aria-pressed')==='true';
+  onlyPicked.setAttribute('aria-pressed',String(!active));search.value='';search.oninput();
+ };
+ $('#pickAll').onclick=()=>{for(const e of entries)if(!e.row.hidden)draft.add(e.id);showPicked()};
+ $('#pickNone').onclick=()=>{draft.clear();onlyPicked.setAttribute('aria-pressed','false');showPicked()};
+ $('#pickApply').onclick=()=>finishPick(draft);
+ $('#pickCancel').onclick=()=>finishPick(nodeIds);
+ canvas.onclick=()=>{nodeIds=fromCanvas();update()};
+ reset.onclick=()=>{nodeIds=null;update()};
  const options=()=>({
-  layers:$$('#exportLayers input:checked',form).map(i=>i.value),
+  nodeIds,
+  layers:checkedLayers().filter(key=>!nodeIds||views.get(key).nodes.some(n=>nodeIds.has(n.id))),
   rack:$('[value=rack]',form).checked,
   issueColors:$$('input:checked:not(:disabled)',issues).map(i=>i.value)
  });
  function update(){
   const {layers,rack}=options(),n=layers.length,images=n+(rack?count:0);
+  const nodes=available(),picked=nodeIds?nodes.filter(n=>nodeIds.has(n.id)):nodes;
+  const selected=fromCanvas(nodes).size,hasLayers=checkedLayers().length>0;
+  $('#exportNodeRange').hidden=!hasLayers;
+  $('#exportNodeCount').textContent=nodeIds?`已選 ${picked.length} / ${nodes.length} 台`:`全部可見節點 · ${nodes.length} 台`;
+  custom.disabled=!nodes.length;custom.textContent=nodeIds?'調整節點':'自選節點';
+  canvas.hidden=!selected||!!nodeIds;canvas.textContent='用畫布選取（'+selected+'）';
+  reset.hidden=!nodeIds;
+  const hint=$('#exportNodeHint');
+  hint.hidden=!nodeIds||!hasLayers;
+  if(nodeIds)hint.textContent=picked.slice(0,3).map(n=>n.name).join('、')+(picked.length>3?' 等 '+picked.length+' 台':'');
+  for(const input of layerInputs){
+   if(input.disabled)continue;
+   const v=exportNodeView(views.get(input.value),nodeIds);
+   $('small',input.closest('label')).textContent=nodeIds&&!v.nodes.length?'未選節點，略過':`${v.nodes.length} 台 · ${v.links.length} 條線`;
+  }
   const counts={red:0,yellow:0};
-  for(const n of exportIssues(doc,layers))counts[issueColor(n)]++;
+  for(const n of exportIssues(doc,layers,nodeIds))counts[issueColor(n)]++;
   issues.hidden=!counts.red&&!counts.yellow;
   for(const input of $$('input',issues)){
    const count=counts[input.value],label=input.closest('label');
    label.hidden=input.disabled=!count;
    $('small',label).textContent=count+' 個';
   }
-  submit.disabled=!images;
-  $('#exportSummary').textContent=!images?'請至少勾選一個圖層或機櫃。':image?
+  const empty=!!nodeIds&&hasLayers&&!picked.length;
+  submit.disabled=empty||!images;
+  $('#exportSummary').textContent=empty?'所選圖層沒有已選節點，請調整節點或取消自選。':!images?'請至少勾選一個圖層或機櫃。':image?
    (images===1?'匯出 1 張 '+format+' 圖片。':`匯出 ${images} 張 ${format} 圖片，合併下載為一個 ZIP 檔。`):
    [n&&(excel?`${n} 張圖層工作表`:`${n} 頁拓撲圖及所選設備明細`),excel&&options().issueColors.length&&'問題點工作表',rack&&(excel?'依位置分頁的機櫃清單':count+' 頁機櫃圖')].filter(Boolean).join(' ＋ ');
  }
@@ -6270,8 +6385,8 @@ function chooseExport(kind){
 }
 // Detail tables use the union of the chosen layers; a dual-interface device
 // contributes only the interfaces in its selected, visible layers.
-function exportDetails(doc,layers){
- const views=layers.map(key=>[key,visibleTopology(doc,key)]);
+function exportDetails(doc,layers,nodeIds){
+ const views=layers.map(key=>[key,exportNodeView(visibleTopology(doc,key),nodeIds)]);
  const membership=new Map(),ids=new Set();
  for(const [layer,v] of views){
   for(const n of v.nodes){
@@ -6287,15 +6402,27 @@ function exportDetails(doc,layers){
  });
  const included=o=>ids.has(o.id);
  return {...doc,nodes,links:doc.links.filter(included),groups:doc.groups.filter(included).map(g=>({...g,members:g.members.filter(id=>membership.has(id))})),
-  disc:{...doc.disc,pins:doc.disc.pins.filter(included)}};
+  disc:{...(nodeIds?{}:doc.disc),pins:doc.disc.pins.filter(included)}};
+}
+// Restrict each layer after TAG and connectivity filtering. Keep standalone
+// selected devices, even when their only neighbours were not selected.
+function exportNodeView(view,nodeIds){
+ if(!nodeIds)return view;
+ const nodes=view.nodes.filter(n=>nodeIds.has(n.id));
+ const keep=new Set(nodes.map(n=>n.id));
+ const links=view.links.filter(l=>keep.has(l.a)&&keep.has(l.b));
+ const groups=view.groups.map(g=>({...g,members:g.members.filter(id=>keep.has(id))})).filter(g=>g.members.length>1);
+ for(const item of [...links,...groups])keep.add(item.id);
+ const pins=view.disc.pins.filter(p=>keep.has(p.target));
+ return {...view,nodes,links,groups,notes:[],zones:[],ink:[],disc:{pins,ink:[]}};
 }
 // The SVG is normally hidden in rack mode. Measure it offscreen without switching modes.
-function captureTopology(includeSVG=false,issueColors){
+function captureTopology(includeSVG=false,view){
  const keepSel=S.sel,keepHover=S.hover,stage=$('#stage'),rack=S.mode==='rack';
  try{
   exportingTopology=true;S.sel=new Set();S.hover=null;
   if(rack)stage.classList.add('measuring');
-  renderTopology(issueColors);
+  renderTopology(view);
   if(includeSVG)$$('[data-h="rt-scroll"],[data-h="ip-scroll"]',world).forEach(el=>el.remove());
   return {bb:world.getBBox(),inner:includeSVG?world.innerHTML:''};
  }finally{
@@ -6303,9 +6430,9 @@ function captureTopology(includeSVG=false,issueColors){
   if(rack)stage.classList.remove('measuring');else withExportLayer(null,renderTopology);
  }
 }
-function exportSVG(mark=exportMark(D()),issueColors){
- const {bb,inner}=captureTopology(true,issueColors);
- const lg=legendSVG(bb.x,bb.y+bb.height+24);
+function exportSVG(mark=exportMark(D()),view){
+ const {bb,inner}=captureTopology(true,view);
+ const lg=legendSVG(bb.x,bb.y+bb.height+24,view);
  const pad=32,x=Math.floor(bb.x-pad),y=Math.floor(bb.y-pad),w=Math.ceil(Math.max(bb.width,200)+pad*2),h=Math.ceil(bb.height+(lg.h?lg.h+24:0)+pad*2);
  const P=PAL.light;
  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><style>${SVGCSS}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.bg}"/>${inner}${lg.s}`;
@@ -6344,7 +6471,7 @@ async function doExport(kind,scope){
  }
  try{
   const mark=exportMark(d),images=scope.layers.map(key=>({
-   name:exportNames[key],...withExportLayer(key,()=>exportSVG(mark,scope.issueColors))
+   name:exportNames[key],...withExportLayer(key,()=>exportSVG(mark,exportIssueView(exportNodeView(visibleTopology(d,key),scope.nodeIds),scope.issueColors)))
   }));
   if(scope.rack){
    for(const rack of rackInventory(rackEntries(d)).racks){
@@ -6514,7 +6641,7 @@ async function addCoverComment(blob,author,credit){
  zip.file('ppt/comments/comment1.xml',`<p:cmLst xmlns:p="${ns}"><p:cm authorId="0" dt="${new Date().toISOString()}" idx="1"><p:pos x="7400" y="80"/><p:text>${esc(credit)}</p:text></p:cm></p:cmLst>`);
  return zip.generateAsync({type:'blob',mimeType:mime+'presentation'});
 }
-async function exportPPTX({layers,rack:includeRacks,issueColors}){
+async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
  const doc=D(),mark=exportMark(doc);
  toast('正在產生 PowerPoint…');
  try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
@@ -6525,10 +6652,10 @@ async function exportPPTX({layers,rack:includeRacks,issueColors}){
  const ST=pptx.ShapeType,icons={};
  if(layers.length)await Promise.all([...new Set(doc.nodes.map(n=>n.type))].map(async t=>{icons[t]=await iconPNG(t)}));
  if(D()!==doc)return toast('圖面已切換，請重新匯出');
- const d=exportIssueView(exportDetails(doc,layers),issueColors);
+ const d=exportIssueView(exportDetails(doc,layers,nodeIds),issueColors);
  for(const layer of layers)withExportLayer(layer,()=>{
- const {bb}=captureTopology(false,issueColors);
- const view=exportIssueView(visibleTopology(doc),issueColors);
+ const view=exportIssueView(exportNodeView(visibleTopology(doc,layer),nodeIds),issueColors);
+ const {bb}=captureTopology(false,view);
  const pad=24,bx0=bb.x-pad,by0=bb.y-pad,bw=bb.width+pad*2,bh=bb.height+pad*2;
  const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
  const ox=(SW-bw*sc)/2,oy=TOP+((SH-TOP-0.15)-bh*sc)/2;
@@ -6712,8 +6839,8 @@ function locationSheetName(location,taken){
   taken.add(key);return name;
  }
 }
-function addLayerSheet(book,doc,key,taken){
- const d=exportDetails(doc,[key]),name=exportNames[key];
+function addLayerSheet(book,doc,key,taken,nodeIds){
+ const d=exportDetails(doc,[key],nodeIds),name=exportNames[key];
  taken.add(name);
  const sheet=book.addWorksheet(name,{views:[{state:'frozen',ySplit:3,showGridLines:false}],
   pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:3'}});
@@ -6786,10 +6913,10 @@ function addIssueSheet(book,issues,taken){
  }
  sheet.autoFilter='A1:E'+sheet.rowCount;
 }
-function rackWorkbook(doc,full,{layers,rack:includeRacks,issueColors}){
+function rackWorkbook(doc,full,{layers,rack:includeRacks,issueColors,nodeIds}){
  const book=new ExcelJS.Workbook(),taken=new Set(),sites=new Map();
- for(const layer of layers)addLayerSheet(book,doc,layer,taken);
- if(issueColors?.length)addIssueSheet(book,exportIssues(doc,layers).filter(n=>issueColors.includes(issueColor(n))),taken);
+ for(const layer of layers)addLayerSheet(book,doc,layer,taken,nodeIds);
+ if(issueColors?.length)addIssueSheet(book,exportIssues(doc,layers,nodeIds).filter(n=>issueColors.includes(issueColor(n))),taken);
  if(!includeRacks)return book;
  const {racks,pending}=rackInventory(rackEntries(doc));
  const site=location=>{
