@@ -41,7 +41,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,layerScope,clearHiddenSelection,addDrawingNode,
+     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -124,6 +124,43 @@ test('同一台設備依介面出現在兩層，雙端共用也能分別追蹤 I
   assert.equal(view().links.length,2);
   S.drawingLayer='storage';S.mode='disc';assert.equal(view(),D());
   S.mode='rack';assert.equal(view(),D());
+});
+
+test('跨層定位只提供共用節點的其他圖層，依 ID 置中且保留原本排版與篩選',()=>{
+  const {S,D,visibleTopology,addNode,nodeBy,activeLayer,layerDestinations}=importer();
+  const host=addNode('server',0,0),other=addNode('server',0,0),disk=addNode('storage',0,0);
+  S.mode='draw';
+  assert.deepEqual(layerDestinations(host),[]);
+  assert.deepEqual(layerDestinations(disk),[]);
+  assert.deepEqual(layerDestinations(null),[]);
+  host.ifs.push({n:'FC0',wwn:''});
+  host.networkLayout={x:20,y:80};host.storageLayout={x:450,y:-250};
+  other.name=host.name;
+  assert.deepEqual(layerDestinations(host),['network','storage']);
+  const snapshot=JSON.stringify(D());
+  const jump=Function('S','activeLayer','nodeBy','layerDestinations','visibleTopology',`
+    const cv={getBoundingClientRect:()=>({width:900,height:600})},live=null,act=null;
+    const closePop=()=>{},closeFly=()=>{},arm=()=>{},toast=()=>{};
+    let tracePair=null,ifEditTarget=null,canvasView;
+    const fit=()=>{},setTool=()=>{canvasView=visibleTopology()};
+    ${section('function switchDrawingLayer(', "$('#drawingLayers').addEventListener")}
+    return switchDrawingLayer;
+  `)(S,activeLayer,nodeBy,layerDestinations,visibleTopology);
+  S.view.k=.4;S.connectedOnly={network:true};
+  jump('storage',host.id);
+  assert.deepEqual(S.view,{k:1,x:0,y:550});
+  assert.deepEqual(layerDestinations(nodeBy(host.id)),['network']);
+  assert.deepEqual([...S.sel],[host.id]);
+  S.view.k=2;
+  jump('network',host.id);
+  assert.deepEqual(S.view,{k:2,x:410,y:140});
+  assert.deepEqual(visibleTopology().nodes.map(n=>n.id),[host.id]);
+  assert.deepEqual(layerDestinations(nodeBy(host.id)),['storage']);
+  jump('all');
+  assert.equal(visibleTopology(D(),'network').nodes.length,0);
+  assert.equal(S.connectedOnly.network,true);
+  assert.equal(JSON.stringify(D()),snapshot);
+  S.mode='disc';assert.deepEqual(layerDestinations(host),[]);
 });
 
 test('各層位置、介面表與標註可分開編輯，設備資料與 JSON 維持單一來源',()=>{

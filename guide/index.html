@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.45｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.45 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.46｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.46 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.45</span></h1>
+      <h1>使用說明 <span>v1.2.46</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -123,6 +123,7 @@
       <h3 id="drawing-layers">分開查看網路與儲存接線</h3>
       <p>在「繪圖」畫布左上角選「全部」、「網路層」或「儲存層」。各按鈕會顯示篩選後的台數。網路層顯示 IP 介面及尚無介面的節點，儲存層顯示 WWN 介面。介面即使尚未填入位址，也會算在對應圖層。</p>
       <p>例如一台伺服器的 eth0 接網路交換器，FC0 接 SAN Switch。切換圖層，畫布就會改顯示對應的介面與線路。「全部」只會看到一台伺服器。兩層可分開拖曳、對齊、調整介面表與排版。名稱、序號和接線資料共用，刪除設備會從兩層一起移除。</p>
+      <p><b>快速定位同一台設備</b>　在共用設備上按右鍵，選「定位到網路層」或「定位到儲存層」。在單一圖層只會看到另一層的按鈕。切換後，畫布會將這台設備置中並選取，保留兩層原有位置。若設備被「只顯示已連線設備」隱藏或收合在群組中，會暫時顯示，取消選取後恢復。</p>
       <p>若設備太多，點「設備篩選」勾選「只顯示已連線設備」，即可隱藏在這一層沒有可見連線的設備。此選項可以分層設定。TAG 篩選仍套用到整張圖。儲存層有大量單接 SAN Switch 的設備時，可用「自動整理排版」依埠序排列對端。</p>
       <p>舊圖的區域、便條與手寫筆跡保留在「全部」。在單一圖層加的標註不會出現在另一層。PNG、SVG 及簡報拓撲圖依目前圖層匯出。若要保留所有設備與各層排版，請匯出 JSON。機櫃與設備明細仍包含完整資料。</p>
       <h3>搜尋設備與追蹤連線</h3>
@@ -788,7 +789,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.45 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.46 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

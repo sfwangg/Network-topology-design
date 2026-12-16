@@ -231,7 +231,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.45</title>
+<title>網路架構速繪 v1.2.46</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -619,6 +619,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .canvas-menu .ctx-title{padding:6px 10px 4px;color:var(--mute);font-size:12px}
 .canvas-menu .ctx-next{margin-left:auto;color:var(--mute)}
 .canvas-menu .ctx-action{justify-content:space-between}
+.canvas-menu [data-locate-layer]{color:var(--accent)}
+.canvas-menu [data-locate-layer] svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .canvas-menu .ctx-action span{flex:none}
 .canvas-menu .ctx-delete{color:var(--bad)}
 .canvas-menu .mi:disabled{opacity:.55;cursor:default;background:transparent}
@@ -972,7 +974,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.45</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.46</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1057,7 +1059,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.45" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.45" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.46" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.46" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1343,6 +1345,11 @@ function inLayer(n,layer){
  if(layer==='all')return true;
  const ports=n.ifs||[];
  return layer==='storage'?ports.some(i=>i.wwn!=null):!ports.length||ports.some(i=>i.wwn==null);
+}
+function sharedDevice(n){return inLayer(n,'network')&&inLayer(n,'storage')}
+function layerDestinations(n){
+ if(S.mode!=='draw'||kindOf(n)!=='node'||!sharedDevice(n))return [];
+ return ['network','storage'].filter(key=>key!==activeLayer());
 }
 function layerScope(){
  const layer=activeLayer();
@@ -1758,7 +1765,7 @@ function deleteSel(ids=[...S.sel]){
  if(live?.readonly||deleteLinkDialog.open)return;
  const targets=ids.map(byId).filter(canDelete);
  if(!targets.length)return;
- const shared=targets.filter(o=>kindOf(o)==='node'&&inLayer(o,'network')&&inLayer(o,'storage'));
+ const shared=targets.filter(o=>kindOf(o)==='node'&&sharedDevice(o));
  if(activeLayer()!=='all'&&shared.length&&!confirm(`選取的設備中有 ${shared.length} 台由兩層共用。刪除後，網路層和儲存層都會移除這些設備及其連線。確定刪除？`))return;
  // Only ask about links that would be removed in addition to the explicit selection.
  const selected=new Set(targets.map(o=>o.id)),pairs=[];
@@ -1960,8 +1967,10 @@ function renderTopology(){
  const dragging=act?.type==='move'&&act.moved?act.hi:null;
  cv.classList.toggle('port-movable',canDragPort());
  cv.classList.toggle('port-moving',!!dragging?.h?.startsWith('port-'));
- const base=visibleTopology();
  const interactive=!previewDoc&&!exportingTopology;
+ // A cross-layer jump can reveal one filtered device until selection changes.
+ if(interactive&&(S.sel.size!==1||!S.sel.has(S.layerFocus)))S.layerFocus=null;
+ const base=visibleTopology();
  if(interactive){
   topologyPrefs();
   clearHiddenSelection(base);
@@ -1970,6 +1979,7 @@ function renderTopology(){
  const hops=interactive&&tracePair?shortestPath(base,...tracePair):null;
  if(interactive&&tracePair&&!hops){tracePair=null;toast('目前圖面已無此路徑，結束追蹤')}
  const reveal=new Set(hops?.flatMap(h=>[h.from,h.to]));
+ if(S.layerFocus)reveal.add(S.layerFocus);
  const d=interactive?foldTopology(base,folds,reveal):base;
  if(interactive){
   canvasView=d;
@@ -3133,13 +3143,22 @@ function updateLayerPicker(view){
  if(!hint.hidden)hint.textContent=S.connectedOnly?.[layer]?'本層沒有可見的連線。請在「設備篩選」取消「只顯示已連線設備」。':
   layer==='storage'?'本層尚無可見的 WWN 介面。可加入 SAN Switch、匯入 SAN 資料，或在「全部」為設備新增 WWN。':'本層尚無可見的網路設備。可在「全部」為設備新增 IP 介面。';
 }
-$('#drawingLayers').addEventListener('click',e=>{
- const key=e.target.closest('button')?.dataset.layer;
+function switchDrawingLayer(key,id=null){
  if(!key||key===activeLayer()||act||S.mode!=='draw')return;
  closePop();closeFly();arm(null);live?.stopFollowing();
- S.drawingLayer=key;S.hover=null;tracePair=null;ifEditTarget=null;
- setTool('select');fit();
-});
+ if(id&&!layerDestinations(nodeBy(id)).includes(key))return toast('這台設備已不在兩個圖層中');
+ S.drawingLayer=key;S.hover=null;tracePair=null;ifEditTarget=null;S.layerFocus=id;
+ if(!id){setTool('select');fit();return}
+ // Read the destination layout by ID, never reuse the source layer's coordinates.
+ const n=nodeBy(id),r=cv.getBoundingClientRect(),k=Math.max(S.view.k,1);
+ S.sel=new Set([id]);
+ S.view={k,x:r.width/2-n.x*k,y:r.height/2-n.y*k};
+ setTool('select');
+ if(S.connectedOnly?.[key]&&!canvasView.links.some(l=>l.a===id||l.b===id)){
+  toast('暫時顯示這台未連線的設備，取消選取後恢復篩選');
+ }
+}
+$('#drawingLayers').addEventListener('click',e=>switchDrawingLayer(e.target.closest('button')?.dataset.layer));
 const THEME_IC={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>'};
 const THEME_NM={auto:'跟隨系統',light:'淺色',dark:'深色'};
 function updThemeB(){const b=$('#themeB');b.querySelector('svg').innerHTML=THEME_IC[themePref];b.querySelector('.lbl').textContent=THEME_NM[themePref];b.title='外觀：'+THEME_NM[themePref]+'（點一下切換）'}
@@ -3915,7 +3934,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.45';
+const APP_VER='1.2.46';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -3999,7 +4018,7 @@ function visibleTopology(d=D(),layer=activeLayer()){
  if(split&&S.connectedOnly?.[layer]){
   const connected=new Set(links.flatMap(l=>[l.a,l.b]));
   nodes=nodes.filter(n=>{
-   if(connected.has(n.id))return true;
+   if(connected.has(n.id)||(layer===activeLayer()&&n.id===S.layerFocus))return true;
    excluded.add(n.id);return false;
   });
  }
@@ -4293,7 +4312,7 @@ function nodePanel(n){
  let h=`<div class="node-heading"><h2>${esc(t.label)}</h2>
  <form id="deviceTagForm"><input id="tagInput" aria-label="新增設備 TAG" placeholder="新增 TAG" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" aria-label="加入 TAG" title="加入 TAG（Enter）">＋</button></form></div>
  <div class="device-tags" aria-live="polite">${tagChips(n,true)}</div>
- ${inLayer(n,'network')&&inLayer(n,'storage')?'<div class="hint">網路層與儲存層共用此設備。兩層分開排版，修改設備資料會同步更新。</div>':''}
+ ${sharedDevice(n)?'<div class="hint">網路層與儲存層共用此設備。按右鍵可定位到另一層。兩層分開排版，修改設備資料會同步更新。</div>':''}
  ${D().hiddenTags?.length&&visibleTopology().excluded?.has(n.id)?'<div class="hint hidden-by-tag">這台設備已依 TAG 隱藏，可在「設備篩選」勾選。</div>':''}
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>版本</span><input class="in mono" data-f="ver" value="${esc(n.ver||'')}" placeholder="例：R81.20 Take 89" autocapitalize="off"></label></div>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
@@ -4977,6 +4996,12 @@ function openCanvasMenu(x,y,target,onBackground){
    html=`<button class="mi" data-back aria-label="返回新增設備">‹　${group.h}</button><div class="sep"></div>`;
    html+=group.ts.map(t=>`<button class="mi" data-add="${t}">${icon(t)}${TYPES[t].label}</button>`).join('');
   }else{
+   const destinations=layerDestinations(target);
+   for(const key of destinations){
+    const svg=$(`#drawingLayers [data-layer="${key}"] svg`).outerHTML;
+    html+=`<button class="mi" data-locate-layer="${key}">${svg}定位到${key==='network'?'網路層':'儲存層'}<span class="ctx-next" aria-hidden="true">→</span></button>`;
+   }
+   if(destinations.length)html+='<div class="sep"></div>';
    if(sources.length)html+=`<button class="mi ctx-action" data-copy><span>複製</span><small>${esc(copyLabel(sources))}</small></button>`;
    if(kind==='node'&&S.mode==='draw'&&hasIfSize(target))html+=`<button class="mi ctx-action" data-reset-size><span>重設 IP 表大小</span><small>${esc(label)}</small></button>`;
    if(kind==='node'&&S.mode==='draw'&&hasIfPosition(target))html+=`<button class="mi ctx-action" data-reset-ip><span>重設 IP 表位置</span><small>${esc(label)}</small></button>`;
@@ -4995,7 +5020,9 @@ function openCanvasMenu(x,y,target,onBackground){
  }
  menu.onclick=e=>{
   const b=e.target.closest('button');if(!b||pop.hidden||D()!==doc)return;
-  if(b.hasAttribute('data-copy')&&sources.length&&S.mode==='draw'){
+  if(b.dataset.locateLayer&&kind==='node'){
+   switchDrawingLayer(b.dataset.locateLayer,target.id);
+  }else if(b.hasAttribute('data-copy')&&sources.length&&S.mode==='draw'){
    closePop();copyNodes(sources);
   }else if(b.hasAttribute('data-reset-size')&&kind==='node'){
    closePop();resetIfSize(target);
@@ -5296,7 +5323,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.45" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.46" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -5323,6 +5350,7 @@ pop.addEventListener('change',e=>{
  if(input.dataset.ipChoice)return changeIpDisplay(input);
  if(input.dataset.v==='tag'){applyTagOptions();return}
  if(input.dataset.v==='connected'){
+  S.layerFocus=null;
   (S.connectedOnly??={})[activeLayer()]=input.checked;
   tracePair=null;renderWorld();renderInsp();fit();
   const count=$('#tagCount');if(count)count.textContent=canvasView.nodes.length+' / '+D().nodes.length+' 台';
@@ -8151,7 +8179,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.45');
+  liveModule??=import('./live/client.mjs?v=1.2.46');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
