@@ -17,6 +17,7 @@ function importer(){
     section('const cfgClean=', 'function cfgVendor('),
     section('const rng=', 'function glyph('),
     section('let _u=', 'const clamp='),
+    section('function ip2n(', 'const maskOf='),
     section('const blank=', 'function pushUndo('),
     section('function emptyInterface(', '// Keep the device snapshot'),
     section('function usedIfs(', 'function ensureIf('),
@@ -788,6 +789,76 @@ test('SAN interface column follows effective membership across shared configs an
   load(switches);
   assert.equal(b.ifs.find(i=>i.n==='fc2').zone,'Manual_B');
   assert.ok(D().nodes.every(n=>n.ifs.every(i=>'zone' in i&&!('vlan' in i))));
+});
+
+test('management IP uses the SWITCH block, follows the switch WWN and stays separate from FCIP',()=>{
+  const {parseSanLog,sanBatch,load,D,shownIfs,S}=importer();
+  const fabric=`SAN-B:admin> fabricshow
+Switch ID   Worldwide Name          Enet IP Addr    FC IP Addr      Name
+  2: fffc02 10:00:00:00:00:00:00:02 192.0.2.2 198.51.100.2 "SAN-B"
+  1: fffc01 10:00:00:00:00:00:00:01 192.0.2.1 198.51.100.1 >"SAN-A"`;
+  const local=`SAN-A:admin> supportshow
+ipaddrshow        :
+CP0
+Ethernet IP Address: 192.0.2.90
+Ethernet Subnet mask: 255.255.0.0
+SWITCH
+Ethernet IP Address: 192.0.2.10
+Ethernet Subnet mask: 255.255.255.128
+Gateway IP Address: 192.0.2.126
+CP1
+Ethernet IP Address: 192.0.2.91
+Ethernet Subnet mask: 255.255.0.0`;
+  const ports=sample+'\nge0 cu 1G Online FCIP Copper\nSAN-B:admin> portshow ipif ge0\nge0.dp0 203.0.113.9 / 24';
+  const {switches,msgs}=sanBatch([fabric,local,ports].map(parseSanLog));
+  assert.deepEqual(msgs,[]);
+  assert.deepEqual(switches.map(sw=>sw.mgmtIp),['192.0.2.10/25','192.0.2.2']);
+  load(switches);
+  const [a,b]=D().nodes;
+  assert.equal(a.san.ports.length,3);
+  assert.equal(a.ifs[0].n,'mgmt');
+  assert.equal(a.ifs[0].ip,'192.0.2.10/25');
+  assert.equal(a.ifs[0].wwn,undefined);
+  assert.equal(b.ifs.find(i=>i.n==='ge0').ip,'203.0.113.9/24');
+  assert.equal(b.ifs[0].ip,'192.0.2.2');
+  S.ifScope='ip';
+  assert.deepEqual(shownIfs(a,new Set()).map(i=>i.n),['mgmt']);
+  S.ifScope='wwn';
+  assert.ok(shownIfs(a,new Set()).every(i=>i.n!=='mgmt'));
+  validate(capture(D()));
+});
+
+test('management IP refresh keeps manual edits, interface names, missing masks and partial imports',()=>{
+  const {parseSanLog,sanBatch,load,D,S,normalize}=importer();
+  const refresh=(ip,mask='')=>load(sanBatch([parseSanLog(sample),parseSanLog(
+    `SAN-A:admin> ipaddrshow\nEthernet IP Address: ${ip}\nEthernet Subnet mask: ${mask}`)]).switches);
+  refresh('192.0.2.5','255.255.255.0');
+  S.doc=normalize(JSON.parse(JSON.stringify(D())));
+  const a=D().nodes[0];
+  refresh('192.0.2.5');
+  assert.equal(a.ifs[0].ip,'192.0.2.5/24');
+  refresh('192.0.2.6','255.255.255.0');
+  assert.equal(a.ifs[0].ip,'192.0.2.6/24');
+  load(sanBatch([parseSanLog(sample)]).switches);
+  assert.equal(a.san.mgmtIp,'192.0.2.6/24');
+  const port=a.ifs.find(i=>i.sanMgmt);
+  port.n='oob';port.ip='203.0.113.8/26';port.note='Manual';
+  refresh('192.0.2.7');
+  assert.deepEqual(a.ifs.filter(i=>i.sanIp),[port]);
+  assert.equal(a.san.mgmtIp,'192.0.2.7');
+  assert.equal(a.ifs[0].ip,'203.0.113.8/26');
+  assert.equal(a.ifs[0].wwn,undefined);
+  assert.equal(D().links.length,1);
+});
+
+test('invalid and ambiguous management addresses do not create interfaces',()=>{
+  const {parseSanLog,sanBatch,load,D}=importer();
+  const ip=address=>'SAN-B:admin> ipaddrshow\nSWITCH\nEthernet IP Address: '+address+'\nGateway IP Address: 192.0.2.99';
+  const fabric=address=>`fabricshow\n1: fffc01 10:00:00:00:00:00:00:01 ${address} 0.0.0.0 "SAN-A"`;
+  const {switches,msgs}=sanBatch([sample,ip('0.0.0.0'),ip('192.0.2.999'),fabric('192.0.2.1'),fabric('192.0.2.2')].map(parseSanLog));
+  assert.equal(msgs.length,1);
+  load(switches);
+  assert.ok(D().nodes.every(n=>!n.san.mgmtIp&&!n.ifs.some(i=>i.sanIp)));
 });
 
 test('supportshow keeps chassis, transceiver and remote HBA serials separate across switches',()=>{

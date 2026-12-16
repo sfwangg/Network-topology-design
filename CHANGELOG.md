@@ -1,5 +1,9 @@
 # 變更記錄
 
+## v1.2.39（2026-12-16）
+
+- 匯入 Brocade SAN Switch 時，可在預覽及「SAN 資訊」查看管理 IPv4。管理位址與遮罩會寫入可編輯的 `mgmt` 介面，與 FC、FCIP 埠分開，重新匯入時保留手填位址。
+
 ## v1.2.38（2026-12-16）
 
 - SAN Switch 可批次匯入 Brocade `supportshow`，預覽並填入機箱序號，在 Port 表查詢 SFP 與對端 HBA 序號。修正 `zoneshow --validate` 重複計算生效 Zone 的問題。

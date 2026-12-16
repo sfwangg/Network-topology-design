@@ -209,7 +209,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.38</title>
+<title>網路架構速繪 v1.2.39</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -929,7 +929,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.38</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.39</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1008,7 +1008,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.38" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.38" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.39" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.39" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2542,7 +2542,7 @@ function importButtons(details=false){
  return [
   ['cfg','匯入設備','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS 設定檔',IMP_ICON.cfg],
   ['lldp','匯入 LLDP／CDP','讀取鄰居表，自動畫出實體連線',IMP_ICON.lldp],
-  ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow 與機箱序號',glyph('sansw')]
+  ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow、管理 IP 與機箱序號',glyph('sansw')]
  ].map(([key,name,hint,icon])=>`<button class="${details?'btn':'pi'}" data-imp="${key}" value="${key}" title="${hint}">
   <svg aria-hidden="true" viewBox="-31 -31 62 62">${icon}</svg><span>${name}${details?`<small class="hint">${hint}</small>`:''}</span></button>`).join('');
 }
@@ -2584,7 +2584,7 @@ function openImport(kind,files=[]){
 const dropImport=$('#dropImport');
 $('#dropChoices').innerHTML=importButtons(true);
 function suggestKind(text){
- if(/^\s*(?:switchName:|Defined configuration:|Effective configuration:)|\b(?:supportshow|chassisshow|switchshow|cfgshow|portshow\s+ipif)\b/im.test(text))return 'san';
+ if(/^\s*(?:switchName:|Defined configuration:|Effective configuration:)|\b(?:supportshow|chassisshow|switchshow|cfgshow|ipaddrshow|fabricshow|portshow\s+ipif)\b/im.test(text))return 'san';
  if(/(?:show\s+(?:lldp|cdp)\s+|Device\s+ID\s+Local\s+Intrf|Local[- ]Port.*Port[- ]ID|Chassis\s+id\s*:)/i.test(text))return 'lldp';
  return cfgVendor(cfgClean(text))?'cfg':'';
 }
@@ -3741,7 +3741,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.38';
+const APP_VER='1.2.39';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4424,6 +4424,10 @@ insp.addEventListener('input',e=>{
   // Rename a Bond and its VLANs together only once the new name is complete.
   if(ff==='n'&&o.type==='cp'&&/^bond\d+$/i.test(el.defaultValue))return;
   if(ff==='n')renameInterface(o,i,el.value);else i[ff]=el.value;
+  if(o.type==='sansw'&&(ff==='ip'||ff==='n')){
+   const label=$('[data-san-address]',insp);
+   if(label)label.textContent=sanMgmtIf(o)?.ip||'—';
+  }
   if(ff==='ip'){const p=parseIP(el.value);el.classList.toggle('bad',!!(p&&p.bad))}
   if(ff==='wwn'){delete i.wwnInferred;el.title=el.value;el.classList.toggle('bad',!!el.value&&!sanWWN.test(el.value))}
   else if(ff==='note')el.title=el.value;
@@ -5088,7 +5092,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.38" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.39" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -6881,6 +6885,10 @@ function sanPort(line){
 function validSanSerial(value){
  return /^[a-z0-9][a-z0-9._-]{0,63}$/i.test(value)&&!/^(?:unknown|none|unavailable|n\.?a\.?|not[_-]?available|0+)$/i.test(value);
 }
+function sanMgmtAddress(value){
+ const addr=parseIP(value);
+ return addr?.ip&&addr.ip<0xe0000000?addr.text:'';
+}
 function parseSanLog(text){
  const switches=[],configs=[],ips=[],inventory=[];
  let sw=null,cfg=null,section='',entry=null,host='',mode='';
@@ -6892,13 +6900,13 @@ function parseSanLog(text){
  const fields={switchwwn:'wwn',switchdomain:'domain',switchtype:'type',switchrole:'role',switchstate:'state',switchid:'switchId',switchmode:'mode',zoning:'zoning'};
  for(const raw of cfgClean(text).split('\n')){
   const line=raw.trim();if(!line)continue;
-  const command=line.match(/^(?:([^\s:>]+)(?::[^\s>]*)?>\s*)?(supportshow(?=\s*(?:$|:|-))|switchshow|cfgshow|portshow\s+ipif|chassisshow|sfpshow|fdmishow|zoneshow)\b/i);
+  const command=line.match(/^(?:([^\s:>]+)(?::[^\s>]*)?>\s*)?(supportshow(?=\s*(?:$|:|-))|switchshow|cfgshow|ipaddrshow|fabricshow|portshow\s+ipif|chassisshow|sfpshow|fdmishow|zoneshow)\b/i);
   if(command||/^\w[\w.-]*(?::[^\s>]*)?>(?:\s|$)/.test(line)){
    mode=sanKey(command?.[2]);
    // Internal command headings have no prompt. Retain the current switch until a new log starts.
    host=command?.[1]||(mode&&mode!=='supportshow'?host:'');
    entry=cfg=sw=unit=null;section=sfp='';hbaPorts=[];
-   if(['chassisshow','sfpshow','fdmishow'].includes(mode))beginInventory();
+   if(['chassisshow','sfpshow','fdmishow','ipaddrshow'].includes(mode))beginInventory();
    continue;
   }
   // A supportshow includes many unrelated command tables and a second, annotated zoneshow.
@@ -6920,7 +6928,25 @@ function parseSanLog(text){
    if(section==='effective')cfg.hasEffective=true;
    continue;
   }
-  if(mode==='chassisshow'){
+  if(mode==='ipaddrshow'){
+   // Directors can also list separate control processor addresses. Only take SWITCH.
+   if(/^(?:SWITCH|CHASSIS|CP\s*\d+)\b/i.test(line))section=/^SWITCH\b/i.test(line)?'switch':'other';
+   if(section==='other')continue;
+   const address=line.match(/^Ethernet IP Address:\s*(\S+)/i);
+   if(address&&!unit.mgmtIp)unit.mgmtIp=sanMgmtAddress(address[1]);
+   const mask=line.match(/^Ethernet Subnet\s*mask:\s*(\S+)/i);
+   if(mask&&unit.mgmtIp&&!unit.mgmtIp.includes('/')){
+    const len=mask2len(mask[1]);
+    if(len!=null)unit.mgmtIp+='/'+len;
+   }
+  }else if(mode==='fabricshow'){
+   // The Enet IP follows the switch WWN. The next column is the FC IP.
+   const row=line.match(/^\d+:\s+[\da-f]{6}\s+(\S+)\s+(\S+)\s+/i);
+   if(row&&sanWWN.test(row[1])){
+    const ip=sanMgmtAddress(row[2]);
+    if(ip)ips.push({wwn:sanKey(row[1]),ip});
+   }
+  }else if(mode==='chassisshow'){
    if(/\bUnit\s*:?\s*\d+/i.test(line))section=/^CHASSIS(?:\/WWN)?\s+Unit\b/i.test(line)?'chassis':'';
    const serial=line.match(/^(Factory\s+)?Serial\s+Num(?:ber)?:\s*(.+)$/i);
    if(section==='chassis'&&serial&&validSanSerial(serial[2])&&(serial[1]||!unit.sn))unit.sn=serial[2];
@@ -6966,7 +6992,7 @@ function parseSanLog(text){
   }
  }
  return {switches,configs:configs.filter(c=>c.name||c.aliases.length||c.defined.length||c.effective.length),ips,
-  inventory:inventory.filter(u=>u.sn||u.sfps.size||u.hbas.size)};
+  inventory:inventory.filter(u=>u.mgmtIp||u.sn||u.sfps.size||u.hbas.size)};
 }
 // A configuration name alone is not a fabric identifier. Follow the switch WWNs.
 function sanFabric(sw,switches){
@@ -6985,7 +7011,7 @@ function sanBatch(parts){
   const id=sw.wwn||sanKey(sw.name);
   if(seen.has(id)){msgs.push(sw.name+' 重複出現，採用第一份 switchshow');continue}
   // Rebuild associations when the user adds files to an existing preview.
-  seen.add(id);delete sw.cfg;delete sw.sn;
+  seen.add(id);delete sw.cfg;delete sw.sn;delete sw.mgmtIp;
   for(const p of sw.ports){delete p.sfpSn;delete p.hbaSn}
   switches.push(sw);
  }
@@ -6993,8 +7019,9 @@ function sanBatch(parts){
  for(const part of parts)for(const unit of part.inventory||[]){
   const local=part.switches.filter(s=>sanKey(s.name)===sanKey(unit.host));
   const matches=!unit.host?part.switches:local.length?local:switches.filter(s=>sanKey(s.name)===sanKey(unit.host));
-  if(matches.length!==1){msgs.push((unit.host||'未具名')+' 的 '+unit.mode+' 無法對應到唯一的交換器，已略過序號');continue}
+  if(matches.length!==1){msgs.push((unit.host||'未具名')+' 的 '+unit.mode+' 無法對應到唯一的交換器，已略過'+(unit.mgmtIp?'管理 IP':'序號'));continue}
   const sw=matches[0];
+  if(unit.mgmtIp&&!sw.mgmtIp)sw.mgmtIp=unit.mgmtIp;
   if(unit.sn&&!sw.sn)sw.sn=unit.sn;
   for(const p of sw.ports){
    if(p.proto==='FC'&&unit.sfps.has(p.port))p.sfpSn=unit.sfps.get(p.port);
@@ -7014,6 +7041,11 @@ function sanBatch(parts){
    if(candidates.length===1&&switches.every(s=>fabric.includes(s)||(active&&!s.zoning?.includes('('+active+')'))))cfg=candidates[0];
   }
   if(cfg){sw.cfg=cfg;used.add(cfg)}
+  if(!sw.mgmtIp&&sw.wwn){
+   const candidates=new Set(ips.filter(r=>r.wwn===sw.wwn).map(r=>r.ip));
+   if(candidates.size===1)sw.mgmtIp=[...candidates][0];
+   else if(candidates.size>1)msgs.push(sw.name+' 的 fabricshow 管理 IP 不一致，請提供 ipaddrshow。');
+  }
   for(const ip of ips.filter(local)){
    const port=sw.ports.find(p=>p.port===ip.port);
    if(port)port.ip=ip.ip;
@@ -7139,6 +7171,18 @@ function sanInterfaces(sw){
  });
 }
 const sanManualSerial=n=>n?.sn&&n.sn!==n.san?.sn;
+function sanMgmtIf(n){
+ return n?.ifs.find(i=>i.sanMgmt)||n?.ifs.find(i=>i.sanIp&&/^(?:mgmt|mgt)$/i.test(i.n));
+}
+function sanMgmtPlan(n,sw){
+ const previous=n?.san?.mgmtIp;
+ const port=sanMgmtIf(n)||n?.ifs.find(i=>i.sanIp&&i.ip&&i.ip===sw.mgmtIp);
+ let incoming=sw.mgmtIp;
+ // A fabricshow-only refresh cannot supply a mask. Retain a known prefix for the same address.
+ if(typeof previous==='string'&&previous.split('/')[0]===incoming)incoming=previous;
+ const keep=port?.ip&&port.ip!==previous;
+ return {port,incoming,ip:keep||!incoming?port?.ip:incoming};
+}
 function sanFill(n,sw,cfgIds){
  const {cfg,...snapshot}=sw;
  const old=n.san,oldCfg=sanConfig(old);
@@ -7154,8 +7198,15 @@ function sanFill(n,sw,cfgIds){
  }else keepSanConfig(n);
  // Only refresh generated values. Keep hand-edited fields, extra and wired interfaces.
  const ports=sanInterfaces({...sw,cfg:cfg||sanConfig(snapshot)});
+ const mgmt=sanMgmtPlan(n,sw);
+ if(mgmt.incoming||old?.mgmtIp)snapshot.mgmtIp=mgmt.incoming||old.mgmtIp;
+ if(mgmt.incoming){
+  const name=n.ifs.some(i=>sanKey(i.n)==='mgmt')?nextNumberedPort(n,'mgmt'):'mgmt';
+  ports.unshift({...(mgmt.port||emptyInterface('sansw',name,true)),sanMgmt:true,ip:mgmt.ip});
+ }
  const used=usedIfs(n.id),defaults=mkIfs('sansw',n.model);
  for(const i of n.ifs){
+  if(mgmt.incoming&&i===mgmt.port)continue;
   const next=ports.find(p=>sanKey(p.n)===sanKey(i.n));
   const original=before.find(p=>p.n===i.n);
   if(next){
@@ -7362,6 +7413,11 @@ function sanImport(selected,targets,connect,endpoints=new Map()){
 }
 
 const sanDialog=$('#sanDialog');
+function sanMgmtPreview(n,sw){
+ const {incoming,ip}=sanMgmtPlan(n,sw);
+ const kept=ip&&ip!==incoming?'（保留 '+ip+'）':'';
+ return '管理 IP '+(incoming||'未提供')+kept;
+}
 function sanHeader(title){
  return `<header><h2 id="sanTitle">${esc(title)}</h2><button type="button" class="tb" data-san-close aria-label="關閉">×</button></header>`;
 }
@@ -7373,7 +7429,7 @@ function openSanImport(files=[]){
  const current=S.sel.size===1?nodeBy([...S.sel][0]):null;
  const selected=current?.type==='sansw'?current:null;
  sanDialog.innerHTML=sanHeader('匯入 SAN Switch')+`<div class="san-body">
-  <div class="hint">可多選 Brocade <code>supportshow</code> 文字檔，或合併多台輸出並保留指令提示字元。也支援 <code>switchshow</code>、<code>cfgshow</code>、<code>portshow ipif</code> 和 <code>chassisshow</code>。機箱序號會填入「序號與位置」，保留手動填寫的序號。</div>
+  <div class="hint">可多選 Brocade <code>supportshow</code> 文字檔，或合併多台輸出並保留指令提示字元。分別收集時請提供 <code>switchshow</code>，可另附 <code>cfgshow</code>、<code>ipaddrshow</code>、<code>fabricshow</code>、<code>portshow ipif</code> 和 <code>chassisshow</code>。管理 IP 會填入 mgmt 介面，機箱序號會填入「序號與位置」。</div>
   <div class="acts"><button class="btn" id="sanPick">選擇檔案（可多選）</button><input type="file" id="sanFiles" multiple hidden><button class="btn" id="sanClear">清除</button></div>
   <textarea class="in mono" id="sanText" aria-label="SAN Switch 指令輸出" placeholder="或貼上 supportshow、switchshow、cfgshow、chassisshow 的文字"></textarea>
   <button class="btn sm" id="sanParse">解析貼上的文字</button>
@@ -7403,6 +7459,7 @@ function openSanImport(files=[]){
    ${switches.map((sw,i)=>`<label class="cfgrow"><input type="checkbox" data-san-index="${i}"${skip.has(sw)?'':' checked'}>
     <span><b>${esc(sw.name)}</b> · Domain ${esc(sw.domain||'—')} · S/N ${esc(sw.sn||'未提供')}
      ${sanManualSerial(targets.get(sw))&&targets.get(sw).sn!==sw.sn?`（保留手填 ${esc(targets.get(sw).sn)}）`:''}
+     <span class="meta" data-san-mgmt>${esc(sanMgmtPreview(targets.get(sw),sw))}</span>
      <span class="meta">${esc(sw.wwn)} · ${sw.ports.filter(sanOnline).length}/${sw.ports.length} 上線 · ${sw.ports.filter(p=>p.kind==='F-Port').length} 個 F-Port · ${esc(sw.zoning||'')}${sw.cfg?'':' · 無對應 cfgshow'}</span></span>
     <span class="pill">${targets.get(sw)?'更新 '+esc(targets.get(sw).name):'新增'}</span></label>`).join('')}
    ${into?`<label class="chk"><input type="checkbox" id="sanInto">寫入選取的「${esc(selected.name)}」，保留圖面名稱</label>`:''}
@@ -7442,7 +7499,10 @@ function openSanImport(files=[]){
    const {sanIndex:i,sanType,entry}=e.target.dataset;
    if(sanType!=null)endpoints.get(switches[sanType])[entry].type=e.target.value;
    if(i!=null){if(e.target.checked)skip.delete(switches[i]);else skip.add(switches[i])}
-   if(e.target.id==='sanInto')$('.pill',preview).textContent=e.target.checked?'更新':'新增';
+   if(e.target.id==='sanInto'){
+    $('.pill',preview).textContent=e.target.checked?'更新':'新增';
+    $('[data-san-mgmt]',preview).textContent=sanMgmtPreview(e.target.checked?selected:null,switches[0]);
+   }
    update();
   };
   go.onclick=()=>{
@@ -7476,11 +7536,12 @@ function openSanImport(files=[]){
 
 function sanSummary(n){
  const sw=n.san;
- if(!sw)return `<div class="card san-summary"><b>SAN 資訊</b><div class="hint">從 Brocade 指令輸出加入序號、Port、WWN 與 Zoning。</div><div class="acts"><button class="btn sm" data-a="sanImport">匯入 SAN Switch</button></div></div>`;
- const cfg=sanConfig(sw);
+ if(!sw)return `<div class="card san-summary"><b>SAN 資訊</b><div class="hint">從 Brocade 指令輸出加入管理 IP、序號、Port、WWN 與 Zoning。</div><div class="acts"><button class="btn sm" data-a="sanImport">匯入 SAN Switch</button></div></div>`;
+ const cfg=sanConfig(sw),mgmt=sanMgmtIf(n)?.ip;
  return `<section class="card san-summary"><b>SAN 資訊</b>　<span class="pill">${esc(sw.state||'—')}</span>
   <div>Domain ${esc(sw.domain||'—')} · ${esc(sw.role||'—')} · ${sw.ports.filter(sanOnline).length}/${sw.ports.length} 上線</div>
   <div class="san-id">WWN ${esc(sw.wwn||'—')}</div>
+  <div class="san-id">管理 IP <span data-san-address>${esc(mgmt||'—')}</span></div>
   ${n.sn?`<div class="san-id">S/N ${esc(n.sn)}</div>`:''}
   <div>Zoning　${esc(sw.zoning||cfg?.name||'—')}</div>
   <div class="acts"><button class="btn sm" data-a="sanInfo" value="ports">Port ${sw.ports.length}</button>
@@ -7499,7 +7560,8 @@ function showSanInfo(n,initial,portIndex){
   if(cfg.hasEffective)options.push(['effective','生效 Zone',cfg.effective.length],['missing','有未定位成員的 Zone',missing.length]);
   options.push(['defined','已定義 Zone',cfg.defined.length],['aliases','Alias',cfg.aliases.length],['configs','已定義組態',cfg.configs.length]);
  }
- const meta=[sw.name,n.sn&&'S/N '+n.sn,sw.wwn,sw.domain&&'Domain '+sw.domain,sw.switchId&&'ID '+sw.switchId,sw.type&&'Type '+sw.type,sw.role,sw.zoning].filter(Boolean);
+ const mgmt=sanMgmtIf(n)?.ip;
+ const meta=[sw.name,mgmt&&'管理 IP '+mgmt,n.sn&&'S/N '+n.sn,sw.wwn,sw.domain&&'Domain '+sw.domain,sw.switchId&&'ID '+sw.switchId,sw.type&&'Type '+sw.type,sw.role,sw.zoning].filter(Boolean);
  sanDialog.innerHTML=sanHeader(n.name+' · SAN 資訊')+`<div class="san-body san-id">${esc(meta.join(' · '))}</div>
   <div class="san-tools"><select id="sanView" class="sel" aria-label="SAN 資料類型">${options.map(([key,label,count])=>opt(key,label+'（'+count+'）',initial)).join('')}</select>
   <input class="in" type="search" id="sanSearch" aria-label="搜尋 SAN 資料" placeholder="搜尋 Port、序號、WWN、Alias 或 Zone">
@@ -7825,7 +7887,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.38');
+  liveModule??=import('./live/client.mjs?v=1.2.39');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

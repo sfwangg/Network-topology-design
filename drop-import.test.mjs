@@ -88,6 +88,8 @@ test('suggestions distinguish all three import paths and leave unrelated text un
   }
   assert.equal(suggest('SAN-A:admin> supportshow\nNon-VF\nDate:'),'san');
   assert.equal(suggest('SAN-B:admin> chassisshow'),'san');
+  assert.equal(suggest('SAN-B:admin> ipaddrshow'),'san');
+  assert.equal(suggest('SAN-B:admin> fabricshow'),'san');
   assert.equal(suggest('plain text'),'');
 });
 
