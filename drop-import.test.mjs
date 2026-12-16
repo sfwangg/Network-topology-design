@@ -9,6 +9,11 @@ function section(start,end){
   return html.slice(a,b);
 }
 
+function sampleDoc(){
+  const tag='<script id="sampleJson" type="application/json">';
+  return JSON.parse(section(tag,'</script>').slice(tag.length));
+}
+
 // Exercise the offline app's drop listeners without a browser or a real diagram.
 function canvas(){
   const events={},grid={},names={},opened=[],stage=new EventTarget(),dialog=new EventTarget();
@@ -23,9 +28,10 @@ function canvas(){
   const select=(s,root)=>s==='#dropChoices .recommended'?recommended()[0]:s==='.drop-name'?{textContent:root.kind}:elements[s];
   const S={mode:'draw'},live={readonly:false};
   Function('document','window','$','S','live','opened',[
-    'const cv={},act=null,importButtons=()=>"",closeFly=()=>{},closePop=()=>{},showMore=()=>{};',
+    'const cv={contains:e=>!!e.onCanvas},act=null,jsonImportBusy=false,importButtons=()=>"",closeFly=()=>{},closePop=()=>{},showMore=()=>{};',
     'let kind;function openCfg(){kind="cfg"}function openLldp(){kind="lldp"}',
     'function loadCfgFiles(files){opened.push([kind,files])}',
+    'function importJsonFile(file){opened.push(["json",file])}function toast(msg){opened.push(["toast",msg])}',
     'function openSanImport(files){opened.push(["san",files])}',
     section('const cfgClean=', 'function parseNeighbors('),
     section('function openImport(', '/* ---------- pointer interaction')
@@ -71,7 +77,7 @@ test('a late file read or close event cannot affect the next dialog',async()=>{
   close('cancel');
 });
 
-test('only file drags over blank editable drawing space offer import',()=>{
+test('only file drags over editable drawing space offer import',()=>{
   const {send,dialog,stage,S,live}=canvas(),files=[{name:'core.txt'}];
   assert.equal(send('dragover',[]).dropEffect,'copy'); // FileList is protected until drop.
   assert.ok(stage.ready);
@@ -82,6 +88,109 @@ test('only file drags over blank editable drawing space offer import',()=>{
   for(const mode of ['disc','rack']){S.mode=mode;send('drop',files)}
   S.mode='draw';live.readonly=true;send('drop',files);
   assert.ok(!dialog.open);
+});
+
+test('one JSON on the grid or a device goes directly to preview, mixed drops stay closed',()=>{
+  const {send,opened,dialog}=canvas();
+  const file=new File(['{}'],'backup.JSON'),mime=new File(['{}'],'backup',{type:'application/json'});
+  send('drop',[file]);
+  send('drop',[mime],{onCanvas:true});
+  assert.deepEqual(opened,[['json',file],['json',mime]]);
+  for(const files of [[file,mime],[{name:'switch.txt'},file]]){
+    send('drop',files);
+    assert.equal(opened.at(-1)[0],'toast');
+    assert.equal(!!dialog.open,false);
+  }
+  assert.equal(opened.length,4);
+});
+
+test('the sample connects SMS to the core and uses matching VLANs on both ends of nine LACP trunks',()=>{
+  const {nodes,links}=sampleDoc();
+  const node=id=>nodes.find(n=>n.id===id);
+  const iface=(id,name)=>node(id).ifs.find(i=>i.n===name);
+  assert.equal(links.length,178);
+  const sms=links.filter(l=>[l.a,l.b].includes('TPE_SMS'));
+  assert.deepEqual(sms.map(l=>[l.a,l.ai,l.b,l.bi]),[['TPE_CORE_A','Gi1/0/4','TPE_SMS','Mgmt']]);
+  assert.match(iface('TPE_CORE_A','Gi1/0/4').vlan,/VLAN 90/);
+  for(const layout of [n=>n,n=>n.networkLayout]){
+    const mgmt=layout(node('TPE_SMS')),core=layout(node('TPE_CORE_A'));
+    assert.equal(mgmt.x,core.x);
+    assert.ok(mgmt.y>core.y);
+  }
+  for(const site of ['TPE','TXG','KHH']){
+    for(const [src,dst,po,vlans,speed] of [
+      ['CORE_A','SW1','Po11','20,21,90','10G'],
+      ['CORE_B','SW6','Po16','20,21,90','10G'],
+      ['SW5','NAS','Po40','40,90','1G']
+    ]){
+      const a=site+'_'+src,b=site+'_'+dst;
+      const cables=links.filter(l=>l.a===a&&l.b===b);
+      assert.equal(cables.length,2);
+      assert.ok(cables.every(l=>l.speed===speed));
+      for(const [id,side] of [[a,'ai'],[b,'bi']]){
+        const port=iface(id,id===b&&dst==='NAS'?'bond0':po);
+        assert.equal(port.bondMode,'lacp');
+        assert.deepEqual(port.members,cables.map(l=>l[side]));
+        assert.ok(port.members.every(m=>!iface(id,m).ip));
+        if(port.n==='bond0'){
+          assert.equal(port.ip,'');
+          assert.equal(port.vlan,'Trunk');
+          for(const tag of vlans.split(',')){
+            const child=iface(id,'bond0.'+tag);
+            assert.equal(child.vlan,'VLAN '+tag);
+            assert.ok(child.ip.includes('.'+tag+'.'));
+          }
+        }else assert.equal(port.vlan,'Trunk VLAN '+vlans);
+      }
+    }
+  }
+});
+
+test('the rack sample has distinct positions, valid next hops and disjoint fabrics',()=>{
+  const doc=sampleDoc();
+  const {nodes,links,rackExtras}=doc;
+  assert.equal(nodes.length,89);
+  assert.equal(new Set(nodes.map(n=>n.rackId)).size,9);
+  assert.equal(new Set(nodes.map(n=>n.sn)).size,89);
+  assert.equal(nodes.filter(n=>n.type==='server').length,13);
+  assert.equal(rackExtras.filter(n=>n.rackKind==='blocked').length,3);
+  const ports=new Set();
+  for(const l of links)for(const end of ['a','b']){
+    const n=nodes.find(n=>n.id===l[end]),port=l[end+'i'];
+    assert.ok(n);
+    if(!port)continue;
+    const i=n.ifs.find(i=>i.n===port);
+    assert.ok(i);
+    if(l.media==='fc')assert.ok(i.wwn);
+    assert.ok(!ports.has(n.id+'/'+port));
+    ports.add(n.id+'/'+port);
+  }
+  const used=new Set();
+  for(const r of [...nodes,...rackExtras]){
+    const [lo,hi=lo]=r.rackUnit.match(/\d+/g).map(Number);
+    for(let u=lo;u<=hi;u++)for(const half of ['左','右']) {
+      if(['左','右'].includes(r.rackSide)&&r.rackSide!==half)continue;
+      const key=[r.rackId,half,u].join('/');
+      assert.ok(!used.has(key),key);
+      used.add(key);
+    }
+  }
+  const addresses=new Set([...nodes.flatMap(n=>n.ifs.map(i=>i.ip)),...doc.groups.flatMap(g=>Object.values(g.vips))].filter(Boolean).map(ip=>ip.split('/')[0]));
+  assert.equal(nodes.filter(n=>n.routes.length).length,18);
+  for(const n of nodes)for(const r of n.routes){
+    assert.ok(n.ifs.some(i=>i.n===r.ifn&&i.ip));
+    assert.ok(r.gw==='connected'||addresses.has(r.gw));
+  }
+  const fabrics=nodes.filter(n=>n.san?.cfg);
+  assert.equal(fabrics.length,2);
+  for(const {san} of fabrics){
+    const fabric=nodes.filter(n=>n.san?.cfgId===san.cfgId);
+    const members=new Set(fabric.flatMap(n=>n.san.ports.filter(p=>p.kind==='F-Port').map(p=>p.wwn)));
+    assert.equal(fabric.length,3);
+    assert.equal(san.cfg.effective.length,19);
+    for(const zone of san.cfg.effective)assert.ok(zone.members.every(m=>members.has(m)));
+    for(const n of fabric)for(const p of n.san.ports.filter(p=>p.kind==='E-Port'))assert.ok(fabric.some(peer=>peer.san.wwn===p.wwn));
+  }
 });
 
 test('escape and cancellation discard the drop, each choice forwards the original batch once',()=>{

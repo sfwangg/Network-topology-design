@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.0｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.0 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.1｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.1 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.0</span></h1>
+      <h1>使用說明 <span>v1.3.1</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -76,7 +76,7 @@
   <main>
     <section id="start">
       <h2><span>01</span>建立第一張圖</h2>
-      <p>在<a href="../index.html" target="_blank" rel="noopener">繪圖工具</a>中選「繪圖」。第一次開啟會看到「總部＋分點」範例，之後會回到上次的圖面。點任一張截圖可另開分頁看完整畫面。</p>
+      <p>在<a href="../index.html" target="_blank" rel="noopener">繪圖工具</a>中選「繪圖」。第一次開啟會看到「三地九櫃」範例，之後會回到上次的圖面。點任一張截圖可另開分頁看完整畫面。</p>
       <div class="pair">
         <div>
           <h3>手機上的工具在哪裡？</h3>
@@ -89,7 +89,8 @@
           <figcaption><b>圖 1</b> 手機版的「圖面」在右上角「⋯」內。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
-      <p class="note"><b>想找回首頁範例？</b> 選「圖面」→「開啟範例圖」即可建立副本。若要存檔或帶到其他裝置，請<a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">下載「總部＋分點」JSON</a>，再選「圖面」→「匯入 JSON」，核對預覽後按「確認匯入」。原圖有 9 台設備、12 條連線和 1 組 HA，包含 DMZ 和分點 VPN。</p>
+      <p class="note">在「圖面」選「開啟範例圖」，可另開一份三地九櫃範例。選「↓ 三地九櫃」可下載相同的 JSON。89 個節點和 178 條連線分布於台北、台中與高雄。各站 Po11、Po16 以兩條 10G 連線承載 VLAN 20、21、90。Po40 以兩條 1G 連接 NAS，bond0.40 傳送備份資料，bond0.90 供管理使用。台北 SMS 接到 TPE-CORE-A 的 Gi1/0/4。點選路由器、防火牆或核心交換器可查看模擬路由表。切到「儲存層」，點 SAN 交換器的「Zone」查看跨站備份與多路徑配置。</p>
+      <p>要跟著舊版截圖練習，可<a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">下載「總部＋分點」JSON</a>。在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。</p>
       <div class="pair">
         <div>
           <h3>先開一張空白圖</h3>
@@ -293,6 +294,7 @@
       <h3>在機櫃模式找設備</h3>
       <p>切到上方「機櫃」，從「機櫃一覽」選 A-01。圖中應有 3 台已定位，Internet 和 AP1 留在「待配置」。若設備不在預期的機櫃，請核對位置、機櫃編號與層位。跨兩層可填 <code>U32–U33</code>，貫穿機櫃可選「前+後」。</p>
       <p><b>兩台設備共用 1U</b>　將兩台半寬設備設成相同的位置、機櫃編號與層位，例如 A-01 的 U20。擺放位置分別選「左」和「右」，兩台就會在正面與背面並排顯示。左右以面向機櫃正面為準，選左或右都會自動占用前後兩面。</p>
+      <p>設備列會顯示已填寫的序號（S/N）。用右下角的「＋」「−」在 50% 到 200% 之間縮放機櫃，點百分比回到 100%。切換機櫃時保留倍率，繪圖與匯出尺寸不受影響。</p>
       <p>「精簡」會合併連續空位。按空位的「展開」查看局部，或切到「全部」檢查整櫃。同側重複放置或與全寬設備重疊時，機櫃圖會標紅。</p>
         <figure>
           <a class="shot" href="images/rack.png?v=1.2.12" target="_blank" rel="noopener" style="--x:0;--y:0;--w:1507;--h:660" title="另開分頁查看完整截圖">
@@ -616,7 +618,8 @@
       <h2><span>11</span>匯入設備設定檔</h2>
       <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
-      <p><b>拖曳檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
+      <p><b>拖曳 JSON 圖面。</b>在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。</p>
+      <p><b>拖曳設備檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
       <p>工具辨識出檔案格式後，對應按鈕會標示「建議選擇」。你仍可改選其他匯入方式。若同時有設備設定檔和鄰居表，建議分兩批，先匯入設備 Config，再匯入 LLDP／CDP，讓連線自動對應到既有設備和介面。</p>
       <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
@@ -793,7 +796,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.0 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.1 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
