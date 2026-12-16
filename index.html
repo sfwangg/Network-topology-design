@@ -263,7 +263,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.8</title>
+<title>網路架構速繪 v1.3.9</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -693,6 +693,9 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 #modal .btn:disabled{opacity:.5;cursor:default}
 /* Local HDS report inspector */
 .hds-view{line-height:1.55;user-select:text;font-size:14px}
+.hds-hosts{margin:12px 0;padding-block:10px;border-block:1px solid var(--line)}
+.hds-hosts .chk{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.hds-hosts .hint{line-height:1.55}
 .hds-view summary{cursor:pointer;font-weight:600;padding:9px 0}
 .hds-view details{border-top:1px solid var(--line)}
 .hds-view .hds-table{overflow:auto;max-height:42vh;margin-bottom:12px}
@@ -1070,7 +1073,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.8</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.9</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1155,7 +1158,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.8" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.8" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.9" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.9" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1646,6 +1649,9 @@ text{font-family:${F_UI};fill:var(--ink)}
 .pinct{font-size:12px}
 .pinsel{fill:none;stroke:var(--sel);stroke-width:2;stroke-dasharray:4 3}
 .lk.dash{stroke:var(--mute);stroke-dasharray:3 5}
+.lk.grant{stroke:var(--fc);stroke-width:2.4;stroke-dasharray:7 5}
+.mlb.grant{stroke:var(--fc)}
+.ml.grant{fill:var(--fc-text);font-weight:600}
 .lk.ha{stroke:var(--ha);stroke-width:5.5}
 .lk.ha2{stroke:var(--bg);stroke-width:1.6}
 .lk.stack{stroke:var(--stack);stroke-width:6}
@@ -2397,6 +2403,7 @@ function checks(d=D()){
 }
 function linkWarn(l){
  if(l.kind==='vpn')return null;const a=nodeBy(l.a),b=nodeBy(l.b);if(!a||!b)return null;
+ if(l.hdsAccess&&!a.ifs.some(i=>!i.wwnInferred&&hdsWWN(i.wwn)===l.hdsAccess))return a.name+' 的 WWPN 已變更，請核對 FC 授權';
  const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
  if(l.ai&&!ia)return a.name+' 找不到已接線介面 '+l.ai;
  if(l.bi&&!ib)return b.name+' 找不到已接線介面 '+l.bi;
@@ -2491,11 +2498,11 @@ function topologyMarkup(d,sel,dragging){
  let lh='',lab='';const {geos,rings,labels}=linkLayout(d);
  for(const G of geos){const {l,pa,pb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
-  const dpath=cablePath(G);
-  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${G.style?' '+G.style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
+  const dpath=cablePath(G),style=l.hdsAccess?'grant':G.style;
+  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${style?' '+style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
   if(showPortLabel(l,'a',seg))lab+=portLabelSVG(l.id,l.ai,pa,'a');
   if(showPortLabel(l,'b',seg))lab+=portLabelSVG(l.id,l.bi,pb,'b');
-  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,G.style||l.kind,showLinkFrame(l))}</g>`;
+  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,l.hdsAccess?'dash grant':style||l.kind,showLinkFrame(l))}</g>`;
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
@@ -2583,8 +2590,8 @@ function pillSVG(t,mx,my,cls,framed=true){
  if(!framed)return `<text class="ml ${cls} halo" x="${mx}" y="${my}">${esc(t)}</text>`;
  const lock=cls==='vpn';const w=tw(t,FN_SM)+14+(lock?14:0);const x0=mx-w/2;
  return `<rect class="mlb ${cls}" x="${x0}" y="${my-10}" width="${w}" height="20" rx="10"/>`+(lock?`<path class="lock" d="M${x0+9} ${my-1}v-3a3.5 3.5 0 0 1 7 0v3"/><rect class="lockb" x="${x0+7.5}" y="${my-1.5}" width="10" height="7.5" rx="1.5"/>`:'')+`<text class="ml ${cls}" x="${mx+(lock?7:0)}" y="${my}">${esc(t)}</text>`}
-function legendKinds(d=visibleTopology()){const k=new Set();for(const l of d.links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.kind)}return ['rj45','fiber','fc','other','vpn','ha','stack','dash'].filter(x=>k.has(x))}
-const LGN={rj45:'RJ45 銅線',fiber:'光纖',fc:'FC',other:'其他線材',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
+function legendKinds(d=visibleTopology()){const k=new Set();for(const l of d.links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.hdsAccess?'grant':l.kind)}return ['rj45','fiber','fc','grant','other','vpn','ha','stack','dash'].filter(x=>k.has(x))}
+const LGN={rj45:'RJ45 銅線',fiber:'光纖',fc:'FC',grant:'FC 授權',other:'其他線材',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
 function lgLine(k,x1,y,x2){const c='lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'||k==='stack'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
 function legendSVG(x,y,view){const ks=S.legendOn===false?[]:legendKinds(view);if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
@@ -2663,7 +2670,10 @@ function linkGeoms(obs,d=visibleTopology()){
   const arr=pairs.get([l.a,l.b].sort().join('|'));const idx=arr.indexOf(l),cnt=arr.length;
   const ga=l.kind==='vpn'?vpnFrame(a):null,gb=l.kind==='vpn'?vpnFrame(b):null;
   const ax=ga?ga.cx:a.x,ay=ga?ga.cy:a.y,bx=gb?gb.cx:b.x,by=gb?gb.cy:b.y;
-  const dx=bx-ax,dy=by-ay;const len=Math.hypot(dx,dy)||1;const ux=dx/len,uy=dy/len;let nx=-uy,ny=ux;if(l.a>l.b){nx=-nx;ny=-ny}
+  const dx=bx-ax,dy=by-ay;const len=Math.hypot(dx,dy)||1;const ux=dx/len,uy=dy/len;let nx=-uy,ny=ux;
+  // Keep the first host grant on the upper/left arc regardless of generated IDs.
+  const reverse=l.hdsAccess?(Math.abs(dx)>=Math.abs(dy)?dx<0:dy>0):l.a>l.b;
+  if(reverse){nx=-nx;ny=-ny}
   const off=(idx-(cnt-1)/2)*16;const trim=f=>f?Math.min(f.hx/Math.max(Math.abs(ux),1e-6),f.hy/Math.max(Math.abs(uy),1e-6)):31/Math.max(Math.abs(ux),Math.abs(uy));
   const ta=Math.min(trim(ga),len/2-2),tb=Math.min(trim(gb),len/2-2);
   const x1=ax+nx*off+ux*ta,y1=ay+ny*off+uy*ta,x2=bx+nx*off-ux*tb,y2=by+ny*off-uy*tb;
@@ -4434,7 +4444,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.8';
+const APP_VER='1.3.9';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4509,7 +4519,7 @@ function visibleTopology(d=D(),layer=activeLayer()){
   if(!a||!b)return false;
   const ai=a.get(l.ai),bi=b.get(l.bi);
   const bundledVE=l.kind==='dash'&&/^FCIP\b/i.test(l.label)&&!l.ai&&!l.bi;
-  const fc=ai||bi||(ai==null&&bi==null&&(l.media==='fc'||bundledVE||FC_RE.test(l.ai)||FC_RE.test(l.bi)));
+  const fc=!!l.hdsAccess||ai||bi||(ai==null&&bi==null&&(l.media==='fc'||bundledVE||FC_RE.test(l.ai)||FC_RE.test(l.bi)));
   return fc===(layer==='storage');
  };
  const links=d.links.filter(l=>{
@@ -4904,6 +4914,7 @@ function linkPanel(l){
  ).join(''):'';
  const routeField=`<label class="f"><span>走線</span><select class="sel" data-f="route">${CABLE_ROUTES.map(([id,name])=>opt(id,name,l.route||'')).join('')}</select></label><div class="hint">設備在同一行或同一列時，選「弧線」可繞開中間的文字。</div>${resets?`<div class="acts">${resets}</div>`:''}`;
  const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
+ if(l.hdsAccess&&hdsValid(b?.hds))return hdsAccessPanel(l,a,b,routeField);
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
  if(l.speed&&!speeds.includes(l.speed))speeds.push(l.speed);
@@ -5284,6 +5295,8 @@ insp.addEventListener('click',e=>{
   case 'sanImport':openSanImport();break;
   case 'hdsImport':openHdsImport();break;
   case 'hdsInfo':showHdsInfo(o);break;
+  case 'hdsHosts':openHdsHosts(o);break;
+  case 'hdsAccessInfo':showHdsInfo(nodeBy(o.b));break;
   case 'toggleInterfaces':{
    if(live?.readonly||S.mode!=='draw'||S.sel.size!==1||!['node','link'].includes(kindOf(o)))return;
    const scroll=insp.scrollTop;
@@ -5833,7 +5846,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.8" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.9" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -6728,13 +6741,13 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
   sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
  // links
  const {geos,rings,labels}=linkLayout(view);
- for(const G of geos){const {l}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='stack'?P.stack:l.kind==='dash'?P.mute:P[G.style]||P.ink;
+ for(const G of geos){const {l}=G;const col=G.warn?P.bad:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='stack'?P.stack:l.hdsAccess?P.fc:l.kind==='dash'?P.mute:P[G.style]||P.ink;
   const w=l.kind==='ha'||l.kind==='stack'?4.5:(l.kind==='vpn'||G.style)?2.7:2;
   const pts=cablePoints(G);
   for(let j=1;j<pts.length;j++){
   const [x1,y1]=pts[j-1],[x2,y2]=pts[j];
   const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
-  if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'?'dash':'sysDot';
+  if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'||l.hdsAccess?'dash':'sysDot';
   sl.addShape(ST.line,o)}}
  for(const {x,y,rx,ry,angle} of rings)sl.addShape(ST.ellipse,{
   x:X(x-rx),y:Y(y-ry),w:L(2*rx),h:L(2*ry),rotate:angle,
@@ -6803,7 +6816,7 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
    T(String(p.num),X(x-12.5),Y(y-12.5),L(25),L(25),{shape:ST.ellipse,fill:{color:hx(col)},line:{color:'FFFFFF',width:1},color:'FFFFFF',bold:true,fontSize:PT(12)})}
  }
  // legend (slide coordinates)
- {const ks=S.legendOn===false?[]:legendKinds(view);if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ {const ks=S.legendOn===false?[]:legendKinds(view);if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:k==='grant'?P.fc:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn'||k==='grant')o.line.dashType='dash';if(k==='dash')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
  });
  // detail slides
  const mdTag=l=>{const text=mediaText(l,true);return text?'（'+text+'）':''};
@@ -8454,6 +8467,7 @@ function sanEndpointLinks(sw,entries){
  const compatible=n=>n&&['storage','server'].includes(n.type);
  const arrays=D().nodes.filter(n=>n.type==='storage'&&n.hds);
  const hdsIndex=arrays.length?hdsSwitchPorts():null;
+ const hostKeys=new Set(arrays.flatMap(n=>n.hds.hosts?.map(h=>h.wwn)||[]));
  const free=D().nodes.filter(n=>compatible(n)&&!linked.has(n.id));
  // Preserve the IP ports on existing Servers. Older Storage models may only have eth0.
  const unused=i=>!i.wwn&&!i.ip;
@@ -8464,7 +8478,7 @@ function sanEndpointLinks(sw,entries){
   const port=sw.ifs.find(i=>sanKey(i.n)===sanKey(e.port))?.n||e.port;
   const cable=D().links.find(l=>l.a===sw.id&&l.ai===port||l.b===sw.id&&l.bi===port);
   const sameName=n=>sanKey(n.name)===sanKey(e.name);
-  const sameWWN=i=>!!e.wwn&&sanKey(i.wwn||i.ip)===e.wwn;
+  const sameWWN=i=>!!e.wwn&&hdsWWN(i.wwn||i.ip)===e.wwn;
   let peer,iface;
   if(cable){
    const a=cable.a===sw.id;
@@ -8478,12 +8492,13 @@ function sanEndpointLinks(sw,entries){
    peer=matches.length===1?matches[0]:!matches.length&&named.length===1?named[0]:null;
    // A single array can own multiple FC links, including links to the same switch.
    const arraysForPort=arrays.filter(n=>n.ifs.some(sameWWN)&&n.hds.ports?.some(p=>p.wwn===e.wwn));
-   if(arraysForPort.length){
+   const known=hostKeys.has(e.wwn)?D().nodes.filter(n=>compatible(n)&&n.ifs.some(sameWWN)):arraysForPort;
+   if(known.length){
     const observed=hdsIndex.get(e.wwn)||[];
-    if(e.inferred||arraysForPort.length!==1||observed.length!==1||observed[0].sw.id!==sw.id||observed[0].port.n!==port){skipped++;continue}
-    peer=arraysForPort[0];
+    if(e.inferred||known.length!==1||observed.length!==1||observed[0].sw.id!==sw.id||observed[0].port.n!==port){skipped++;continue}
+    peer=known[0];
     const ports=peer.ifs.filter(sameWWN);
-    if(ports.length!==1||usedIfs(peer.id).has(ports[0].n)){skipped++;continue}
+    if(ports.length!==1||ports[0].wwnInferred||usedIfs(peer.id).has(ports[0].n)){skipped++;continue}
    }
    if(peer)iface=peer.ifs.find(sameWWN)||defaultPort(peer)||ensureIf(peer,nextNumberedPort(peer,'Fc'));
    else{
@@ -8720,6 +8735,102 @@ function hdsSwitchPorts(){
  }
  return index;
 }
+// The NAA 5 company ID starts after the first nibble. It identifies the
+// registered WWN range, not a chassis, model or number of physical hosts.
+function hdsHostVendor(wwn){
+ const hex=hdsWWN(wwn).replace(/:/g,'');
+ return hex.startsWith('51402ec')?'HPE':'';
+}
+function hdsHostPlan(h,switches=hdsSwitchPorts()){
+ const groups=new Map(),owners=new Map();
+ for(const host of h.hosts){
+  const wwn=hdsWWN(host.wwn);
+  if(!wwn)continue;
+  if(!groups.has(wwn))groups.set(wwn,{wwn,names:new Set(),ports:new Set()});
+  const entry=groups.get(wwn);
+  if(host.name)entry.names.add(host.name);
+  entry.ports.add(host.port);
+ }
+ for(const n of D().nodes){
+  // Switch interfaces store the remote WWPN. They are not additional hosts.
+  if(n.type==='sansw')continue;
+  for(const i of n.ifs){
+   const key=hdsWWN(i.wwn);
+   if(!groups.has(key))continue;
+   if(!owners.has(key))owners.set(key,[]);
+   owners.get(key).push({n,i});
+  }
+ }
+ return [...groups.values()].map(({wwn,names,ports})=>{
+  const found=owners.get(wwn)||[],{n,i}=found[0]||{};
+  const blocked=found.length>1?'多個介面符合':i?.wwnInferred?'僅有推定 WWPN':
+   h.ports.some(p=>p.wwn===wwn)||n?.hds?.sn===h.sn?'與儲存端重複':'';
+  const hits=switches.get(wwn)||[],hit=hits.length===1?hits[0]:null;
+  const connect=!blocked&&!!hit&&!usedIfs(hit.sw.id).has(hit.port.n)&&(!n||!usedIfs(n.id).has(i.n));
+  const vendor=hdsHostVendor(wwn),suffix=wwn.replace(/:/g,'').slice(-4).toUpperCase();
+  const inferred=(vendor?vendor+' ':'')+'SER · '+suffix+'（推定）';
+  // Older SAN imports defaulted an unidentified peer to Storage. Preserve
+  // explicit aliases, user-assigned types and hand-edited device records.
+  const promote=n?.type==='storage'&&n.sanPlaceholder===n.name&&hdsWWN(n.name)===wwn&&
+   n.ifs.length===1&&!n.hds&&!n.sn&&!n.note&&!n.location&&!n.rackId&&!n.group&&!n.issue&&!n.ver&&n.tags?.join()==='Storage';
+  const name=n&&!promote?n.name:names.size===1?[...names][0]:inferred;
+  return {wwn,ports:[...ports],vendor,name,n,i,promote,blocked,hit,connect};
+ });
+}
+function hdsConnectPort(n,i,hit){
+ const l=addLink(hit.sw.id,n.id,'eth',{ai:hit.port.n,bi:i.n,noMirror:true});
+ l.media='fc';
+ if(/^N?\d+G?$/i.test(hit.speed))l.speed=hit.speed.replace(/^N?(\d+)G?$/i,'$1G');
+}
+function hdsCombinedName(fresh){
+ const vendor=fresh[0]?.vendor;
+ return (vendor&&fresh.every(f=>f.vendor===vendor)?vendor+' ':'')+'SER（推定）';
+}
+function hdsDrawHosts(array,peers,{draw=true,combine=false,connect=false}={}){
+ const old=D().links.filter(l=>l.b===array.id&&l.hdsAccess);
+ const kept=new Set(),anchor=placed(array),side=anchor.sanLeft?1:-1;
+ const fresh=peers.filter(t=>!t.blocked&&!t.n);
+ const together=combine&&fresh.length>1;
+ const occupied=D().nodes.map(n=>placed(n));
+ let shared=null,index=0;
+ const counts=new Map(),routed=new Set();
+ for(const t of peers)if(t.n&&!t.blocked)counts.set(t.n.id,(counts.get(t.n.id)||0)+1);
+ for(const t of peers){
+  const prior=old.find(l=>l.hdsAccess===t.wwn);
+  if(t.blocked||t.n?.id===array.id){if(prior)kept.add(prior);continue}
+  if(!draw&&(!prior||!t.n||prior.a!==t.n.id))continue;
+  let {n,i}=t;
+  if(!n){
+   n=shared;
+   if(!n){
+    const x=anchor.x+side*372;
+    let y=anchor.y+(together?0:(index++-(fresh.length-1)/2)*168);
+    while(occupied.some(o=>Math.abs(o.x-x)<320&&Math.abs(o.y-y)<142))y+=168;
+    const name=together?hdsCombinedName(fresh):t.name;
+    n=addNode('server',x,y,{name,model:'srv'});
+    n.ifs=[];n.sanLeft=side<0;
+    occupied.push(n);
+    if(together){shared=n;counts.set(n.id,fresh.length)}
+   }
+   i={n:nextNumberedPort(n,'Fc'),wwn:t.wwn,ip:''};
+   n.ifs.push(i);
+  }else if(t.promote){
+   n.name=t.name;n.type='server';n.model='srv';n.tags=['Ser'];delete n.sanPlaceholder;
+  }
+  if(draw&&connect&&t.connect)hdsConnectPort(n,i,t.hit);
+  // Logical grants do not claim ai/bi. Both physical ports remain available
+  // for later F-Port imports, including a multi-port HBA on the same server.
+  const l=prior?.a===n.id?prior:addLink(n.id,array.id,'dash',{unassigned:true,noMirror:true});
+  l.hdsAccess=t.wwn;
+  const multi=counts.get(n.id)>1;
+  l.label=(multi?i.n+' · ':'')+'FC 授權 · '+t.ports.join(' / ');
+  if(!prior&&multi&&counts.get(n.id)===2)l.route=routed.has(n.id)?'arc2':'arc1';
+  routed.add(n.id);
+  kept.add(l);
+ }
+ // Retire obsolete grants only, never delete a Server or a physical cable.
+ for(const l of old)if(!kept.has(l))removeLink(l.id);
+}
 function hdsPlan(h){
  const keys=new Set(h.ports.map(p=>p.wwn)),switches=hdsSwitchPorts();
  const matches=D().nodes.filter(n=>n.type==='storage'&&(n.hds?.sn===h.sn||n.sn===h.sn||n.ifs.some(i=>!i.wwnInferred&&keys.has(hdsWWN(i.wwn)))));
@@ -8749,9 +8860,9 @@ function hdsPlan(h){
   const status=wired?'已接線':hits.length>1?'多個 F-Port 符合，略過':busy?'保留原接線':hit?'新增連線':'未配對';
   return {p,owner,hit,status,connect:!!hit&&!busy};
  });
- return {target,extras,ports};
+ return {target,extras,ports,peers:hdsHostPlan(h,switches)};
 }
-function hdsApply(h,plan,connect){
+function hdsApply(h,plan,connect,hosts={}){
  const {target,extras,ports}=plan;
  showAddedDevices('storage');
  pushUndo();
@@ -8788,15 +8899,12 @@ function hdsApply(h,plan,connect){
    n.ifs.push(i);
   }else if(n.sanPlaceholder&&i.n==='Fc0'&&!n.ifs.some(f=>f.n===name))renameInterface(n,i,name);
   delete i.wwnInferred;
-  if(connect&&ready){
-   const l=addLink(hit.sw.id,n.id,'eth',{ai:hit.port.n,bi:i.n,noMirror:true});
-   l.media='fc';
-   if(/^N?\d+G?$/i.test(hit.speed))l.speed=hit.speed.replace(/^N?(\d+)G?$/i,'$1G');
-  }
+  if(connect&&ready)hdsConnectPort(n,i,hit);
  }
  for(const other of extras)removeNode(other.id);
  delete n.sanPlaceholder;
  n.hds=h;
+ hdsDrawHosts(n,plan.peers,{...hosts,connect});
  S.sel=new Set([n.id]);changed();insp.scrollTop=0;fit();
  return n;
 }
@@ -8809,12 +8917,64 @@ function hdsVolumes(h){
 function hdsSize(v){
  return +v.mb>0?(+v.mb>=1048576?(+v.mb/1048576).toFixed(2)+' TiB':(+v.mb/1024).toFixed(2)+' GiB'):'';
 }
+function hdsHostPreview(peers,standalone=false){
+ if(!peers.length)return '<div class="hint">報表未提供主機端 WWPN。</div>';
+ const fresh=peers.filter(t=>!t.n&&!t.blocked);
+ const count=peers.filter(t=>!t.blocked).length;
+ const enable=standalone?'<b>FC 對端</b>':`<label class="chk"><input id="hdsHosts" type="checkbox"${count?' checked':' disabled'}>畫出 FC 對端與授權虛線（${count} 個 WWPN）</label>`;
+ return `<div class="hds-hosts">${enable}<div id="hdsHostRows"></div>
+  ${fresh.length>1?`<label class="chk"><input type="checkbox" id="hdsCombine">將新增的 ${fresh.length} 個 WWPN 合併到同一台 Server</label>`:''}
+  <div class="hint">預設按 WWPN 分開畫，請依主機清冊確認台數與機型。虛線表示 Host Group 授權，不占用實體 FC 埠。${peers.some(t=>t.vendor)?'HPE 為 WWPN 廠商識別碼 14:02:EC 的登記者。':''}</div></div>`;
+}
+function updateHdsHostPreview(peers){
+ const target=$('#hdsHostRows');
+ if(!target)return;
+ const draw=$('#hdsHosts')?.checked!==false,group=$('#hdsCombine');
+ if(group)group.disabled=!draw;
+ const fresh=peers.filter(t=>!t.n&&!t.blocked),name=group?.checked&&draw?hdsCombinedName(fresh):'';
+ target.innerHTML=hdsTable(['主機端 WWPN','FC 對端','HDS 埠','圖面操作'],peers.map(t=>{
+  const merged=name&&!t.n&&!t.blocked;
+  const op=t.blocked?'略過 · '+t.blocked:!draw?'不新增':t.promote?'辨識為 Server':t.n?'沿用設備':merged?'同一台 · Fc'+fresh.indexOf(t):'新增 Server';
+  return [t.wwn,t.blocked?'—':merged?name:t.name,t.ports.join(' / '),op];
+ }));
+}
+function openHdsHosts(n){
+ if(live?.readonly||S.mode!=='draw'||!hdsValid(n?.hds))return;
+ const peers=hdsHostPlan(n.hds),count=peers.filter(t=>t.connect).length;
+ const before=JSON.stringify(D()),doc=D();
+ sanDialog.innerHTML=sanHeader('畫出 FC 對端')+`<div class="san-body hds-view">${hdsMeta(n.hds)}${hdsHostPreview(peers,true)}
+  ${count?`<label class="chk"><input id="hdsHostConnect" type="checkbox" checked>連接 ${count} 個已配對的主機端 F-Port</label>`:''}
+  </div><footer><button class="btn" data-san-close>取消</button><button class="btn pri" id="hdsHostGo"${peers.some(p=>!p.blocked)?'':' disabled'}>畫到圖面</button></footer>`;
+ updateHdsHostPreview(peers);
+ if($('#hdsCombine'))$('#hdsCombine').onchange=()=>updateHdsHostPreview(peers);
+ $('#hdsHostGo').onclick=()=>{
+  if(live?.readonly||S.mode!=='draw')return;
+  if(doc!==D()||before!==JSON.stringify(D())){sanDialog.close();toast('圖面已變更，請重新開啟核對');return}
+  showAddedDevices('storage');pushUndo();
+  hdsDrawHosts(n,peers,{combine:$('#hdsCombine')?.checked,connect:$('#hdsHostConnect')?.checked});
+  sanDialog.close();changed();fit();
+ };
+ if(!sanDialog.open)sanDialog.showModal();
+}
+function hdsAccessPanel(l,host,array,routeField){
+ const grants=array.hds?.hosts?.filter(t=>t.wwn===l.hdsAccess)||[];
+ const rows=grants.map(t=>{
+  const port=array.hds.ports.find(p=>p.id===t.port);
+  const luns=array.hds.luns.filter(v=>v.port===t.port&&v.group===t.group);
+  return `<div class="card"><b>FC ${esc(t.port)} · ${esc(t.group)}</b><div class="san-id">${esc(port?.wwn||'')}</div>
+   ${luns.map(v=>'<div>LUN '+esc(v.lun)+' → LDEV '+esc(v.id)+'</div>').join('')}</div>`;
+ });
+ return `<h2>FC 授權</h2><div class="hint">${esc(linkWarn(l)||'虛線表示授權關係，實體接線請核對 SAN Switch。')}</div>
+  <div class="card"><b>${esc(host.name)}</b><div class="san-id">${esc(l.hdsAccess)}</div></div>
+  <h3>${esc(array.name)}</h3>${rows.join('')}${routeField}
+  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="hdsAccessInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除虛線</button></div>`;
+}
 function hdsSummary(n){
  const h=n.hds;
  if(!hdsValid(h))return '<div class="acts"><button class="btn sm" data-a="hdsImport">匯入 HDS Storage</button></div>';
  return `<div class="card san-summary"><b>HDS · ${esc(h.model)}</b>　${esc(h.date)}
   <div>${h.ports.length} 個 FC 埠 · ${hdsVolumes(h).length} 個映射磁碟區 · ${h.disks.length} 顆硬碟</div>
-  <div class="acts"><button class="btn sm pri" data-a="hdsInfo">展開儲存拓樸</button>${S.mode==='draw'&&!live?.readonly?'<button class="btn sm" data-a="hdsImport">匯入報表</button>':''}</div></div>`;
+  <div class="acts"><button class="btn sm pri" data-a="hdsInfo">展開儲存拓樸</button>${S.mode==='draw'&&!live?.readonly?'<button class="btn sm" data-a="hdsHosts">畫出 FC 對端</button><button class="btn sm" data-a="hdsImport">匯入報表</button>':''}</div></div>`;
 }
 function hdsTable(head,rows){
  return `<div class="hds-table"><table><thead><tr>${head.map(v=>'<th>'+esc(v)+'</th>').join('')}</tr></thead>
@@ -8901,14 +9061,28 @@ function openHdsImport(files=[]){
  let seq=0;
  const show=h=>{
   go.disabled=true;
-  const plan=hdsPlan(h),{target,extras,ports}=plan,count=ports.filter(t=>t.connect).length;
+  const plan=hdsPlan(h),{target,extras,ports,peers}=plan;
+  const storageCount=ports.filter(t=>t.connect).length,hostCount=peers.filter(t=>t.connect).length;
   const older=target?.hds?.date&&h.date&&target.hds.date>h.date;
   preview.innerHTML=hdsMeta(h)+`<b>${target?'更新 '+esc(target.name):'新增 Storage'}</b> · ${h.hosts.length} 筆授權 · ${hdsVolumes(h).length} 個映射磁碟區 · ${h.disks.length} 顆硬碟
    ${older?'<div class="hds-warn">這份報表早於圖面上的快照，匯入會取代原快照。</div>':''}
    ${extras.length?`<div class="hds-warn">將合併 ${extras.length} 個 SAN 自動建立的對端，保留接線：${esc(extras.map(n=>n.name).join('、'))}</div>`:''}
    ${hdsTable(['FC 埠','儲存端 WWPN','SAN Switch','配對結果'],ports.map(t=>[t.p.id,t.p.wwn,t.hit?t.hit.sw.name+' · '+t.hit.port.n:'',t.status]))}
-   ${count?`<label class="chk"><input id="hdsConnect" type="checkbox" checked>連接 ${count} 個 WWPN 唯一符合的空閒 F-Port</label>`:''}
-   <div class="hint">保留手動修改的管理 IP、名稱及既有接線。未配對的主機端授權只顯示在設備內，不建立實體線路。</div>`;
+   ${hdsHostPreview(peers)}
+   ${storageCount+hostCount?'<label class="chk" id="hdsCableChoice"><input id="hdsConnect" type="checkbox" checked><span></span></label>':''}
+   <div class="hint">保留手動修改的管理 IP、名稱及既有接線。</div>`;
+  function review(){
+   const draw=$('#hdsHosts')?.checked;
+   updateHdsHostPreview(peers);
+   const cable=$('#hdsCableChoice');
+   if(!cable)return;
+   const count=storageCount+(draw?hostCount:0);
+   cable.hidden=!count;
+   $('span',cable).textContent='連接 '+count+' 個 WWPN 唯一符合的空閒 F-Port';
+  }
+  if($('#hdsHosts'))$('#hdsHosts').onchange=review;
+  if($('#hdsCombine'))$('#hdsCombine').onchange=review;
+  review();
   const before=JSON.stringify(D()),doc=D();
   go.disabled=false;
   go.onclick=()=>{
@@ -8918,7 +9092,7 @@ function openHdsImport(files=[]){
     return;
    }
    go.disabled=true;
-   const n=hdsApply(h,plan,$('#hdsConnect')?.checked);
+   const n=hdsApply(h,plan,$('#hdsConnect')?.checked,{draw:!!$('#hdsHosts')?.checked,combine:$('#hdsCombine')?.checked});
    showHdsInfo(n);
   };
  };

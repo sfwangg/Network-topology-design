@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.3.9（2026-12-16）
+
+- HDS 匯入預設依主機端 WWPN 畫出 FC 對端，可合併新埠到同一台 Server。已存的 HDS 圖面也能補畫。
+- 粉紅虛線顯示授權，點選可核對 Host Group、LUN 與 LDEV。匯入 Brocade 後可配對主機端 F-Port，保留原有設備與實體接線。
+
 ## v1.3.8（2026-12-16）
 
 - 支援拖放或選取 HDS CreateConfigurationReport.tar，核對後匯入 FC 配置。雙擊 Storage 可查看主機端 WWPN、LUN 映射、儲存池、RAID 與實體硬碟。

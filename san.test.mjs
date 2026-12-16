@@ -42,7 +42,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {parseHds,hdsPlan,hdsApply,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -101,10 +101,11 @@ test('HDS TAR 僅保留拓樸資料，CSV 支援引號，兩條路徑共用一�
 test('HDS 匯入不根據授權建立實體接線，重匯保留手動管理位址及名稱',()=>{
  const api=importer(),h=api.parseHds(hdsFixture());
  const n=api.hdsApply(h,api.hdsPlan(h),true);
- assert.equal(api.D().links.length,0);
+ assert.equal(api.D().links.filter(l=>l.kind==='eth').length,0);
+ assert.equal(api.D().links.length,2);
  n.name='My array';n.ifs[0].ip='192.0.2.101/24';
  api.hdsApply(h,api.hdsPlan(h),true);
- assert.equal(api.D().nodes.length,1);
+ assert.equal(api.D().nodes.length,3);
  assert.equal(n.name,'My array');
  assert.equal(n.ifs[0].ip,'192.0.2.101/24');
  assert.equal(n.ifs.length,3);
@@ -122,11 +123,12 @@ for(const order of ['HDS first','SAN first','SAN no peers']){
   const ids=api.D().links.map(l=>l.id);
   const n=api.hdsApply(h,api.hdsPlan(h),true);
   if(order==='HDS first')api.load(sw,true);
-  if(ids.length)assert.deepEqual(api.D().links.map(l=>l.id),ids);
+  if(ids.length)assert.deepEqual(api.D().links.filter(l=>l.kind==='eth').map(l=>l.id),ids);
   api.load(sw,true);
   api.hdsApply(h,api.hdsPlan(h),true);
-  assert.equal(api.D().nodes.length,2);
-  assert.deepEqual(api.D().links.map(l=>[l.ai,l.bi,l.b,l.media]),[['fc0','FC 1A',n.id,'fc'],['fc1','FC 2A',n.id,'fc']]);
+  assert.equal(api.D().nodes.length,4);
+  assert.equal(api.D().links.filter(l=>l.hdsAccess).length,2);
+  assert.deepEqual(api.D().links.filter(l=>l.kind==='eth').map(l=>[l.ai,l.bi,l.b,l.media]),[['fc0','FC 1A',n.id,'fc'],['fc1','FC 2A',n.id,'fc']]);
   assert.doesNotThrow(()=>validate(capture(api.D())));
  });
 }
@@ -142,9 +144,93 @@ test('HDS 遇到多筆相同 WWPN、已占用線路或序號衝突不強制配�
  api.addLink(node.id,server.id,'eth',{ai:'fc0',bi:'Fc0',noMirror:true});
  assert.equal(api.hdsPlan(h).ports[0].connect,false);
  api.hdsApply(h,api.hdsPlan(h),true);
- assert.equal(api.D().links.length,1);
+ assert.equal(api.D().links.filter(l=>l.kind==='eth').length,1);
  assert.throws(()=>api.hdsPlan({...h,sn:'different'}),/序號/);
 });
+
+
+function hostFixture(api){
+ const h=api.parseHds(hdsFixture());
+ h.hosts=[{port:'1A',group:'G00',wwn:'51:40:2e:c0:00:00:00:01',name:''},
+  {port:'2A',group:'G00',wwn:'51:40:2e:c0:00:00:00:02',name:''},
+  {port:'4A',group:'G01',wwn:'51:40:2e:c0:00:00:00:01',name:''}];
+ return h;
+}
+test('FC 對端按 WWPN 去重，授權線留在儲存層，不佔用實體埠',()=>{
+ const api=importer(),h=hostFixture(api);
+ const a=api.hdsApply(h,api.hdsPlan(h),true);
+ const {links,nodes}=api.D(),servers=nodes.filter(n=>n.type==='server');
+ assert.equal(servers.length,2);
+ assert.ok(servers.every(n=>n.name.includes('HPE SER')&&n.name.includes('推定')&&n.ifs.length===1));
+ assert.deepEqual(servers.map(n=>n.ifs[0].wwn),h.hosts.slice(0,2).map(t=>t.wwn));
+ assert.deepEqual(links.map(l=>l.label),['FC 授權 · 1A / 4A','FC 授權 · 2A']);
+ assert.ok(links.every(l=>l.kind==='dash'&&!l.ai&&!l.bi&&l.b===a.id));
+ assert.ok(nodes.every(n=>api.usedIfs(n.id).size===0));
+ assert.equal(api.visibleTopology(api.D(),'network').links.length,0);
+ assert.equal(api.visibleTopology(api.D(),'storage').links.length,2);
+ assert.equal(api.exportDetails(api.D(),['storage']).links.length,2);
+ const ids=links.map(l=>l.id);
+ servers[0].name='Renamed';
+ api.hdsApply(h,api.hdsPlan(h),true);
+ assert.deepEqual(api.D().links.map(l=>l.id),ids);
+ assert.equal(servers[0].name,'Renamed');
+ const reduced={...h,hosts:h.hosts.slice(0,1)};
+ api.hdsApply(reduced,api.hdsPlan(reduced),true);
+ assert.deepEqual(api.D().links.map(l=>l.label),['FC 授權 · 1A']);
+ assert.equal(api.D().nodes.length,3);
+});
+test('FC 對端可選擇略過、從已儲存的 HDS 補畫或合併新 WWPN 為雙埠 Server',()=>{
+ const api=importer(),h=hostFixture(api);
+ const n=api.hdsApply(h,api.hdsPlan(h),true,{draw:false});
+ assert.equal(api.D().nodes.length,1);
+ assert.equal(api.D().links.length,0);
+ api.hdsDrawHosts(n,api.hdsHostPlan(n.hds),{combine:true});
+ const server=api.D().nodes.find(n=>n.type==='server');
+ assert.equal(api.D().nodes.length,2);
+ assert.deepEqual(server.ifs.map(i=>i.n),['Fc0','Fc1']);
+ assert.deepEqual(api.D().links.map(l=>l.route),['arc1','arc2']);
+ api.hdsApply(h,api.hdsPlan(h),true);
+ assert.equal(api.D().nodes.length,2);
+ assert.equal(api.D().links.length,2);
+ assert.doesNotThrow(()=>validate(capture(api.D())));
+});
+test('FC 對端沿用唯一的既有設備，重複或僅靠 Alias 推定的 WWPN 不自動連線',()=>{
+ const api=importer(),h=hostFixture(api);
+ const n=api.addNode('server',10,20,{name:'App01'});
+ n.ifs.push({n:'HBA1',wwn:h.hosts[0].wwn.replaceAll(':','').toUpperCase()});
+ const alias=api.addNode('server',20,20,{name:'Alias'});
+ alias.ifs.push({n:'Fc0',wwn:h.hosts[1].wwn,wwnInferred:true});
+ const plan=api.hdsPlan(h);
+ assert.ok(plan.peers[1].blocked);
+ api.hdsApply(h,plan,true);
+ assert.deepEqual(api.D().links.map(l=>l.a),[n.id]);
+ assert.equal(n.name,'App01');
+ assert.equal(api.D().nodes.length,3);
+ alias.ifs.push({n:'Fc1',wwn:h.hosts[0].wwn});
+ assert.ok(api.hdsPlan(h).peers[0].blocked);
+});
+for(const order of ['HDS first','SAN first','SAN no peers']){
+ test('主機端 WWPN 僅接到相符的 F-Port，不重建已連線的 Server · '+order,()=>{
+  const api=importer(),h=hostFixture(api);
+  const sw=hdsSwitch(api);
+  for(const [i,p] of sw[0].ports.entries())p.wwn=h.hosts[i].wwn;
+  if(order!=='HDS first')api.load(sw,order==='SAN first');
+  api.hdsApply(h,api.hdsPlan(h),true,{combine:order==='HDS first'});
+  api.load(sw,true);
+  api.hdsApply(h,api.hdsPlan(h),true);
+  api.load(sw,true);
+  const d=api.D(),cables=d.links.filter(l=>l.kind==='eth');
+  assert.equal(d.nodes.filter(n=>n.type==='server').length,order==='HDS first'?1:2);
+  assert.equal(d.nodes.filter(n=>n.type==='storage').length,1);
+  assert.equal(cables.length,2);
+  assert.equal(d.links.filter(l=>l.hdsAccess).length,2);
+  for(const l of cables){
+   const host=api.nodeBy(l.b);
+   assert.equal(host.type,'server');
+   assert.equal(host.ifs.find(i=>i.n===l.bi).wwn,api.nodeBy(l.a).ifs.find(i=>i.n===l.ai).wwn);
+  }
+ });
+}
 
 test('IP and route display controls live in the menu and retain HA and port choices while hidden',()=>{
   const {D,S,layerScope,activeLayer}=importer(),saved=new Map();
