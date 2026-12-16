@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.9｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.9 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.10｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.10 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.9</span></h1>
+      <h1>使用說明 <span>v1.3.10</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -647,8 +647,8 @@
       </div>
       <h3 id="hds-import">匯入 HDS Storage</h3>
       <ol>
-        <li>選擇「匯入」→「匯入 HDS Storage」，或將一份 Hitachi <code>CreateConfigurationReport.tar</code> 拖到畫布。使用原始 TAR，大小上限為 128 MB。</li>
-        <li>核對日期、設備序號、FC 埠與配對結果。若已匯入 Brocade，只有 WWPN 唯一符合且兩端均空閒的上線 F-Port 會新增連線。預覽會列出可合併的 SAN 自動對端。按「匯入到圖面」後可用 Ctrl+Z 復原。</li>
+        <li>選擇「匯入」→「匯入 HDS Storage」，或將一份 Hitachi <code>CreateConfigurationReport</code> 拖到畫布。支援 <code>.tar</code>、<code>.tgz</code> 和 <code>.tar.gz</code>。瀏覽器會在本機解壓縮，原檔與解壓後大小各以 128 MB 為限。</li>
+        <li>核對日期、設備序號、FC 埠與配對結果。未登錄 WWPN 的 Host Group 仍會保留有效的 LUN 映射，預覽會顯示筆數。若已匯入 Brocade，只有 WWPN 唯一符合且兩端均空閒的上線 F-Port 會新增連線。預覽會列出可合併的 SAN 自動對端。按「匯入到圖面」後可用 Ctrl+Z 復原。</li>
         <li>預設按主機端 WWPN 畫出 FC 對端，沿用唯一符合的設備。同一 WWPN 對應多個 HDS 埠時，只畫一個對端。若已確認多個新 WWPN 屬於同一台主機，請在匯入前勾選合併。已匯入的圖面可點選 HDS，再按「畫出 FC 對端」。</li>
         <li>點主圖的粉紅虛線可查詢主機 WWPN、Host Group、HDS 埠和 LUN。這些虛線只表示授權，不占用實體 FC 埠。標示「推定」的名稱請與主機清冊核對。</li>
         <li>雙擊 Storage 或按右側「展開儲存拓樸」。選擇磁碟區，從主機端 WWPN 追到 LUN、LDEV、儲存池及實體硬碟。主機群組表示存取授權，虛線表示實體路徑待確認。下方可展開介面、映射與硬碟明細。</li>
@@ -810,7 +810,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.9 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.10 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

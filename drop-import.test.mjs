@@ -94,9 +94,9 @@ test('only a consistent batch highlights a choice and the user can override it',
   assert.deepEqual(opened,[['cfg',[cdp,lldp]]]);
 });
 
-test('拖曳 TAR 建議 HDS Storage 並傳遞原始檔案',async()=>{
+for(const name of ['report.TAR','report.tgz','report.TAR.GZ'])test('拖曳 '+name+' 建議 HDS Storage 並傳遞原始檔案',async()=>{
   const {send,close,opened,recommended}=canvas();
-  const file=new File(['ARCHIVE/'],'report.TAR');
+  const file=new File(['ARCHIVE/'],name);
   send('drop',[file]);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(recommended(),['hds']);

@@ -263,7 +263,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.9</title>
+<title>網路架構速繪 v1.3.10</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1073,7 +1073,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.9</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.10</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1158,7 +1158,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.9" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.9" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.10" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.10" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3174,7 +3174,7 @@ function importButtons(details=false){
   ['cfg','匯入設備 Config','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS 設定檔',IMP_ICON.cfg],
   ['lldp','匯入 LLDP／CDP','讀取鄰居表，自動畫出實體連線',IMP_ICON.lldp],
   ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow、管理 IP 與機箱序號',glyph('sansw')],
-  ['hds','匯入 HDS Storage','Hitachi CreateConfigurationReport.tar · FC 埠、LUN、儲存池與硬碟',glyph('storage')]
+  ['hds','匯入 HDS Storage','Hitachi 報表（.tar、.tgz、.tar.gz）· FC 埠、LUN、儲存池與硬碟',glyph('storage')]
  ].map(([key,name,hint,icon])=>`<button class="${details?'btn':'pi'}" data-imp="${key}" value="${key}" title="${hint}">
   <svg aria-hidden="true" viewBox="-31 -31 62 62">${icon}</svg><span>${details?`<span class="drop-label"><span class="drop-name">${name}</span><span class="drop-badge">建議選擇</span></span><small class="hint">${hint}</small>`:name}</span></button>`).join('');
 }
@@ -3228,7 +3228,7 @@ async function showSuggestion(files){
   try{
    const text=await f.slice(0,16384).text();
    if(!dropImport.open||dropImport.batch!==files)return;
-   kinds.add(/\.tar$/i.test(f.name)||text.includes('CSV/DkcInfo.csv')?'hds':suggestKind(text));
+   kinds.add(/\.(?:tar(?:\.gz)?|tgz)$/i.test(f.name)||text.includes('CSV/DkcInfo.csv')?'hds':suggestKind(text));
   }catch{return}
   if(kinds.size>1)break;
  }
@@ -3237,7 +3237,7 @@ async function showSuggestion(files){
  if(!kind)return;
  const button=$('#dropChoices [data-imp="'+kind+'"]');
  button.classList.add('recommended');
- hint.textContent='依檔案開頭判斷，建議選擇「'+$('.drop-name',button).textContent+'」。';
+ hint.textContent='依檔名或內容判斷，建議選擇「'+$('.drop-name',button).textContent+'」。';
 }
 function chooseImport(files){
  closeFly();closePop();showMore(false);
@@ -4444,7 +4444,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.9';
+const APP_VER='1.3.10';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5846,7 +5846,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.9" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.10" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -8647,7 +8647,35 @@ function sanImport(selected,targets,connect,endpoints=new Map()){
  toast(`新增 ${added.length} 台、更新 ${selected.length-added.length} 台 SAN Switch，新增 ${made} 個對端節點${skipped?'，略過 '+skipped+' 個接線衝突的埠':''}${count<wires.length?'（保留既有連線）':''}`);
 }
 
-/* ---------- Hitachi CreateConfigurationReport (local TAR, CSV only) ---------- */
+/* ---------- Hitachi CreateConfigurationReport (local TAR/TGZ, CSV only) ---------- */
+const HDS_MAX_BYTES=128*1024*1024;
+async function readHdsReport(file,signal,limit=HDS_MAX_BYTES){
+ if(file.size>limit)throw Error('報表超過 128 MB，無法匯入。');
+ // Detect gzip by its magic bytes. An archive's extension is only a picker hint.
+ const header=new Uint8Array(await file.slice(0,2).arrayBuffer());
+ let buffer;
+ if(header[0]===0x1f&&header[1]===0x8b){
+  if(typeof DecompressionStream!=='function')throw Error('此瀏覽器無法解壓縮 TGZ，請更新瀏覽器，或先解壓成 .tar 再匯入。');
+  // Bound the decoded stream before collecting it. The gzip trailer alone
+  // cannot guarantee the actual size. No archive entry is written to disk.
+  let size=0;
+  try{
+   const decoded=file.stream().pipeThrough(new DecompressionStream('gzip'),{signal})
+    .pipeThrough(new TransformStream({
+     transform(chunk,controller){
+      size+=chunk.byteLength;
+      if(size>limit)throw new RangeError('報表解壓後超過 128 MB，無法匯入。');
+      controller.enqueue(chunk);
+     }
+    }));
+   buffer=await new Response(decoded).arrayBuffer();
+  }catch(e){
+   if(signal?.aborted||size>limit)throw e;
+   throw Error('TGZ 解壓縮失敗，請確認報表完整且未損毀。');
+  }
+ }else buffer=await file.arrayBuffer();
+ if(!signal?.aborted)return parseHds(buffer);
+}
 function hdsReadTar(buffer){
  const bytes=new Uint8Array(buffer),decoder=new TextDecoder(),files=new Map();
  const read=(pos,len)=>decoder.decode(bytes.subarray(pos,pos+len)).split('\0')[0].trim();
@@ -8658,7 +8686,7 @@ function hdsReadTar(buffer){
   if(block.every(b=>!b))break;
   const name=read(pos,100),size=read(pos+124,12),sum=read(pos+148,8);
   const check=block.reduce((v,b,i)=>v+(i>=148&&i<156?32:b),0);
-  if(!/^[0-7]+$/.test(size)||check!==parseInt(sum,8))throw Error('無法讀取 TAR，請選擇原始的 CreateConfigurationReport.tar');
+  if(!/^[0-7]+$/.test(size)||check!==parseInt(sum,8))throw Error('無法讀取 TAR 結構，請選擇完整的 HDS 報表（.tar、.tgz 或 .tar.gz）。');
   const length=parseInt(size,8),start=pos+512;
   pos=start+Math.ceil(length/512)*512;
   if(pos>bytes.length)throw Error('TAR 檔案不完整');
@@ -8704,15 +8732,22 @@ function parseHds(buffer){
  }
  const date=files.get('reportsummary')?.match(/^StartTime\s*=\s*(\d{4})(\d\d)(\d\d)/m);
  const ip=dkc['IP Address'],prefix=mask2len(dkc['Subnet Mask']);
- const ports=rows('lunportinfo').map(r=>({id:r.Port,wwn:hdsWWN(r.WWN),chb:r['CHB Location']||'',speed:r['Channel Speed']||''}));
+ const ports=rows('lunportinfo').map(r=>({id:r.Port,wwn:hdsWWN(r.WWN),chb:r['CHB Location']||r['CHA Location']||'',speed:r['Channel Speed']||''}));
  if(!ports.length||ports.some(p=>!p.id||!p.wwn))throw Error('沒有可辨識的 FC 埠或 WWPN 不完整。');
  if(['id','wwn'].some(k=>new Set(ports.map(p=>p[k])).size!==ports.length))throw Error('FC 埠或 WWPN 重複，請確認報表。');
- const hosts=rows('wwninfo').map(r=>({port:r.Port,group:r['Host Group'],wwn:hdsWWN(r.WWN),name:r.Nickname||''}));
- const luns=rows('luninfo').map(r=>({port:r.Port,group:r['Host Group'],lun:r['LUN#'],id:r['LDEV#']}));
+ // Some arrays list empty host groups in both tables. Filter only explicit
+ // placeholders, independently: a group without a WWPN can still map LUNs.
+ const hosts=rows('wwninfo')
+  .filter(r=>!(r.Port&&r['Host Group']&&r.WWN===''&&!r.Nickname))
+  .map(r=>({port:r.Port,group:r['Host Group'],wwn:hdsWWN(r.WWN),name:r.Nickname||''}));
+ const luns=rows('luninfo')
+  .filter(r=>!(r.Port&&r['Host Group']&&r['LUN#']===''&&r['LDEV#']===''))
+  .map(r=>({port:r.Port,group:r['Host Group'],lun:r['LUN#'],id:r['LDEV#']}));
  const volumes=rows('ldevinfo').map(r=>({id:r['LDEV#'],name:r['LDEV Name'],mb:r['Volume Size(MB)'],pool:r['Pool ID'],poolName:r['Pool Name'],ecc:r['ECC Group'],base:r['LDEV Attribute']==='Pool'}));
  const disks=rows('pdevinfo').map(r=>({slot:r['PDEV Location'],ecc:r['ECC Group'],raid:r['RAID Level'],size:r['Device Capacity'],type:r['Device Type'],sn:r['Serial Number#']||''}));
  if(luns.some(l=>!l.port||!l.id||!l.lun)||volumes.some(v=>!v.id)||hosts.some(a=>!a.port||!a.wwn))throw Error('報表的 LUN、LDEV 或 WWPN 欄位不完整。');
- const cache=rows('cacheinfo').map(r=>({ctl:r.Location,gb:r['Cache Size(GB)']}));
+ const cache=rows('cacheinfo').filter(r=>r['Cache Size(GB)'])
+  .map(r=>({ctl:r.Location||r['Cache Location']||'',gb:r['Cache Size(GB)']}));
  return {model:dkc['Storage System Type'],sn:dkc['Serial Number#'],date:date?date.slice(1).join('-'):'',
   ip:ip2n(ip)==null?'':ip+(prefix==null?'':'/'+prefix),version:rows('microversion')[0]?.DKCMAIN||'',ports,hosts,luns,volumes,disks,cache};
 }
@@ -9053,18 +9088,22 @@ function showHdsInfo(n){
 function openHdsImport(files=[]){
  if(live?.readonly)return;
  sanDialog.innerHTML=sanHeader('匯入 HDS Storage')+`<div class="san-body hds-view">
- <div class="hint">選擇一份 Hitachi CreateConfigurationReport.tar。只讀取設備與儲存配置，預覽後才會更新圖面。</div>
- <div class="acts"><button class="btn" id="hdsPick">選擇 .tar 報表</button><input type="file" id="hdsFile" accept=".tar" hidden></div>
+ <div class="hint">選擇一份 Hitachi CreateConfigurationReport（.tar、.tgz 或 .tar.gz）。可直接匯入壓縮檔，解壓前後均以 128 MB 為限。確認預覽後才會更新圖面。</div>
+ <div class="acts"><button class="btn" id="hdsPick">選擇 HDS 報表</button><input type="file" id="hdsFile" accept=".tar,.tgz,.tar.gz" hidden></div>
  <div id="hdsPreview" role="status"></div></div>
  <footer><span class="hint">匯入後雙擊 Storage 查看拓樸</span><button class="btn" data-san-close>取消</button><button class="btn pri" id="hdsGo" disabled>匯入到圖面</button></footer>`;
  const input=$('#hdsFile'),preview=$('#hdsPreview'),go=$('#hdsGo');
- let seq=0;
+ let pending;
+ sanDialog.addEventListener('close',()=>pending?.abort(),{once:true});
  const show=h=>{
   go.disabled=true;
   const plan=hdsPlan(h),{target,extras,ports,peers}=plan;
   const storageCount=ports.filter(t=>t.connect).length,hostCount=peers.filter(t=>t.connect).length;
   const older=target?.hds?.date&&h.date&&target.hds.date>h.date;
-  preview.innerHTML=hdsMeta(h)+`<b>${target?'更新 '+esc(target.name):'新增 Storage'}</b> · ${h.hosts.length} 筆授權 · ${hdsVolumes(h).length} 個映射磁碟區 · ${h.disks.length} 顆硬碟
+  const registered=new Set(h.hosts.map(a=>a.port+'\0'+a.group));
+  const unmapped=h.luns.filter(l=>!registered.has(l.port+'\0'+l.group)).length;
+  preview.innerHTML=hdsMeta(h)+`<b>${target?'更新 '+esc(target.name):'新增 Storage'}</b> · ${h.hosts.length} 筆授權 · ${h.luns.length} 筆 LUN 映射 · ${hdsVolumes(h).length} 個映射磁碟區 · ${h.disks.length} 顆硬碟
+   ${unmapped?`<div class="hint">其中 ${unmapped} 筆映射所屬的 Host Group 未登錄 WWPN，保留映射並略過對端接線。</div>`:''}
    ${older?'<div class="hds-warn">這份報表早於圖面上的快照，匯入會取代原快照。</div>':''}
    ${extras.length?`<div class="hds-warn">將合併 ${extras.length} 個 SAN 自動建立的對端，保留接線：${esc(extras.map(n=>n.name).join('、'))}</div>`:''}
    ${hdsTable(['FC 埠','儲存端 WWPN','SAN Switch','配對結果'],ports.map(t=>[t.p.id,t.p.wwn,t.hit?t.hit.sw.name+' · '+t.hit.port.n:'',t.status]))}
@@ -9097,14 +9136,16 @@ function openHdsImport(files=[]){
   };
  };
  async function load(list){
-  const id=++seq;
-  go.disabled=true;preview.textContent='正在讀取報表…';
+  pending?.abort();
+  pending=new AbortController();
+  const {signal}=pending;
+  const current=()=>!signal.aborted&&input.isConnected&&sanDialog.open;
+  go.disabled=true;go.onclick=null;preview.textContent='正在讀取報表…';
   try{
-   if(list.length!==1)throw Error('一次請選擇一份 HDS .tar 報表。');
-   if(list[0].size>128*1024*1024)throw Error('報表超過 128 MB，無法匯入。');
-   const buffer=await list[0].arrayBuffer();
-   if(input.isConnected&&sanDialog.open&&seq===id)show(parseHds(buffer));
-  }catch(e){if(id===seq)preview.textContent='無法匯入：'+e.message}
+   if(list.length!==1)throw Error('一次請選擇一份 HDS 報表。');
+   const h=await readHdsReport(list[0],signal);
+   if(current())show(h);
+  }catch(e){if(current())preview.textContent='無法匯入：'+e.message}
  }
  $('#hdsPick').onclick=()=>input.click();
  input.onchange=()=>{if(input.files.length)load([...input.files]);input.value=''};

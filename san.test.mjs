@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {capture,validate} from './live/changes.mjs';
 
 // Exercise the same inline importer used by the offline HTML, without a browser.
@@ -42,7 +43,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -56,7 +57,7 @@ function importer(){
 
 
 // Synthetic, deliberately small report. No production WWPNs or serial numbers in fixtures.
-function hdsFixture(){
+function hdsFixture(overrides={}){
  const files={
   'ReportSummary.txt':'StartTime=20260102120000',
   'CSV/DkcInfo.csv':'Storage System Type,Serial Number#,IP Address,Subnet Mask\nVSP Test,123,192.0.2.7,255.255.255.0',
@@ -66,7 +67,8 @@ function hdsFixture(){
   'CSV/LdevInfo.csv':'LDEV#,LDEV Name,Volume Size(MB),Pool ID,Pool Name,ECC Group,LDEV Attribute\n00:00:00,Basic,123,0,DATA,1-1,Pool\n00:01:00,LOG,1048576,0,DATA,-,Regular',
   'CSV/PdevInfo.csv':'PDEV Location,ECC Group,RAID Level,Device Capacity,Device Type\nS01,1-1,RAID5,1TB,SAS\nS02,Spare Drive,,1TB,SAS',
   'CSV/ChapUserInfo.csv':'do not retain',
-  'HTML/index.html':'<script>unused</script>'
+  'HTML/index.html':'<script>unused</script>',
+  ...overrides
  };
  const chunks=[];
  for(const [name,value] of Object.entries(files)){
@@ -97,6 +99,52 @@ test('HDS TAR 僅保留拓樸資料，CSV 支援引號，兩條路徑共用一�
  assert.throws(()=>api.parseHds(data.subarray(0,744)),/不完整/);
  data[0]^=1;
  assert.throws(()=>api.parseHds(data),/TAR/);
+});
+test('HDS 依檔頭辨識 gzip，TAR、TGZ 和 TAR.GZ 解析結果相同',async()=>{
+ const api=importer(),tar=hdsFixture(),expected=api.parseHds(tar),gzip=gzipSync(tar);
+ for(const [data,name] of [[tar,'report.tar'],[gzip,'report.TGZ'],[gzip,'report.tar.gz'],[gzip,'report.tar']]){
+  const result=await api.readHdsReport(new File([data],name));
+  assert.deepEqual(result,expected);
+ }
+});
+test('HDS TGZ 接受 CHA、Cache Location 與空白群組，保留沒有 WWPN 的有效 LUN',async()=>{
+ const api=importer();
+ const archive=hdsFixture({
+  'CSV/LunPortInfo.csv':'Port,WWN,CHA Location,Channel Speed\n1A,5000000000000001,CHA-X,Auto\n2A,5000000000000002,CHA-Y,Auto',
+  'CSV/CacheInfo.csv':'Module#,Cache Location,Cache Size(GB)\n0,CACHE-1,128\n1,CACHE-2,',
+  'CSV/WwnInfo.csv':'Port,Host Group,WWN,Nickname\n1A,1A-G00,,\n2A,2A-G00,,\n1A,App,2100000000000001,',
+  'CSV/LunInfo.csv':'Port,Host Group,LUN#,LDEV#\n1A,1A-G00,,\n2A,2A-G00,0000,00:01:00\n1A,App,0001,00:01:00'
+ });
+ const h=await api.readHdsReport(new File([gzipSync(archive)],'report.tgz'));
+ assert.deepEqual(h.cache,[{ctl:'CACHE-1',gb:'128'}]);
+ assert.deepEqual(h.ports.map(p=>p.chb),['CHA-X','CHA-Y']);
+ assert.deepEqual(h.hosts.map(a=>a.group),['App']);
+ assert.deepEqual(h.luns.map(l=>l.group),['2A-G00','App']);
+ assert.equal(api.hdsVolumes(h).length,1);
+ api.hdsApply(h,api.hdsPlan(h),true);
+ assert.equal(api.D().nodes.length,2);
+ assert.equal(api.D().links.length,1);
+ assert.equal(api.D().links[0].label,'FC 授權 · 1A');
+});
+test('HDS 仍拒絕 LUN 或 LDEV 單邊缺值、錯誤 WWPN 與缺欄的報表',()=>{
+ const {parseHds}=importer();
+ for(const row of ['1A,G00,0001,','1A,G00,,00:01:00']){
+  assert.throws(()=>parseHds(hdsFixture({'CSV/LunInfo.csv':'Port,Host Group,LUN#,LDEV#\n'+row})),/欄位不完整/);
+ }
+ for(const body of ['Port,Host Group,WWN\n1A,G00,bad','Port,Host Group,WWN,Nickname\n1A,G00,,Named','Port,Host Group\n1A,G00']){
+  assert.throws(()=>parseHds(hdsFixture({'CSV/WwnInfo.csv':body})),/欄位不完整/);
+ }
+});
+test('HDS 檢查壓縮前後的大小、截斷、校驗錯誤與非 TAR 內容',async()=>{
+ const {readHdsReport}=importer(),tar=hdsFixture(),gzip=gzipSync(tar);
+ const file=data=>new File([data],'input.tgz');
+ await assert.rejects(readHdsReport(file(gzip),undefined,gzip.length-1),/報表超過/);
+ await assert.rejects(readHdsReport(file(gzip),undefined,tar.length-1),/解壓後超過/);
+ await assert.rejects(readHdsReport(file(gzip.subarray(0,-5))),/TGZ 解壓縮失敗/);
+ const damaged=Buffer.from(gzip);
+ damaged[damaged.length-8]^=1;
+ await assert.rejects(readHdsReport(file(damaged)),/TGZ 解壓縮失敗/);
+ await assert.rejects(readHdsReport(file(gzipSync('ordinary text'))),/TAR/);
 });
 test('HDS 匯入不根據授權建立實體接線，重匯保留手動管理位址及名稱',()=>{
  const api=importer(),h=api.parseHds(hdsFixture());
