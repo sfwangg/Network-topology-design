@@ -14,16 +14,22 @@ function canvas(){
   const events={},grid={},names={},opened=[],stage=new EventTarget(),dialog=new EventTarget();
   stage.classList={toggle(_,on){stage.ready=on},remove(){stage.ready=false}};
   dialog.showModal=()=>{dialog.open=true};
-  const elements={'#stage':stage,'#gridbg':grid,'#dropImport':dialog,'#dropChoices':{},
+  const suggestion={},choices=['cfg','lldp','san'].map(kind=>({kind,classList:new Set()}));
+  for(const button of choices)button.classList.remove=button.classList.delete;
+  const recommended=()=>choices.filter(b=>b.classList.has('recommended'));
+  const elements={'#stage':stage,'#gridbg':grid,'#dropImport':dialog,'#dropChoices':{},'#dropSuggestion':suggestion,
     '#dropNames':names,'#modal':{hidden:true}};
+  for(const b of choices)elements['#dropChoices [data-imp="'+b.kind+'"]']=b;
+  const select=(s,root)=>s==='#dropChoices .recommended'?recommended()[0]:s==='.drop-name'?{textContent:root.kind}:elements[s];
   const S={mode:'draw'},live={readonly:false};
   Function('document','window','$','S','live','opened',[
     'const cv={},act=null,importButtons=()=>"",closeFly=()=>{},closePop=()=>{},showMore=()=>{};',
     'let kind;function openCfg(){kind="cfg"}function openLldp(){kind="lldp"}',
     'function loadCfgFiles(files){opened.push([kind,files])}',
     'function openSanImport(files){opened.push(["san",files])}',
+    section('const cfgClean=', 'function parseNeighbors('),
     section('function openImport(', '/* ---------- pointer interaction')
-  ].join('\n'))({addEventListener:(k,f)=>events[k]=f},new EventTarget(),s=>elements[s],S,live,opened);
+  ].join('\n'))({addEventListener:(k,f)=>events[k]=f},new EventTarget(),select,S,live,opened);
   function send(type,files,target=grid,types=['Files']){
     const dataTransfer={types,files};
     events[type]({type,target,dataTransfer,preventDefault(){dataTransfer.handled=true}});
@@ -34,8 +40,36 @@ function canvas(){
     dialog.open=false;
     dialog.dispatchEvent(new Event('close'));
   }
-  return {send,close,dialog,stage,names,opened,S,live};
+  return {send,close,dialog,stage,names,opened,S,live,suggestion,recommended:()=>recommended().map(b=>b.kind)};
 }
+
+test('only a consistent batch highlights a choice and the user can override it',async()=>{
+  const {send,close,opened,recommended,suggestion}=canvas();
+  const file=name=>new File([readFileSync(new URL('guide/'+name+'.txt',import.meta.url))],name);
+  const cdp=file('cisco-cdp'),lldp=file('neighbors'),cfg=file('core-a'),san=file('san-switch');
+  for(const [files,expected] of [[[cdp,lldp],['lldp']],[[cfg],['cfg']],[[san],['san']],[[cfg,cdp],[]],[[new File(['?'],'unknown')],[]]]){
+    send('drop',files);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(recommended(),expected);
+    if(files.includes(cfg)&&files.includes(cdp))assert.match(suggestion.textContent,/分批匯入/);
+    close(expected[0]==='lldp'?'cfg':'cancel');
+  }
+  assert.deepEqual(opened,[['cfg',[cdp,lldp]]]);
+});
+
+test('a late file read or close event cannot affect the next dialog',async()=>{
+  const {send,close,recommended,dialog,names}=canvas();
+  let finish;
+  send('drop',[{name:'slow',slice:()=>({text:()=>new Promise(resolve=>{finish=resolve})})}]);
+  close('cancel');
+  send('drop',[new File(['switchName: SAN-A'],'san')]);
+  dialog.dispatchEvent(new Event('close'));
+  assert.match(names.textContent,/san/);
+  finish('show cdp neighbors');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(recommended(),['san']);
+  close('cancel');
+});
 
 test('only file drags over blank editable drawing space offer import',()=>{
   const {send,dialog,stage,S,live}=canvas(),files=[{name:'core.txt'}];

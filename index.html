@@ -147,14 +147,36 @@
 #auxDialog .acts{align-items:center}
 #auxDialog .mi{overflow-wrap:anywhere;white-space:normal;width:100%;text-align:left}
 #saveAlert{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;padding:8px 12px;z-index:45;background:var(--card);color:var(--bad);border:2px solid var(--bad);border-radius:10px;box-shadow:0 5px 16px #0002}
-#dropNames{max-height:16vh;overflow:auto;overflow-wrap:anywhere;margin:0 0 14px}
-#dropChoices{display:grid;gap:8px}
+#dropImport{width:min(472px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto}
+#dropTitle:focus{outline:none}
+#dropNames{max-height:16vh;overflow:auto;overflow-wrap:anywhere;margin:0 0 12px}
+#dropTip{display:flex;align-items:flex-start;gap:9px;margin:0 0 14px;padding:10px 12px;border-radius:9px;background:color-mix(in srgb,var(--accent) 8%,var(--card));font-size:14px;line-height:1.6}
+#dropTip svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--accent)}
+#dropTip b{white-space:nowrap}
+#dropTip span{text-wrap:balance}
+#dropImport:has([data-imp="san"].recommended) #dropTip{display:none}
+#dropSuggestion{color:var(--ink);font-size:14px;font-weight:600}
+#dropSuggestion:empty,#dropImport:has(.recommended) #dropSuggestion{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#dropChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 #dropChoices button{display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;padding:12px;background:var(--chrome)}
 #dropChoices button:is(:hover,:focus-visible){background:var(--hover);border-color:var(--accent)}
+#dropChoices button.recommended{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+#dropChoices button.recommended:hover{background:color-mix(in srgb,var(--accent) 19%,var(--card))}
+#dropChoices button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#dropChoices .drop-label{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+#dropChoices .drop-badge{display:none;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;line-height:1.5;border-radius:6px;padding:2px 8px;white-space:nowrap}
+#dropChoices .recommended .drop-badge{display:inline-block}
+#dropChoices .recommended svg [stroke="#5b6b7f"]{stroke:var(--accent)}
+#dropChoices .recommended small{color:var(--ink)}
 #dropChoices svg{width:38px;height:38px;flex:none}
 #dropChoices svg [stroke="#5b6b7f"]{stroke:var(--mute)}
 #dropChoices small{display:block;margin-top:3px;font-weight:400}
 #dropImport .acts{justify-content:flex-end;margin-top:14px}
+@media(max-width:420px){
+ #dropImport{padding:14px}
+ #dropChoices button{padding:10px;gap:8px}
+ #dropChoices svg{width:30px;height:30px}
+}
 #deleteLinkInfo{max-height:45vh;overflow:auto;margin:14px 0 20px}
 #deleteLinkInfo dl{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
 #deleteLinkInfo dl+dl{margin-top:10px}
@@ -209,7 +231,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.42</title>
+<title>網路架構速繪 v1.2.43</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -932,7 +954,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.42</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.43</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1011,7 +1033,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.42" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.42" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.43" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.43" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1054,11 +1076,13 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 <input type="file" id="cfgIn" multiple hidden>
 <div id="saveAlert" role="alert" hidden><span></span> <button class="btn sm" id="retrySave">重試</button> <button class="btn sm" id="rescueJson">匯出 JSON</button></div>
 <dialog id="auxDialog" aria-labelledby="auxTitle"></dialog>
-<dialog id="dropImport" aria-labelledby="dropTitle" aria-describedby="dropNames">
+<dialog id="dropImport" aria-labelledby="dropTitle" aria-describedby="dropNames dropTip">
  <form method="dialog">
-  <h2 id="dropTitle">選擇匯入方式</h2>
+  <h2 id="dropTitle" tabindex="-1" autofocus>選擇匯入方式</h2>
   <p class="hint" id="dropNames"></p>
-  <p id="dropSuggestion" role="status" class="hint" style="color:var(--accent)" hidden></p>
+  <p id="dropTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></svg>
+   <span>建議先匯入 <b>設備 Config</b>，再匯入 <b>LLDP／CDP</b>。<br>這樣就能依鄰居表自動連接既有介面。</span></p>
+  <p id="dropSuggestion" role="status"></p>
   <div id="dropChoices"></div>
   <div class="acts"><button class="btn" value="cancel">取消</button></div>
  </form>
@@ -2547,7 +2571,7 @@ function importButtons(details=false){
   ['lldp','匯入 LLDP／CDP','讀取鄰居表，自動畫出實體連線',IMP_ICON.lldp],
   ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow、管理 IP 與機箱序號',glyph('sansw')]
  ].map(([key,name,hint,icon])=>`<button class="${details?'btn':'pi'}" data-imp="${key}" value="${key}" title="${hint}">
-  <svg aria-hidden="true" viewBox="-31 -31 62 62">${icon}</svg><span>${name}${details?`<small class="hint">${hint}</small>`:''}</span></button>`).join('');
+  <svg aria-hidden="true" viewBox="-31 -31 62 62">${icon}</svg><span>${details?`<span class="drop-label"><span class="drop-name">${name}</span><span class="drop-badge">建議選擇</span></span><small class="hint">${hint}</small>`:name}</span></button>`).join('');
 }
 function openImpFly(anchor){if(flyG==='imp'&&!fly.hidden){closeFly();return}flyG='imp';
  fly.innerHTML=`<div class="fh">匯入</div><div class="fr">${importButtons()}</div>`;fly.hidden=false;
@@ -2593,7 +2617,6 @@ function suggestKind(text){
 }
 async function showSuggestion(files){
  const hint=$('#dropSuggestion');
- hint.hidden=true;
  const kinds=new Set();
  for(const f of files){
   try{
@@ -2603,26 +2626,31 @@ async function showSuggestion(files){
   }catch{return}
   if(kinds.size>1)break;
  }
- const label={cfg:'匯入設備 Config',lldp:'匯入 LLDP／CDP',san:'匯入 SAN Switch'}[[...kinds][0]];
- if(kinds.size>1)hint.textContent='這批檔案的格式可能不同，建議分批匯入。';
- else if(label)hint.textContent='依檔案開頭判斷，建議選擇「'+label+'」。';
- else return;
- hint.hidden=false;
+ if(kinds.size>1){hint.textContent='這批檔案的格式可能不同，建議分批匯入。';return}
+ const [kind]=kinds;
+ if(!kind)return;
+ const button=$('#dropChoices [data-imp="'+kind+'"]');
+ button.classList.add('recommended');
+ hint.textContent='依檔案開頭判斷，建議選擇「'+$('.drop-name',button).textContent+'」。';
 }
 function chooseImport(files){
  closeFly();closePop();showMore(false);
  const names=$('#dropNames');
+ $('#dropChoices .recommended')?.classList.remove('recommended');
+ $('#dropSuggestion').textContent='';
  names.textContent=`已拖入 ${files.length} 個檔案：${files.map(f=>f.name).join('、')}`;
  dropImport.returnValue='';
- dropImport.addEventListener('close',()=>{
-  names.textContent='';dropImport.batch=null;
-  const kind=dropImport.returnValue;
-  if(kind&&kind!=='cancel'&&S.mode==='draw')openImport(kind,files);
- },{once:true});
- dropImport.showModal();
  dropImport.batch=files;
+ dropImport.showModal();
  if(files[0]?.slice)showSuggestion(files);
 }
+dropImport.addEventListener('close',()=>{
+ // A previous close event can arrive after another batch has already opened.
+ if(dropImport.open)return;
+ const files=dropImport.batch,kind=dropImport.returnValue;
+ $('#dropNames').textContent='';dropImport.batch=null;
+ if(files&&kind&&kind!=='cancel'&&S.mode==='draw')openImport(kind,files);
+});
 {
  const stage=$('#stage'),grid=$('#gridbg');
  const clear=()=>stage.classList.remove('import-ready');
@@ -3745,7 +3773,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.42';
+const APP_VER='1.2.43';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5095,7 +5123,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.42" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.43" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -7890,7 +7918,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.42');
+  liveModule??=import('./live/client.mjs?v=1.2.43');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

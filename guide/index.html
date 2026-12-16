@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.42｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.42 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.43｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.43 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.42</span></h1>
+      <h1>使用說明 <span>v1.2.43</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -606,6 +606,7 @@
       <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
       <p><b>拖曳檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
+      <p>工具辨識出檔案格式後，對應按鈕會標示「建議選擇」。你仍可改選其他匯入方式。若同時有設備設定檔和鄰居表，建議分兩批，先匯入設備 Config，再匯入 LLDP／CDP，讓連線自動對應到既有設備和介面。</p>
       <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
         <a href="core-a.txt" download>↓ ① 設備設定檔 TXT</a>
@@ -781,7 +782,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.42 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.43 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
