@@ -19,7 +19,8 @@ function importer(){
     section('let _u=', 'const clamp='),
     section('function ip2n(', 'const maskOf='),
     section('const blank=', 'function pushUndo('),
-    section('function emptyInterface(', '// Keep the device snapshot'),
+    section('function deviceTags(', 'function tagChips('),
+    section('function nextName(', '// Keep the device snapshot'),
     section('function usedIfs(', 'function ensureIf('),
     section('function ensureIf(', '// Bond is the logical'),
     section('const isPortChannel=', 'function addLacp('),
@@ -40,7 +41,8 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+     return {visibleTopology,layoutStorage,nodeBy,byId,activeLayer,layerScope,clearHiddenSelection,addDrawingNode,
+       linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
@@ -52,12 +54,12 @@ function importer(){
 }
 
 test('IP and route display controls live in the menu and retain HA and port choices while hidden',()=>{
-  const {D,S}=importer(),saved=new Map();
-  const {controls,change}=Function('D','S','LS','pushUndo','changed','refreshHaTables','renderWorld',
+  const {D,S,layerScope,activeLayer}=importer(),saved=new Map();
+  const {controls,change}=Function('D','S','LS','pushUndo','changed','refreshHaTables','renderWorld','layerScope','activeLayer',
     section('const viewScopes=', 'function defaultView(')+
     section('function ipDisplayControls(', 'const viewSections=')+
     'return {controls:ipDisplayControls,change:changeIpDisplay};'
-  )(D,S,saved,()=>{},()=>{},redraw=>redraw(),()=>{});
+  )(D,S,saved,()=>{},()=>{},redraw=>redraw(),()=>{},layerScope,activeLayer);
   const panel=section('function docPanel()', '手寫筆顏色');
   assert.doesNotMatch(panel,/ipDisplayControls|rtShow|ip-display/);
   assert.match(panel,/fileInfoPanel[\s\S]*checkPanel/);
@@ -86,6 +88,126 @@ test('IP and route display controls live in the menu and retain HA and port choi
   choose('ha','primary');
   assert.equal(saved.get('nds:haBothIp'),'0');
   assert.deepEqual(selected(),['all','primary']);
+});
+
+test('同一台設備依介面出現在兩層，雙端共用也能分別追蹤 IP 與 WWN 連線',()=>{
+  const {S,D,visibleTopology,addNode,addLink,shownIfs,clearHiddenSelection}=importer();
+  const host=addNode('server',0,0),disk=addNode('storage',400,0);
+  const net=addNode('sw',200,-200),fc=addNode('sansw',200,200),empty=addNode('users',0,400);
+  host.ifs.push({n:'HBA1',ip:'',wwn:''});
+  disk.ifs.push({n:'mgmt',ip:'192.0.2.1/24'});
+  const ip=addLink(host.id,disk.id,'eth',{layer:'network'});
+  const san=addLink(host.id,disk.id,'eth',{layer:'storage'});
+  assert.deepEqual([ip.ai,ip.bi,san.ai,san.bi],['eth0','mgmt','HBA1','Fc0']);
+  const ids=xs=>xs.map(o=>o.id);
+  const view=()=>visibleTopology();
+  S.mode='draw';S.drawingLayer='network';D().ifMode='all';S.ifScope='wwn';
+  S.sel=new Set([host.id,fc.id,san.id]);S.pendingLink=fc.id;
+  assert.deepEqual(ids(view().nodes),[host.id,disk.id,net.id,empty.id]);
+  assert.deepEqual(ids(view().links),[ip.id]);
+  assert.deepEqual(shownIfs(host,new Set()).map(i=>i.n),['eth0']);
+  clearHiddenSelection();
+  assert.deepEqual([...S.sel],[host.id]);assert.equal(S.pendingLink,null);
+  S.drawingLayer='storage';S.ifScope='ip';
+  assert.deepEqual(ids(view().nodes),[host.id,disk.id,fc.id]);
+  assert.deepEqual(ids(view().links),[san.id]);
+  assert.deepEqual(shownIfs(host,new Set()).map(i=>i.n),['HBA1']);
+  S.connectedOnly={storage:true};
+  assert.deepEqual(ids(view().nodes),[host.id,disk.id]);
+  D().hiddenTags=['Storage'];
+  assert.equal(view().nodes.length,0);
+  delete D().hiddenTags;
+  S.drawingLayer='network';
+  assert.equal(view().nodes.length,4);
+  S.drawingLayer='all';
+  assert.equal(view(),D());assert.equal(view().nodes.length,5);
+  assert.equal(view().links.length,2);
+  S.drawingLayer='storage';S.mode='disc';assert.equal(view(),D());
+  S.mode='rack';assert.equal(view(),D());
+});
+
+test('各層位置、介面表與標註可分開編輯，設備資料與 JSON 維持單一來源',()=>{
+  const {S,D,addNode,visibleTopology,byId,nodeBy,normalize}=importer();
+  const host=addNode('server',12,36);
+  host.ifs.push({n:'FC0',wwn:''});host.ifX=80;host.ifY=24;
+  D().notes.push({id:'netNote',drawingLayer:'network',x:0,y:0,text:'IP'});
+  D().ink.push({id:'fcInk',drawingLayer:'storage',w:1,pts:[2,4,1]});
+  S.mode='draw';S.drawingLayer='network';
+  const n=visibleTopology().nodes[0];
+  assert.equal(n,byId(host.id));assert.equal(n,nodeBy(host.id));
+  assert.equal(visibleTopology().ink.length,0);
+  n.x=180;n.y=200;n.ifW=130;delete n.ifX;delete n.ifY;
+  n.sn='demo';n.ifs[0].ip='192.0.2.20/24';
+  S.drawingLayer='storage';
+  const s=byId(host.id);
+  assert.equal(s.ifs,n.ifs);assert.equal(s.sn,'demo');
+  assert.deepEqual([s.x,s.y,s.ifX,s.ifW],[12,36,80,undefined]);
+  assert.equal(visibleTopology().notes.length,0);assert.equal(visibleTopology().ink.length,1);
+  s.x=-48;s.ifX=150;s.name='shared';
+  assert.equal(n.name,'shared');assert.equal(n.x,180);
+  assert.equal(host.x,12);assert.equal(host.ifX,80);
+  validate(capture(D()));
+  S.doc=normalize(JSON.parse(JSON.stringify(D())));
+  assert.equal(D().nodes.length,1);
+  assert.deepEqual([byId(host.id).x,byId(host.id).ifX],[-48,150]);
+  S.drawingLayer='network';
+  const restored=byId(host.id);
+  assert.deepEqual([restored.x,restored.y,restored.ifX,restored.ifW],[180,200,undefined,130]);
+  delete restored.ifs[1].wwn;
+  assert.equal(visibleTopology().nodes.length,1);
+  S.drawingLayer='storage';assert.equal(visibleTopology().nodes.length,0);
+});
+
+test('舊 FC 埠、合併 ISL 與 VE 線路保留在儲存層，管理及 GE 介面留在網路層',()=>{
+  const {S,D,normalize,addNode,addLink,visibleTopology}=importer();
+  const disk=addNode('storage',12,12),a=addNode('sansw',100,0),b=addNode('sansw',200,0);
+  disk.ifs=[{n:'fc0',ip:''},{n:'fc1',ip:'192.0.2.9/24'}];
+  for(const n of [a,b])n.ifs.push({n:'ge0',ip:'192.0.2.4/24'});
+  const isl=addLink(a.id,b.id,'eth',{unassigned:true});
+  isl.media='fc';
+  const ve=addLink(a.id,b.id,'dash',{unassigned:true,label:'FCIP 2 × VE'});
+  const ge=addLink(a.id,b.id,'eth',{ai:'ge0',bi:'ge0'});
+  S.doc=normalize(D());
+  assert.equal(disk.ifs[0].wwn,'');assert.equal(disk.ifs[1].wwn,undefined);
+  assert.equal(disk.ifs[1].ip,'192.0.2.9/24');
+  S.mode='draw';S.drawingLayer='network';
+  assert.deepEqual(visibleTopology().links,[ge]);
+  S.drawingLayer='storage';
+  assert.deepEqual(visibleTopology().links,[isl,ve]);
+});
+
+test('在分層畫布放置設備或接第二條線時，新增正確的介面類型',()=>{
+  const {S,addDrawingNode,addLink,visibleTopology}=importer();
+  S.mode='draw';S.drawingLayer='storage';
+  const host=addDrawingNode('server',0,0),sw=addDrawingNode('sansw',0,200);
+  const connect=()=>addLink(host.id,sw.id,'eth',{layer:S.drawingLayer});
+  assert.deepEqual([connect().ai,connect().ai],['FC0','FC1']);
+  assert.equal(visibleTopology().links.length,2);
+  S.drawingLayer='network';
+  const disk=addDrawingNode('storage',100,0);
+  const net=addLink(host.id,disk.id,'eth',{layer:S.drawingLayer});
+  assert.equal(net.ai,'eth0');assert.equal(net.bi,'eth0');
+  assert.deepEqual(visibleTopology().links,[net]);
+});
+
+test('儲存層自動排版將多台對端排在 SAN 兩側，不改動總覽或網路層',()=>{
+  const {S,D,addNode,addLink,visibleTopology,layoutStorage}=importer();
+  const switches=[addNode('sansw',30,0),addNode('sansw',500,0)];
+  for(let i=0;i<20;i++){
+    const n=addNode('server',25*i,20);
+    addLink(switches[i%2].id,n.id,'eth',{ai:'fc1/'+(i+1),bi:'FC0'});
+  }
+  const coords=d=>d.nodes.map(n=>[n.x,n.y,n.sanLeft]);
+  const original=coords(D());
+  S.mode='draw';S.drawingLayer='storage';
+  assert.ok(layoutStorage(visibleTopology()));
+  const nodes=visibleTopology().nodes;
+  assert.equal(new Set(nodes.map(n=>n.x)).size,4);
+  assert.equal(new Set(nodes.map(n=>n.x+','+n.y)).size,22);
+  assert.equal(nodes[2].sanLeft,true);assert.equal(nodes[3].sanLeft,false);
+  assert.deepEqual(coords(D()),original);
+  S.drawingLayer='network';
+  assert.deepEqual(coords(visibleTopology()),original.slice(2));
 });
 
 test('IP table modes distinguish blank, connected and configured interfaces',()=>{

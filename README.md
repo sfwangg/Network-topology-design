@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.44
+# 網路架構速繪 v1.2.45
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.44](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.45](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -56,13 +56,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.44#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.45#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -76,9 +76,23 @@
 
 若自動儲存失敗，請先用警示列的「匯出 JSON」保存目前內容。確認瀏覽器有可用空間與儲存權限後按「重試」。圖面未成功寫入時，工具會暫停切換圖面。
 
+### 切換網路層與儲存層
+
+在「繪圖」畫布左上角切換圖層，旁邊的數字表示目前篩選後的設備台數。
+
+- **全部**　顯示整張圖，共用設備只計一次。
+- **網路層**　顯示有 IP 介面的設備、網路連線，以及尚未建立介面的節點。
+- **儲存層**　顯示有 WWN 介面的設備和儲存連線。若有大量單接 SAN Switch 的對端，可按「自動整理排版」將對端按埠序分列在外側。
+
+介面尚未填入位址也會計入。舉例來說，有 mgmt 和 FC 埠的 SAN Switch 會同時出現在兩層。拖曳、對齊、調整介面表或自動排版只改目前圖層的位置，兩層共用名稱、序號、介面和接線。刪除共用設備會一併移除兩層的設備和接線。
+
+只想看有接線的設備時，到「設備篩選」勾選「只顯示已連線設備」。兩層可分別設定，TAG 篩選則套用到整張圖。回到「全部」可查看舊圖原有的區域、便條和手寫筆跡。
+
+PNG、SVG 與 PowerPoint 的拓撲圖按目前圖層匯出。JSON 保存整張圖與各層排版，機櫃、Excel 和簡報明細仍保留全部設備。
+
 ### 搜尋設備與追蹤連線
 
-- 「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F）可依設備名稱、IP、WWN、介面定位。搜尋範圍是畫布上未被 TAG 隱藏的設備。
+- 「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F）可依設備名稱、IP、WWN、介面定位。搜尋範圍是目前圖層篩選後的設備與對應介面。
 - 在「設備篩選」勾選「突顯選取設備的直接連線」，再選取一台設備，未直接相連的設備和線路會淡化。此選項預設關閉。
 
 ### 顯示選單

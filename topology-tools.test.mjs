@@ -15,13 +15,19 @@ const group={id:'fold1',name:'機房',closed:true,members:['a','b']};
 test('直接連線開關只在設備篩選顯示，沿用目前的勾選狀態',()=>{
   const S={mode:'draw',traceLinks:true};
   const menu=Function('S',[
-    'const live=null,pop={},D=()=>({}),tagOptions=()=>"",openPop=(_,html)=>pop.html=html;',
+    'const live=null,previewDoc=null,pop={},D=()=>({}),tagOptions=()=>"",openPop=(_,html)=>pop.html=html;',
+    html.slice(html.indexOf('function activeLayer('),html.indexOf('function inLayer(')),
     html.slice(html.indexOf('const viewDefaults='),html.indexOf('function storeViewFlag(')),
     html.slice(html.indexOf('function viewDisabled('),html.indexOf('function viewPop(')),
     html.slice(html.indexOf('function filterPop('),html.indexOf('function refreshDisplayPop(')),
     'return ()=>{filterPop();return pop.html}'
   ].join('\n'))(S);
   assert.match(menu(),/data-view-tool="path".*data-display="traceLinks" checked.*data-view-tool="fold"/s);
+  assert.doesNotMatch(menu(),/data-v="connected"/);
+  S.drawingLayer='storage';S.connectedOnly={storage:true};
+  assert.match(menu(),/data-v="connected" checked/);
+  S.drawingLayer='network';
+  assert.doesNotMatch(menu(),/data-v="connected" checked/);
   S.traceLinks=false;
   assert.match(menu(),/data-display="traceLinks">/);
   S.mode='rack';
