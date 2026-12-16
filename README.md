@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.5
+# 網路架構速繪 v1.3.6
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.5](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.6](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.5#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.6#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -77,6 +77,8 @@
 ### 本機備份與還原
 
 圖面成功儲存後，瀏覽器會在本機保留最近 3 個舊版本。選「圖面」→「還原備份」，依時間與設備數量確認版本。還原後可按 Ctrl+Z（Mac 為 ⌘Z）回到上一版。刪除圖面時也會刪除該圖的本機備份。清除瀏覽器網站資料或換裝置前，請先匯出 JSON。
+
+停止編輯 2 秒後，圖面會自動儲存在目前裝置的瀏覽器中。切換圖面或離開分頁時會立即儲存。
 
 若自動儲存失敗，請先用警示列的「匯出 JSON」保存目前內容。確認瀏覽器有可用空間與儲存權限後按「重試」。圖面未成功寫入時，工具會暫停切換圖面。
 

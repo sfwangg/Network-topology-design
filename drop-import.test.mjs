@@ -269,6 +269,24 @@ test('suggestions distinguish all three import paths and leave unrelated text un
   assert.equal(suggest('plain text'),'');
 });
 
+test('連續編輯會重設計時，最後一次編輯後 2 秒才自動儲存',()=>{
+  const timers=new Map(),doc={fileInfo:{}};
+  let next=0,saves=0;
+  const schedule=Function('D','saveLocal','setTimeout','clearTimeout',[
+    'let live=null,returnUntouched=false,pendingPublish=null,saveT=null,cloudDirty=false;',
+    'const S={};function refreshFileInfo(){}function pushCloud(){}',
+    section('function scheduleSave()', 'async function pushCloud('),
+    'return scheduleSave;'
+  ].join('\n'))(()=>doc,()=>saves++,(fn,delay)=>{timers.set(++next,{fn,delay});return next},id=>timers.delete(id));
+  schedule();
+  schedule();
+  assert.equal(saves,0);
+  assert.equal(timers.size,1);
+  assert.equal(timers.get(2).delay,2000);
+  timers.get(2).fn();
+  assert.equal(saves,1);
+});
+
 test('storage failures leave last saved name and index intact, retry saves and archives old content',()=>{
   const store=new Map(),backups=[],warning={},span={};
   let fail=false;
