@@ -123,8 +123,42 @@ test('同一台設備依介面出現在兩層，雙端共用也能分別追蹤 I
   S.drawingLayer='all';
   assert.equal(view(),D());assert.equal(view().nodes.length,5);
   assert.equal(view().links.length,2);
-  S.drawingLayer='storage';S.mode='disc';assert.equal(view(),D());
+  S.drawingLayer='storage';S.mode='disc';
+  assert.deepEqual(ids(view().nodes),[host.id,disk.id]);
+  assert.deepEqual(ids(view().links),[san.id]);
+  assert.deepEqual(shownIfs(host,new Set()).map(i=>i.n),['HBA1']);
   S.mode='rack';assert.equal(view(),D());
+});
+
+test('討論模式依圖層顯示筆跡、討論點與共用設備，切換不改原圖',()=>{
+  const {S,D,visibleTopology,addNode,activeLayer,nodeBy,withExportLayer}=importer();
+  const host=addNode('server',0,0);
+  host.ifs.push({n:'FC0',ip:'',wwn:''});
+  host.networkLayout={x:50,y:60};host.storageLayout={x:200,y:300};
+  const disc=D().disc;
+  disc.pins.push({id:'old',target:host.id},{id:'free',target:null},{id:'general',noPos:true});
+  disc.ink.push({id:'overview'});
+  for(const drawingLayer of ['network','storage']){
+    disc.pins.push({id:drawingLayer,target:host.id,drawingLayer});
+    disc.ink.push({id:drawingLayer+'-ink',drawingLayer});
+  }
+  S.mode='disc';S.drawingLayer='network';
+  const saved=JSON.stringify(D());
+  const ids=items=>items.map(i=>i.id);
+  assert.equal(activeLayer(),'network');
+  assert.equal(nodeBy(host.id).x,50);
+  assert.deepEqual(ids(visibleTopology().disc.pins),['old','general','network']);
+  assert.deepEqual(ids(visibleTopology().disc.ink),['network-ink']);
+  S.drawingLayer='storage';
+  assert.equal(nodeBy(host.id).x,200);
+  assert.deepEqual(ids(visibleTopology().disc.pins),['old','general','storage']);
+  assert.deepEqual(ids(visibleTopology().disc.ink),['storage-ink']);
+  withExportLayer('network',()=>assert.deepEqual(ids(visibleTopology().disc.ink),['network-ink']));
+  assert.equal(activeLayer(),'storage');
+  S.drawingLayer='all';
+  assert.equal(visibleTopology().disc.pins.length,5);
+  assert.equal(visibleTopology().disc.ink.length,3);
+  assert.equal(JSON.stringify(D()),saved);
 });
 
 test('跨層定位只提供共用節點的其他圖層，依 ID 置中且保留原本排版與篩選',()=>{
