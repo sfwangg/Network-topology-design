@@ -9,6 +9,36 @@ function section(start,end){
   return html.slice(a,b);
 }
 
+function naming(docs){
+  return Function('idx','uid',[
+    section('function docNameOrNext(', 'const aux='),
+    section('const blank=', 'let previewDoc='),
+    'return {blank,docNameOrNext};'
+  ].join('\n'))(()=>docs,()=>String(docs.length));
+}
+
+test('空白架構圖接續清單最大編號，略過舊名稱、副本及自訂圖名',()=>{
+  const docs=[{name:'未命名架構圖'},{name:'未命名架構圖'},{name:'未命名架構圖 99 副本'}];
+  const {blank,docNameOrNext}=naming(docs);
+  const first=blank();
+  assert.equal(first.name,'未命名架構圖 1');
+  docs.push(first);
+  assert.equal(blank().name,'未命名架構圖 2');
+  docs.push({name:'未命名架構圖 10'},{name:'未命名架構圖 9'});
+  assert.equal(blank().name,'未命名架構圖 11');
+  assert.equal(docNameOrNext('總部 12'),'總部 12');
+  assert.equal(docs[0].name,'未命名架構圖');
+});
+
+test('清空圖名及匯入舊版圖面會避開重複編號，重新編輯同一張時保留自己的編號',()=>{
+  const {docNameOrNext}=naming([{id:'a',name:'未命名架構圖 2'},{id:'b',name:'未命名架構圖 3'}]);
+  for(const name of [undefined,null,' ','未命名架構圖','未命名架構圖 2','未命名架構圖03']){
+    assert.equal(docNameOrNext(name),'未命名架構圖 4');
+  }
+  assert.equal(docNameOrNext('未命名架構圖 2','a'),'未命名架構圖 2');
+  assert.equal(docNameOrNext('未命名架構圖 6'),'未命名架構圖 6');
+});
+
 function sampleDoc(){
   const tag='<script id="sampleJson" type="application/json">';
   return JSON.parse(section(tag,'</script>').slice(tag.length));

@@ -246,7 +246,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.4</title>
+<title>網路架構速繪 v1.3.5</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1017,7 +1017,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.4</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.5</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1102,7 +1102,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.4" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.4" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.5" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.5" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1743,7 +1743,7 @@ const len2mask=l=>n2ip(maskOf(l));
 /* ---------- state ---------- */
 let live=null;
 const S={doc:null,sel:new Set(),tool:'select',armed:null,view:{x:0,y:0,k:1},penMode:false,penManual:false,penSeen:false,inkColor:'red',undo:[],redo:[],panel:true,hover:null,pendingLink:null};
-const blank=name=>({v:2,id:uid('d'),name:name||'未命名架構圖',nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',ifNoteShow:true,bondShow:true,vipShow:true,rtShow:true,updated:Date.now()});
+const blank=name=>({v:2,id:uid('d'),name:name||docNameOrNext(),nodes:[],links:[],zones:[],notes:[],ink:[],groups:[],disc:{topic:'',date:'',people:'',summary:'',pins:[],ink:[]},ifMode:'filled',ifNoteShow:true,bondShow:true,vipShow:true,rtShow:true,updated:Date.now()});
 let previewDoc=null;
 const D=()=>previewDoc||S.doc;
 // The document owns each device once. Layers only project membership and geometry.
@@ -4376,7 +4376,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.4';
+const APP_VER='1.3.5';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5771,7 +5771,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.4" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.5" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -5825,6 +5825,25 @@ let pendingPublish=null;
 let cloud=null,saveT=null,cloudBusy=false,cloudDirty=false,cloudList=[];
 function idx(){try{return JSON.parse(LS.get('nds:index')||'[]')}catch(e){return[]}}
 function setIdx(a){return LS.set('nds:index',JSON.stringify(a))}
+// Number new titles against the saved list without renaming existing drawings.
+function docNameOrNext(value='',exceptId){
+ const name=String(value??''),title=name.trim();
+ const pattern=/^未命名架構圖\s*(\d*)$/;
+ const requested=title.match(pattern);
+ if(title&&!requested)return name;
+ const number=requested?.[1]?BigInt(requested[1]):null;
+ let max=0n,taken=false;
+ for(const doc of idx()){
+  if(exceptId&&doc.id===exceptId)continue;
+  const match=String(doc.name).trim().match(pattern);
+  if(!match?.[1])continue;
+  const n=BigInt(match[1]);
+  if(n>max)max=n;
+  if(n===number)taken=true;
+ }
+ if(number!==null&&!taken)return name;
+ return '未命名架構圖 '+(max+1n);
+}
 const aux=$('#auxDialog');
 function showAux(title,body){
  closePop();closeFly();showMore(false);
@@ -5998,7 +6017,8 @@ async function importJsonFile(file){
   if(!await confirmJsonImport(d,duplicate)||live?.active||!saveLocal())return;
   // Don't install bundled model templates or touch the open document before confirmation.
   if(!d.id||duplicate)d.id=uid('d');
-  d.name=String(d.name||'未命名架構圖')+(duplicate?'（匯入）':'');
+  const title=docNameOrNext(d.name);
+  d.name=duplicate&&title===d.name?title+'（匯入）':title;
   d.updated=Date.now();
   if(Array.isArray(d.templates)){
    const have=new Set(TPL.map(x=>x.k));
@@ -6011,8 +6031,8 @@ async function importJsonFile(file){
  }catch(_){toast('不是這個工具匯出的 JSON')}
  finally{jsonImportBusy=false}
 }
-$('#docName').addEventListener('input',e=>{const d=D();d.name=e.target.value||'未命名架構圖';if(d.fileInfo)d.fileInfo.fileName='';scheduleSave()});
-$('#docName').addEventListener('change',()=>{const title=$('#docTitle',insp);if(title)title.textContent=D().name});
+$('#docName').addEventListener('input',e=>{const d=D();d.name=docNameOrNext(e.target.value,d.id);if(d.fileInfo)d.fileInfo.fileName='';scheduleSave()});
+$('#docName').addEventListener('change',e=>{e.target.value=D().name;const title=$('#docTitle',insp);if(title)title.textContent=D().name});
 
 /* ---------- export ---------- */
 let dlP=null;try{dlP=window.claude&&window.claude.use?window.claude.use('downloads'):null}catch(e){}
