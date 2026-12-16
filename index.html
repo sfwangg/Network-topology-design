@@ -154,6 +154,11 @@
 #exportScope small{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}
 #exportScope .acts{justify-content:flex-end;margin-top:16px}
 #exportScope .hint{line-height:1.6}
+#exportIssues>div{display:flex;flex-wrap:wrap;gap:8px}
+#exportIssues label{flex:1 1 190px}
+#exportIssues legend{color:var(--ink);font-weight:600}
+#exportIssues .issue-symbol{flex:none}
+#exportIssues .hint{margin:0}
 #exportSummary{margin:12px 0;font-size:14px;color:var(--accent)}
 #auxDialog .mi{overflow-wrap:anywhere;white-space:normal;width:100%;text-align:left}
 #saveAlert{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;padding:8px 12px;z-index:45;background:var(--card);color:var(--bad);border:2px solid var(--bad);border-radius:10px;box-shadow:0 5px 16px #0002}
@@ -241,7 +246,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.3</title>
+<title>網路架構速繪 v1.3.4</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1012,7 +1017,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.3</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.4</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1097,7 +1102,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.3" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.3" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.4" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.4" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2371,7 +2376,7 @@ function renderWorld(){
 function visibleVips(d,g){
  return activeLayer()!=='storage'&&d.vipShow!==false&&g.vendor==='cp'?Object.entries(g.vips||{}).filter(([,ip])=>ip):[];
 }
-function renderTopology(){
+function renderTopology(issueColors){
  $('#gridbg').style.opacity=S.showGrid===false?'0':'';
  cv.classList.toggle('ip-movable',!live?.readonly&&S.mode==='draw'&&S.tool==='select');
  cv.dataset.tableResize=act?.type==='tableResize'&&act.moved?act.hi.h:'';
@@ -2381,7 +2386,7 @@ function renderTopology(){
  const interactive=!previewDoc&&!exportingTopology;
  // A cross-layer jump can reveal one filtered device until selection changes.
  if(interactive&&(S.sel.size!==1||!S.sel.has(S.layerFocus)))S.layerFocus=null;
- const base=visibleTopology();
+ const base=exportIssueView(visibleTopology(),issueColors);
  if(interactive){
   topologyPrefs();
   clearHiddenSelection(base);
@@ -4371,7 +4376,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.3';
+const APP_VER='1.3.4';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5766,7 +5771,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.3" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.4" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -6165,6 +6170,29 @@ function watermarkSheets(book,name){
  }
 }
 const exportNames={all:'全部',network:'網路層',storage:'儲存層'};
+// A shared device contributes one issue even when several selected layers contain it.
+function exportIssues(doc,layers){
+ const byId=new Map();
+ for(const key of layers)for(const n of visibleTopology(doc,key).nodes){
+  if(n.issue)byId.set(n.id,n);
+ }
+ return [...byId.values()];
+}
+// Limit changes to the export view. The editor, JSON backup and automatic checks stay intact.
+function exportIssueView(view,colors){
+ if(!colors||colors.length===2)return view;
+ return {...view,nodes:view.nodes.map(n=>{
+  if(!n.issue||colors.includes(issueColor(n)))return n;
+  const text=String(n.issueText||'').trim();
+  // Some sample and older documents repeat the same description in the device notes.
+  let note=n.note;
+  if(text&&note){
+   note=String(note).replaceAll('演練情境：'+text,'');
+   note=note.trim()===text?'':note.split(/\r?\n/).filter(line=>line.trim()!==text).join('\n').trim();
+  }
+  return {...n,issue:false,issueText:'',note};
+ })};
+}
 function chooseExport(kind){
  const doc=D(),image=kind==='png'||kind==='svg',excel=kind==='xlsx';
  const format={pptx:'PowerPoint',xlsx:'Excel',png:'PNG',svg:'SVG'}[kind];
@@ -6176,20 +6204,38 @@ function chooseExport(kind){
  }).join('');
  const rackDefault=S.mode==='rack'||!image;
  showAux('匯出 '+format,`<form id="exportScope">
-  <fieldset><legend>選擇圖層（可複選）</legend>${layers}</fieldset>
+  <fieldset id="exportLayers"><legend>選擇圖層（可複選）</legend>${layers}</fieldset>
   ${row('rack','包含機櫃',count?count+' 座完整機櫃':'尚無已配置的機櫃',count,rackDefault)}
   <div class="hint">圖層沿用設備篩選。${count?'機櫃保留所有設備的實際占位，不受圖層或篩選影響。':''}</div>
+  <fieldset id="exportIssues" hidden>
+   <legend>要匯出哪些問題點？</legend>
+   <div>${['red','yellow'].map(color=>row(color,issueSymbol(color)+(color==='red'?'紅色問題點':'黃色問題點'),'',true,true)).join('')}</div>
+   <p class="hint">${excel?'勾選的問題點會列在「問題點」工作表。':image?'勾選的問題點會標示在拓撲圖上。':'勾選的問題點會顯示在拓撲圖與問題清單中。'}全部取消勾選即可略過。</p>
+  </fieldset>
   <div role="status" id="exportSummary"></div>
   <div class="acts"><button type="button" class="btn" id="exportCancel">取消</button><button class="btn pri" type="submit">匯出 ${format}</button></div>
  </form>`);
  const form=$('#exportScope'),submit=$('[type=submit]',form);
- const options=()=>({layers:$$('input:checked:not([value=rack])',form).map(i=>i.value),rack:$('[value=rack]',form).checked});
+ const issues=$('#exportIssues',form);
+ const options=()=>({
+  layers:$$('#exportLayers input:checked',form).map(i=>i.value),
+  rack:$('[value=rack]',form).checked,
+  issueColors:$$('input:checked:not(:disabled)',issues).map(i=>i.value)
+ });
  function update(){
   const {layers,rack}=options(),n=layers.length,images=n+(rack?count:0);
+  const counts={red:0,yellow:0};
+  for(const n of exportIssues(doc,layers))counts[issueColor(n)]++;
+  issues.hidden=!counts.red&&!counts.yellow;
+  for(const input of $$('input',issues)){
+   const count=counts[input.value],label=input.closest('label');
+   label.hidden=input.disabled=!count;
+   $('small',label).textContent=count+' 個';
+  }
   submit.disabled=!images;
   $('#exportSummary').textContent=!images?'請至少勾選一個圖層或機櫃。':image?
    (images===1?'匯出 1 張 '+format+' 圖片。':`匯出 ${images} 張 ${format} 圖片，合併下載為一個 ZIP 檔。`):
-   [n&&(excel?`${n} 張圖層工作表`:`${n} 頁拓撲圖及所選設備明細`),rack&&(excel?'依位置分頁的機櫃清單':count+' 頁機櫃圖')].filter(Boolean).join(' ＋ ');
+   [n&&(excel?`${n} 張圖層工作表`:`${n} 頁拓撲圖及所選設備明細`),excel&&options().issueColors.length&&'問題點工作表',rack&&(excel?'依位置分頁的機櫃清單':count+' 頁機櫃圖')].filter(Boolean).join(' ＋ ');
  }
  form.onchange=update;update();
  $('#exportCancel').onclick=()=>aux.close();
@@ -6224,12 +6270,12 @@ function exportDetails(doc,layers){
   disc:{...doc.disc,pins:doc.disc.pins.filter(included)}};
 }
 // The SVG is normally hidden in rack mode. Measure it offscreen without switching modes.
-function captureTopology(includeSVG=false){
+function captureTopology(includeSVG=false,issueColors){
  const keepSel=S.sel,keepHover=S.hover,stage=$('#stage'),rack=S.mode==='rack';
  try{
   exportingTopology=true;S.sel=new Set();S.hover=null;
   if(rack)stage.classList.add('measuring');
-  renderTopology();
+  renderTopology(issueColors);
   if(includeSVG)$$('[data-h="rt-scroll"],[data-h="ip-scroll"]',world).forEach(el=>el.remove());
   return {bb:world.getBBox(),inner:includeSVG?world.innerHTML:''};
  }finally{
@@ -6237,8 +6283,8 @@ function captureTopology(includeSVG=false){
   if(rack)stage.classList.remove('measuring');else withExportLayer(null,renderTopology);
  }
 }
-function exportSVG(mark=exportMark(D())){
- const {bb,inner}=captureTopology(true);
+function exportSVG(mark=exportMark(D()),issueColors){
+ const {bb,inner}=captureTopology(true,issueColors);
  const lg=legendSVG(bb.x,bb.y+bb.height+24);
  const pad=32,x=Math.floor(bb.x-pad),y=Math.floor(bb.y-pad),w=Math.ceil(Math.max(bb.width,200)+pad*2),h=Math.ceil(bb.height+(lg.h?lg.h+24:0)+pad*2);
  const P=PAL.light;
@@ -6278,7 +6324,7 @@ async function doExport(kind,scope){
  }
  try{
   const mark=exportMark(d),images=scope.layers.map(key=>({
-   name:exportNames[key],...withExportLayer(key,()=>exportSVG(mark))
+   name:exportNames[key],...withExportLayer(key,()=>exportSVG(mark,scope.issueColors))
   }));
   if(scope.rack){
    for(const rack of rackInventory(rackEntries(d)).racks){
@@ -6448,7 +6494,7 @@ async function addCoverComment(blob,author,credit){
  zip.file('ppt/comments/comment1.xml',`<p:cmLst xmlns:p="${ns}"><p:cm authorId="0" dt="${new Date().toISOString()}" idx="1"><p:pos x="7400" y="80"/><p:text>${esc(credit)}</p:text></p:cm></p:cmLst>`);
  return zip.generateAsync({type:'blob',mimeType:mime+'presentation'});
 }
-async function exportPPTX({layers,rack:includeRacks}){
+async function exportPPTX({layers,rack:includeRacks,issueColors}){
  const doc=D(),mark=exportMark(doc);
  toast('正在產生 PowerPoint…');
  try{await loadPptx()}catch(e){toast('PowerPoint 元件載入失敗，請確認網路連線後再試');return}
@@ -6459,10 +6505,10 @@ async function exportPPTX({layers,rack:includeRacks}){
  const ST=pptx.ShapeType,icons={};
  if(layers.length)await Promise.all([...new Set(doc.nodes.map(n=>n.type))].map(async t=>{icons[t]=await iconPNG(t)}));
  if(D()!==doc)return toast('圖面已切換，請重新匯出');
- const d=exportDetails(doc,layers);
+ const d=exportIssueView(exportDetails(doc,layers),issueColors);
  for(const layer of layers)withExportLayer(layer,()=>{
- const {bb}=captureTopology();
- const view=visibleTopology(doc);
+ const {bb}=captureTopology(false,issueColors);
+ const view=exportIssueView(visibleTopology(doc),issueColors);
  const pad=24,bx0=bb.x-pad,by0=bb.y-pad,bw=bb.width+pad*2,bh=bb.height+pad*2;
  const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
  const ox=(SW-bw*sc)/2,oy=TOP+((SH-TOP-0.15)-bh*sc)/2;
@@ -6695,9 +6741,35 @@ function addLayerSheet(book,doc,key,taken){
  });
  sheet.autoFilter='A3:J'+sheet.rowCount;
 }
-function rackWorkbook(doc,full,{layers,rack:includeRacks}){
+function addIssueSheet(book,issues,taken){
+ if(!issues.length)return;
+ const sheet=book.addWorksheet(locationSheetName('問題點',taken),{
+  views:[{state:'frozen',ySplit:1,showGridLines:false}],
+  pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:1'}
+ });
+ sheet.columns=[15,25,22,19,64].map(width=>({width}));
+ const header=sheet.addRow(['問題等級','設備','位置','機櫃 / 層位','問題描述']);
+ header.height=26;
+ header.eachCell(c=>{
+  c.font={name:'Microsoft JhengHei',bold:true,color:{argb:'FFFFFFFF'}};
+  c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF275B88'}};
+  c.alignment={vertical:'middle',indent:1};
+ });
+ for(const n of issues){
+  const yellow=issueColor(n)==='yellow';
+  const row=sheet.addRow([yellow?'黃色':'紅色',n.name,n.location,[n.rackId,n.rackUnit].filter(Boolean).join(' / '),String(n.issueText||'').trim()||'標記為問題點']);
+  row.eachCell((c,col)=>{
+   c.font={name:'Microsoft JhengHei',size:11,bold:col<=2,color:{argb:col!==1?'FF142438':yellow?'FF805000':'FF9C1936'}};
+   c.fill={type:'pattern',pattern:'solid',fgColor:{argb:col===1?(yellow?'FFFFEDAB':'FFFFDDE2'):row.number%2?'FFF0F5FA':'FFFFFFFF'}};
+   c.alignment={vertical:'middle',wrapText:true,indent:1};
+  });
+ }
+ sheet.autoFilter='A1:E'+sheet.rowCount;
+}
+function rackWorkbook(doc,full,{layers,rack:includeRacks,issueColors}){
  const book=new ExcelJS.Workbook(),taken=new Set(),sites=new Map();
  for(const layer of layers)addLayerSheet(book,doc,layer,taken);
+ if(issueColors?.length)addIssueSheet(book,exportIssues(doc,layers).filter(n=>issueColors.includes(issueColor(n))),taken);
  if(!includeRacks)return book;
  const {racks,pending}=rackInventory(rackEntries(doc));
  const site=location=>{
@@ -8794,7 +8866,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.3.3');
+  liveModule??=import('./live/client.mjs?v=1.3.4');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

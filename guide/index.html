@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.3｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.3 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.4｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.4 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.3</span></h1>
+      <h1>使用說明 <span>v1.3.4</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -497,6 +497,8 @@
       </div>
       <h3 id="export-layers">選擇匯出圖層與機櫃</h3>
       <p>點「匯出」，選擇 PowerPoint、Excel、PNG 或 SVG。預設勾選目前圖層。可同時勾選「網路層」與「儲存層」，分開輸出兩層。勾選「全部」會輸出一張合併總覽。</p>
+      <p>如果所選圖層有問題點，匯出視窗會顯示「要匯出哪些問題點？」。紅色與黃色預設都勾選，可只保留一種，也可全部取消。數量會隨圖層與設備篩選更新，跨層設備只計一次。</p>
+      <p>PowerPoint、PNG 和 SVG 會在圖上標示勾選的問題點。PowerPoint 另列問題清單，Excel 會新增「問題點」工作表。這項選擇不影響原圖、自動檢查、機櫃占位或 JSON 備份。</p>
       <p>勾選「包含機櫃」會保留所有設備的實際占位，包括未勾選圖層或已篩除的設備。若只需要機櫃，可取消所有圖層，單獨勾選機櫃。沒有已配置機櫃時，該選項會停用。</p>
       <p>PNG 和 SVG 會為每個圖層與每座機櫃各產生一張圖片。例如勾選兩層和一座機櫃，會收到一個含三張圖的 ZIP 檔。只有一張時直接下載圖片。JSON 會直接下載完整備份。</p>
       <h3>匯出時加上浮水印</h3>
@@ -797,7 +799,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.3 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.4 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

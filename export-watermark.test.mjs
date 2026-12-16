@@ -30,6 +30,44 @@ test('圖層圖片 ZIP 使用 UTF-8 名稱、正確 CRC 及各檔案的獨立位
   assert.equal(i,end);
 });
 
+function issueExports(){
+  return Function('visibleTopology',[
+    section('const issueColor=', 'const ISSUE_YELLOW='),
+    section('function exportIssues(', 'function chooseExport('),
+    'return {exportIssues,exportIssueView};'
+  ].join('\n'))((doc,key)=>doc[key]);
+}
+
+test('問題點依所選圖層的可見設備計算，跨層共用設備只算一次',()=>{
+  const {exportIssues}=issueExports();
+  const shared={id:'A',issue:true},yellow={id:'B',issue:true,issueColor:'yellow'};
+  const layers={network:{nodes:[shared,{id:'C',issue:false}]},storage:{nodes:[{...shared},yellow]}};
+  assert.deepEqual(exportIssues(layers,[]),[]);
+  assert.deepEqual(exportIssues(layers,['network']),[shared]);
+  assert.deepEqual(exportIssues(layers,['network','storage']).map(n=>n.id),['A','B']);
+});
+
+test('匯出可獨立略過紅黃問題點及重複的演練描述，保留原圖與其他備註',()=>{
+  const {exportIssueView}=issueExports();
+  const red={issue:true,issueText:'斷線',note:'演練情境：斷線記錄斷線時間'};
+  const yellow={issue:true,issueColor:'yellow',issueText:'待確認',note:'待確認'};
+  const doc={nodes:[red,yellow,{issue:false,note:'測試'}]};
+  const before=structuredClone(doc);
+  assert.equal(exportIssueView(doc),doc);
+  assert.equal(exportIssueView(doc,['red','yellow']),doc);
+  const onlyYellow=exportIssueView(doc,['yellow']).nodes;
+  assert.equal(onlyYellow[0].issue,false);
+  assert.equal(onlyYellow[0].issueText,'');
+  assert.equal(onlyYellow[0].note,'記錄斷線時間');
+  assert.equal(onlyYellow[1],yellow);
+  const onlyRed=exportIssueView(doc,['red']).nodes;
+  assert.equal(onlyRed[0],red);
+  assert.equal(onlyRed[1].note,'');
+  assert.equal(onlyRed[1].issue,false);
+  assert.ok(exportIssueView(doc,[]).nodes.every(n=>!n.issue));
+  assert.deepEqual(doc,before);
+});
+
 function exportsFor(doc,LS=new Map(),document={}){
   const handlers={};
   LS.del=k=>LS.delete(k);
