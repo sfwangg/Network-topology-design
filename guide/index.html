@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.37｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.37 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.38｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.38 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.37</span></h1>
+      <h1>使用說明 <span>v1.2.38</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -212,6 +212,7 @@
       <h3>用 WWN 連接 Server 與 Storage</h3>
       <p>點選 Server，按「編輯模式」→「＋WWN」。在新增的 <code>FC0</code> 欄位填入該埠的 WWN，例如 <code>21:00:00:00:00:00:00:01</code>。再按一次「＋WWN」即可新增 <code>FC1</code>。新建 Server 預設只有 <code>eth0</code>。按「＋新增介面」或接上第二條一般網路線，即可新增 <code>eth1</code>。</p>
       <p>在畫布上將 SRV1 和 Storage1 直連兩次，或在快速輸入列輸入兩次 <code>SRV1 - Storage1</code>。Server 端第一條線預設用 <code>FC0</code>，第二條用 <code>FC1</code>，從 Storage 端開始拉線也一樣。系統會跳過已占用的埠，自動新增缺少的埠，並保留舊圖的介面名稱與 WWN。Storage 端仍優先使用空閒的 <code>Fc0</code>。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
+      <p>點選 SAN Switch，開啟「編輯模式」。按「＋增加介面」會新增 <code>eth0</code>、<code>eth1</code> 等 IP 介面，可填寫 <code>192.0.2.10/24</code>。按「＋增加 WWN」會沿用 FC 埠的編號方式，例如預設 24 埠型號會新增 <code>fc1/25</code>。匯入的 FCIP 位址仍標示為 FCIP。</p>
       <p>手動新增 Storage 時，介面從 <code>Fc0</code>、<code>Fc1</code> 開始編號。連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
       <div class="command"><code>SAN-SW1 - Storage1 #32G FC</code></div>
     </section>
@@ -269,7 +270,7 @@
           <ol>
             <li>「防火牆」分類中的 Check Point、Palo Alto、FortiGate、其他防火牆、Maestro MHO 和 Check Point SMS 都會自動加上 <code>FW</code>。</li>
             <li>「外部」分類中的 Internet、MPLS/WAN 和雲端/VPC 都會自動加上 <code>Internet</code>。</li>
-            <li>新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 <code>L2</code>、<code>L3</code> 和 <code>SAN-SW</code>。新建 NAS 和 Storage 都會加上 <code>Storage</code>。Server 自動加上 <code>Ser</code>，Router 自動加上 <code>Router</code>，負載平衡自動加上 <code>LB</code>，使用者自動加上 <code>User</code>。從 F-Port 匯入的 Server 和 Storage 也適用。可按「×」移除預設 TAG。</li>
+            <li>新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 <code>L2</code>、<code>L3</code> 和 <code>SAN-SW</code>。新建 NAS 和 Storage 都會加上 <code>Storage</code>。Server 自動加上 <code>Ser</code>，Router 自動加上 <code>Router</code>，負載平衡自動加上 <code>LB</code>，Wi-Fi AP 自動加上 <code>AP</code>，使用者自動加上 <code>User</code>。「移動裝置」和「平板/手機」都會自動加上 <code>Mobile</code>。從 F-Port 匯入的 Server 和 Storage 也適用。可按「×」移除預設 TAG。</li>
             <li>選 Core，在「新增 TAG」輸入「核心」，按 <kbd>Enter</kbd> 或「＋」。一台設備可加多個 TAG。</li>
             <li>展開「序號與位置」，填入位置「辦公室」、機櫃編號 <code>A-01</code>、機櫃層位 <code>U20</code>，擺放位置選「前」。</li>
             <li>在同一櫃正面，把 FW1 放在 <code>U22</code>，TAG 填「防火牆」。把 SW1 放在 <code>U18</code>，TAG 填「接入」。</li>
@@ -631,7 +632,8 @@
         <li>按「匯入到圖面」。預設每個上線 F-Port 會接到一個對端節點。點選 Server01 或 Disk01，都可在 <code>Fc0</code> 的 WWN 欄位查看位址。若 Server 已有一般網路介面 <code>eth0</code>，匯入時會保留該介面並使用獨立的光纖埠。若只要交換器，匯入前取消勾選建立對端的選項。兩端的 E-Port 會自動接線。若有平行連線且無法辨識埠號配對，圖上會彙整顯示並標示「埠待核對」。</li>
         <li>點 SAN-A，在右側介面表找到 fc0。「WWN」欄會顯示對端 Server01 的 <code>21:00:00:00:00:00:00:01</code>。按「Zone」欄的「1 個」，可看到 Server01 和 SAN-B 的 Port 1 上的 Disk01。切換到「已定義 Zone」可看到未生效的 Archive。</li>
       </ol>
-      <p>實際匯入時可多選檔案。保留每台的 <code>switchshow</code>、同一 Fabric 的 <code>cfgshow</code> 和指令提示字元。若紀錄含 <code>portshow ipif</code>，也會帶入 FCIP 位址。NPIV 僅有名稱時，若 Alias 可對應唯一的 WWN，就會標示為推定值。重新匯入會保留已接線的節點及其類型。Zone 表示通訊權限，設備接線請以 Port 表核對。</p>
+      <p><b>匯入序號。</b>可多選各台的 <code>supportshow</code> 文字檔，或另附有交換器提示字元的 <code>chassisshow</code>。先在預覽核對每台的 S/N，匯入後可在「序號與位置」查看。若檔案缺少機箱序號或圖面已有手填序號，會保留原值。點「SAN 資訊」下的「Port」，可查看及搜尋本機 SFP 和對端 HBA 的序號。HBA 序號只代表介面卡。</p>
+      <p>分別收集指令時，請保留每台的 <code>switchshow</code>、同一 Fabric 的 <code>cfgshow</code> 和指令提示字元。若紀錄含 <code>portshow ipif</code>，也會帶入 FCIP 位址。NPIV 僅有名稱時，若 Alias 可對應唯一的 WWN，就會標示為推定值。重新匯入會保留已接線的節點及其類型。Zone 表示通訊權限，設備接線請以 Port 表核對。</p>
       <p>手動新增的 SAN Switch 介面可輸入對端 WWN，也可在「Zone」欄註記名稱，不會改動匯入的生效設定。SAN Switch 的編輯模式不提供 VLAN 子介面或 LACP。</p>
       <h3>讀取 Core-A 的設定</h3>
       <ol>
@@ -778,7 +780,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.37 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.38 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

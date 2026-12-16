@@ -86,6 +86,8 @@ test('suggestions distinguish all three import paths and leave unrelated text un
     const sample=readFileSync(new URL('guide/'+name+'.txt',import.meta.url),'utf8');
     assert.equal(suggest(sample),kind,name);
   }
+  assert.equal(suggest('SAN-A:admin> supportshow\nNon-VF\nDate:'),'san');
+  assert.equal(suggest('SAN-B:admin> chassisshow'),'san');
   assert.equal(suggest('plain text'),'');
 });
 

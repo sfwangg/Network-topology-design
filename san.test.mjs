@@ -41,7 +41,7 @@ function importer(){
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
-       nextIfName,emptyInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
+       nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
        load(switches,peers=false){
          const entries=new Map(peers?switches.map(s=>[s,sanEndpoints(s)]):[]);
@@ -385,7 +385,7 @@ test('link choices place VLAN and Zone after the address and preserve bond infor
 test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
   const defaults=[
-    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],['lb','LB'],['users','User'],
+    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],['lb','LB'],['ap','AP'],['users','User'],['laptop','Mobile'],['mobile','Mobile'],
     ['cp','FW'],['pa','FW'],['fg','FW'],['fw','FW'],['mho','FW'],['sms','FW'],
     ['internet','Internet'],['wan','Internet'],['cloud','Internet']
   ];
@@ -396,7 +396,7 @@ test('new device tags preserve custom tags without duplicates',()=>{
     assert.deepEqual(copy.tags,['Lab',tag]);
     assert.deepEqual(insertNode({...n,tags:['Lab']}).tags,['Lab',tag]);
   }
-  for(const type of ['ap','mgmt'])assert.equal(addNode(type,0,0,{model:'',name:type}).tags,undefined);
+  assert.equal(addNode('mgmt',0,0,{model:'',name:'mgmt'}).tags,undefined);
 });
 
 test('Storage defaults start at Fc0 and new ports avoid duplicates after reordering',()=>{
@@ -706,6 +706,51 @@ test('NPIV uses a single unambiguous alias WWN and flags uncertainty',()=>{
   assert.equal(sanEndpoints(a)[0].unknown,true);
 });
 
+test('SAN IP and WWN actions keep separate numbering, display scopes and types after reload',()=>{
+  const {addNode,appendInterface,normalize,D,S,shownIfs}=importer();
+  const sw=addNode('sansw',0,0,{name:'SAN-A'});
+  const ip=appendInterface(sw,false),fc=appendInterface(sw,true),blank=appendInterface(sw,false);
+  assert.deepEqual([ip.n,fc.n,blank.n],['eth0','fc1/25','eth1']);
+  assert.equal(ip.wwn,undefined);
+  assert.equal(fc.wwn,'');
+  ip.n='mgmt';ip.ip='192.0.2.1/24';fc.wwn='21:00:00:00:00:00:00:02';
+  sw.ifs.reverse();
+  assert.equal(appendInterface(sw,true).n,'fc1/26');
+  const reopened=normalize(JSON.parse(JSON.stringify(D()))).nodes[0];
+  assert.deepEqual(reopened.ifs.find(i=>i.n==='eth1'),blank);
+  assert.deepEqual(reopened.ifs.find(i=>i.n==='mgmt'),ip);
+  S.ifScope='ip';
+  assert.deepEqual(shownIfs(reopened,new Set()).map(i=>i.n),['mgmt']);
+  S.ifScope='wwn';
+  assert.deepEqual(shownIfs(reopened,new Set()).map(i=>i.wwn),[fc.wwn]);
+});
+
+test('SAN additions survive Brocade refresh alongside imported FCIP and FC rows',()=>{
+  const {D,parseSanLog,sanBatch,load,appendInterface}=importer();
+  const {switches}=sanBatch([parseSanLog(sample+'\nge0 cu 1G Online FCIP Copper\nSAN-B:admin> portshow ipif ge0\n ge0.dp0 192.0.2.10 / 24 AUTO 103 U R M I')]);
+  load(switches);
+  const sw=D().nodes[1],ip=appendInterface(sw,false),fc=appendInterface(sw,true);
+  assert.equal(ip.n,'eth0');
+  assert.match(fc.n,/^fc\d+$/);
+  ip.ip='192.0.2.111/24';fc.wwn='21:00:00:00:00:00:00:03';
+  load(switches);
+  assert.equal(sw.ifs.find(i=>i.n==='ge0').ip,'192.0.2.10/24');
+  assert.equal(sw.ifs.find(i=>i.n==='ge0').sanIp,undefined);
+  assert.deepEqual(sw.ifs.find(i=>i.n==='eth0'),ip);
+  assert.equal(ip.wwn,undefined);
+  assert.equal(sw.ifs.find(i=>i.n===fc.n).wwn,fc.wwn);
+});
+
+test('SAN connections to servers skip manual IP ports even when listed first',()=>{
+  const {addNode,appendInterface,addLink}=importer();
+  const sw=addNode('sansw',0,0,{name:'SAN-A',model:''});
+  const ip=appendInterface(sw,false),fc=appendInterface(sw,true);
+  const server=addNode('server',0,0,{name:'Server'});
+  const lan=addNode('sw',0,0,{name:'LAN'});
+  assert.equal(addLink(sw.id,server.id).ai,fc.n);
+  assert.equal(addLink(lan.id,sw.id).bi,ip.n);
+});
+
 test('manual SAN ports use Zone alone and type changes keep Ethernet values separate',()=>{
   const {emptyInterface,ensureIf,switchSanFields,normalizeSan}=importer();
   const n={type:'sansw',ifs:[emptyInterface('sansw','fc1/1')]};
@@ -743,6 +788,95 @@ test('SAN interface column follows effective membership across shared configs an
   load(switches);
   assert.equal(b.ifs.find(i=>i.n==='fc2').zone,'Manual_B');
   assert.ok(D().nodes.every(n=>n.ifs.every(i=>'zone' in i&&!('vlan' in i))));
+});
+
+test('supportshow keeps chassis, transceiver and remote HBA serials separate across switches',()=>{
+  const {parseSanLog,sanBatch,load,D,sanEndpoints}=importer();
+  const report=id=>`SAN-${id}:admin> supportshow
+Non-VF
+cfgshow --verbose       :
+Defined configuration:
+ cfg: Lab
+ zone: Zone${id}
+                 Server${id}
+ alias: Server${id} 21:00:00:00:00:00:00:0${id}
+Effective configuration:
+ cfg: Lab
+ zone: Zone${id}
+                 21:00:00:00:00:00:00:0${id}
+zoneshow --validate ,2      :
+Effective configuration:
+ cfg: Lab
+ zone: Zone${id}
+                 21:00:00:00:00:00:00:0${id}*
+fdmishow        :
+  21:00:00:00:00:00:00:0${id}
+        Port Name: 21:00:00:00:00:00:00:0${id}
+  HBA attributes:
+    Serial Number: HBA-${id}
+switchshow        :
+switchName: SAN-${id}
+switchWwn: 10:00:00:00:00:00:00:0${id}
+zoning: ON (Lab)
+ 0 0 010000 id N16 Online FC F-Port 21:00:00:00:00:00:00:0${id}
+ 1 1 010100 id N16 No_Light FC
+sfpshow -all -verbose      :
+Port  0:
+ Serial No: SFP-${id}
+Port  1:
+ Serial No: N/A
+chassisshow        :
+FAN  Unit: 1
+ Factory Serial Num: FAN-${id}
+CHASSIS/WWN  Unit: 1
+ Factory Serial Num: ${id===1?'SW-1':'Not Available'}
+ Serial Num: ALT-${id}
+POWER SUPPLY Unit: 1
+ Factory Serial Num: PSU-${id}
+`;
+  for(const files of [[report(1)+report(2)],[report(1),report(2)]]){
+    const {switches,msgs}=sanBatch(files.map(parseSanLog));
+    assert.deepEqual(msgs,[]);
+    assert.deepEqual(switches.map(s=>s.sn),['SW-1','ALT-2']);
+    for(const [i,s] of switches.entries()){
+      assert.deepEqual(s.cfg.effective.map(z=>z.name),['Zone'+(i+1)]);
+      assert.equal(s.cfg.effective[0].members.length,1);
+      assert.equal(s.ports[0].sfpSn,'SFP-'+(i+1));
+      assert.equal(s.ports[0].hbaSn,'HBA-'+(i+1));
+      assert.equal(s.ports[1].sfpSn,undefined);
+      assert.equal(sanEndpoints(s)[0].type,'server');
+    }
+    load(switches,true);
+  }
+  assert.deepEqual(D().nodes.filter(n=>n.type==='sansw').map(n=>n.sn),['SW-1','ALT-2']);
+  assert.ok(D().nodes.filter(n=>n.type==='server').every(n=>!n.sn));
+  validate(capture(D()));
+});
+
+test('separate chassisshow matches by switch name, preserves manual serials and ignores missing values',()=>{
+  const {parseSanLog,sanBatch,load,D,S}=importer();
+  const chassis=(host,sn)=>`${host}:admin> chassisshow\nCHASSIS/WWN Unit: 1\nFactory Serial Number: ${sn}`;
+  const update=sn=>load(sanBatch([parseSanLog(chassis('SAN-B',sn)),parseSanLog(sample)]).switches);
+  update('SN-B');
+  S.doc=JSON.parse(JSON.stringify(D()));
+  const [a,b]=D().nodes;
+  assert.ok(!a.sn);
+  assert.equal(b.sn,'SN-B');
+  update('Not Available');
+  assert.equal(b.sn,'SN-B');
+  update('SN-B2');
+  assert.equal(b.sn,'SN-B2');
+  b.sn='manual';
+  update('SN-B3');
+  assert.equal(b.sn,'manual');
+  assert.equal(b.san.sn,'SN-B3');
+  const batch=sanBatch([parseSanLog(sample),parseSanLog(chassis('SAN-C','SN-C'))]);
+  assert.equal(batch.msgs.length,1);
+  assert.ok(batch.switches.every(s=>!s.sn));
+  const parts=[parseSanLog(sample),parseSanLog(chassis('SAN-A','SN-A'))];
+  assert.equal(sanBatch(parts).switches[0].sn,'SN-A');
+  parts.push(parseSanLog('switchName: SAN-A\nswitchWwn: 10:00:00:00:00:00:00:03\n0 0 030000 id N16 No_Light FC'));
+  assert.ok(sanBatch(parts).switches.every(s=>!s.sn));
 });
 
 test('one fabric, separate logs, inactive zones and reciprocal ports',()=>{
