@@ -12,6 +12,23 @@ const links=['ab','bc','cd','db','ba','ac'].map(([a,b],i)=>({id:'l'+i,a,b,ai:'et
 const d={nodes,links,groups:[{id:'ha',members:['a','b']}],disc:{pins:[{target:'a'},{target:'l2'},{target:'e'}]}};
 const group={id:'fold1',name:'機房',closed:true,members:['a','b']};
 
+test('直接連線開關只在設備篩選顯示，沿用目前的勾選狀態',()=>{
+  const S={mode:'draw',traceLinks:true};
+  const menu=Function('S',[
+    'const live=null,pop={},D=()=>({}),tagOptions=()=>"",openPop=(_,html)=>pop.html=html;',
+    html.slice(html.indexOf('const viewDefaults='),html.indexOf('function storeViewFlag(')),
+    html.slice(html.indexOf('function viewDisabled('),html.indexOf('function viewPop(')),
+    html.slice(html.indexOf('function filterPop('),html.indexOf('function refreshDisplayPop(')),
+    'return ()=>{filterPop();return pop.html}'
+  ].join('\n'))(S);
+  assert.match(menu(),/data-view-tool="path".*data-display="traceLinks" checked.*data-view-tool="fold"/s);
+  S.traceLinks=false;
+  assert.match(menu(),/data-display="traceLinks">/);
+  S.mode='rack';
+  assert.doesNotMatch(menu(),/traceLinks/);
+  assert.doesNotMatch(html.slice(html.indexOf('function viewPop('),html.indexOf("pop.addEventListener('toggle'")),/traceLinks/);
+});
+
 test('最短路徑可反向走訪、略過環路並保留第一條平行線的介面',()=>{
   const hops=shortestPath(d,'d','a');
   assert.deepEqual(hops.map(h=>[h.from,h.to,h.link.id]),[['d','c','l2'],['c','a','l5']]);

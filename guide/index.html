@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.39｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.39 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.40｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.40 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.39</span></h1>
+      <h1>使用說明 <span>v1.2.40</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -121,7 +121,7 @@
     <section id="connect">
       <h2><span>02</span>新增設備與連線</h2>
       <p>要找現有設備，點眼睛圖示左側的漏斗「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出未被 TAG 隱藏的設備。</p>
-      <p>在「顯示」→「連線與介面」勾選「突顯選取設備的直接連線」後，選取一台設備即可淡化不相關的設備與線路。常用的顯示設定可在「顯示」→「顯示範本」命名保存，方便日後切換。</p>
+      <p>點漏斗「設備篩選」，在「網路路徑追蹤」下方勾選「突顯選取設備的直接連線」。選取一台設備後，未直接相連的設備和線路會淡化。點畫布空白處可取消選取。常用的顯示設定可在「顯示」→「顯示範本」命名保存，方便日後切換。</p>
       <details>
         <summary>找路徑、對齊設備、使用小地圖與收合群組</summary>
         <p><b>追蹤路徑</b>　點「設備篩選」→「網路路徑追蹤」，選好起點和終點後，確認每段的兩端介面，按「在圖上標示」。數字表示沿途的設備順序。點上方路徑可再看明細，按「結束追蹤」回到原圖。</p>
@@ -178,7 +178,7 @@
       <ul>
         <li><b>設備資訊</b>　分別顯示設備名稱、型號、版本、序號、HA 群組外框及角色。</li>
         <li><b>IP 與網路資訊</b>　設定介面表、PA／FG HA、Bond／LACP、介面註記、叢集 VIP 與路由表。</li>
-        <li><b>連線與介面</b>　調整介面名稱、外框、速率、線材與 LAG 名稱，也能突顯直接連線。關閉介面名稱後，外框及拖曳選項會反灰，重新開啟時沿用原選擇。</li>
+        <li><b>連線與介面</b>　調整介面名稱、外框、速率、線材與 LAG 名稱。關閉介面名稱後，外框及拖曳選項會反灰，重新開啟時沿用原選擇。</li>
         <li><b>畫布與操作</b>　切換圖例、討論標註、格點及底部快速輸入列。鎖定設備位置會暫停設備拖曳及自動排版，仍可選取設備與接線。</li>
       </ul>
       <h3>快速切換顯示範本</h3>
@@ -781,7 +781,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.39 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.40 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

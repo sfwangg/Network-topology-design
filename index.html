@@ -209,7 +209,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.39</title>
+<title>網路架構速繪 v1.2.40</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -510,6 +510,9 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .view-tools small{font-weight:400}
 .filter-menu .view-tools{display:grid;grid-template-columns:minmax(0,1fr)}
 .filter-menu .view-tools .mi{justify-content:space-between;gap:8px}
+.filter-menu .view-tools .chk{justify-content:flex-start}
+.filter-menu .view-tools .chk input{flex:none;margin:0;width:19px;height:19px}
+.filter-menu .view-tools .hint{display:block;font-weight:400;margin-top:2px}
 @media(max-width:480px){#zoomCtl #mapToggle,#zoomCtl #zOut,#zoomCtl #zIn{min-width:36px}#zoomCtl #zPct{min-width:52px!important}}
 .view-section,.view-footer{border-top:1px solid var(--line)}
 .view-section>summary{display:flex;align-items:center;gap:10px;padding:10px 9px;font-weight:650;font-size:15px;cursor:pointer;list-style:none}
@@ -929,7 +932,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.39</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.40</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1008,7 +1011,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.39" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.39" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.40" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.40" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3741,7 +3744,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.39';
+const APP_VER='1.2.40';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4835,6 +4838,7 @@ function filterPop(anchor){
  const search=live?.readonly?'':'<div class="view-tools"><button class="mi" data-view-tool="search">搜尋設備<small>Ctrl / ⌘ F</small></button></div>';
  const tools=S.mode==='rack'?'':`<div class="view-tools">
   <button class="mi" data-view-tool="path">網路路徑追蹤<small>起點 → 終點</small></button>
+  ${viewToggle('traceLinks','<span>突顯選取設備的直接連線<span class="hint">選取一台設備後，淡化未直接相連的設備和線路。</span></span>')}
   <button class="mi" data-view-tool="fold">設備群組<small>建立、收合與展開</small></button></div>`;
  openPop(anchor,'<div class="filter-menu">'+search+tools+tagOptions(D())+note+'</div>');
  pop.scrollTop=0;
@@ -5084,15 +5088,13 @@ function viewPop(anchor){
   toggle('portDrag','允許拖曳介面名稱')+
   '<div class="view-divider"></div>'+toggle('showSpeed','顯示連線速率','10G')+
   toggle('showCable','顯示線材類型')+toggle('hideFiber','顯示「光纖」文字')+
-  toggle('mediaFrame','顯示速率與線材外框','16G FC')+toggle('showLag','顯示 LAG 名稱','lag10')+
-  '<div class="view-divider"></div>'+toggle('traceLinks','突顯選取設備的直接連線')+
-  '<div class="hint">選取一台設備，淡化與它沒有直接連線的設備和線路。</div>')+
+  toggle('mediaFrame','顯示速率與線材外框','16G FC')+toggle('showLag','顯示 LAG 名稱','lag10'))+
  section('canvas','畫布與操作',toggle('legendOn','顯示圖例')+toggle('discShow','顯示討論點與標註（繪圖模式）')+
   toggle('showGrid','顯示背景格點')+toggle('cmdOn','顯示底部快速輸入列')+toggle('lockNodes','鎖定設備位置')+
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.39" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.40" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -7887,7 +7889,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.39');
+  liveModule??=import('./live/client.mjs?v=1.2.40');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,
