@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.2.41｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.2.41 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.2.42｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.2.42 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.2.41</span></h1>
+      <h1>使用說明 <span>v1.2.42</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -605,7 +605,7 @@
       <h2><span>11</span>匯入設備設定檔</h2>
       <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
-      <p><b>拖曳檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
+      <p><b>拖曳檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
       <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
         <a href="core-a.txt" download>↓ ① 設備設定檔 TXT</a>
@@ -638,7 +638,7 @@
       <p>手動新增的 SAN Switch 介面可輸入對端 WWN，也可在「Zone」欄註記名稱，不會改動匯入的生效設定。SAN Switch 的編輯模式不提供 VLAN 子介面或 LACP。</p>
       <h3>讀取 Core-A 的設定</h3>
       <ol>
-        <li>選「匯入設備」→「選擇檔案（可多選）」，開啟 <a href="core-a.txt" download>core-a.txt</a>。也可以複製檔案全文，貼到文字框後按「解析貼上的文字」。</li>
+        <li>選「匯入設備 Config」→「選擇檔案（可多選）」，開啟 <a href="core-a.txt" download>core-a.txt</a>。也可以複製檔案全文，貼到文字框後按「解析貼上的文字」。</li>
         <li>確認「找到 1 台設備」，名稱為 <b>Core-A</b>、廠牌為 Aruba CX，列出 <b>4 個介面、1 筆路由</b>。同批檔案有重複名稱時，請確認勾選的是要匯入的設備。</li>
         <li>按「匯入到圖面」。這時畫布上只有一台設備。保留這張圖，接著<a href="#neighbors">匯入鄰居表</a>。</li>
       </ol>
@@ -659,13 +659,13 @@
       </dl>
       <h3>匯入 Aruba VSF 堆疊</h3>
       <ol>
-        <li>在「匯入設備」選取一份或多份 Aruba CX 設定檔，也可以逐份貼上解析。含多個 <code>vsf member</code> 的設定會顯示成員編號、備援成員及堆疊埠數量。</li>
+        <li>在「匯入設備 Config」選取一份或多份 Aruba CX 設定檔，也可以逐份貼上解析。含多個 <code>vsf member</code> 的設定會顯示成員編號、備援成員及堆疊埠數量。</li>
         <li>每份勾選的設定都要選擇匯入方式。例如兩份設定各有三個成員，兩份都選「建立 3 台堆疊」，會建立兩組共六台設備。選「匯入為單台設備」則將該份設定合併顯示在一台設備上。</li>
         <li>核對台數後按「匯入到圖面」。建立堆疊時，<code>2/1/23</code> 會放在成員 2，管理介面、LAG、VLAN 介面及路由則放在編號最小的成員。匯入 LLDP 時會依堆疊主機名稱和埠號找到對應成員。</li>
       </ol>
       <p class="note">設定中的 <code>link</code> 只標示本機堆疊埠，介面註記會顯示 VSF Link 編號。圖上的堆疊線僅示意群組關係，實際對端埠請依接線紀錄核對。</p>
       <p><b>Check Point 介面註記</b>　匯入時，<code>set interface</code> 的 <code>comments</code> 文字會填在介面的「註記」欄。</p>
-      <p>若舊圖將說明放在「VLAN/Zone」，請先選取該台 Check Point 設備，再從「匯入」→「匯入設備」讀取原檔。只勾選對應的一台設備，點「只修正舊版註記」。當介面名稱相同、VLAN/Zone 與原檔說明一致且註記空白時，才會出現這個按鈕。按鈕會列出可修正的筆數，原有接線與其他設定會保留，也可以復原。</p>
+      <p>若舊圖將說明放在「VLAN/Zone」，請先選取該台 Check Point 設備，再從「匯入」→「匯入設備 Config」讀取原檔。只勾選對應的一台設備，點「只修正舊版註記」。當介面名稱相同、VLAN/Zone 與原檔說明一致且註記空白時，才會出現這個按鈕。按鈕會列出可修正的筆數，原有接線與其他設定會保留，也可以復原。</p>
       <p class="note">匯入現有圖面前，建議先複製圖面。若勾選「寫入目前選取的…」，設定會寫入選取的設備。分享前請檢查圖上的名稱、IP、路由與備註。</p>
     </section>
     <section id="neighbors">
@@ -711,7 +711,7 @@
         <a href="cisco-cdp.txt" download>↓ ② CDP 鄰居表 TXT</a>
         <a href="cisco-demo.json?v=1.2.12" download="Cisco 雙線聚合.json">↓ Cisco 完成圖 JSON</a>
       </div>
-      <p><b>① 建立 Core-B。</b> 新增一張空白架構圖，選「匯入」→「匯入設備」，讀取 <code>cisco-core.txt</code>。確認找到 Core-B 和 4 個介面，<code>Port-channel1</code> 下有兩個 LACP 成員，再按「匯入到圖面」。</p>
+      <p><b>① 建立 Core-B。</b> 新增一張空白架構圖，選「匯入」→「匯入設備 Config」，讀取 <code>cisco-core.txt</code>。確認找到 Core-B 和 4 個介面，<code>Port-channel1</code> 下有兩個 LACP 成員，再按「匯入到圖面」。</p>
         <figure class="cluster">
           <a class="shot" href="images/cisco.png?v=1.2.12" target="_blank" rel="noopener" style="--x:375;--y:575;--w:756;--h:252" title="另開分頁查看完整截圖">
             <img src="images/cisco.png?v=1.2.12" width="1507" height="942" loading="lazy" alt="Core-B 預覽顯示 Port-channel1 的成員為 Gi1/0/1 和 Gi1/0/2。">
@@ -781,7 +781,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.2.41 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.2.42 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

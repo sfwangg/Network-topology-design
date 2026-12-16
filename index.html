@@ -209,7 +209,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.2.41</title>
+<title>網路架構速繪 v1.2.42</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -260,7 +260,7 @@ button{font:inherit;color:inherit}
 #fly .pi{width:84px;touch-action:none}
 #fly [data-imp]{cursor:pointer;background-color:transparent}
 #fly [data-imp]:hover{background:var(--hover)}
-#fly [data-imp="san"]{width:108px}
+#fly [data-imp="cfg"],#fly [data-imp="san"]{width:108px}
 @media(max-width:340px){#fly [data-imp] span{overflow-wrap:anywhere}}
 @media (min-width:641px) and (max-height:889px){
  #pal{padding-block:4px;gap:1px}
@@ -932,7 +932,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.2.41</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.2.42</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1011,7 +1011,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.41" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.41" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.2.42" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.2.42" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2535,7 +2535,7 @@ let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
  return `<div class="pi pg" data-type="${cur}" data-group="${g.k}" title="點一下展開${g.h}；直接拖曳可放置目前這種"><svg viewBox="-31 -31 62 62">${glyph(cur)}</svg><span>${g.h}</span><i class="caret" aria-hidden="true"></i></div>`}).join('');
- $('#pal').insertAdjacentHTML('beforeend',`<div class="pi pg" data-imp="menu" title="匯入設備、LLDP／CDP 鄰居表或 SAN Switch"><svg viewBox="-31 -31 62 62">${IMP_ICON.cfg}</svg><span>匯入</span><i class="caret" aria-hidden="true"></i></div>`);
+ $('#pal').insertAdjacentHTML('beforeend',`<div class="pi pg" data-imp="menu" title="匯入設備 Config、LLDP／CDP 鄰居表或 SAN Switch"><svg viewBox="-31 -31 62 62">${IMP_ICON.cfg}</svg><span>匯入</span><i class="caret" aria-hidden="true"></i></div>`);
  if(S.armed)$$('.pi').forEach(p=>p.classList.toggle('armed',p.dataset.type===S.armed&&!p.dataset.group||(p.dataset.group&&PALETTE.find(g=>g.k===p.dataset.group).ts.includes(S.armed))))}
 const IMP_ICON={cfg:`<rect x="-26" y="-26" width="52" height="52" rx="12" fill="none" stroke="#5b6b7f" stroke-width="3"/><g transform="translate(-14.4,-14.4) scale(1.2)" fill="none" stroke="#5b6b7f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-3-3 3 3 3-3"/></g>`,
  lldp:`<rect x="-26" y="-26" width="52" height="52" rx="12" fill="none" stroke="#5b6b7f" stroke-width="3"/><g transform="translate(-14.4,-14.4) scale(1.2)" fill="none" stroke="#5b6b7f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="7" height="5" rx="1"/><rect x="14.5" y="15.5" width="7" height="5" rx="1"/><rect x="14.5" y="3.5" width="7" height="5" rx="1"/><path d="M9.5 6h5M6 8.5v5.5a2 2 0 0 0 2 2h6.5"/></g>`};
@@ -2543,7 +2543,7 @@ renderPal();
 const fly=$('#fly');let flyG=null;
 function importButtons(details=false){
  return [
-  ['cfg','匯入設備','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS 設定檔',IMP_ICON.cfg],
+  ['cfg','匯入設備 Config','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS 設定檔',IMP_ICON.cfg],
   ['lldp','匯入 LLDP／CDP','讀取鄰居表，自動畫出實體連線',IMP_ICON.lldp],
   ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow、管理 IP 與機箱序號',glyph('sansw')]
  ].map(([key,name,hint,icon])=>`<button class="${details?'btn':'pi'}" data-imp="${key}" value="${key}" title="${hint}">
@@ -2603,7 +2603,7 @@ async function showSuggestion(files){
   }catch{return}
   if(kinds.size>1)break;
  }
- const label={cfg:'匯入設備',lldp:'匯入 LLDP／CDP',san:'匯入 SAN Switch'}[[...kinds][0]];
+ const label={cfg:'匯入設備 Config',lldp:'匯入 LLDP／CDP',san:'匯入 SAN Switch'}[[...kinds][0]];
  if(kinds.size>1)hint.textContent='這批檔案的格式可能不同，建議分批匯入。';
  else if(label)hint.textContent='依檔案開頭判斷，建議選擇「'+label+'」。';
  else return;
@@ -3745,7 +3745,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.2.41';
+const APP_VER='1.2.42';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5095,7 +5095,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.2.41" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.2.42" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -6487,7 +6487,7 @@ function renderLldp(){
  box.innerHTML=`<h2 id="mTitle">匯入 LLDP／CDP 鄰居表</h2>
  <div class="hint" role="status" id="importProgress" style="overflow-wrap:anywhere">${esc(st.progress||'')}</div>
  <div class="hint">把各台設備的鄰居表輸出貼上或選檔（可多台串在同一個檔案），依提示字元判斷是哪一台的輸出，自動建立設備並畫出實體連線、兩端標上埠號。支援：
- <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Check Point Gaia <code>show lldp peers</code>（保留提示字元與指令可自動辨識本機）</li><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備」匯入設定檔，連線會接到既有設備與介面上。</div>
+ <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Check Point Gaia <code>show lldp peers</code>（保留提示字元與指令可自動辨識本機）</li><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備 Config」匯入設定檔，連線會接到既有設備與介面上。</div>
  <div class="acts" style="margin-top:10px"><button class="btn" data-n="file">選擇檔案（可多選）</button><button class="btn" data-n="clear">清除</button></div>
  <textarea class="in mono" id="nbText" placeholder="或直接把鄰居表貼在這裡（含提示字元，例如 Core-A# show lldp neighbor-info）" style="min-height:110px;margin-top:8px"></textarea>
  <div class="acts"><button class="btn sm" data-n="parse">解析貼上的文字</button></div>
@@ -7890,7 +7890,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.2.41');
+  liveModule??=import('./live/client.mjs?v=1.2.42');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.2.41
+# 網路架構速繪 v1.2.42
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.41](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.2.42](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42#import)
 
 手機上，繪圖與討論工具和復原、重做排在同一行。點右上角「⋯」可開啟顯示、匯出、圖面與側欄等功能。
 
@@ -56,13 +56,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　首頁原始範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.41#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.2.42#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -138,7 +138,7 @@
 
 ### 拖曳檔案匯入
 
-在「繪圖」模式把一個或多個檔案拖到畫布空白處，放開後選「匯入設備」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。同一批檔案會一起預覽，確認後才會更新圖面。若選擇「取消」或按 Esc，原圖會保留。
+在「繪圖」模式把一個或多個檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」或「匯入 SAN Switch」。同一批檔案會一起預覽，確認後才會更新圖面。若選擇「取消」或按 Esc，原圖會保留。
 
 選單會根據每個檔案開頭最多 16 KiB 的文字建議匯入方式，檔案留在本機解析。若同一批有不同格式，請依用途分批匯入。預覽會顯示本批檔案的解析結果。
 
@@ -205,7 +205,7 @@ Check Point 設定檔會自動帶入 Bond 成員。舊圖把 `eth1-05+eth5` 這�
 
 「顯示」→「IP 與網路資訊」→「顯示介面註記（IP 表與 Bond）」預設開啟。取消勾選後，畫布和匯出拓撲圖的 IP 表及 Bond 線路會隱藏註記，仍可在設備欄位編輯。JSON 和 PowerPoint 的「介面與 IP 一覽」會保留註記全文。
 
-Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊圖時，先選取一台 Check Point 設備，再到「匯入」→「匯入設備」讀取原檔，點「只修正舊版註記」。工具只會移動介面名稱相同、VLAN/Zone 內容與原檔說明相符、註記仍空白的資料，保留原有接線及其他設定。
+Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊圖時，先選取一台 Check Point 設備，再到「匯入」→「匯入設備 Config」讀取原檔，點「只修正舊版註記」。工具只會移動介面名稱相同、VLAN/Zone 內容與原檔說明相符、註記仍空白的資料，保留原有接線及其他設定。
 
 ### 顯示叢集 VIP
 
@@ -290,7 +290,7 @@ PowerPoint 固定顯示整櫃。Excel 預設採用精簡層位，若要逐層列
 
 ### 從設定檔與鄰居表畫圖
 
-選「匯入」→「匯入設備」，讀取 Aruba CX 的 `show running-config`。若一份設定檔有多個 `vsf member`，請為該檔選擇「建立堆疊」或「匯入為單台設備」。例如同時匯入兩份各含三個成員的設定，兩份都選「建立 3 台堆疊」，圖上會有兩組堆疊，共六台設備。
+選「匯入」→「匯入設備 Config」，讀取 Aruba CX 的 `show running-config`。若一份設定檔有多個 `vsf member`，請為該檔選擇「建立堆疊」或「匯入為單台設備」。例如同時匯入兩份各含三個成員的設定，兩份都選「建立 3 台堆疊」，圖上會有兩組堆疊，共六台設備。
 
 實體埠按成員編號分配，例如 `2/1/23` 會放在成員 2。管理介面、LAG、VLAN 介面和路由集中在編號最小的成員。VSF Link 埠會加上註記，堆疊線僅示意群組關係。匯入 LLDP 時可用堆疊主機名稱和成員埠號對應設備。
 
@@ -298,7 +298,7 @@ Cisco IOS／IOS XE 可直接選取 `show running-config` 文字備份（可無�
 
 在「匯入 LLDP／CDP」選取 Cisco `show cdp neighbors` 文字檔時，請保留 `Switch-A#show cdp neighbors` 這類提示字元與指令，或在預覽填入本機設備名稱。工具會辨識跨行的 Device ID，依兩端設備與埠號合併雙向重複紀錄。
 
-在新圖面左側展開「匯入」，先用「匯入設備」讀取 [Aruba CX 練習設定檔](guide/core-a.txt)，再用「匯入 LLDP／CDP」讀取 [LLDP 練習鄰居表](guide/neighbors.txt)，按「畫上連線」。兩份檔案皆為虛構的教學資料。
+在新圖面左側展開「匯入」，先用「匯入設備 Config」讀取 [Aruba CX 練習設定檔](guide/core-a.txt)，再用「匯入 LLDP／CDP」讀取 [LLDP 練習鄰居表](guide/neighbors.txt)，按「畫上連線」。兩份檔案皆為虛構的教學資料。
 
 Check Point Gaia 可匯入 `show lldp peers` 輸出。請保留第一行的設備名稱與指令，或先選取圖上的設備再貼上沒有提示字元的內容。匯入前可在「LLDP 對端資訊」核對每條線的兩端埠號。
 
