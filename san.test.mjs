@@ -748,7 +748,7 @@ test('speed and cable frames default on and toggle independently in SVG and Powe
     section('function pillSVG(', 'function legendKinds('),
     section('const LGN=', 'function lgLine('),
     `const FN_SM='',tw=t=>t.length*6,nodeBy=()=>null;
-     const ST={roundRect:'roundRect'},P={fc:'pink','fc-text':'rose',fiber:'orange'};
+     const ST={roundRect:'roundRect'},P={fc:'pink','fc-text':'rose',fiber:'orange',wireless:'green'};
      const hx=v=>v,X=hx,Y=hx,L=hx,PT=hx,showPortLabel=()=>false;
      return l=>{
        const ml=midText(l),style=mediaStyle(linkMedia(l));
@@ -775,11 +775,40 @@ test('speed and cable frames default on and toggle independently in SVG and Powe
   assert.match(draw(fc).svg,/class="ml fc halo" x="80" y="40">16G FC</);
   assert.equal(draw(fc).ppt.color,original.ppt.color);
   assert.match(draw({kind:'vpn'}).svg,/class="lock"/);
-  for(const kind of ['ha','vpn','stack','eth']){
+  assert.equal(draw({kind:'wireless',label:'Office'}).ppt.color,'green');
+  for(const kind of ['ha','vpn','stack','eth','wireless']){
     assert.match(draw({kind,media:'rj45',label:'Standalone'}).svg,/class="mlb /);
   }
   S.mediaFrame=true;
   assert.deepEqual(draw(fc),original);
+});
+
+test('無線連線保留自訂標籤，圖例與 SVG 不沿用實體線材',()=>{
+  const {legendKinds,legendSVG,midText}=Function('S',[
+    section('const FIBER_RE=', 'function canDragPort('),
+    section('function legendKinds(', 'function renderLegend('),
+    'const nodeBy=()=>null;return {legendKinds,legendSVG,midText};'
+  ].join('\n'))({});
+  const wireless={kind:'wireless',media:'fiber',speed:'10G',label:'Office 5 GHz'};
+  const view={links:[wireless,{...wireless,label:''},{kind:'eth',media:'rj45'}]};
+  assert.equal(midText(wireless),'Office 5 GHz');
+  assert.equal(midText(view.links[1]),'');
+  assert.deepEqual(legendKinds(view),['rj45','wireless']);
+  const {s}=legendSVG(0,0,view);
+  assert.match(s,/class="lk wireless"/);
+  assert.equal(s.match(/無線 Wireless/g).length,1);
+});
+
+test('無線短線兩端 wlan0 分開排列，手動位置優先',()=>{
+  const {a,b,l,geometry}=labelEditor();
+  l.kind='wireless';l.ai=l.bi='wlan0';
+  for(const [dx,dy] of [[145,23],[-145,-23],[144,0],[0,145]]){
+    b.x=a.x+dx;b.y=a.y+dy;
+    const {pa,pb}=geometry();
+    assert.ok(Math.abs(pa[0]-pb[0])>=40||Math.abs(pa[1]-pb[1])>=22);
+  }
+  l.aiX=40;l.aiY=20;
+  assert.deepEqual(geometry().pa,[a.x+40,a.y+20]);
 });
 
 function labelEditor(){

@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.19
+# 網路架構速繪 v1.3.20
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.19](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.20](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.19#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.20#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -157,6 +157,8 @@
 - **PA／FG HA 顯示方式** 由瀏覽器記住。預設選「僅 Active／Primary」，Palo Alto 的 Active-Primary 也會顯示。選「兩台都顯示」可同時查看主備機。隱藏 IP 表時這組選項會反灰，重新顯示時沿用原選擇。
 
 在「設備資訊」取消勾選「顯示設備版本」可隱藏版本，仍可在側欄編輯。若只想省略「光纖」，在「連線與介面」取消勾選「顯示『光纖』文字」，`10G 光纖 · lag11` 會變成 `10G · lag11`。線色、圖例和自訂標籤都會保留。
+
+點選連線，在右側「類型」選擇「無線 Wireless」，畫布和圖例會顯示綠色點線。可在「標籤」填入 SSID 或頻段，例如 Office 5 GHz。
 
 「顯示速率與線材外框」預設開啟。取消勾選後，`16G FC` 等文字和線材顏色會保留，瀏覽器會記住選擇。匯出 PNG、SVG 和 PowerPoint 拓撲圖也會套用此設定。
 
