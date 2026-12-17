@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.10
+# 網路架構速繪 v1.3.11
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.10](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.11](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.10#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.11#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -139,6 +139,10 @@
 選「儲存」→「Storage」可加入儲存設備，預設介面為 `Fc0` 和 `Fc1`，再新增介面時依序編號。也可以在快速輸入列輸入 `SW1 - Storage1`，或用 `Backup:storage` 指定設備名稱。
 
 新建 Server 預設只有 `eth0`。需要 `eth1` 時，可在「編輯模式」按「＋新增介面」，或直接連接第二條一般網路線。
+
+點選 FC 連線，在側欄直接修改任一端的 WWN，不必先按「編輯模式」。修改只會更新所選介面，另一端的值會保留。
+
+要改接 FC 實體線路，點選該線 →「移動編輯」，更換一端或兩端的設備，選擇空閒介面或新增 WWN 介面，再按「套用移動」。原設備的介面資料、線路速率與備註會保留。
 
 點選 SAN Switch →「編輯模式」，按「＋增加介面」可新增 IP 介面（從 `eth0` 開始），按「＋增加 WWN」可新增 FC 埠。兩種介面分開編號，匯入的 FCIP 介面保留原本的位址欄位。
 

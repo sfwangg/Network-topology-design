@@ -29,7 +29,9 @@ function importer(){
     section('function bondVlan(', 'const bondPorts='),
     section('const bondPorts=', 'const bondText='),
     section('function linkInterfaceLabel(', 'function linkPanel('),
-    section('function hydrateBonds(', 'function pairedLink('),
+    section('function hydrateBonds(', 'function removeLink('),
+    section('function clearPortPosition(', 'function flipLink('),
+    section('function canMoveFC(', 'function openFCMove('),
     section('function normalize(d)', 'function saveTpl('),
     section('const HAV=', '/* ---------- routes'),
     section('const ifNote=', 'function renderWorld('),
@@ -44,7 +46,7 @@ function importer(){
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
-       linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       applyFCMove,canMoveFC,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
@@ -847,6 +849,74 @@ test('endpoint positions are independent, stay with their device and survive loc
   flipLink(l);
   assert.equal(l.ai,'1/1/27');
   assert.equal(Object.hasOwn(l,'biX'),false);
+});
+
+test('WWN 欄位可輸入、清空與檢查格式，手動修改後移除推定標記',()=>{
+  const {wwnInput,editWWN}=Function([
+    section('const esc=', 'let _u='),
+    section('const sanWWN=', 'function sanPort('),
+    section('function wwnInput(', 'function interfaceRows('),
+    'return {wwnInput,editWWN}'
+  ].join('\n'))();
+  const port={wwn:'50:00:00:00:00:00:00:01',wwnInferred:true,zone:'Z1',ip:''};
+  const input=()=>wwnInput(port,'data-lwwn="a"');
+  assert.match(input(),/由 Alias 推定/);
+  assert.doesNotMatch(input(),/readonly/);
+  const el={value:'ab',classList:{toggle(_,bad){this.bad=bad}}};
+  editWWN(port,el);
+  assert.ok(el.classList.bad);
+  assert.match(input(),/mono bad/);
+  el.value='21:00:00:00:00:00:00:0A';
+  editWWN(port,el);
+  assert.equal(el.classList.bad,false);
+  assert.equal(el.title,el.value);
+  assert.deepEqual(port,{wwn:el.value,zone:'Z1',ip:''});
+  el.value='';
+  editWWN(port,el);
+  assert.equal(port.wwn,'');
+  assert.equal(el.classList.bad,false);
+});
+
+test('FC 移動先核對兩端，保留原介面、線路與另一條 HA 線',()=>{
+  const {D,S,addNode,addLink,applyFCMove,canMoveFC}=importer();
+  S.mode='draw';
+  const [a,b,c,d]=['server','storage','server','storage'].map(t=>addNode(t,0,0));
+  const line=addLink(a.id,b.id),other=addLink(a.id,d.id);
+  Object.assign(line,{label:'A',speed:'16G',route:'arc1',fcNote:'Lab',aiX:10,biY:20,twin:other.id});
+  other.twin=line.id;
+  const target={a:{id:c.id,port:null},b:{id:d.id,port:other.bi}};
+  assert.ok(canMoveFC(line));
+  assert.ok(!canMoveFC({...line,media:'fiber'}));
+  assert.ok(!canMoveFC({...line,kind:'dash',hdsAccess:'host'}));
+  const before=structuredClone(D());
+  assert.match(applyFCMove(line,target),/占用/);
+  assert.match(applyFCMove(line,{...target,b:target.a}),/不同/);
+  assert.deepEqual(D(),before);
+  const free=d.ifs.find(i=>i.wwn!=null&&i.n!==other.bi);
+  target.b.port=free.n;
+  assert.equal(applyFCMove(line,target),'');
+  const [old,paired]=before.links;
+  delete old.aiX;delete old.biY;
+  assert.deepEqual(line,{...old,a:c.id,ai:'FC0',b:d.id,bi:free.n,twin:null});
+  assert.deepEqual(other,{...paired,twin:null});
+  assert.deepEqual([a.ifs,b.ifs],before.nodes.slice(0,2).map(n=>n.ifs));
+  assert.equal(c.ifs.find(i=>i.n==='FC0').wwn,'');
+  assert.equal(D().links.length,2);
+});
+
+test('單端移動不替未指定的另一端指派介面，非繪圖模式拒絕修改',()=>{
+  const {S,addNode,addLink,applyFCMove}=importer();
+  const [a,b,c]=['server','storage','server'].map(t=>addNode(t,0,0));
+  const l=addLink(a.id,b.id);
+  Object.assign(l,{media:'fc',ai:'',biX:8});
+  const ends={a:{id:a.id,port:''},b:{id:c.id,port:null}};
+  S.mode='disc';
+  assert.ok(applyFCMove(l,ends));
+  assert.equal(l.b,b.id);
+  S.mode='draw';
+  assert.equal(applyFCMove(l,ends),'');
+  assert.deepEqual([l.a,l.ai,l.b,l.bi],[a.id,'',c.id,'FC0']);
+  assert.ok(!('biX' in l));
 });
 
 test('link choices place VLAN and Zone after the address and preserve bond information',()=>{

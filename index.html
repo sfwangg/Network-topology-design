@@ -145,6 +145,7 @@
 #auxDialog{width:min(540px,calc(100vw - 28px));max-width:none;max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px}
 #auxDialog::backdrop{background:#09111e75}
 #auxDialog .acts{align-items:center}
+#fcMoveApply:disabled{opacity:.5;cursor:not-allowed}
 #exportScope fieldset{margin:12px 0;padding:0;border:none;min-width:0}
 #exportScope legend{padding:0 0 8px;color:var(--mute);font-size:14px}
 #exportScope label{display:flex;align-items:center;gap:10px;min-height:48px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;cursor:pointer;background:var(--chrome)}
@@ -263,7 +264,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.10</title>
+<title>網路架構速繪 v1.3.11</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1073,7 +1074,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.10</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.11</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1158,7 +1159,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.10" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.10" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.11" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.11" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4444,7 +4445,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.10';
+const APP_VER='1.3.11';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4703,6 +4704,15 @@ insp.addEventListener('keydown',e=>{
  const rows=$$(':scope > .ifr:not(.vip)',h.closest('.ift'));
  moveInterface(h,rows.indexOf(h.closest('.ifr'))+(e.key==='ArrowUp'?-1:1),true);
 });
+function wwnInput(i,attrs){
+ return `<input class="in mono${i.wwn&&!sanWWN.test(i.wwn)?' bad':''}" ${attrs} value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="WWN" spellcheck="false">`;
+}
+function editWWN(i,el){
+ i.wwn=el.value;
+ delete i.wwnInferred;
+ el.title=el.value;
+ el.classList.toggle('bad',!!el.value&&!sanWWN.test(el.value));
+}
 function interfaceRows(n,start=0){
  const g=groupOf(n);const used=usedIfs(n.id);
  const san=n.type==='sansw',zones=san?sanInterfaceZones(n):null;
@@ -4713,7 +4723,7 @@ function interfaceRows(n,start=0){
   const handle=editing?`<button type="button" class="if-grip" data-if-grip="${ix}" aria-label="移動 ${esc(i.n)} 介面順序" aria-keyshortcuts="ArrowUp ArrowDown" title="拖曳排序，也可按 ↑ ↓ 移動${peer?' · 連到 '+esc(peer):''}">${dot}</button>`:dot;
   const remove=editing?`<button class="x" data-a="delif" data-if="${ix}" aria-label="刪除介面">×</button>`:'';
   const field=san?sanZoneField(i,ix,zones.get(sanKey(i.n))):`<input class="in" data-if="${ix}" data-ff="vlan" value="${esc(i.vlan)}" aria-label="VLAN 或 Zone">`;
-  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱">${i.wwn!=null?`<input class="in mono${i.wwn&&!sanWWN.test(i.wwn)?' bad':''}" data-if="${ix}" data-ff="wwn" value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="WWN" spellcheck="false">`:san&&!i.sanIp?`<label class="fcip-address">FCIP<input class="in mono" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="FCIP" aria-label="FCIP 位址"></label>`:`<input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP">`}${field}<input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
+  h+=`<div class="ifr">${handle}<input class="in" data-if="${ix}" data-ff="n" value="${esc(i.n)}" aria-label="介面名稱">${i.wwn!=null?wwnInput(i,`data-if="${ix}" data-ff="wwn"`):san&&!i.sanIp?`<label class="fcip-address">FCIP<input class="in mono" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="FCIP" aria-label="FCIP 位址"></label>`:`<input class="in mono${bad?' bad':''}" data-if="${ix}" data-ff="ip" value="${esc(i.ip)}" placeholder="${peer?'→ '+esc(peer):'IP/Mask'}" inputmode="decimal" aria-label="IP">`}${field}<input class="in" data-if="${ix}" data-ff="note" aria-label="介面註記" placeholder="註記" value="${esc(i.note)}" title="${esc(i.note)}">${remove}</div>`;
   if(!san&&isBond(i.n))h+=bondField(n,i,ix);
   if(showVip&&i.n.toLowerCase()!=='sync'&&i.n.toLowerCase()!=='mgmt'&&(i.ip||(g.vips&&i.n in g.vips)))h+=`<div class="ifr vip"><span></span><span class="vl">VIP</span><input class="in mono" data-vip="${esc(i.n)}" value="${esc((g.vips||{})[i.n]||'')}" placeholder="叢集 VIP" inputmode="decimal"></div>`;
   return h;
@@ -4935,7 +4945,13 @@ function linkPanel(l){
   }).join('');
   return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${editingInterfaces(l)?opt('__new',wwn?'＋新增 WWN 介面…':'＋新增介面…',''):''}</select>`;
  };
- const ia=a.ifs.find(i=>i.n===l.ai),ib=b.ifs.find(i=>i.n===l.bi);
+ const endpoint=(n,side)=>{
+  const cur=l[side+'i'],i=cur&&n.ifs.find(i=>i.n===cur);
+  const address=!i?'':i.wwn!=null?
+   `<span>WWN</span>${wwnInput(i,`data-lwwn="${side}"`)}`:
+   `<span>IP / Mask</span><input class="in mono" data-lip="${side}" value="${esc(i.ip)}" inputmode="decimal" placeholder="IP/Mask">`;
+  return `<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,cur,side+'i')}</label>${address?`<label class="f">${address}</label>`:''}</div>`;
+ };
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
   return `<h2 class="if-heading">VPN 連線${vg(a)&&vg(b)?'':interfaceToggle(l)}</h2>${side(a,'ai')}${side(b,'bi')}
@@ -4945,8 +4961,8 @@ function linkPanel(l){
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
  return `<h2 class="if-heading">連線${interfaceToggle(l)}</h2>
  ${S.mode==='draw'&&!live?.readonly&&storagePortMismatch(l,a,b)?'<div class="card">Server 與 Storage 直連需使用 WWN 介面。<div class="acts"><button class="btn sm" data-a="usewwn">改用 WWN 介面</button></div></div>':''}
- <div class="card"><b>${esc(a.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(a,l.ai,'ai')}</label>${ia?`<label class="f">${ia.wwn!=null?`<span>WWN</span><input class="in mono" readonly value="${esc(ia.wwn)}">`:`<span>IP / Mask</span><input class="in mono" data-lip="a" value="${esc(ia.ip)}" inputmode="decimal" placeholder="IP/Mask">`}</label>`:''}</div>
- <div class="card"><b>${esc(b.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(b,l.bi,'bi')}</label>${ib?`<label class="f">${ib.wwn!=null?`<span>WWN</span><input class="in mono" readonly value="${esc(ib.wwn)}">`:`<span>IP / Mask</span><input class="in mono" data-lip="b" value="${esc(ib.ip)}" inputmode="decimal" placeholder="IP/Mask">`}</label>`:''}</div>
+ ${endpoint(a,'a')}
+ ${endpoint(b,'b')}
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="${a.type==='sansw'||b.type==='sansw'?'Fabric A':'VLAN 10 / 10.1.1.0/30'}"></label>
  <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
@@ -4955,7 +4971,95 @@ function linkPanel(l){
  ${isFC?`<label class="f"><span>FC 備註</span><input class="in" data-f="fcNote" value="${esc(l.fcNote||'')}" placeholder="例如 Fabric A、跳線編號 A01"></label>`:''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
  ${pairedLink(l)?`<div class="hint">這條線與另一台 HA 設備的連線配對。刪除時可選擇只刪這條，或兩條一起刪。</div>`:''}
- <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button><button class="btn sm warn" data-a="del">刪除連線</button></div>`;
+ <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button>${canMoveFC(l)?'<button class="btn sm" data-a="movefc">移動編輯</button>':''}<button class="btn sm warn" data-a="del">刪除連線</button></div>`;
+}
+function canMoveFC(l){
+ return S.mode==='draw'&&!live?.readonly&&l?.kind==='eth'&&!l.hdsAccess&&linkMedia(l)==='fc';
+}
+function fcMovePorts(n,l){
+ const used=usedIfs(n.id,l.id);
+ return orderedIfs(n).filter(i=>i.n&&i.wwn!=null&&i.vsfLink==null&&!logicalPort(i.n))
+  .map(i=>({i,busy:used.has(i.n)}));
+}
+// A null port requests a new WWN interface. Validate both ends before creating either one.
+function applyFCMove(l,ends){
+ if(!canMoveFC(l)||byId(l.id)!==l)return '連線已變更，請重新選取。';
+ if(ends.a.id===ends.b.id)return '請選擇兩台不同的設備。';
+ const moves=[];
+ for(const side of ['a','b']){
+  const {id,port}=ends[side],n=nodeBy(id);
+  if(!n)return '設備已變更，請重新選取。';
+  if(id===l[side]&&port===l[side+'i'])continue;
+  if(port!==null&&!fcMovePorts(n,l).some(({i,busy})=>!busy&&i.n===port))return '介面已占用或已變更，請重新選取。';
+  moves.push({side,n,port});
+ }
+ if(!moves.length)return '請先變更設備或介面。';
+ pushUndo();
+ const twin=pairedLink(l);
+ if(twin)twin.twin=null;
+ if(l.twin)l.twin=null;
+ for(const {side,n,port} of moves){
+  l[side]=n.id;
+  l[side+'i']=port??appendInterface(n,true).n;
+  clearPortPosition(l,side);
+ }
+ if(linkMedia(l)!=='fc')l.media='fc';
+ delete l.ipLink;
+ changed();
+ return '';
+}
+function openFCMove(l){
+ if(!canMoveFC(l))return;
+ const sides=['a','b'],original={a:l.a,ai:l.ai,b:l.b,bi:l.bi};
+ const nodes=[...D().nodes].sort((a,b)=>String(a.name).localeCompare(b.name,'zh-Hant',{numeric:true}));
+ const card=side=>`<div class="card">
+  <label class="f"><span>${side.toUpperCase()} 端設備</span><select class="sel" data-fc-node="${side}">${nodes.map(n=>opt(n.id,n.name+' · '+(TYPES[n.type]?.label||n.type),l[side])).join('')}</select></label>
+  <label class="f"><span>介面與 WWN</span><select class="sel" data-fc-port="${side}"></select></label>
+ </div>`;
+ showAux('移動 FC 連線',`<div class="hint">原連線　${esc(linkDescription(l))}</div>
+ ${sides.map(card).join('')}
+ <div class="hint">原設備的介面與 WWN 會保留。已接線的介面無法重複選用。${pairedLink(l)?'移動會解除 HA 配對，另一條線保留原接法。':''}</div>
+ <div id="fcMoveError" role="alert" style="color:var(--bad)"></div>
+ <div class="acts" style="justify-content:flex-end"><button class="btn" id="fcMoveCancel">取消</button><button class="btn pri" id="fcMoveApply">套用移動</button></div>`);
+ const error=$('#fcMoveError'),apply=$('#fcMoveApply');
+ const device=side=>$('[data-fc-node="'+side+'"]',aux),port=side=>$('[data-fc-port="'+side+'"]',aux);
+ const choices=()=>Object.fromEntries(sides.map(side=>{
+  const sel=port(side),keep=sel.selectedOptions[0]?.hasAttribute('data-keep');
+  return [side,{id:device(side).value,port:keep?original[side+'i']:sel.value||null}];
+ }));
+ function check(){
+  const ends=choices();
+  error.textContent=ends.a.id===ends.b.id?'請選擇兩台不同的設備。':'';
+  apply.disabled=!!error.textContent||sides.every(s=>ends[s].id===original[s]&&ends[s].port===original[s+'i']);
+ }
+ function fill(side){
+  const n=nodeBy(device(side).value),sel=port(side);
+  if(!n){sel.replaceChildren();return}
+  const same=n.id===original[side],cur=same?original[side+'i']:'';
+  const ports=fcMovePorts(n,l);
+  sel.innerHTML=ports.map(({i,busy})=>`<option value="${esc(i.n)}"${busy&&i.n!==cur?' disabled':''}>${esc(linkInterfaceLabel(n,i))}${busy?'（已占用）':''}</option>`).join('')+
+   opt('','＋新增 WWN 介面（'+nextWWNPort(n)+'）');
+  if(same&&!ports.some(({i})=>i.n===cur)){
+   // Keep an unassigned or legacy IP end intact when moving just its peer.
+   sel.insertAdjacentHTML('afterbegin',`<option data-keep selected>保留原設定（${esc(cur||'未指定')}）</option>`);
+   sel.selectedIndex=0;
+  }else sel.value=same?cur:ports.find(p=>!p.busy)?.i.n||'';
+ }
+ for(const side of sides){
+  fill(side);
+  device(side).onchange=()=>{fill(side);check()};
+  port(side).onchange=check;
+ }
+ check();
+ $('#fcMoveCancel').onclick=()=>aux.close();
+ apply.onclick=()=>{
+  if(Object.keys(original).some(k=>original[k]!==l[k])){
+   error.textContent='原連線已變更，請關閉後重新選取。';return;
+  }
+  const message=applyFCMove(l,choices());
+  if(message){error.textContent=message;return}
+  aux.close();
+ };
 }
 function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(z.name)}"></label>
  <div class="f"><span>顏色</span><div class="swatches">${Object.entries(ZC).map(([k,c])=>`<button class="sw" data-a="zcolor" data-c="${k}" style="background:${c}" aria-pressed="${z.color===k}" aria-label="${k}"></button>`).join('')}</div></div>
@@ -5160,23 +5264,26 @@ insp.addEventListener('input',e=>{
  if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;
   // Rename a Bond and its VLANs together only once the new name is complete.
   if(ff==='n'&&o.type==='cp'&&/^bond\d+$/i.test(el.defaultValue))return;
-  if(ff==='n')renameInterface(o,i,el.value);else i[ff]=el.value;
+  if(ff==='n')renameInterface(o,i,el.value);
+  else if(ff==='wwn')editWWN(i,el);
+  else i[ff]=el.value;
   if(o.type==='sansw'&&(ff==='ip'||ff==='n')){
    const label=$('[data-san-address]',insp);
    if(label)label.textContent=sanMgmtIf(o)?.ip||'—';
   }
   if(ff==='ip'){const p=parseIP(el.value);el.classList.toggle('bad',!!(p&&p.bad))}
-  if(ff==='wwn'){delete i.wwnInferred;el.title=el.value;el.classList.toggle('bad',!!el.value&&!sanWWN.test(el.value))}
-  else if(ff==='note')el.title=el.value;
-  else syncPeerIf(o,i,ff,old);
+  if(ff==='note')el.title=el.value;
+  else if(ff!=='wwn')syncPeerIf(o,i,ff,old);
   renderWorld();scheduleSave();return}
  if(el.dataset.vip!=null&&o){const g=groupOf(o);g.vips[el.dataset.vip]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.rt!=null&&o){const r=o.routes[+el.dataset.rt];r[el.dataset.rf]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.g&&o){const g=groupOf(o);if(el.dataset.g==='name'){g.name=el.value;renderWorld();scheduleSave()}return}
- if(el.dataset.lip&&o){
-  const side=el.dataset.lip,n=nodeBy(o[side]),i=n.ifs.find(x=>x.n===o[side+'i']);
+ const side=el.dataset.lip||el.dataset.lwwn;
+ if(side&&o){
+  const n=nodeBy(o[side]),i=n?.ifs.find(x=>x.n===o[side+'i']);
   if(i){
-   i.ip=el.value;syncPeerIf(n,i,'ip');
+   if(el.dataset.lwwn)editWWN(i,el);
+   else{i.ip=el.value;syncPeerIf(n,i,'ip')}
    const select=$('select[data-l="'+side+'i"]',insp);
    if(select?.selectedOptions[0])select.selectedOptions[0].textContent=select.title=linkInterfaceLabel(n,i);
   }
@@ -5350,6 +5457,7 @@ insp.addEventListener('click',e=>{
   case 'resetrtsize':resetRoutesView(o,'size');break;
   case 'bondvlan':newBondVlan(b,o,o.ifs[+b.dataset.if]);break;
   case 'addlacp':addLacp(o);break;
+  case 'movefc':openFCMove(o);break;
   case 'usewwn':{
    const a=nodeBy(o.a),peer=nodeBy(o.b);
    if(live?.readonly||S.mode!=='draw'||!storagePortMismatch(o,a,peer))return;
@@ -5846,7 +5954,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.10" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.11" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
