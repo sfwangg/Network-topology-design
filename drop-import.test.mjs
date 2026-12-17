@@ -49,7 +49,7 @@ function canvas(){
   const events={},grid={},names={},opened=[],stage=new EventTarget(),dialog=new EventTarget();
   stage.classList={toggle(_,on){stage.ready=on},remove(){stage.ready=false}};
   dialog.showModal=()=>{dialog.open=true};
-  const suggestion={},choices=['cfg','lldp','san','hds'].map(kind=>({kind,classList:new Set()}));
+  const suggestion={},choices=['cfg','lldp','san','hds','netapp'].map(kind=>({kind,classList:new Set()}));
   for(const button of choices)button.classList.remove=button.classList.delete;
   const recommended=()=>choices.filter(b=>b.classList.has('recommended'));
   const elements={'#stage':stage,'#gridbg':grid,'#dropImport':dialog,'#dropChoices':{},'#dropSuggestion':suggestion,
@@ -63,7 +63,7 @@ function canvas(){
     'function loadCfgFiles(files){opened.push([kind,files])}',
     'function importJsonFile(file){opened.push(["json",file])}function toast(msg){opened.push(["toast",msg])}',
     'function openSanImport(files){opened.push(["san",files])}',
-    'function openHdsImport(files){opened.push(["hds",files])}',
+    'function openHdsImport(files,netapp){opened.push([netapp?"netapp":"hds",files])}',
     section('const cfgClean=', 'function parseNeighbors('),
     section('function openImport(', '/* ---------- pointer interaction')
   ].join('\n'))({addEventListener:(k,f)=>events[k]=f},new EventTarget(),select,S,live,opened);
@@ -92,6 +92,19 @@ test('only a consistent batch highlights a choice and the user can override it',
     close(expected[0]==='lldp'?'cfg':'cancel');
   }
   assert.deepEqual(opened,[['cfg',[cdp,lldp]]]);
+});
+
+test('拖放 NetApp 7z 或同批兩份報表，在確認選項後才傳入原始檔案',async()=>{
+ const {send,close,opened,recommended}=canvas();
+ const archive=[new File(['7z'],'array.7Z')];
+ const reports=['storage-array-profile.txt','state-capture-data.txt'].map(n=>new File(['support'],n));
+ for(const list of [archive,reports]){
+  send('drop',list);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(recommended(),['netapp']);
+  close('netapp');
+ }
+ assert.deepEqual(opened,[['netapp',archive],['netapp',reports]]);
 });
 
 for(const name of ['report.TAR','report.tgz','report.TAR.GZ'])test('拖曳 '+name+' 建議 HDS Storage 並傳遞原始檔案',async()=>{

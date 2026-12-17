@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.16
+# 網路架構速繪 v1.3.17
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.16](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.17](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.16#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.17#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -172,12 +172,21 @@
 
 在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。
 
-若要匯入設定檔或鄰居表，把一個或多個同類檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」或「匯入 HDS Storage」。同一批檔案會一起預覽，確認後才會更新圖面。若選擇「取消」或按 Esc，原圖會保留。
+若要匯入設定檔或鄰居表，把一個或多個同類檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」、「匯入 HDS Storage」或「匯入 NetApp E-Series」。同一批檔案會一起預覽，確認後才會更新圖面。若選擇「取消」或按 Esc，原圖會保留。
 
 工具會在本機讀取每個檔案開頭最多 16 KiB 的文字。若整批檔案適用同一種匯入方式，對應按鈕就會標示「建議選擇」，仍可自行改選。格式不同時請分批匯入。建議先匯入設備 Config，再匯入 LLDP／CDP，讓連線自動對應到既有設備和介面。
 
 - **設備設定**　若圖上已有同名設備，可選「更新既有設備」、「新增同名設備」或「略過」。更新前會列出介面、IP、VLAN 和路由差異。若有接線中的舊埠不在新設定內，請確認是否保留舊埠與接線再更新。設備類型相容時才提供直接更新。VSF 堆疊則須核對成員編號。
 - **LLDP／CDP**　缺少本機名稱時，請逐檔填寫。若已選取設備，第一份缺少名稱的檔案會先帶入該名稱。遇到同名設備時，先依 IP、WWN 或座標指定目標再畫線。
+
+### 匯入 NetApp E-Series
+
+在「繪圖」選「匯入」→「匯入 NetApp E-Series」，或拖入一份 SANtricity 支援包。瀏覽器直接讀取原廠非固態 Deflate／Copy 格式的 `.7z`（最多 128 MB），只解出需要的兩份報表。若壓縮方式不同，可直接選擇 `storage-array-profile.txt`（最多 8 MB），再加選同一包的 `state-capture-data.txt`（最多 48 MB）取得 FC 登入紀錄。
+
+- 預覽設備、雙控制器管理位址、FC 埠、主機 WWPN、LUN、儲存池、鏡像群組和硬碟狀態。可隱藏未接線的 Down 埠，或標記收集時的硬碟異常。
+- 同一 Host 下名稱如 `SRV01_port0`、`SRV01_port1` 的新 WWPN 預設合成一台推定主機。請核對清冊，取消勾選會分開建立。已存在的唯一 WWPN 會沿用原節點。
+- 粉紅虛線代表主機授權，灰色虛線代表非同步鏡像。登入表只列出能對到本機 WWPN 的活動紀錄。實體接線需與 Brocade 上線 F-Port 唯一配對且兩端空閒。遠端陣列先依 ID 建立，匯入遠端報表時沿用該節點。
+- 按「匯入到圖面」套用，可用 Ctrl+Z 復原。雙擊 Storage 查看報表快照。原始支援包只在本機讀取，圖面與分享資料會含 IP、MAC、序號、WWPN 和儲存配置。
 
 ### 匯入 HDS Storage
 

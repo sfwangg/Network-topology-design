@@ -191,7 +191,7 @@
 #dropTip svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--accent)}
 #dropTip b{white-space:nowrap}
 #dropTip span{text-wrap:balance}
-#dropImport:has(:is([data-imp="san"],[data-imp="hds"]).recommended) #dropTip{display:none}
+#dropImport:has(:is([data-imp="san"],[data-imp="hds"],[data-imp="netapp"]).recommended) #dropTip{display:none}
 #dropSuggestion{color:var(--ink);font-size:14px;font-weight:600}
 #dropSuggestion:empty,#dropImport:has(.recommended) #dropSuggestion{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #dropChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -268,7 +268,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.16</title>
+<title>網路架構速繪 v1.3.17</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1116,7 +1116,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.16</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.17</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1204,7 +1204,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.16" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.16" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.17" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.17" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2012,7 +2012,8 @@ function pasteNodes(snapshot,point){
   n.id=uid('n');n.name=nextName(n.type);n.x+=ox;n.y+=oy;
   delete n.networkLayout;delete n.storageLayout;
   n.group=null;n.sn='';n.ifs.forEach(i=>i.ip='');
-  if(n.hds){if(n.ver===n.hds.version)n.ver='';delete n.hds;for(const i of n.ifs){if(i.wwn)i.wwn='';delete i.hdsMgmt;delete i.hdsPort}}
+  delete n.naRemote;
+  if(n.hds){if(n.ver===n.hds.version)n.ver='';delete n.hds;for(const i of n.ifs){if(i.wwn)i.wwn='';delete i.hdsMgmt;delete i.hdsPort;if(i.naMgmt)delete i.mac;delete i.naMgmt}}
   delete n.sanPlaceholder;
   insertNode(n);
  }
@@ -2801,6 +2802,7 @@ function measureIfTable(n,used,automatic){
  const nameW=Math.max(tw(n.name,FN_NAME),sub?tw(sub,FN_SM):0);
  const group=groupOf(n),gp=group&&group.vendor!=='stack'?peerOf(n):null;
  let bx=group?.vsf?Math.max(...group.members.map(nodeBy).filter(Boolean).map(vsfHalfWidth))+12:Math.max(44,nameW/2+10);
+ if(n.hds?.vendor==='NetApp'&&snLine(n))bx=Math.max(bx,tw(snLine(n),'11px '+F_MONO)/2+12);
  const minH=IF_PAD+IF_STEP*Math.min(total,3);
  const height=Number.isFinite(n.ifH)?Math.max(minH,n.ifH):null;
  const slots=height?Math.floor((height-IF_PAD)/IF_STEP):Infinity;
@@ -3156,7 +3158,7 @@ function nodeSVG(n,s,used){
  const hv=!previewDoc&&S.hover===n.id;
  let h=`<g class="node${s?' sel':''}${n.issue?' issue':''}${hv?' hov':''}" data-k="node" data-id="${n.id}" transform="translate(${n.x} ${n.y})">`;
  if(s)h+=`<rect class="selring" x="-35" y="-35" width="70" height="70" rx="15"/>`;else if(hv)h+=`<rect class="selring2" x="-35" y="-35" width="70" height="70" rx="15"/>`;
- if(n.type==='storage'&&n.hds)h+='<title>雙擊展開 HDS 儲存拓樸</title>';
+ if(n.type==='storage'&&n.hds)h+='<title>雙擊展開儲存拓樸</title>';
  h+=glyph(n.type);
  if(n.issue)h+=`<rect class="issue-ring" x="-31" y="-31" width="62" height="62" rx="13" stroke="${yellow?ISSUE_YELLOW:'var(--bad)'}"/>`;
  const named=S.showName!==false;
@@ -3209,7 +3211,7 @@ let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
  return `<div class="pi pg" data-type="${cur}" data-group="${g.k}" title="點一下展開${g.h}；直接拖曳可放置目前這種"><svg viewBox="-31 -31 62 62">${glyph(cur)}</svg><span>${g.h}</span><i class="caret" aria-hidden="true"></i></div>`}).join('');
- $('#pal').insertAdjacentHTML('beforeend',`<div class="pi pg" data-imp="menu" title="匯入設備 Config、LLDP／CDP、SAN Switch 或 HDS Storage"><svg viewBox="-31 -31 62 62">${IMP_ICON.cfg}</svg><span>匯入</span><i class="caret" aria-hidden="true"></i></div>`);
+ $('#pal').insertAdjacentHTML('beforeend',`<div class="pi pg" data-imp="menu" title="匯入設備 Config、LLDP／CDP、SAN Switch、HDS 或 NetApp Storage"><svg viewBox="-31 -31 62 62">${IMP_ICON.cfg}</svg><span>匯入</span><i class="caret" aria-hidden="true"></i></div>`);
  if(S.armed)$$('.pi').forEach(p=>p.classList.toggle('armed',p.dataset.type===S.armed&&!p.dataset.group||(p.dataset.group&&PALETTE.find(g=>g.k===p.dataset.group).ts.includes(S.armed))))}
 const IMP_ICON={cfg:`<rect x="-26" y="-26" width="52" height="52" rx="12" fill="none" stroke="#5b6b7f" stroke-width="3"/><g transform="translate(-14.4,-14.4) scale(1.2)" fill="none" stroke="#5b6b7f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-3-3 3 3 3-3"/></g>`,
  lldp:`<rect x="-26" y="-26" width="52" height="52" rx="12" fill="none" stroke="#5b6b7f" stroke-width="3"/><g transform="translate(-14.4,-14.4) scale(1.2)" fill="none" stroke="#5b6b7f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="7" height="5" rx="1"/><rect x="14.5" y="15.5" width="7" height="5" rx="1"/><rect x="14.5" y="3.5" width="7" height="5" rx="1"/><path d="M9.5 6h5M6 8.5v5.5a2 2 0 0 0 2 2h6.5"/></g>`};
@@ -3220,7 +3222,8 @@ function importButtons(details=false){
   ['cfg','匯入設備 Config','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS 設定檔',IMP_ICON.cfg],
   ['lldp','匯入 LLDP／CDP','讀取鄰居表，自動畫出實體連線',IMP_ICON.lldp],
   ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow、管理 IP 與機箱序號',glyph('sansw')],
-  ['hds','匯入 HDS Storage','Hitachi 報表（.tar、.tgz、.tar.gz）· FC 埠、LUN、儲存池與硬碟',glyph('storage')]
+  ['hds','匯入 HDS Storage','Hitachi 報表（.tar、.tgz、.tar.gz）· FC 埠、LUN、儲存池與硬碟',glyph('storage')],
+  ['netapp','匯入 NetApp E-Series','SANtricity（.7z 或 .txt）· FC 埠、主機、LUN 與非同步鏡像',glyph('storage')]
  ].map(([key,name,hint,icon])=>`<button class="${details?'btn':'pi'}" data-imp="${key}" value="${key}" title="${hint}">
   <svg aria-hidden="true" viewBox="-31 -31 62 62">${icon}</svg><span>${details?`<span class="drop-label"><span class="drop-name">${name}</span><span class="drop-badge">建議選擇</span></span><small class="hint">${hint}</small>`:name}</span></button>`).join('');
 }
@@ -3252,7 +3255,7 @@ function pickFromFly(t){const g=PALETTE.find(x=>x.ts.includes(t)&&x.fold);if(g){
 function openImport(kind,files=[]){
  if(live?.readonly)return;
  if(kind==='san')return openSanImport(files);
- if(kind==='hds')return openHdsImport(files);
+ if(kind==='hds'||kind==='netapp')return openHdsImport(files,kind==='netapp');
  if(kind==='lldp')openLldp();
  else if(kind==='cfg')openCfg();
  else return;
@@ -3274,7 +3277,7 @@ async function showSuggestion(files){
   try{
    const text=await f.slice(0,16384).text();
    if(!dropImport.open||dropImport.batch!==files)return;
-   kinds.add(/\.(?:tar(?:\.gz)?|tgz)$/i.test(f.name)||text.includes('CSV/DkcInfo.csv')?'hds':suggestKind(text));
+   kinds.add(/(?:\.7z|^(?:storage-array-profile|state-capture-data)\.txt)$/i.test(f.name)?'netapp':/\.(?:tar(?:\.gz)?|tgz)$/i.test(f.name)||text.includes('CSV/DkcInfo.csv')?'hds':suggestKind(text));
   }catch{return}
   if(kinds.size>1)break;
  }
@@ -4540,7 +4543,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.16';
+const APP_VER='1.3.17';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5019,6 +5022,7 @@ function linkPanel(l){
  ).join(''):'';
  const routeField=`<label class="f"><span>走線</span><select class="sel" data-f="route">${CABLE_ROUTES.map(([id,name])=>opt(id,name,l.route||'')).join('')}</select></label><div class="hint">設備在同一行或同一列時，選「弧線」可繞開中間的文字。</div>${resets?`<div class="acts">${resets}</div>`:''}`;
  const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
+ if(l.naMirror&&a?.hds?.vendor==='NetApp')return '<h2>非同步鏡像</h2><div class="card">'+esc(a.name)+' ↔ '+esc(b.name)+'<div>'+esc(l.naMirror)+'</div><div class="hint">邏輯關係，不占用實體埠。</div></div>'+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">檢視鏡像報表</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
  if(l.hdsAccess&&hdsValid(b?.hds))return hdsAccessPanel(l,a,b,routeField);
  const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
  const speeds=isFC?['','1G','2G','4G','8G','16G','32G','64G','128G']:['','100M','1G','2.5G','10G','25G','40G','100G'];
@@ -5529,8 +5533,10 @@ insp.addEventListener('click',e=>{
   case 'sanInfo':showSanInfo(o,b.value,b.dataset.port);break;
   case 'sanImport':openSanImport();break;
   case 'hdsImport':openHdsImport();break;
+  case 'naImport':openHdsImport([],true);break;
   case 'hdsInfo':showHdsInfo(o);break;
   case 'hdsHosts':openHdsHosts(o);break;
+  case 'naMirrorInfo':showHdsInfo(nodeBy(o.a));break;
   case 'hdsAccessInfo':showHdsInfo(nodeBy(o.b));break;
   case 'toggleInterfaces':{
    if(live?.readonly||S.mode!=='draw'||S.sel.size!==1||kindOf(o)!=='node')return;
@@ -6082,7 +6088,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.16" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.17" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -8727,6 +8733,7 @@ function sanEndpointLinks(sw,entries){
    const named=available.filter(n=>sameName(n)&&(n.type==='server'||defaultPort(n)));
    peer=matches.length===1?matches[0]:!matches.length&&named.length===1?named[0]:null;
    // A single array can own multiple FC links, including links to the same switch.
+   if(arrays.some(n=>n.hds.vendor==='NetApp'&&n.hds.ports.some(p=>p.wwn===e.wwn&&p.status!=='Up'))){skipped++;continue}
    const arraysForPort=arrays.filter(n=>n.ifs.some(sameWWN)&&n.hds.ports?.some(p=>p.wwn===e.wwn));
    const known=hostKeys.has(e.wwn)?D().nodes.filter(n=>compatible(n)&&n.ifs.some(sameWWN)):arraysForPort;
    if(known.length){
@@ -8988,7 +8995,11 @@ function parseHds(buffer){
   ip:ip2n(ip)==null?'':ip+(prefix==null?'':'/'+prefix),version:rows('microversion')[0]?.DKCMAIN||'',ports,hosts,luns,volumes,disks,cache};
 }
 function hdsValid(h){
- return h&&['ports','hosts','luns','volumes','disks','cache'].every(k=>Array.isArray(h[k])&&h[k].every(r=>r&&typeof r==='object'));
+ if(!h)return false;
+ const keys=['ports','hosts','luns','volumes','disks','cache'];
+ if(h.vendor==='NetApp')keys.push('mgmt','pools','logins','mirrors');
+ return keys.every(k=>Array.isArray(h[k])&&h[k].every(r=>r&&typeof r==='object'))&&
+  (h.vendor!=='NetApp'||h.mirrors.every(m=>Array.isArray(m.pairs)&&m.pairs.every(p=>p&&typeof p==='object')));
 }
 // Use the switch's observed F-Port WWPN, never an alias, Zone or host authorization.
 function hdsSwitchPorts(){
@@ -9057,13 +9068,15 @@ function hdsCombinedName(fresh){
  const vendor=fresh[0]?.vendor;
  return (vendor&&fresh.every(f=>f.vendor===vendor)?vendor+' ':'')+'SER（推定）';
 }
-function hdsDrawHosts(array,peers,{draw=true,combine=false,connect=false}={}){
+function hdsDrawHosts(array,peers,{draw=true,combine=false,connect=false,byAlias=false}={}){
  const old=D().links.filter(l=>l.b===array.id&&l.hdsAccess);
  const kept=new Set(),anchor=placed(array),side=anchor.sanLeft?1:-1;
  const fresh=peers.filter(t=>!t.blocked&&!t.n);
  const together=combine&&fresh.length>1;
  const occupied=D().nodes.map(n=>placed(n));
- let shared=null,index=0;
+ const groups=new Map(),groupKey=t=>together?'all':byAlias&&t.aliasGroup||t.wwn;
+ const total=new Set(fresh.map(groupKey)).size;
+ let index=0;
  const counts=new Map(),routed=new Set();
  for(const t of peers)if(t.n&&!t.blocked)counts.set(t.n.id,(counts.get(t.n.id)||0)+1);
  for(const t of peers){
@@ -9072,18 +9085,19 @@ function hdsDrawHosts(array,peers,{draw=true,combine=false,connect=false}={}){
   if(!draw&&(!prior||!t.n||prior.a!==t.n.id))continue;
   let {n,i}=t;
   if(!n){
-   n=shared;
+   const group=groupKey(t);
+   n=groups.get(group);
    if(!n){
     const x=anchor.x+side*372;
-    let y=anchor.y+(together?0:(index++-(fresh.length-1)/2)*168);
+    let y=anchor.y+(together?0:(index++-(total-1)/2)*(byAlias?250:168));
     while(occupied.some(o=>Math.abs(o.x-x)<320&&Math.abs(o.y-y)<142))y+=168;
-    const name=together?hdsCombinedName(fresh):t.name;
+    const name=together?hdsCombinedName(fresh):byAlias&&t.aliasName||t.name;
     n=addNode('server',x,y,{name,model:'srv'});
     n.ifs=[];n.sanLeft=side<0;
     occupied.push(n);
-    if(together){shared=n;counts.set(n.id,fresh.length)}
+    groups.set(group,n);counts.set(n.id,together?fresh.length:byAlias&&t.aliasCount||1);
    }
-   i={n:nextNumberedPort(n,'Fc'),wwn:t.wwn,ip:''};
+   i={n:byAlias&&t.aliasPort||nextNumberedPort(n,'Fc'),wwn:t.wwn,ip:''};
    n.ifs.push(i);
   }else if(t.promote){
    n.name=t.name;n.type='server';n.model='srv';n.tags=['Ser'];delete n.sanPlaceholder;
@@ -9094,7 +9108,8 @@ function hdsDrawHosts(array,peers,{draw=true,combine=false,connect=false}={}){
   const l=prior?.a===n.id?prior:addLink(n.id,array.id,'dash',{unassigned:true,noMirror:true});
   l.hdsAccess=t.wwn;
   const multi=counts.get(n.id)>1;
-  l.label=(multi?i.n+' · ':'')+'FC 授權 · '+t.ports.join(' / ');
+  l.label=(multi?i.n+' · ':'')+'FC 授權'+(t.ports[0]?' · '+t.ports.join(' / '):'');
+  if(array.hds.vendor==='NetApp'&&multi)l.label=i.n+' · FC 授權';
   if(!prior&&multi&&counts.get(n.id)===2)l.route=routed.has(n.id)?'arc2':'arc1';
   routed.add(n.id);
   kept.add(l);
@@ -9104,9 +9119,11 @@ function hdsDrawHosts(array,peers,{draw=true,combine=false,connect=false}={}){
 }
 function hdsPlan(h){
  const keys=new Set(h.ports.map(p=>p.wwn)),switches=hdsSwitchPorts();
- const matches=D().nodes.filter(n=>n.type==='storage'&&(n.hds?.sn===h.sn||n.sn===h.sn||n.ifs.some(i=>!i.wwnInferred&&keys.has(hdsWWN(i.wwn)))));
- const target=matches.find(n=>n.hds?.sn===h.sn||n.sn===h.sn)||matches.find(n=>!n.sanPlaceholder)||matches[0];
- const conflict=matches.some(n=>n.hds&&n.hds.sn!==h.sn||!n.hds&&n.sn&&n.sn!==h.sn);
+ const remote=h.arrayId&&D().nodes.filter(n=>n.type==='storage'&&(n.naRemote?.id===h.arrayId||n.hds?.arrayId===h.arrayId));
+ if(remote?.length>1)throw Error('多個鏡像對端符合陣列 ID，請先核對。');
+ const matches=D().nodes.filter(n=>n.type==='storage'&&(remote?.includes(n)||n.hds?.sn===h.sn||n.sn===h.sn||n.ifs.some(i=>!i.wwnInferred&&keys.has(hdsWWN(i.wwn)))));
+ const target=remote?.[0]||matches.find(n=>n.hds?.sn===h.sn||n.sn===h.sn)||matches.find(n=>!n.sanPlaceholder)||matches[0];
+ const conflict=matches.some(n=>n.hds&&(n.hds.sn!==h.sn||n.hds.vendor!==h.vendor)||!n.hds&&n.sn&&n.sn!==h.sn);
  if(conflict)throw Error('既有 Storage 的序號與報表不符，請核對序號與 WWPN。');
  // Only combine untouched single-port placeholders created by the SAN importer.
  const extras=matches.filter(n=>n!==target);
@@ -9138,15 +9155,17 @@ function hdsApply(h,plan,connect,hosts={}){
  showAddedDevices('storage');
  pushUndo();
  const pos=target||freeSpot(null,1,true);
- const n=target||addNode('storage',pos.x,pos.y,{name:'HDS '+h.model+' · '+h.sn});
+ const netapp=h.vendor==='NetApp',name=netapp?h.name:'HDS '+h.model+' · '+h.sn;
+ const n=target||addNode('storage',pos.x,pos.y,{name});
  if(!target)n.ifs=[];
  // Retire only untouched report-created ports. A cabled or edited interface remains on the drawing.
  if(n.hds){
   const used=usedIfs(n.id);
   n.ifs=n.ifs.filter(i=>!i.hdsPort||i.note||i.ip||i.n!=='FC '+i.hdsPort||used.has(i.n)||
-   !n.hds.ports.some(p=>p.id===i.hdsPort&&p.wwn===i.wwn)||h.ports.some(p=>p.wwn===i.wwn));
+   !n.hds.ports.some(p=>p.id===i.hdsPort&&p.wwn===i.wwn)||h.ports.some(p=>p.wwn===i.wwn&&!(hosts.hideDown&&p.status==='Down')));
  }
- if(n.sanPlaceholder===n.name)n.name='HDS '+h.model+' · '+h.sn;
+ if(n.sanPlaceholder===n.name)n.name=name;
+ if(netapp)naUpdateArray(n,h,hosts);
  if(!n.sn||n.sn===n.hds?.sn)n.sn=h.sn;
  if(!n.ver||n.ver===n.hds?.version)n.ver=h.version;
  let mgmt=n.ifs.find(i=>i.hdsMgmt||sanKey(i.n)==='mgmt'&&i.wwn==null);
@@ -9157,6 +9176,7 @@ function hdsApply(h,plan,connect,hosts={}){
  }
  for(const {p,owner,hit,connect:ready} of ports){
   let i=owner?.i;
+  if(hosts.hideDown&&p.status==='Down'&&(!owner||owner.n===n&&!n.ifs.includes(i)))continue;
   const name='FC '+p.id;
   if(owner&&owner.n!==n){
    // Transfer the existing cable with all annotations and its ID.
@@ -9176,6 +9196,7 @@ function hdsApply(h,plan,connect,hosts={}){
  delete n.sanPlaceholder;
  n.hds=h;
  hdsDrawHosts(n,plan.peers,{...hosts,connect});
+ if(netapp)naMirrors(n,h,hosts.mirror);
  S.sel=new Set([n.id]);changed();insp.scrollTop=0;fit();
  return n;
 }
@@ -9230,6 +9251,11 @@ function openHdsHosts(n){
 function hdsAccessPanel(l,host,array,routeField){
  const grants=array.hds?.hosts?.filter(t=>t.wwn===l.hdsAccess)||[];
  const rows=grants.map(t=>{
+  if(array.hds.vendor==='NetApp'){
+   const luns=array.hds.luns.filter(v=>v.group===t.group||v.group===t.cluster||v.group==='Default Host Cluster');
+   return '<div class="card"><b>'+esc(t.name||t.group)+'</b><div>Host · '+esc(t.group)+'</div><div>登入埠 · '+esc(t.port||'無紀錄')+'</div>'+
+    luns.map(v=>'<div>LUN '+esc(v.lun)+' → '+esc(v.id)+'</div>').join('')+'</div>';
+  }
   const port=array.hds.ports.find(p=>p.id===t.port);
   const luns=array.hds.luns.filter(v=>v.port===t.port&&v.group===t.group);
   return `<div class="card"><b>FC ${esc(t.port)} · ${esc(t.group)}</b><div class="san-id">${esc(port?.wwn||'')}</div>
@@ -9242,7 +9268,11 @@ function hdsAccessPanel(l,host,array,routeField){
 }
 function hdsSummary(n){
  const h=n.hds;
- if(!hdsValid(h))return '<div class="acts"><button class="btn sm" data-a="hdsImport">匯入 HDS Storage</button></div>';
+ if(hdsValid(h)&&h.vendor==='NetApp')return `<div class="card san-summary"><b>NetApp · ${esc(h.model)}</b>　${esc(h.date)}
+  <div>${h.ports.length} 個 FC 埠 · ${h.luns.length} 個 LUN · ${h.mirrors.length} 個鏡像群組</div>
+  <div class="acts"><button class="btn sm pri" data-a="hdsInfo">展開儲存拓樸</button>${S.mode==='draw'&&!live?.readonly?'<button class="btn sm" data-a="naImport">更新報表</button>':''}</div></div>`;
+ if(n.naRemote)return '<div class="card" style="overflow-wrap:anywhere">鏡像遠端 · '+esc(n.naRemote.id)+'</div><button class="btn sm" data-a="naImport">匯入 NetApp E-Series</button>';
+ if(!hdsValid(h))return '<div class="acts"><button class="btn sm" data-a="hdsImport">匯入 HDS Storage</button><button class="btn sm" data-a="naImport">匯入 NetApp E-Series</button></div>';
  return `<div class="card san-summary"><b>HDS · ${esc(h.model)}</b>　${esc(h.date)}
   <div>${h.ports.length} 個 FC 埠 · ${hdsVolumes(h).length} 個映射磁碟區 · ${h.disks.length} 顆硬碟</div>
   <div class="acts"><button class="btn sm pri" data-a="hdsInfo">展開儲存拓樸</button>${S.mode==='draw'&&!live?.readonly?'<button class="btn sm" data-a="hdsHosts">畫出 FC 對端</button><button class="btn sm" data-a="hdsImport">匯入報表</button>':''}</div></div>`;
@@ -9303,6 +9333,7 @@ function hdsFlow(n,v){
 function showHdsInfo(n){
  const h=n?.hds;
  if(!hdsValid(h))return;
+ if(h.vendor==='NetApp')return naInfo(h);
  const volumes=hdsVolumes(h);
  const detail=(name,cols,rows)=>`<details><summary>${name}（${rows.length}）</summary>${hdsTable(cols,rows)}</details>`;
  sanDialog.innerHTML=sanHeader('HDS 儲存拓樸')+`<div class="san-body hds-view">${hdsMeta(h)}
@@ -9321,11 +9352,373 @@ function showHdsInfo(n){
  render();
  if(!sanDialog.open)sanDialog.showModal();
 }
-function openHdsImport(files=[]){
+/* ---------- NetApp E-Series SANtricity support data ---------- */
+// SANtricity uses a plain 7z directory and one independent Deflate stream per file.
+// Reject other layouts instead of guessing offsets or expanding nested archives.
+function naCrc(bytes){
+ const table=Uint32Array.from({length:256},(_,v)=>{
+  for(let j=0;j<8;j++)v=(v>>>1)^((v&1)?0xedb88320:0);
+  return v;
+ });
+ let crc=-1;
+ for(const b of bytes)crc=table[(crc^b)&255]^(crc>>>8);
+ return (~crc)>>>0;
+}
+async function naArchive(file,signal){
+ const invalid=()=>{throw Error('7z 結構或校驗碼錯誤。請選原始 SANtricity 診斷包，或解壓後匯入 storage-array-profile.txt。')};
+ const unsupported=()=>{throw Error('僅支援 SANtricity 的非固態 Deflate／Copy 7z。請解壓後選 storage-array-profile.txt，可加選 state-capture-data.txt。')};
+ const bytes=async(start,size)=>new Uint8Array(await file.slice(start,start+size).arrayBuffer());
+ const head=await bytes(0,32),dv=new DataView(head.buffer);
+ if(head.length!==32||[55,122,188,175,39,28].some((v,i)=>head[i]!==v)||naCrc(head.subarray(12))!==dv.getUint32(8,true))invalid();
+ const end=32+Number(dv.getBigUint64(12,true)),len=Number(dv.getBigUint64(20,true));
+ if(end+len!==file.size||len>2*1024*1024)invalid();
+ const dir=await bytes(end,len),view=new DataView(dir.buffer);
+ if(naCrc(dir)!==dv.getUint32(28,true))invalid();
+ let at=0;
+ const byte=()=>at<dir.length?dir[at++]:invalid();
+ function num(){
+  const first=byte();
+  let v=0,mask=128;
+  for(let i=0;i<8;i++,mask>>=1){
+   if(!(first&mask))return v+(first&(mask-1))*256**i;
+   v+=byte()*256**i;
+  }
+  return v;
+ }
+ function expect(...values){for(const v of values)if(byte()!==v)unsupported()}
+ function checks(entries,key){
+  if(dir[at]!==10)return;
+  expect(10,1);
+  for(const e of entries){
+   if(at+4>dir.length)invalid();
+   e[key]=view.getUint32(at,true);at+=4;
+  }
+ }
+ expect(1,4,6);
+ let pos=32+num();
+ const count=num();
+ if(!count||count>4096)invalid();
+ expect(9);
+ const entries=Array.from({length:count},()=>{
+  const start=pos;pos+=num();
+  if(pos>end)invalid();
+  return {start,end:pos};
+ });
+ checks(entries,'packedCrc');
+ expect(0,7,11);
+ if(num()!==count)unsupported();
+ expect(0);
+ for(const e of entries){
+  expect(1);
+  const size=byte();
+  if(size===3){expect(4,1,8);e.deflate=true}
+  else if(size===1)expect(0);
+  else unsupported();
+ }
+ expect(12);
+ for(const e of entries)e.size=num();
+ checks(entries,'crc');
+ expect(0);
+ if(dir[at]===8)expect(8,0);
+ expect(0,5);
+ if(num()!==count)unsupported();
+ let names;
+ for(let id=byte();id;id=byte()){
+  const size=num(),next=at+size;
+  if(next>dir.length)invalid();
+  if(id===17){
+   expect(0);
+   names=new TextDecoder('utf-16le').decode(dir.subarray(at,next)).split('\0');
+   if(names.pop()!==''||names.length!==count)invalid();
+  }
+  at=next;
+ }
+ if(!names||names.some(n=>!n))invalid();
+ const result=new Map();
+ for(const [idx,e] of entries.entries()){
+  const name=names[idx].split(/[\\/]/).pop().toLowerCase();
+  if(!['storage-array-profile.txt','state-capture-data.txt'].includes(name))continue;
+  if(result.has(name)||e.size>naLimit(name))invalid();
+  signal?.throwIfAborted();
+  const packed=await bytes(e.start,e.end-e.start);
+  if(e.packedCrc!=null&&naCrc(packed)!==e.packedCrc)invalid();
+  let data=packed;
+  if(e.deflate){
+   let decoder;
+   try{decoder=new DecompressionStream('deflate-raw')}catch{unsupported()}
+   const reader=new Blob([packed]).stream().pipeThrough(decoder,{signal}).getReader();
+   data=new Uint8Array(e.size);
+   let offset=0;
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    if(offset+value.length>data.length){await reader.cancel();invalid()}
+    data.set(value,offset);offset+=value.length;
+   }
+   if(offset!==e.size)invalid();
+  }
+  if(data.length!==e.size||e.crc!=null&&naCrc(data)!==e.crc)invalid();
+  result.set(name,new TextDecoder().decode(data));
+ }
+ return result;
+}
+function naLimit(name){return (name==='state-capture-data.txt'?48:8)*1024*1024}
+async function readNetApp(files,signal){
+ const profile='storage-array-profile.txt',state='state-capture-data.txt';
+ let texts=new Map();
+ if(files.length===1&&/\.7z$/i.test(files[0].name)){
+  if(files[0].size>HDS_MAX_BYTES)throw Error('7z 超過 128 MB，請改匯入解壓後的文字報表。');
+  texts=await naArchive(files[0],signal);
+ }else{
+  for(const f of files){
+   const name=f.name.toLowerCase();
+   if(![profile,state].includes(name)||texts.has(name))throw Error('請選一份 .7z，或選 storage-array-profile.txt 及同一份診斷包的 state-capture-data.txt（選用）。');
+   if(f.size>naLimit(name))throw Error(name+' 超過大小限制。');
+   texts.set(name,await f.text());
+  }
+ }
+ signal?.throwIfAborted();
+ if(!texts.get(profile))throw Error('找不到 storage-array-profile.txt。');
+ return parseNetApp(texts.get(profile),texts.get(state));
+}
+
+function parseNetApp(raw,state=''){
+ const text=raw.replace(/\r/g,'').replace(/^[ \t]+|[ \t]+$/gm,'');
+ const title=text.match(/^PROFILE FOR STORAGE ARRAY: +([^\n]+?) +\(([^()\n]+)\)$/im);
+ const sn=text.match(/^Chassis Serial Number: +(\S+)/im)?.[1];
+ const arrayId=text.match(/^Storage array world-wide identifier \(ID\): +([\da-f]{32})$/im)?.[1].toUpperCase();
+ if(!title||!sn||!arrayId||/^(?:unknown|none|not)$/i.test(sn))throw Error('無法辨識 E-Series 報表、機箱序號或儲存陣列 ID。');
+ const date=title[2].match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+ const sections=new Map(),parts=text.split(/^([A-Z][A-Z /-]*?)---+$/m);
+ for(let i=1;i<parts.length;i+=2)if(!sections.has(parts[i]))sections.set(parts[i],parts[i+1]);
+ const section=k=>sections.get(k)||'';
+ const field=(s,k)=>s.match(new RegExp('^'+k+': +(.+)$','im'))?.[1]||'';
+ const model=section('SHELVES').match(/^Part number: +(E[F]?\d+\S*)/im)?.[1]||field(text,'Feature pack')||'E-Series';
+ const version=field(text,'Current SANtricity OS Software Version');
+ const mgmt=[],ports=[],hosts=[],luns=[],disks=[],pools=[],mirrors=[],logins=[];
+ for(const ctl of section('CONTROLLERS').split(/^Controller in Shelf .+?, Bay /m).slice(1)){
+  const side=ctl.split('\n',1)[0];
+  for(const block of ctl.split(/^(?=(?:Ethernet port|Host interface|Drive interface):)/m)){
+   if(block.startsWith('Ethernet port:')){
+    const ip=field(block,'IP address'),mask=mask2len(field(block,'Subnet mask'));
+    if(ip2n(ip)!==null&&ip!=='0.0.0.0')mgmt.push({id:side+field(block,'Ethernet port'),ip:ip+(mask==null?'':'/'+mask),mac:field(block,'MAC address'),gateway:field(block,'Gateway'),status:field(block,'Link status'),speed:field(block,'Port speed')});
+   }else if(/^Host interface: +Fibre/i.test(block)){
+    const port=field(block,'Port'),wwn=hdsWWN(field(block,'World-wide port identifier'));
+    if(!port||!wwn)throw Error('FC 埠或 WWPN 不完整。');
+    ports.push({id:side+'-'+port,wwn,status:field(block,'Link status'),speed:field(block,'Current data rate'),fcid:field(block,'NL-Port ID'),topology:field(block,'Topology')});
+   }
+  }
+ }
+ if(!ports.length||ports.length>256||['id','wwn'].some(k=>new Set(ports.map(p=>p[k])).size!==ports.length))throw Error('未找到 FC 埠，或有重複的埠號、WWPN。');
+ ports.sort((a,b)=>a.id.localeCompare(b.id));
+ // Only accept active logins in a table containing a local target WWPN.
+ const targets=new Map(ports.map(p=>[p.wwn,p]));
+ for(const table of state.split(/^[ \t]*\d+ Logins:[ \t]*\r?$/gm).slice(1)){
+  const rows=[];
+  for(const line of table.trimStart().split(/\r?\n/,260).slice(2)){
+   const f=line.trim().split(/\s+/);
+   if(!/^0x[\da-f]+$/i.test(f[0])||f.length<11)break;
+   if(f[10]==='Yes'&&hdsWWN(f[6]))rows.push({channel:f[1],wwn:hdsWWN(f[6]),fcid:f[7],role:f[9]});
+  }
+  const local=rows.filter(r=>targets.has(r.wwn)&&/^[AB]h$/.test(r.role));
+  for(const r of rows.filter(r=>/^(Host|Rmt[AB])$/.test(r.role))){
+   const own=local.filter(o=>o.channel===r.channel);
+   if(own.length===1)logins.push({port:targets.get(own[0].wwn).id,wwn:r.wwn,fcid:r.fcid,role:r.role});
+  }
+ }
+ const mapping=section('HOST-TO-VOLUME ASSIGNMENTS');
+ let group='',cluster='';
+ for(const line of mapping.split('\n')){
+  if(/^Host Cluster:/i.test(line))cluster=field(line,'Host Cluster');
+  if(line.startsWith('Host:'))group=field(line,'Host');
+  if(line.startsWith('Host port identifier:')){
+   const wwn=hdsWWN(field(line,'Host port identifier'));
+   if(hosts.length>=512)throw Error('主機 WWPN 超過 512 個。');
+   if(!wwn||!group||targets.has(wwn)||hosts.some(t=>t.wwn===wwn))throw Error('主機 WWPN 無效或重複。');
+   const paths=logins.filter(r=>r.role==='Host'&&r.wwn===wwn);
+   hosts.push({wwn,group,cluster,name:'',port:paths.map(p=>p.port).join(' / ')});
+  }
+  if(line.startsWith('Alias:')&&hosts.length)hosts.at(-1).name=field(line,'Alias');
+  const f=line.split(/ {2,}/);
+  if(f.length>=8&&/^\d+$/.test(f[1])&&f[7]!=='Access'){
+   luns.push({id:f[0],lun:f[1],owner:f[2],group:f[3].replace(/^Host (?:Cluster )?/i,''),status:f[4],size:f[6]});
+  }
+ }
+ for(const line of section('DRIVES').split('\n')){
+  const row=line.match(/^(\d+), +(\d+) +(.+?) {2,}([\d,.]+ [KMGT]B) {2,}(.+?) {2,}(\S+) {2,}.+? {2,}(\S+)/);
+  if(row)disks.push({slot:row[1]+'/'+row[2],status:row[3],size:row[4],type:row[5],model:row[7]});
+ }
+ for(const line of section('DISK POOLS').split('\n')){
+  const f=line.split(/ {2,}/);
+  if(f.length>=6&&/^[\d,.]+ [KMGT]B$/.test(f[2])&&f[3].includes('%'))pools.push({name:f[0],status:f[1],size:f[2],used:f[3],free:f[4]});
+ }
+ for(const m of section('MIRROR GROUPS').split(/^Asynchronous Mirror Group "/m).slice(1)){
+  const remote=field(m,'Remote storage array').toUpperCase();
+  if(!/^[0-9A-F]{32}$/.test(remote)||remote===arrayId)continue;
+  const pairs=[];
+  for(const line of m.split('Associated Mirrored Pairs:').pop().split('\n')){
+   const f=line.split(/ {2,}/);
+   if(f.length>=6&&/^[\d,.]+ [KMGT]B/.test(f[3]))pairs.push({primary:f[0],secondary:f[1],status:f[2]});
+  }
+  mirrors.push({name:m.split('"',1)[0],remote,role:field(m,'Role'),status:field(m,'Status'),interval:field(m,'Synchronization interval'),pairs});
+ }
+ if(logins.length>4096||mirrors.length>128)throw Error('報表項目過多，無法匯入。');
+ return {vendor:'NetApp',name:title[1],model,sn,arrayId,version,date:date?['20'+date[3].slice(-2),...date.slice(1,3).map(v=>v.padStart(2,'0'))].join('-'):'',
+  mgmt,ports,hosts,luns,disks,pools,mirrors,logins,volumes:[],cache:[]};
+}
+function naIssues(h){
+ return h.disks.filter(d=>d.status!=='Optimal').map(d=>d.slot+' '+d.status);
+}
+function naPlan(h){
+ const plan=hdsPlan(h);
+ plan.peers.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ if(plan.target?.hds&&plan.target.hds.arrayId!==h.arrayId)throw Error('既有儲存陣列 ID 不符，請核對設備。');
+ if(D().nodes.some(n=>!['storage','sansw'].includes(n.type)&&n.ifs.some(i=>h.ports.some(p=>p.wwn===hdsWWN(i.wwn)))))
+  throw Error('儲存端 WWPN 已用於其他設備，請先核對。');
+ for(const t of plan.ports)if(t.p.status!=='Up'&&t.connect){t.connect=false;t.status='未上線，略過'}
+ const groups=new Map();
+ for(const t of plan.peers){
+  const host=h.hosts.find(a=>a.wwn===t.wwn);
+  t.alias=host.name;
+  if(t.n&&!t.promote&&t.n.type!=='server')t.blocked='既有設備不是 Server';
+  if(t.n||t.blocked)continue;
+  const m=t.alias.match(/^(.+?)[_. -](?:port|fc|hba)[_ -]?(\d+)$/i);
+  if(!m)continue;
+  const key=JSON.stringify([host.group,m[1]]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push({t,name:m[1],port:'FC'+Number(m[2])});
+ }
+ for(const group of groups.values()){
+  if(group.length<2||new Set(group.map(r=>r.port)).size!==group.length)continue;
+  for(const {t,name,port} of group){t.aliasGroup=group[0].t.wwn;t.aliasCount=group.length;t.aliasName=name+'（推定）';t.aliasPort=port}
+ }
+ return plan;
+}
+function naUpdateArray(n,h,options){
+ const prior=n.hds;
+ if((n.naRemote&&n.name===n.naRemote.name)||n.name===prior?.name)n.name=h.name;
+ if(n.naRemote){
+  n.ifs=n.ifs.filter(i=>!i.naEmpty||i.wwn||i.ip||i.note||usedIfs(n.id).has(i.n));
+  delete n.naRemote;
+ }
+ for(const m of h.mgmt){
+  let i=n.ifs.find(i=>i.naMgmt===m.id);
+  if(!i){
+   const name='mgmt-'+m.id;
+   i={n:n.ifs.some(i=>sanKey(i.n)===sanKey(name))?nextNumberedPort(n,'mgmt'):name,ip:'',naMgmt:m.id};
+   n.ifs.push(i);
+  }
+  const old=prior?.mgmt?.find(v=>v.id===m.id);
+  if(!i.ip||i.ip===old?.ip)i.ip=m.ip;
+  if(!i.mac||i.mac===old?.mac)i.mac=m.mac;
+ }
+ const alerts=naIssues(h);
+ if(prior?.autoIssue&&n.issueText===prior.autoIssue&&n.issue){
+  n.issue=false;n.issueText='';
+ }
+ if(options.mark&&alerts.length&&!n.issue&&!n.issueText){
+  h.autoIssue='NetApp '+h.date+' · '+alerts.join('、');
+  n.issue=true;n.issueText=h.autoIssue;
+ }
+}
+function naMirrors(n,h,draw){
+ const old=D().links.filter(l=>l.naMirror&&l.a===n.id);
+ const kept=new Set(),anchor=placed(n);
+ for(const m of h.mirrors){
+  const prior=old.find(l=>l.naMirror===m.name&&l.naRemote===m.remote);
+  if(!draw&&!prior)continue;
+  const matches=D().nodes.filter(o=>o.type==='storage'&&(o.hds?.arrayId===m.remote||o.naRemote?.id===m.remote));
+  if(matches.length>1){if(prior)kept.add(prior);continue}
+  let remote=matches[0];
+  if(remote?.hds?.mirrors?.some(a=>a.remote===h.arrayId&&a.name===m.name)&&D().links.some(l=>l.a===remote.id&&l.b===n.id&&l.naMirror===m.name))continue;
+  if(!remote){
+   const name='遠端 Storage · '+m.remote.slice(-8);
+   const x=anchor.x+(anchor.sanLeft?-1:1)*180;
+   let y=anchor.y-340;
+   while(D().nodes.some(o=>Math.abs(placed(o).x-x)<320&&Math.abs(placed(o).y-y)<160))y-=180;
+   remote=addNode('storage',x,y,{name});
+   remote.naRemote={id:m.remote,name};
+   remote.ifs=[{n:'FC',wwn:'',ip:'',naEmpty:true}];
+  }
+  const l=prior?.b===remote.id?prior:addLink(n.id,remote.id,'dash',{unassigned:true,noMirror:true});
+  l.naMirror=m.name;l.naRemote=m.remote;l.media='fc';
+  l.label='非同步鏡像 · '+m.name+' · '+m.pairs.length+' 組';
+  kept.add(l);
+ }
+ for(const l of old)if(!kept.has(l))removeLink(l.id);
+}
+function naMeta(h){
+ const issues=naIssues(h);
+ return `<div class="hds-meta"><b>${esc(h.name)} · NetApp ${esc(h.model)}</b>　${esc(h.date)}
+  <div class="hint">S/N ${esc(h.sn)}　SANtricity ${esc(h.version)}　${esc(h.mgmt.map(m=>m.id+' '+m.ip).join(' · '))}</div>
+  <div>${h.ports.filter(p=>p.status==='Up').length} / ${h.ports.length} 埠上線 · ${h.hosts.length} 個主機 WWPN · ${h.luns.length} 個 LUN · ${h.logins.length} 筆登入 · ${h.mirrors.length} 個鏡像群組</div>
+  ${h.pools.map(p=>'<div>'+esc(p.name)+' 已用 '+esc(p.used)+' ／ '+esc(p.size)+'</div>').join('')}
+  ${issues.length?'<div class="hds-warn">報表當時的硬碟異常（'+issues.length+'） · '+esc(issues.join('、'))+'</div>':''}</div>`;
+}
+function naDetails(h){
+ const detail=(name,cols,rows,open=false)=>rows.length?`<details${open?' open':''}><summary>${name}（${rows.length}）</summary>${hdsTable(cols,rows)}</details>`:'';
+ return detail('LUN 映射',['磁碟區','LUN','控制器','授權對象','容量','狀態'],h.luns.map(l=>[l.id,l.lun,l.owner,l.group,l.size,l.status]),true)
+  +detail('管理介面',['埠','IP','MAC','閘道','狀態','速率'],h.mgmt.map(m=>[m.id,m.ip,m.mac,m.gateway,m.status,m.speed]))
+  +detail('FC 埠',['埠','儲存端 WWPN','狀態','速率','FC ID','拓樸'],h.ports.map(p=>[p.id,p.wwn,p.status,p.speed,p.fcid,p.topology]))
+  +detail('主機授權',['Host','Alias','主機端 WWPN','登入埠'],h.hosts.map(t=>[t.group,t.name,t.wwn,t.port]))
+  +detail('FC 登入快照',['本機埠','角色','遠端 WWPN','遠端 FC ID'],h.logins.map(t=>[t.port,t.role,t.wwn,t.fcid]))
+  +detail('非同步鏡像',['群組','本機角色','間隔','狀態','主端 → 副端','遠端陣列 ID'],h.mirrors.map(m=>[m.name,m.role,m.interval,m.status,m.pairs.map(p=>p.primary+' → '+p.secondary+' ('+p.status+')').join('、'),m.remote]),true)
+  +detail('儲存池',['名稱','狀態','可用總量','已用','剩餘'],h.pools.map(p=>[p.name,p.status,p.size,p.used,p.free]))
+  +detail('硬碟',['櫃／槽','狀態','容量','類型','型號'],h.disks.map(d=>[d.slot,d.status,d.size,d.type,d.model]));
+}
+function naInfo(h){
+ sanDialog.innerHTML=sanHeader('NetApp E-Series 儲存拓樸')+`<div class="san-body hds-view">${naMeta(h)}
+ <div class="hint">陣列 ID · ${esc(h.arrayId)}<br>虛線表示邏輯關係。登入紀錄只反映收集當時的路徑，實體接線請核對 SAN Switch。</div>
+ ${naDetails(h)}</div><footer><button class="btn" data-san-close>關閉</button></footer>`;
+ if(!sanDialog.open)sanDialog.showModal();
+}
+function naPreview(h,preview,go){
+ go.disabled=true;
+ const plan=naPlan(h),{target,extras,peers,ports}=plan;
+ const choice=(id,label,checked=true)=>`<label class="chk"><input type="checkbox" id="${id}"${checked?' checked':''}>${label}</label>`;
+ const candidates=peers.filter(t=>t.aliasGroup);
+ preview.innerHTML=naMeta(h)+`<b>${target?'更新 '+esc(target.name):'新增 Storage'}</b>
+ ${target?.hds?.date>h.date?'<div class="hds-warn">這份報表較舊，將取代原快照。</div>':''}
+ ${extras.length?'<div class="hds-warn">將合併 SAN 對端並保留接線 · '+esc(extras.map(n=>n.name).join('、'))+'</div>':''}
+ <div class="hds-hosts">
+ ${peers.length?choice('naHosts','畫出主機對端與 FC 授權虛線'):''}
+ ${candidates.length?choice('naAlias','依 Alias 將 '+candidates.length+' 個新 WWPN 分成 '+new Set(candidates.map(t=>t.aliasGroup)).size+' 台推定主機（請核對清冊）'):''}
+ ${h.mirrors.length?choice('naMirror','依陣列 ID 畫出遠端非同步鏡像虛線'):''}
+ ${naIssues(h).length?choice('naMark','在圖面標記報表當時的硬碟異常'):''}
+ ${ports.some(t=>t.p.status==='Down')?choice('naHide','隱藏未接線的 Down 埠（仍可在報表查看）',false):''}
+ ${[...ports,...peers].some(t=>t.connect&&!t.blocked)?choice('naConnect','連接 WWPN 唯一符合的空閒上線 F-Port'):''}
+ <div class="hint">虛線不占用實體埠。保留既有接線及手動修改的管理 IP。取消繪製只會略過新增，已存在的有效關係仍會保留。</div></div>
+ <div id="naHostRows"></div>
+ <details><summary>FC 埠與 SAN 配對（${ports.filter(t=>t.connect).length} 個可接線）</summary>
+ ${hdsTable(['FC 埠','WWPN','狀態','速率','SAN Switch','配對結果'],ports.map(t=>[t.p.id,t.p.wwn,t.p.status,t.p.speed,t.hit?t.hit.sw.name+' · '+t.hit.port.n:'',t.status]))}</details>
+ ${naDetails(h)}`;
+ function review(){
+  const draw=$('#naHosts')?.checked,alias=$('#naAlias');
+  if(alias)alias.disabled=!draw;
+  $('#naHostRows').innerHTML=peers.length?hdsTable(['Alias','圖面對端','主機 WWPN','登入埠','SAN 配對'],peers.map(t=>[t.alias,t.blocked?'略過 · '+t.blocked:!draw?'不新增':alias?.checked&&t.aliasName||t.name,t.wwn,t.ports.join(' / '),t.hit?t.hit.sw.name+' · '+t.hit.port.n:''])):'';
+ }
+ for(const input of preview.querySelectorAll('input'))input.onchange=review;
+ review();
+ const before=JSON.stringify(D()),doc=D();
+ go.disabled=false;
+ go.onclick=()=>{
+  if(live?.readonly||S.mode!=='draw')return;
+  if(doc!==D()||before!==JSON.stringify(D())){
+   try{naPreview(h,preview,go);toast('圖面已變更，請重新核對')}catch(e){preview.textContent=e.message}
+   return;
+  }
+  go.disabled=true;
+  const n=hdsApply(h,plan,$('#naConnect')?.checked,{draw:!!$('#naHosts')?.checked,byAlias:!!$('#naAlias')?.checked,
+   mirror:!!$('#naMirror')?.checked,mark:!!$('#naMark')?.checked,hideDown:!!$('#naHide')?.checked});
+  showHdsInfo(n);
+ };
+}
+
+function openHdsImport(files=[],netapp=false){
  if(live?.readonly)return;
- sanDialog.innerHTML=sanHeader('匯入 HDS Storage')+`<div class="san-body hds-view">
- <div class="hint">選擇一份 Hitachi CreateConfigurationReport（.tar、.tgz 或 .tar.gz）。可直接匯入壓縮檔，解壓前後均以 128 MB 為限。確認預覽後才會更新圖面。</div>
- <div class="acts"><button class="btn" id="hdsPick">選擇 HDS 報表</button><input type="file" id="hdsFile" accept=".tar,.tgz,.tar.gz" hidden></div>
+ sanDialog.innerHTML=sanHeader(netapp?'匯入 NetApp E-Series':'匯入 HDS Storage')+`<div class="san-body hds-view">
+ <div class="hint">${netapp?'選擇 SANtricity 支援包（.7z，最多 128 MB），或 storage-array-profile.txt，可加選同一份的 state-capture-data.txt。僅在本機讀取報表。':'選擇一份 Hitachi CreateConfigurationReport（.tar、.tgz 或 .tar.gz）。可直接匯入壓縮檔，解壓前後均以 128 MB 為限。確認預覽後才會更新圖面。'}</div>
+ <div class="acts"><button class="btn" id="hdsPick">${netapp?'選擇 NetApp 報表':'選擇 HDS 報表'}</button><input type="file" id="hdsFile" ${netapp?'multiple accept=".7z,.txt"':'accept=".tar,.tgz,.tar.gz"'} hidden></div>
  <div id="hdsPreview" role="status"></div></div>
  <footer><span class="hint">匯入後雙擊 Storage 查看拓樸</span><button class="btn" data-san-close>取消</button><button class="btn pri" id="hdsGo" disabled>匯入到圖面</button></footer>`;
  const input=$('#hdsFile'),preview=$('#hdsPreview'),go=$('#hdsGo');
@@ -9378,6 +9771,11 @@ function openHdsImport(files=[]){
   const current=()=>!signal.aborted&&input.isConnected&&sanDialog.open;
   go.disabled=true;go.onclick=null;preview.textContent='正在讀取報表…';
   try{
+   if(netapp){
+    const h=await readNetApp(list,signal);
+    if(current())naPreview(h,preview,go);
+    return;
+   }
    if(list.length!==1)throw Error('一次請選擇一份 HDS 報表。');
    const h=await readHdsReport(list[0],signal);
    if(current())show(h);

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
+import {gzipSync,deflateRawSync,crc32} from 'node:zlib';
 import {capture,validate} from './live/changes.mjs';
 
 // Exercise the same inline importer used by the offline HTML, without a browser.
@@ -45,7 +45,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        applyFCMove,canMoveFC,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -1653,4 +1653,118 @@ test('do not join unrelated fabrics by configuration name or accept unrelated lo
   assert.equal(msgs.length,2);
   assert.equal(switches[2].cfg,undefined);
   assert.equal(parseSanLog('show running-config\nhostname fake').switches.length,0);
+});
+
+// Synthetic E-Series report and SANtricity-style 7z, without customer identifiers.
+const naText=`PROFILE FOR STORAGE ARRAY: ARRAY-TEST (1/2/26, 1:10:00 AM UTC)
+STORAGE ARRAY------------------------------
+ Storage array world-wide identifier (ID):  60000000000000000000000000000001
+ Chassis Serial Number:  TEST123
+ Feature pack:  E2800
+ Current SANtricity OS Software Version:  11.70
+DISK POOLS------------------------------
+ Data  Optimal  8 TB  4 TB (50%)  4 TB  1 TB
+MIRROR GROUPS------------------------------
+ Asynchronous Mirror Group "Sync"
+ Status:  Optimal
+ Role:  Primary
+ Remote storage array:  60000000000000000000000000000002
+ Synchronization interval:  15 minutes
+ Associated Mirrored Pairs:
+ DataA  DataB  Optimal  1 GB  1 GB  Optimal
+HOST-TO-VOLUME ASSIGNMENTS-------------------
+ Access Volume  7  A,B  Default Host Cluster  Optimal  NA  Access
+ DataA  1  A  Host TestHost  Optimal  Yes  128 GB  Standard
+ Host:  TestHost
+ Host port identifier:  21:00:00:00:00:00:00:01
+ Alias:  SRV01_port0
+ Host port identifier:  21:00:00:00:00:00:00:02
+ Alias:  SRV01_port1
+CONTROLLERS------------------------------
+ Controller in Shelf 1, Bay A
+ Ethernet port:  1
+ IP address:  192.0.2.6
+ Subnet mask:  255.255.255.0
+ Host interface:  Fibre
+ Port:  0a
+ Link status:  Up
+ World-wide port identifier:  50:00:00:00:00:00:00:01
+ Controller in Shelf 1, Bay B
+ Host interface:  Fibre
+ Port:  0b
+ Link status:  Down
+ World-wide port identifier:  50:00:00:00:00:00:00:02
+DRIVES------------------------------
+ 1,  7  Failed  800 GB  Solid State Disk  SAS  12 Gbps  Test
+SHELVES------------------------------
+ Part number:  E2824`;
+const naState=`sensitive unrelated content
+2 Logins:
+Address Ch SeqNum IdItn TdItn WWNN WWPN PortId HAdr Role Active
+-------
+0x1 04 1 2 3 2000000000000001 5000000000000001 0x010300 0x00 Ah Yes
+0x2 04 1 2 3 2000000000000002 2100000000000001 0x010500 0x00 Host Yes
+0x3 04 1 2 3 2000000000000003 2100000000000002 0x010600 0x00 Host No`;
+function naZip(){
+ const files=[['storage-array-profile.txt',naText],['state-capture-data.txt',naState],['logs.7z','ignore me']];
+ const data=files.map(([,s])=>deflateRawSync(s)),names=Buffer.from(files.map(([n])=>n+'\0').join(''),'utf16le');
+ const size=n=>n<128?[n]:[128+(n>>8),n&255];
+ const dir=Buffer.from([1,4,6,0,3,9,...data.flatMap(b=>size(b.length)),10,1,
+  ...data.flatMap(b=>{const v=Buffer.alloc(4);v.writeUInt32LE(crc32(b));return [...v]}),0,7,11,3,0,
+  ...files.flatMap(()=>[1,3,4,1,8]),12,...files.flatMap(([,s])=>size(s.length)),0,8,0,0,5,3,17,...size(names.length+1),0,...names,0,0]);
+ const head=Buffer.alloc(32);head.set([55,122,188,175,39,28,0,2]);
+ head.writeUInt32LE(Buffer.concat(data).length,12);head.writeUInt32LE(dir.length,20);
+ head.writeUInt32LE(crc32(dir),28);head.writeUInt32LE(crc32(head.subarray(12)),8);
+ return Buffer.concat([head,...data,dir]);
+}
+test('NetApp 只擷取指定檔案，校驗 7z、文字匯入與 FC 登入來源',async()=>{
+ const a=importer(),zip=naZip();
+ const read=()=>a.readNetApp([new File([zip],'test.7z')]);
+ const h=await read();
+ assert.deepEqual(h,await a.readNetApp([new File([naText],'storage-array-profile.txt'),new File([naState],'state-capture-data.txt')]));
+ assert.equal(h.mgmt[0].ip,'192.0.2.6/24');
+ assert.equal(h.date,'2026-01-02');
+ assert.equal(h.hosts[0].port,'A-0a');assert.equal(h.hosts[1].port,'');
+ assert.equal(h.luns[0].id,'DataA');assert.equal(h.luns.length,1);
+ assert.equal(h.pools[0].used,'4 TB (50%)');
+ assert.equal(h.mirrors[0].pairs[0].secondary,'DataB');
+ assert.doesNotMatch(JSON.stringify(h),/sensitive|ignore me/);
+ assert.equal(a.parseNetApp(naText,naState.replace('5000000000000001','5000000000000003')).logins.length,0);
+ zip[33]^=1;await assert.rejects(read,/校驗/);
+ zip[zip.length-1]^=1;await assert.rejects(read,/校驗/);
+ await assert.rejects(a.readNetApp([new File([naState],'state-capture-data.txt')]),/storage-array-profile/);
+ assert.throws(()=>a.parseNetApp(naText.replace('50:00:00:00:00:00:00:02','50:00:00:00:00:00:00:01')),/重複/);
+});
+test('NetApp 推定分組、鏡像、異常與重匯保留手動欄位及實體線',()=>{
+ for(const first of [true,false]){
+  const a=importer(),h=a.parseNetApp(naText,naState),sw=hdsSwitch(a);
+  if(first)a.load(sw);
+  const apply=(report,opts={})=>a.hdsApply(report,a.naPlan(report),true,{byAlias:true,mirror:true,mark:true,...opts});
+  const n=apply(h);
+  if(!first)a.load(sw,true);
+  assert.equal(a.D().nodes.length,4);
+  assert.equal(a.D().links.filter(l=>l.kind==='eth').length,1);
+  assert.equal(a.D().links.filter(l=>l.hdsAccess&&!l.ai&&!l.bi).length,2);
+  assert.equal(a.D().links.filter(l=>l.naMirror&&!l.ai&&!l.bi).length,1);
+  assert.equal(n.issue,true);
+  assert.equal(a.D().nodes.find(n=>n.type==='server').name,'SRV01（推定）');
+  const links=a.D().links.map(l=>l.id);
+  n.name='Custom';n.ifs[0].ip='192.0.2.9';n.issueText='manual';
+  const updated=apply(a.parseNetApp(naText.replace('Failed','Optimal')),{hideDown:true});
+  assert.equal(updated,n);assert.equal(n.name,'Custom');assert.equal(n.ifs[0].ip,'192.0.2.9');
+  assert.equal(n.issueText,'manual');assert.equal(n.ifs.length,2);
+  assert.deepEqual(a.D().links.map(l=>l.id),links);
+  assert.doesNotThrow(()=>validate(capture(a.D())));
+  const remote=a.D().nodes.find(n=>n.naRemote);
+  const other={...h,sn:'TEST456',name:'remote',arrayId:h.mirrors[0].remote,mirrors:[],hosts:[],ports:[{id:'A-0c',wwn:'50:00:00:00:00:00:00:03',status:'Up'}]};
+  assert.equal(apply(other),remote);assert.equal(remote.name,'remote');assert.equal(a.D().nodes.length,4);
+ }
+});
+test('NetApp 可個別畫出 WWPN 或只匯入設備，不從登入推定實體線',()=>{
+ const a=importer(),h=a.parseNetApp(naText,naState);
+ const n=a.hdsApply(h,a.naPlan(h),true,{draw:false});
+ assert.equal(a.D().nodes.length,1);assert.equal(n.issue,false);
+ a.hdsApply(h,a.naPlan(h),true,{draw:true});
+ assert.equal(a.D().nodes.length,3);assert.equal(a.D().links.length,2);
+ assert.ok(a.D().links.every(l=>l.hdsAccess&&l.kind==='dash'));
 });

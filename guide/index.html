@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.16｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.16 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.17｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.17 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.16</span></h1>
+      <h1>使用說明 <span>v1.3.17</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -226,7 +226,7 @@
       <p>選取 FC 實體線路，在側欄下方按「移動編輯」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
       <p>若要把 WWN 一起移走，請勾選「鎖定 A 端設備的 WWN」或「鎖定 B 端設備的 WWN」，也可同時勾選兩端。改接時只清空原介面的 WWN，保留埠名、Zone 和註記。新介面已有不同的 WWN 時，系統會列出新舊值，確認後才覆蓋。取消覆蓋會保留整條線的原設定。</p>
       <p>預設不勾選，原介面和新介面的 WWN 都會保留。原介面沒有 WWN 或有其他連線在使用時，該端無法勾選。</p>
-      <p>移動 HA 配對線路會解除配對，另一條線維持原接法。HDS 的 FC 授權虛線不提供移動功能。</p>
+      <p>移動 HA 配對線路會解除配對，另一條線維持原接法。HDS 與 NetApp 的 FC 授權虛線不提供移動功能。</p>
       <h3>SAN Switch 與 Storage 的介面</h3>
       <p>點選 SAN Switch，開啟「編輯模式」。按「＋增加介面」會新增 <code>eth0</code>、<code>eth1</code> 等 IP 介面，可填寫 <code>192.0.2.10/24</code>。按「＋增加 WWN」會沿用 FC 埠的編號方式，例如預設 24 埠型號會新增 <code>fc1/25</code>。匯入的 FCIP 位址仍標示為 FCIP。</p>
       <p>手動新增 Storage 時，介面從 <code>Fc0</code>、<code>Fc1</code> 開始編號。連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
@@ -631,7 +631,7 @@
       <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
       <p><b>拖曳 JSON 圖面。</b>在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。</p>
-      <p><b>拖曳設備檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」或「匯入 HDS Storage」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
+      <p><b>拖曳設備檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」、「匯入 HDS Storage」或「匯入 NetApp E-Series」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
       <p>工具辨識出檔案格式後，對應按鈕會標示「建議選擇」。你仍可改選其他匯入方式。若同時有設備設定檔和鄰居表，建議分兩批，先匯入設備 Config，再匯入 LLDP／CDP，讓連線自動對應到既有設備和介面。</p>
       <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
@@ -652,6 +652,13 @@
           <figcaption><b>圖 26</b> 展開設備列的「匯入」。新版另有「匯入 SAN Switch」。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
+      <h3 id="netapp-import">匯入 NetApp E-Series</h3>
+      <ol>
+        <li>在「繪圖」選「匯入」→「匯入 NetApp E-Series」，或拖入 SANtricity 支援包 <code>.7z</code>（原廠非固態 Deflate 或 Copy，最多 128 MB）。若無法直接解壓，可選取 <code>storage-array-profile.txt</code>（最多 8 MB），另加選同一包的 <code>state-capture-data.txt</code>（最多 48 MB）取得 FC 登入快照。</li>
+        <li>核對序號、管理位址、FC 埠與主機名稱。相同 Host 下的 <code>SRV01_port0</code> 和 <code>SRV01_port1</code> 預設會推定為同一台新主機。取消依 Alias 分組即可按 WWPN 分開建立。可隱藏未接線的 Down 埠、標記報表收集時的硬碟異常。</li>
+        <li>按「匯入到圖面」後，點粉紅虛線查看主機授權與 LUN。灰色鏡像虛線會連到以陣列 ID 識別的遠端設備。兩種虛線都不占用實體埠。只有 Brocade 上線 F-Port 的 WWPN 唯一符合且兩端空閒，才會新增實體接線。</li>
+        <li>雙擊 Storage 查看管理介面、登入紀錄、儲存池、鏡像配對及硬碟明細。在側欄按「更新報表」可重匯，Ctrl+Z 可復原整批操作。匯出或分享前請確認圖面中的位址、序號與儲存配置可供接收者查閱。</li>
+      </ol>
       <h3 id="hds-import">匯入 HDS Storage</h3>
       <ol>
         <li>選擇「匯入」→「匯入 HDS Storage」，或將一份 Hitachi <code>CreateConfigurationReport</code> 拖到畫布。支援 <code>.tar</code>、<code>.tgz</code> 和 <code>.tar.gz</code>。瀏覽器會在本機解壓縮，原檔與解壓後大小各以 128 MB 為限。</li>
@@ -817,7 +824,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.16 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.17 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
