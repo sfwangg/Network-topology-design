@@ -268,7 +268,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.14</title>
+<title>網路架構速繪 v1.3.15</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1016,6 +1016,13 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .rack-drag-bar b{flex:none}
 .rack-drag-bar button{flex:none}
 .rack-drag-bar .blocked{color:var(--bad)}
+.rack-motion{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;color:var(--mute)}
+.rack-motion select{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+@media(max-width:640px){
+ .rack-drag-bar{flex-wrap:wrap;gap:6px}
+ .rack-drag-bar span{order:1;flex-basis:100%}
+ .rack-motion{margin-left:auto}
+}
 .rack-slots.moving .rack-bay.empty:hover{box-shadow:none;cursor:default;background-color:#151f2c}
 .rack-slots.moving{position:relative;user-select:none;overflow-anchor:none}
 #rackView .rack-moving,.rack-preview{background:#fff1f2;color:#172438;cursor:grab;touch-action:none}
@@ -1025,8 +1032,14 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 @keyframes rackMarch{to{stroke-dashoffset:-14}}
 @keyframes rackBlink{0%,25%,100%{opacity:1}55%,70%{opacity:.3}}
 @media(prefers-reduced-motion:no-preference){
- #cv .issue-ring,.rack-march rect{animation:rackMarch .55s linear infinite}
- #cv .issue-icon,.rack-moving:after,.rack-preview:not(.blocked):after{animation:rackBlink 1.2s ease-in-out infinite}
+ #cv .issue-ring{animation:rackMarch .55s linear infinite}
+ #cv .issue-icon{animation:rackBlink 1.2s ease-in-out infinite}
+}
+#rackView .rack-march rect{animation:var(--rack-march,rackMarch) .55s linear infinite}
+#rackView .rack-moving:after,#rackView .rack-preview:not(.blocked):after{animation:var(--rack-blink,rackBlink) 1.2s ease-in-out infinite}
+#rackView[data-motion="off"]{--rack-march:none;--rack-blink:none}
+@media(prefers-reduced-motion:reduce){
+ #rackView:not([data-motion="on"]){--rack-march:none;--rack-blink:none}
 }
 .rack-moving :is(em,strong,.rack-vents,.rack-tags){display:none}
 #rackView .dragging .rack-moving{cursor:grabbing;opacity:.4}
@@ -1092,7 +1105,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.14</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.15</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1177,7 +1190,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.14" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.14" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.15" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3780,6 +3793,8 @@ function autoLayout(d=D()){
 
 /* ---------- rack view: derived from the current diagram only ---------- */
 const rackView=$('#rackView');
+const rackMotion=LS.get('nds:rackMotion');
+rackView.dataset.motion=['on','off'].includes(rackMotion)?rackMotion:'system';
 const rackText=v=>String(v??'').trim();
 const rackKey=n=>rackText(n.rackId)?JSON.stringify([rackText(n.location),rackText(n.rackId)]):'pending';
 const rackFaces={front:'正面',back:'背面',unknown:'未指定前後'};
@@ -4176,7 +4191,17 @@ function armRackDrag(n,face,source){
   b.setAttribute('aria-label',n.name+' 移動中，請上下拖拉設備');
  }
  grid.classList.add('moving');
- head.insertAdjacentHTML('afterbegin','<div class="rack-drag-bar"><b>移動中</b><span role="status"></span><button type="button" class="btn sm" data-stop-move>取消</button></div>');
+ head.insertAdjacentHTML('afterbegin',`<div class="rack-drag-bar"><b>移動中</b><span role="status"></span>
+  <label class="rack-motion">動畫<select aria-label="機櫃移動動畫">
+   <option value="system">跟隨系統</option><option value="on">開啟</option><option value="off">關閉</option>
+  </select></label>
+  <button type="button" class="btn sm" data-stop-move>取消</button></div>`);
+ const motion=$('.rack-motion select',head);
+ motion.value=rackView.dataset.motion;
+ motion.onchange=()=>{
+  rackView.dataset.motion=motion.value;
+  LS.set('nds:rackMotion',motion.value);
+ };
  const status=$('.rack-drag-bar span',head);
  status.textContent=n.name+' · '+n.rackUnit+'　請按住設備上下拖拉';
  const previews=rackDeviceFaces(n).map(f=>{
@@ -4449,6 +4474,7 @@ rackView.addEventListener('change',e=>{
  if(e.target.matches('.rack-picker')){S.rackKey=e.target.value;renderRacks();$('.rack-picker',rackView).focus()}
 });
 rackView.addEventListener('click',e=>{
+ if(e.target.closest('.rack-motion'))return;
  const b=e.target.closest('button');
  if(rackDrag&&(!b||b.hasAttribute('data-stop-move')||b.hasAttribute('data-rack-edit'))){cancelRackDrag();return}
  if(!b)return;
@@ -4506,7 +4532,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.14';
+const APP_VER='1.3.15';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -6048,7 +6074,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.14" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.15" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
