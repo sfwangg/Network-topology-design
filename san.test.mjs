@@ -29,7 +29,7 @@ function importer(){
     section('function bondVlan(', 'const bondPorts='),
     section('const bondPorts=', 'const bondText='),
     section('function linkInterfaceLabel(', 'function linkPanel('),
-    section('function hydrateBonds(', 'function removeLink('),
+    section('function setBondPorts(', 'function removeLink('),
     section('function clearPortPosition(', 'function flipLink('),
     section('function canMoveFC(', 'function openFCMove('),
     section('function normalize(d)', 'function saveTpl('),
@@ -45,7 +45,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        applyFCMove,canMoveFC,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -1767,4 +1767,155 @@ test('NetApp 可個別畫出 WWPN 或只匯入設備，不從登入推定實體�
  a.hdsApply(h,a.naPlan(h),true,{draw:true});
  assert.equal(a.D().nodes.length,3);assert.equal(a.D().links.length,2);
  assert.ok(a.D().links.every(l=>l.hdsAccess&&l.kind==='dash'));
+});
+
+// Constructed test data only. Four independent raw LZMA2 streams and a
+// compressed LZMA1 directory, following the AutoSupport archive layout.
+test('ONTAP 7z 讀取壓縮目錄並驗證 CRC，非報表項目不保留',async()=>{
+ const a=importer();
+ const bytes=Buffer.from('N3q8ryccAASCRpHHqgEAAAAAAAAjAAAAAAAAAKWJCzTgAL4Abl0AHhhKZ4G6wOfiFGx6nmGc7+WLh7cx62BpLcITCucx7uwtNuElfYgNR2zdVCAJRYkPdFdbnD9jajCqsWOXHRD/8eKqwXS6oj6eX1F5OVknpmbx/TDn9UJaiRxf4ow8sNeorYtwl2YBC/chpbs84gAA4ABlAExdAB4YSmeBusDn4hRsep5hnO/li4e3MetgcOXML4e/pgtd7kh4i/IZ5zR0Z6N6LqwzYcP4CdqsyVkO13woFNVNmevVnlQZyoPS+oAhGgAAAQAzTW9kZWwgTmFtZTogQUZGLUEtVGVzdApOZXRBcHAgUmVsZWFzZSA5LjE0LjE6IGJ1aWxkCgABAA9pZ25vcmUgdGhpcyBmaWxlAAAAgTMHrm3E9RmQY9hyKlus5xZvjJqYFWNkN1jjldUWuu8kfmPye/W3fTs+kyQDEIm5SRHdLedXpGBqgPXRQcFCFjIz6mlXZTgJF8CU0eXw5CULioj89QL+8QpRotf4ncwAOZyRsn9dGTLiCpyo5+u+F0MAZDWuM38VwPugILalFbLIpfdAJLtooEQho0DP//1lQAAXBoEWAQmAlAAHCwEAASMDAQEFXQAQAAAMgMAKAUG7Va4AAA==','base64');
+ const read=()=>a.readNetApp([new File([bytes],'sample.7z')]);
+ const h=await read();
+ await assert.rejects(a.otReadBatch(['one','two'].map(k=>new File([bytes],k+'.7z'))),/重複的節點/);
+ assert.equal(h.vendor,'ONTAP');assert.equal(h.model,'AFF-A-Test');assert.equal(h.ports[0].speed,'25000');
+ assert.doesNotMatch(JSON.stringify(h),/ignore this/);
+ bytes[41]^=1;await assert.rejects(read,/LZMA|校驗/);
+ await assert.rejects(a.readNetApp([new File([bytes.slice(0,50)],'test.7z')]),/校驗/);
+});
+
+function otFiles(self='one'){
+ const other=self==='one'?'two':'one';
+ const folder=[];
+ const add=(name,...rows)=>{
+  const body=rows.map(r=>'<asup:ROW>'+Object.entries(r).map(([k,v])=>'<'+k+'>'+v+'</'+k+'>').join('')+'</asup:ROW>').join('');
+  folder.push(new File(['<report node_uuid="'+self+'">'+body+'</report>'],name+'.xml'));
+ };
+ add('CLUSTER-INFO',...[self,other].map(node=>({node,'node-uuid':node,'is-self':node===self,'cluster-name':'lab','cluster-uuid':'labId',serialnumber:'serial-'+node})));
+ add('storage_failover',{node:self,partner_name:other,possible:true,enabled:true,interconnect_up:true});
+ add('network-ports',...['e0a','e0b','e0M','e1a'].map(port=>({node:self,port,link:port==='e1a'?'down':'up','speed-actual':25000,'remote-device-id':port==='e0M'?'other-name':other})));
+ add('network-interface',{curr_node:self,curr_port:'e0M',vif:'mgmt',role:'node-mgmt',address:self==='one'?'192.0.2.1':'192.0.2.2',bits_in_netmask:24});
+ add('device-discovery',...['e0a','e0b','e0M'].flatMap(port=>['lldp','cdp'].map(protocol=>({node:self,port,protocol,'discovered-device':other,interface:port}))));
+ add('network-routes',{route_destination:'0.0.0.0/0',route_gateway:'192.0.2.254',route_vserver:'lab'});
+ add('volume',{vs:'dst',vol:'data',aggr:'aggr1',size:'1073741824'});
+ add('aggr-info',{node:self,name:'aggr1',diskcount:5});
+ if(self==='one'){
+  add('clusterPeer-itable',{cluster_UUID:'remoteId',cluster:'remote',peer_addrs:'<asup:list><asup:li>198.51.100.1</asup:li></asup:list>',password:'skip-me'});
+  add('vserver-peer',{peer_state:'peered',local_vserver_name:'dst',peer_vserver_name:'src',peer_cluster_UUID:'remoteId'});
+  add('snapmirror',{source_path:'src:data',destination_path:'dst:data',schedule:'hourly',healthy:true});
+ }
+ return folder;
+}
+test('ONTAP 同一埠的 CDP/LLDP 合併，HA 補匯沿用節點，兩個圖層都保留複寫關係',async()=>{
+ const a=importer(),h=await a.readNetApp(otFiles());
+ assert.equal(h.neighbors.length,3);
+ assert.doesNotMatch(JSON.stringify(h),/skip-me/);
+ const apply=(report,hide=false)=>a.otApply(report,a.otPlan(report),{partner:true,connect:true,mirror:true,hide,routes:true});
+ const n=apply(h),peer=a.D().nodes.find(n=>n.otPeer);
+ assert.equal(n.routes.length,1);assert.equal(a.D().links.length,3);
+ assert.equal(a.D().links.filter(l=>l.otCluster&&l.speed==='25G'&&l.ipLink).length,2);
+ assert.ok(a.D().links.some(l=>l.kind==='dash'&&l.otMirror&&!l.ai&&!l.bi));
+ assert.equal(a.D().nodes.find(n=>n.otRemote).ifs[0].ip,'198.51.100.1');
+ const ids=a.D().links.map(l=>l.id);
+ n.ifs.find(i=>i.n==='e0M').ip='192.0.2.42/24';n.name='custom';
+ assert.equal(apply(h,true),n);
+ assert.equal(n.name,'custom');assert.equal(n.ifs.find(i=>i.n==='e0M').ip,'192.0.2.42/24');
+ assert.equal(n.ifs.length,3);assert.equal(n.routes.length,1);
+ assert.equal(apply(await a.readNetApp(otFiles('two'))),peer);
+ assert.equal(peer.otPeer,undefined);
+ assert.deepEqual(a.D().links.map(l=>l.id),ids);
+ assert.equal(a.D().nodes.length,3);
+ for(const layer of ['network','storage'])assert.equal(a.visibleTopology(a.D(),layer).links.length,3);
+ assert.doesNotThrow(()=>validate(capture(a.D())));
+});
+test('ONTAP 可只匯入本機，拒絕混合節點與重複報表',async()=>{
+ const a=importer(),files=otFiles(),h=await a.readNetApp(files);
+ a.otApply(h,a.otPlan(h),{});
+ assert.equal(a.D().nodes.length,1);assert.equal(a.D().links.length,0);
+ await assert.rejects(a.readNetApp([...files,files[0]]),/一個節點/);
+ files[2]=otFiles('two')[2];
+ await assert.rejects(a.readNetApp(files),/不同節點/);
+ assert.throws(()=>a.otPlan({...h,sn:'changed'}),/衝突/);
+});
+
+// Synthetic reports only. Pair by cluster and relationship IDs, independently of filenames.
+function otSource(){
+ const files=[];
+ function add(name,...rows){
+  const body=rows.map(r=>'<asup:ROW>'+Object.entries(r).map(([k,v])=>'<'+k+'>'+v+'</'+k+'>').join('')+'</asup:ROW>').join('');
+  files.push(new File(['<report node_uuid="prod">'+body+'</report>'],name+'.xml'));
+ }
+ add('CLUSTER-INFO',{node:'prod','node-uuid':'prod','is-self':true,'cluster-name':'remote','cluster-uuid':'remoteId',serialnumber:'prod1'});
+ add('network-ports',...['e0c','e0d','e0M','a0a'].map(port=>({node:'prod',port,link:'up','speed-actual':port==='e0M'?1000:10000,type:port==='a0a'?'if-group':'physical'})));
+ add('network-interface',{curr_node:'prod',curr_port:'a0a',vif:'data',address:'192.0.2.4',bits_in_netmask:24});
+ const list='<asup:list><asup:li>e0c</asup:li><asup:li>e0d</asup:li></asup:list>';
+ add('ifgrps',{node:'prod','ifgrp-name':'a0a',lacp:'multimode_lacp',ports:list,'up-ports':list});
+ add('device-discovery',...['e0c','e0d','e0M'].map((port,j)=>({node:'prod',port,protocol:'lldp',
+  'discovered-device':j===2?'mgmt':'core','chassis-id':j===2?'02:00:00:00:00:02':'02:00:00:00:00:01',
+  version:j===2?'Aruba Instant On 1830':'HPE 5710 switch',interface:j===2?'20':'Ten-GigabitEthernet'+(j+1)+'/0/1'})));
+ add('clusterPeer-itable',{cluster_UUID:'labId',cluster:'lab'});
+ add('vserver-peer',{peer_state:'peered',local_vserver_name:'src',peer_vserver_name:'dst',peer_cluster_UUID:'labId'});
+ add('volume',{vs:'src',vol:'data'});
+ add('snapmirror-destination',{source_path:'src:data',destination_path:'dst:data',relationship_id:'rel1',status:'Transferring'});
+ return files;
+}
+const otOptions={partner:true,connect:true,switches:true,mirror:true};
+test('ONTAP 批次預覽兩端配對、交換器與 LACP，取消不更動圖面，重匯保留手動編輯',async()=>{
+ const a=importer(),src=await a.readNetApp(otSource()),dst=await a.readNetApp(otFiles());
+ dst.mirrors[0].id='rel1';
+ const before=JSON.stringify(a.D());
+ const {doc,pairs}=a.otStage([src,dst],otOptions);
+ assert.equal(JSON.stringify(a.D()),before);
+ assert.equal(pairs.length,1);assert.equal(pairs[0].confirmed,true);assert.equal(pairs[0].schedule,'hourly');
+ assert.deepEqual(doc.nodes.filter(n=>n.otSwitch).map(n=>n.model),['hpe5710','aruba1830']);
+ const n=doc.nodes.find(n=>n.hds===src),bond=n.ifs.find(i=>i.n==='a0a');
+ assert.equal(bond.bondMode,'lacp');assert.equal(bond.ip,'192.0.2.4/24');assert.deepEqual(bond.members,['e0c','e0d']);
+ assert.deepEqual(doc.links.filter(l=>l.a===n.id&&l.kind==='eth').map(l=>l.bi),['Te1/0/1','Te2/0/1','20']);
+ assert.doesNotThrow(()=>validate(capture(doc)));
+ a.S.doc=doc;a.normalize(doc);
+ assert.deepEqual(bond.members,['e0c','e0d']);bond.members=['e0d'];
+ const second=a.otStage([dst,src],otOptions).doc;
+ assert.deepEqual(second.nodes.map(n=>n.id),doc.nodes.map(n=>n.id));
+ assert.deepEqual(second.links.map(l=>l.id),doc.links.map(l=>l.id));
+ assert.deepEqual(second.nodes.find(o=>o.id===n.id).ifs.find(i=>i.n==='a0a').members,['e0d']);
+});
+test('ONTAP 分次補匯兩種順序都沿用虛線，只移除未修改的遠端叢集',async()=>{
+ for(const reverse of [true,false]){
+  const a=importer(),src=await a.readNetApp(otSource()),dst=await a.readNetApp(otFiles());
+  const apply=h=>a.otApply(h,a.otPlan(h),otOptions);
+  const first=apply(reverse?dst:src),remote=a.D().nodes.find(n=>n.otRemote);
+  const id=a.D().links.find(l=>l.otMirror).id;
+  if(reverse)remote.note='keep';
+  const last=apply(reverse?src:dst),mirrors=a.D().links.filter(l=>l.otMirror);
+  assert.equal(mirrors.length,1);assert.equal(mirrors[0].id,id);
+  assert.equal(mirrors[0].a,(reverse?last:first).id);assert.equal(mirrors[0].b,(reverse?first:last).id);
+  assert.equal(a.D().nodes.includes(remote),reverse);
+ }
+});
+test('ONTAP 拒絕重複封存、混選與衝突，不把不同複寫關係或不明機箱自動接線',async()=>{
+ const a=importer(),src=await a.readNetApp(otSource()),dst=await a.readNetApp(otFiles());
+ dst.mirrors[0].id='rel2';src.neighbors.forEach(t=>t.mac='');
+ const {doc,pairs}=a.otStage([src,dst],otOptions);
+ assert.equal(pairs.some(p=>p.peer),false);
+ assert.equal(doc.nodes.some(n=>n.otSwitch),false);
+ assert.equal(doc.links.some(l=>l.otMirror&&doc.nodes.find(n=>n.id===l.b)?.hds),false);
+ assert.throws(()=>a.otStage([src,{...src,sn:'changed'}],otOptions),/衝突/);
+ assert.equal(a.D().nodes.length,0);
+ const file=new File([],'node.7z');
+ await assert.rejects(a.otReadBatch([file,...otFiles()]),/逐節點/);
+ await assert.rejects(a.otReadBatch(Array(17).fill(file)),/最多 16/);
+});
+
+test('ONTAP 目的端更新關係 ID 時解除原配對，兩端一致時再合併',async()=>{
+ const a=importer(),src=await a.readNetApp(otSource()),dst=await a.readNetApp(otFiles());
+ const stage=reports=>{const next=a.otStage(reports,otOptions);a.S.doc=next.doc;return next};
+ const first=stage([src,dst]);
+ assert.equal(first.pairs.length,1);assert.equal(first.pairs[0].confirmed,false);
+ const id=first.doc.links.find(l=>l.otMirror).id;
+ const changed=h=>({...h,mirrors:h.mirrors.map(m=>({...m,id:'rel2'}))});
+ const next=stage([changed(dst)]);
+ assert.equal(next.pairs[0].peer,undefined);
+ assert.ok(next.doc.nodes.some(n=>n.otRemote&&n.id===next.doc.links.find(l=>l.id===id).b));
+ const done=stage([changed(src)]);
+ assert.equal(done.pairs[0].confirmed,true);assert.equal(done.doc.nodes.some(n=>n.otRemote),false);
+ assert.deepEqual(done.doc.links.filter(l=>l.otMirror).map(l=>l.id),[id]);
 });

@@ -49,7 +49,7 @@ function canvas(){
   const events={},grid={},names={},opened=[],stage=new EventTarget(),dialog=new EventTarget();
   stage.classList={toggle(_,on){stage.ready=on},remove(){stage.ready=false}};
   dialog.showModal=()=>{dialog.open=true};
-  const suggestion={},choices=['cfg','lldp','san','hds','netapp'].map(kind=>({kind,classList:new Set()}));
+  const suggestion={},choices=['cfg','lldp','san','hds','netapp','ontap'].map(kind=>({kind,classList:new Set()}));
   for(const button of choices)button.classList.remove=button.classList.delete;
   const recommended=()=>choices.filter(b=>b.classList.has('recommended'));
   const elements={'#stage':stage,'#gridbg':grid,'#dropImport':dialog,'#dropChoices':{},'#dropSuggestion':suggestion,
@@ -63,7 +63,7 @@ function canvas(){
     'function loadCfgFiles(files){opened.push([kind,files])}',
     'function importJsonFile(file){opened.push(["json",file])}function toast(msg){opened.push(["toast",msg])}',
     'function openSanImport(files){opened.push(["san",files])}',
-    'function openHdsImport(files,netapp){opened.push([netapp?"netapp":"hds",files])}',
+    'function openHdsImport(files,netapp,ontap){opened.push([ontap?"ontap":netapp?"netapp":"hds",files])}',
     section('const cfgClean=', 'function parseNeighbors('),
     section('function openImport(', '/* ---------- pointer interaction')
   ].join('\n'))({addEventListener:(k,f)=>events[k]=f},new EventTarget(),select,S,live,opened);
@@ -338,4 +338,15 @@ test('storage failures leave last saved name and index intact, retry saves and a
   assert.equal(backups.length,1);
   assert.equal(backups[0].name,'before');
   assert.equal(JSON.parse(store.get('nds:index'))[0].name,'after');
+});
+
+test('FAS、AFF 診斷包與 ONTAP XML 拖放建議',async()=>{
+ const {send,close,opened,recommended}=canvas();
+ for(const names of [['FAS-Test.7z'],['aff_node.7Z'],['nvme_A150.7z'],['node01.7z','node02.7z'],['ifgrps.xml','snapmirror-destination.xml'],['SYSCONFIG-A.txt','CLUSTER-INFO.xml','network-ports.xml']]){
+  const files=names.map(n=>new File(['test'],n));
+  send('drop',files);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(recommended(),['ontap']);
+  close('ontap');assert.deepEqual(opened.pop(),['ontap',files]);
+ }
 });

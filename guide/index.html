@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.17｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.17 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.19｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.19 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.17</span></h1>
+      <h1>使用說明 <span>v1.3.19</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -122,7 +122,7 @@
     <section id="connect">
       <h2><span>02</span>新增設備與連線</h2>
       <h3 id="drawing-layers">分開查看網路與儲存接線</h3>
-      <p>在「繪圖」或「討論」畫布左上角選「全部」、「網路層」或「儲存層」。各按鈕會顯示篩選後的台數。網路層顯示 IP 介面及尚無介面的節點，儲存層顯示 WWN 介面。介面即使尚未填入位址，也會算在對應圖層。</p>
+      <p>在「繪圖」或「討論」畫布左上角選「全部」、「網路層」或「儲存層」。各按鈕會顯示篩選後的台數。網路層顯示 IP 介面及尚無介面的節點，儲存層顯示 WWN 介面，也會列出 ONTAP 節點、叢集互連與 SnapMirror。介面即使尚未填入位址，也會算在對應圖層。</p>
       <p>例如一台伺服器的 eth0 接網路交換器，FC0 接 SAN Switch。切換圖層，畫布就會改顯示對應的介面與線路。「全部」只會看到一台伺服器。兩層可分開拖曳、對齊、調整介面表與排版。名稱、序號和接線資料共用，刪除設備會從兩層一起移除。</p>
       <p>切換「繪圖」與「討論」會保留目前圖層。討論時架構維持鎖定。單層新增的討論點、標註筆跡與螢光筆會顯示在該層和「全部」。在「全部」附加到設備或連線的討論點會跟著對象顯示。清空討論標註只會移除當前可見的內容。</p>
       <p><b>在繪圖模式快速定位同一台設備</b>　在共用設備上按右鍵，選「定位到網路層」或「定位到儲存層」。在單一圖層只會看到另一層的按鈕。切換後，畫布會將這台設備置中並選取，保留兩層原有位置。若設備被「只顯示已連線設備」隱藏或收合在群組中，會暫時顯示，取消選取後恢復。</p>
@@ -631,7 +631,7 @@
       <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
       <p><b>拖曳 JSON 圖面。</b>在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。</p>
-      <p><b>拖曳設備檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」、「匯入 HDS Storage」或「匯入 NetApp E-Series」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
+      <p><b>拖曳設備檔案匯入。</b>在「繪圖」模式，把一個或多個同類型檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」、「匯入 HDS Storage」、「匯入 NetApp E-Series」或「匯入 NetApp ONTAP」。工具會將整批檔案帶到所選的預覽畫面。核對後再按「匯入到圖面」或「畫上連線」。在選單按「取消」或 Esc 即可保留原圖。</p>
       <p>工具辨識出檔案格式後，對應按鈕會標示「建議選擇」。你仍可改選其他匯入方式。若同時有設備設定檔和鄰居表，建議分兩批，先匯入設備 Config，再匯入 LLDP／CDP，讓連線自動對應到既有設備和介面。</p>
       <p>使用 Cisco 設備的讀者，可直接跳到<a href="#cisco">Cisco IOS 與 CDP 雙線聚合練習</a>。</p>
       <div class="downloads">
@@ -652,6 +652,15 @@
           <figcaption><b>圖 26</b> 展開設備列的「匯入」。新版另有「匯入 SAN Switch」。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
+      <h3 id="ontap-import">匯入 NetApp ONTAP（FAS／AFF）</h3>
+      <ol>
+        <li>在「繪圖」選「匯入」→「匯入 NetApp ONTAP」，或一起拖入來源端與備援端的 AutoSupport <code>.7z</code>。每批最多 16 份，每個節點限一份，每份最多 128 MB。如果壓縮格式不支援，請解壓後同時選取同一份報表的 XML 與 <code>SYSCONFIG-A.txt</code>，至少包含 <code>CLUSTER-INFO.xml</code> 及 <code>network-ports.xml</code>。每份最多 8 MB，讀取合計最多 64 MB。</li>
+        <li>核對 HA 夥伴、網路埠及鄰居。CDP 與 LLDP 指向同一對端時會合併。可以略過夥伴、隱藏未使用的 Down 埠，或加入 IPv4 路由。對端不一致或埠已占用時會保留原接線。</li>
+        <li>有 <code>ifgrps.xml</code> 時，核對 LACP 群組及成員埠，例如 a0a 的 e0c 與 e0d。LLDP 提供機型與機箱識別碼時，可勾選新增 HPE 5710 或 Aruba Instant On 1830。</li>
+        <li>在 SnapMirror 預覽核對來源、目的地和排程。兩端叢集、磁碟區路徑及關係 ID 吻合時會顯示「雙端 ID 相符」。只有單端報表時，可稍後補匯另一端，配對成功後虛線會改連實際節點。</li>
+        <li>按「匯入到圖面」後雙擊 Storage。ONTAP、E-Series 與 HDS 共用磁碟區選單、藍色磁碟區橫列及下方明細。選取 ONTAP 複寫磁碟區可查看來源、目的地、跨叢集 LIF 和 Aggregate。虛線代表複寫關係，無法單憑 LIF 確認實體路徑。</li>
+        <li>另匯入 HA 夥伴報表可補齊節點資料。重匯前請核對收集日期，選取部分 XML 會讓快照缺少未選取的明細。可用 Ctrl+Z 復原整批變更。原始檔只在本機讀取，分享圖面前請確認位址和儲存配置的公開範圍。</li>
+      </ol>
       <h3 id="netapp-import">匯入 NetApp E-Series</h3>
       <ol>
         <li>在「繪圖」選「匯入」→「匯入 NetApp E-Series」，或拖入 SANtricity 支援包 <code>.7z</code>（原廠非固態 Deflate 或 Copy，最多 128 MB）。若無法直接解壓，可選取 <code>storage-array-profile.txt</code>（最多 8 MB），另加選同一包的 <code>state-capture-data.txt</code>（最多 48 MB）取得 FC 登入快照。</li>
@@ -824,7 +833,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.17 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.19 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

@@ -1,5 +1,15 @@
 # 變更記錄
 
+## v1.3.19（2026-12-17）
+
+- 支援多份 NetApp ONTAP AutoSupport 批次預覽與匯入。AFF、FAS 可一起或分次匯入，配對 SnapMirror 來源端與目的端，保留雙端狀態與排程。
+- 依介面群組建立 LACP 並保留實體接線。依 LLDP 的機型與機箱識別碼新增 HPE 5710 與 Aruba Instant On 1830，略過有衝突的鄰居埠。
+
+## v1.3.18（2026-12-17）
+
+- 新增 NetApp ONTAP AutoSupport 匯入，可讀取 FAS／AFF 節點、HA 夥伴、網路埠、LIF、LLDP／CDP 鄰居、路由與 SnapMirror。
+- HDS、NetApp E-Series 和 ONTAP 共用儲存拓樸檢視與側欄。依磁碟區查看主機路徑、儲存池或 Aggregate，並可展開報表明細。
+
 ## v1.3.17（2026-12-17）
 
 - 新增 NetApp E-Series 匯入。可拖放 SANtricity 支援包或文字報表，在本機預覽管理介面、FC 埠、主機、LUN、儲存池和硬碟狀態。
