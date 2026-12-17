@@ -98,3 +98,51 @@ test('小地圖在負座標及各種縮放比例下能將選取位置移至畫�
     }
   }
 });
+
+function rackDropFixture(){
+  const section=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+  return Function([
+    section('const esc=', 'let _u='),
+    section('const rackText=', 'function rackRows('),
+    section('const visibleRackFaces=', 'function rackTags('),
+    section('const rackUnitLabel=', 'function rackHistory('),
+    section('function confirmRackDrop(', "rackView.addEventListener('pointerup'"),
+    `const device={id:'a',name:'FW <A>',location:'台中',rackId:'B01',rackUnit:'U32–U33',rackSide:'前+後'};
+     const doc={nodes:[device]},D=()=>doc,S={mode:'rack',rackKey:rackKey(device)},live=null;
+     const buttons={},$=key=>buttons[key]??={},history=[];
+     const modal={close(){this.open=false}},aux=modal;
+     const showAux=(title,body)=>Object.assign(modal,{body,open:true});
+     const toast=()=>{},changed=()=>{},cancelRackDrag=()=>{},refreshRackEdit=fn=>fn();
+     const pushUndo=()=>history.push(device.rackUnit);
+     return {device,doc,history,modal,
+       drop(){confirmRackDrop({n:device,span:rackSpan(device.rackUnit),face:'front'},rackMoveOptions(device).find(o=>o.lo===35))},
+       cancel(){buttons['#rackMoveCancel'].onclick()},
+       confirm(){buttons['#rackMoveConfirm'].onclick()}
+     }`
+  ].join('\n'))();
+}
+test('機櫃拖放顯示原始與目標 U 範圍，確認才寫入一次復原紀錄',()=>{
+  const f=rackDropFixture();
+  f.drop();
+  assert.match(f.modal.body,/FW &lt;A&gt;[\s\S]*台中 · B01 · 前\+後[\s\S]*U32–U33[\s\S]*U35–U36/);
+  assert.equal(f.device.rackUnit,'U32–U33');
+  f.cancel();
+  assert.equal(f.modal.open,false);
+  assert.deepEqual(f.history,[]);
+  f.drop();f.confirm();
+  assert.equal(f.device.rackUnit,'U35–U36');
+  assert.deepEqual(f.history,['U32–U33']);
+});
+test('確認機櫃移動時重新檢查背面占用和原始層位',()=>{
+  const f=rackDropFixture();
+  f.drop();
+  f.doc.nodes.push({...f.device,id:'b',rackUnit:'U36',rackSide:'後'});
+  f.confirm();
+  assert.equal(f.device.rackUnit,'U32–U33');
+  f.doc.nodes.pop();
+  f.drop();
+  f.device.rackUnit='U27–U28';
+  f.confirm();
+  assert.equal(f.device.rackUnit,'U27–U28');
+  assert.deepEqual(f.history,[]);
+});

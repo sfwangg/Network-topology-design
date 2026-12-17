@@ -268,7 +268,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.12</title>
+<title>網路架構速繪 v1.3.13</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -824,7 +824,18 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 @media (max-width:640px){.pg .caret{right:50%;top:2px;transform:translateX(50%);border-left-color:transparent;border-bottom-color:var(--mute)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}#pal{grid-row:3;grid-column:1;width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 12px}#pal .ph{display:none}.pi{min-width:64px;touch-action:pan-x}.pi svg{width:34px;height:34px}#stage{grid-column:1;grid-row:2}#cmd{grid-row:4}#insp{top:auto;height:58%;bottom:var(--both,120px);width:100%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0}.brand{display:none}#cmd .btn.help{display:none}}
 /* Rack browser */
 #app.rack{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-#app.rack :is(#editTools,#penModeB,#viewB,#layoutB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
+#editTools span{display:none}
+@media (min-width:800px){#app.rack #editTools span{display:inline}}
+.rack-confirm{overflow-wrap:anywhere;margin-top:12px}
+.rack-confirm .hint{margin-top:4px}
+.rack-transfer{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center;margin:18px 0;color:var(--mute);font-size:13px}
+.rack-transfer>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 4px}
+.rack-transfer b{display:block;margin-top:6px;font-size:clamp(15px,4.3vw,22px);color:var(--ink)}
+.rack-transfer>span{font-size:22px}
+.rack-transfer>div:last-child{border-color:var(--accent)}
+.rack-transfer>div:last-child b{color:var(--accent)}
+.rack-confirm .acts{justify-content:flex-end}
+#app.rack :is(#penModeB,#viewB,#layoutB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
 #app.rack #stage.measuring{display:block;position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app.rack #top .sp{display:block}
 /* Keep a single row of touch targets for the active mode and its history. */
@@ -850,7 +861,9 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
  #app:not(.rack) #topActions :is(#filterB,#viewB){order:-1}
  #app:not(.rack) #topActions .tb{justify-content:flex-start;padding-inline:12px;gap:10px;min-height:46px;border-color:transparent}
  #app:not(.rack) #topActions .tb:not([aria-pressed=true]):hover{background:var(--hover);color:var(--ink)}
- #app.rack #toolRow,#app.rack #top .sp{display:none}
+ #app.rack #toolRow{flex:0 0 94px;order:0}
+ #app.rack #docName{min-width:0}
+ #app.rack #top .sp{display:none}
  #app.rack #topActions{display:flex;gap:4px;flex:0 0 100%}
  #app.rack #topActions .tb{flex:1 1 auto;min-height:44px}
  #app #topActions .lbl{display:inline}
@@ -1078,7 +1091,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.12</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.13</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1099,8 +1112,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
       <button class="tb" data-tool="text" title="文字便條 (T)"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg><span class="lbl">文字</span></button>
     </div>
     <div class="seg" id="editTools">
-      <button class="tb" id="undoB" title="復原 (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
-      <button class="tb" id="redoB" title="重做 (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+      <button class="tb" id="undoB" title="復原 (Ctrl+Z / ⌘Z)" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span>復原</span></button>
+      <button class="tb" id="redoB" title="恢復 (Ctrl+Y / ⇧⌘Z)" aria-label="恢復"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg><span>恢復</span></button>
     </div>
     </div>
     <div id="actionGroup">
@@ -1163,7 +1176,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.12" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.13" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.13" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3612,7 +3625,8 @@ function setMode(m){
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);if(S.mode!=='rack'&&!live?.viewing)toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
 function setTool(t){S.tool=t;S.pendingLink=null;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));cv.style.cursor=t==='laser'?'none':t==='pin'?'copy':t==='pen'||t==='hl'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';renderWorld();renderInsp()}
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
-$('#undoB').onclick=undo;$('#redoB').onclick=redo;
+$('#undoB').onclick=()=>S.mode==='rack'?rackHistory(false):undo();
+$('#redoB').onclick=()=>S.mode==='rack'?rackHistory(true):redo();
 $('#penModeB').onclick=()=>{setPenMode(!S.penMode,true);toast(S.penMode?'手指只負責平移與縮放，Pencil 負責畫':'手指也可拖曳與畫線')};
 $('#fitB').onclick=()=>fit();
 function updateLayerPicker(view){
@@ -4094,13 +4108,21 @@ function rackMoveOptions(n){
  return options;
 }
 function moveInRack(n,lo,face){
- if(S.mode!=='rack'||rackKey(n)!==S.rackKey||!rackEntries().includes(n))return;
+ if(live?.readonly||S.mode!=='rack'||rackKey(n)!==S.rackKey||!rackEntries().includes(n))return;
  const target=rackMoveOptions(n).find(o=>o.lo===lo);
  if(!target||target.current||target.busy){toast('請選擇其他空位');return}
  pushUndo();
  n.rackUnit=target.label;
  refreshRackEdit(()=>changed(),n,face);
  toast(`${n.name} 已移至 ${target.label}`);
+}
+function rackHistory(forward){
+ if(live?.readonly||rackDrag?.pointer!=null)return;
+ closePop();
+ if(live?.active?live.canUndo(forward):(forward?S.redo:S.undo).length){
+  refreshRackEdit(forward?redo:undo);
+  toast(forward?'已恢復':'已復原');
+ }
 }
 function refreshRackEdit(update,n,face){
  const navTop=$('.rack-nav',rackView).scrollTop;
@@ -4124,7 +4146,7 @@ function rackMovePicker(n){
   <div class="hint">${available?'點選新層位即可移動。':'此機櫃沒有足夠的連續空位。'}</div>
   <div class="rack-destinations" role="group" aria-label="選擇新層位">${choices.map(o=>`<button type="button" data-unit="${o.lo}"${o.current?' disabled aria-current="true"':o.busy?' disabled':''}>${o.label}${o.current?'<small>目前</small>':o.busy?'<small>已占用</small>':''}</button>`).join('')}</div>`;
 }
-// Drag only within the current rack. The model changes once, on a valid drop.
+// Drag only within the current rack. Commit after confirmation.
 let rackDrag=null;
 function clearRackDrag(){
  if(!rackDrag)return;
@@ -4191,7 +4213,7 @@ function previewRackDrag(d){
  d.grid.classList.toggle('dragging',!!target&&!target.current);
  const blocked=!target||target.busy&&!target.current;
  d.status.classList.toggle('blocked',blocked);
- d.status.textContent=d.n.name+' · '+(!target?'請拖到機櫃範圍內':target.label+(target.current?'　原位':blocked?'　已占用':'　放開即可移動'));
+ d.status.textContent=d.n.name+' · '+(!target?'請拖到機櫃範圍內':target.label+(target.current?'　原位':blocked?'　已占用':'　放開後確認移動'));
  const row=d.options.length-lo+1,height=d.span.hi-d.span.lo+1;
  for(const p of d.previews){
   p.hidden=!target||target.current;
@@ -4230,12 +4252,36 @@ rackView.addEventListener('pointermove',e=>{
  previewRackDrag(d);
  if(!d.frame)scrollRackDrag(d);
 });
+function confirmRackDrop(d,target){
+ const {n,face,span}=d,origin=n.rackUnit,key=rackKey(n),side=n.rackSide;
+ const position=[n.location,n.rackId,rackPlacement(n)||'未指定前後'].filter(Boolean).join(' · ');
+ // End pointer capture and restore the normal rack view before showing a modal.
+ cancelRackDrag();
+ showAux('確認移動層位',`<div class="rack-confirm">
+  <strong>${esc(n.name)}</strong><div class="hint">${esc(position)}</div>
+  <div class="rack-transfer">
+   <div><span>原層位</span><b>${rackUnitLabel(span.lo,span.hi)}</b></div>
+   <span aria-hidden="true">→</span>
+   <div><span>新層位</span><b>${target.label}</b></div>
+  </div>
+  <div class="acts"><button class="btn" id="rackMoveCancel">取消</button><button class="btn pri" id="rackMoveConfirm">確認移動</button></div>
+ </div>`);
+ $('#rackMoveCancel').onclick=()=>aux.close();
+ $('#rackMoveConfirm').onclick=()=>{
+  aux.close();
+  if(live?.readonly||S.mode!=='rack'||S.rackKey!==key||!rackEntries().includes(n)||
+     rackKey(n)!==key||n.rackUnit!==origin||n.rackSide!==side){
+   toast('機櫃資料已變更，請重新選取設備');return;
+  }
+  moveInRack(n,target.lo,face);
+ };
+}
 rackView.addEventListener('pointerup',e=>{
  const d=rackDrag;
  if(!d||e.pointerId!==d.pointer)return;
  d.x=e.clientX;d.y=e.clientY;previewRackDrag(d);
  const t=d.target;
- if(t&&!t.current&&!t.busy){moveInRack(d.n,t.lo,d.face);return}
+ if(t&&!t.current&&!t.busy){confirmRackDrop(d,t);return}
  if(!t||!t.current)toast(t?'層位已占用，已保留原位':'已保留原位');
  cancelRackDrag();
 });
@@ -4449,7 +4495,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.12';
+const APP_VER='1.3.13';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5991,7 +6037,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.12" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.13" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -9532,12 +9578,7 @@ document.addEventListener('keydown',e=>{
   if($('#rackPorts').open)return;
   if(rackDrag&&e.key==='Escape'){e.preventDefault();cancelRackDrag();return}
   if((e.metaKey||e.ctrlKey)&&!editingText(e.target)&&/^[zy]$/i.test(e.key)){
-   e.preventDefault();closePop();
-   const forward=e.shiftKey||e.key.toLowerCase()==='y';
-   if(live?.active?live.canUndo(forward):(forward?S.redo:S.undo).length){
-    refreshRackEdit(forward?redo:undo);
-    toast(forward?'已重做':'已復原');
-   }
+   e.preventDefault();rackHistory(e.shiftKey||e.key.toLowerCase()==='y');
   }
   return;
  }
