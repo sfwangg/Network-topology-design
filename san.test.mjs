@@ -904,6 +904,64 @@ test('FC 移動先核對兩端，保留原介面、線路與另一條 HA 線',()
   assert.equal(D().links.length,2);
 });
 
+test('FC 鎖定單端時只移轉 WWN，原埠和目標埠保留自己的 Zone 與註記',()=>{
+  const {S,addNode,addLink,applyFCMove}=importer();
+  S.mode='draw';
+  const [sw,host]=['sansw','storage'].map(t=>addNode(t,0,0));
+  const line=addLink(sw.id,host.id),wwn='50:00:00:00:00:00:00:01';
+  const src=sw.ifs.find(i=>i.n===line.ai),dest=sw.ifs.find(i=>i.n!==line.ai&&i.wwn!=null);
+  Object.assign(src,{wwn,wwnInferred:true,zone:'Source',note:'SFP'});
+  Object.assign(dest,{wwn:'',zone:'Destination',note:'spare'});
+  const [before,after,ports]=structuredClone([src,dest,host.ifs]);
+  const ends={a:{id:sw.id,port:dest.n,lockedWWN:wwn},b:{id:host.id,port:null}};
+  assert.equal(applyFCMove(line,ends,()=>assert.fail('空埠不應要求覆蓋')),'');
+  delete before.wwnInferred;
+  assert.deepEqual(sw.ifs.find(i=>i.n===before.n),{...before,wwn:''});
+  assert.deepEqual(sw.ifs.find(i=>i.n===after.n),{...after,wwn,wwnInferred:true});
+  assert.deepEqual(host.ifs.slice(0,ports.length),ports);
+  assert.equal(line.ai,after.n);
+});
+
+test('FC 鎖定兩端時覆蓋前先核對，取消不改接也不建立新埠',()=>{
+  const {S,D,addNode,addLink,applyFCMove}=importer();
+  S.mode='draw';
+  const [a,b,c,d]=['server','storage','server','storage'].map(t=>addNode(t,0,0));
+  const l=addLink(a.id,b.id),src=a.ifs.find(i=>i.n===l.ai),other=b.ifs.find(i=>i.n===l.bi);
+  src.wwn='21:00:00:00:00:00:00:01';other.wwn='50:00:00:00:00:00:00:02';
+  const dest=d.ifs[0];
+  dest.wwn='50:00:00:00:00:00:00:03';
+  const ends={a:{id:c.id,port:null,lockedWWN:src.wwn},b:{id:d.id,port:dest.n,lockedWWN:other.wwn}};
+  const before=structuredClone(D());
+  assert.match(applyFCMove(l,ends,msg=>{
+    assert.ok(msg.includes(dest.wwn)&&msg.includes(other.wwn));
+    return false;
+  }),/取消/);
+  assert.deepEqual(D(),before);
+  let calls=0;
+  assert.equal(applyFCMove(l,ends,()=>{calls++;return true}),'');
+  assert.equal(calls,1);
+  assert.equal(c.ifs.find(i=>i.n===l.ai).wwn,ends.a.lockedWWN);
+  assert.equal(dest.wwn,ends.b.lockedWWN);
+  assert.equal(src.wwn,'');
+  assert.equal(other.wwn,'');
+  validate(capture(D()));
+});
+
+test('FC 鎖定後若原 WWN 變更或介面被其他線使用，不移動也不清空',()=>{
+  const {S,D,addNode,addLink,applyFCMove}=importer();
+  S.mode='draw';
+  const [a,b,c]=['server','storage','storage'].map(t=>addNode(t,0,0));
+  const l=addLink(a.id,b.id),src=a.ifs.find(i=>i.n===l.ai);
+  src.wwn='21:00:00:00:00:00:00:01';
+  const ends={a:{id:a.id,port:null,lockedWWN:'21:00:00:00:00:00:00:02'},b:{id:b.id,port:l.bi}};
+  assert.match(applyFCMove(l,ends),/已變更/);
+  ends.a.lockedWWN=src.wwn;
+  addLink(a.id,c.id,'eth',{ai:l.ai});
+  const before=structuredClone(D());
+  assert.match(applyFCMove(l,ends),/其他連線/);
+  assert.deepEqual(D(),before);
+});
+
 test('單端移動不替未指定的另一端指派介面，非繪圖模式拒絕修改',()=>{
   const {S,addNode,addLink,applyFCMove}=importer();
   const [a,b,c]=['server','storage','server'].map(t=>addNode(t,0,0));

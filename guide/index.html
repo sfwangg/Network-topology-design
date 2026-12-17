@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.11｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.11 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.12｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.12 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.11</span></h1>
+      <h1>使用說明 <span>v1.3.12</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -221,9 +221,11 @@
       <h3>用 WWN 連接 Server 與 Storage</h3>
       <p>點選 Server，按「編輯模式」→「＋WWN」。在新增的 <code>FC0</code> 欄位填入該埠的 WWN，例如 <code>21:00:00:00:00:00:00:01</code>。再按一次「＋WWN」即可新增 <code>FC1</code>。新建 Server 預設只有 <code>eth0</code>。按「＋新增介面」或接上第二條一般網路線，即可新增 <code>eth1</code>。</p>
       <p>在畫布上將 SRV1 和 Storage1 直連兩次，或在快速輸入列輸入兩次 <code>SRV1 - Storage1</code>。Server 端第一條線預設用 <code>FC0</code>，第二條用 <code>FC1</code>，從 Storage 端開始拉線也一樣。系統會跳過已占用的埠，自動新增缺少的埠，並保留舊圖的介面名稱與 WWN。Storage 端仍優先使用空閒的 <code>Fc0</code>。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
-      <p>點選 FC 連線，在側欄直接修改任一端的 WWN。請用冒號分隔 8 組十六進位數字，例如 <code>50:00:00:00:00:00:00:02</code>。修改只會更新所選的介面，另一端的值會保留。要新增介面時才需按「編輯模式」。</p>
+      <p>點選 FC 連線，在側欄直接修改任一端的 WWN。請用冒號分隔 8 組十六進位數字，例如 <code>50:00:00:00:00:00:00:02</code>。修改只會更新所選的介面，另一端的值會保留。連線側欄的修改會立即生效。</p>
       <h3>移動 FC 連線</h3>
-      <p>選取 FC 實體線路，在側欄下方按「移動編輯」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，原設備的介面和 WWN 仍會保留，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
+      <p>選取 FC 實體線路，在側欄下方按「移動編輯」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
+      <p>若要把 WWN 一起移走，請勾選「鎖定 A 端設備的 WWN」或「鎖定 B 端設備的 WWN」，也可同時勾選兩端。改接時只清空原介面的 WWN，保留埠名、Zone 和註記。新介面已有不同的 WWN 時，系統會列出新舊值，確認後才覆蓋。取消覆蓋會保留整條線的原設定。</p>
+      <p>預設不勾選，原介面和新介面的 WWN 都會保留。原介面沒有 WWN 或有其他連線在使用時，該端無法勾選。</p>
       <p>移動 HA 配對線路會解除配對，另一條線維持原接法。HDS 的 FC 授權虛線不提供移動功能。</p>
       <h3>SAN Switch 與 Storage 的介面</h3>
       <p>點選 SAN Switch，開啟「編輯模式」。按「＋增加介面」會新增 <code>eth0</code>、<code>eth1</code> 等 IP 介面，可填寫 <code>192.0.2.10/24</code>。按「＋增加 WWN」會沿用 FC 埠的編號方式，例如預設 24 埠型號會新增 <code>fc1/25</code>。匯入的 FCIP 位址仍標示為 FCIP。</p>
@@ -242,7 +244,7 @@
       <div class="pair">
         <div>
           <h3 id="edit">新增、排序或刪除介面</h3>
-          <p>選取設備，在「介面與 IP / Mask」旁按「編輯模式」。此時上方會出現「＋新增介面」、「＋LACP」和「＋子介面 / VLAN」。若要從連線端點新增介面，請先在連線側欄按「編輯模式」。</p>
+          <p>選取設備，在「介面與 IP / Mask」旁按「編輯模式」。此時上方會出現「＋新增介面」、「＋LACP」和「＋子介面 / VLAN」。若已選取連線，可直接從側欄的介面選單新增介面。</p>
           <p>拖曳每列左側的點狀把手，或聚焦把手後按 <kbd>↑</kbd>、<kbd>↓</kbd> 排序。IP 表跟著更新，移動 Check Point 的 Bond 時會帶著 VLAN 子介面一起移動。按右側「×」可刪除介面。</p>
           <p>操作後按「完成編輯」。切換設備或關閉側欄也會自動鎖回。共享時，每個人各自開啟編輯模式。</p>
         </div>
@@ -815,7 +817,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.11 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.12 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

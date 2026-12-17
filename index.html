@@ -145,6 +145,10 @@
 #auxDialog{width:min(540px,calc(100vw - 28px));max-width:none;max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px}
 #auxDialog::backdrop{background:#09111e75}
 #auxDialog .acts{align-items:center}
+#auxDialog .fc-lock{min-height:30px;font-size:14px;cursor:pointer}
+#auxDialog .fc-lock:has(:disabled){color:var(--mute);cursor:default}
+#auxDialog .fc-source{padding-left:30px;overflow-wrap:anywhere}
+#auxDialog .fc-lock:has(:checked)+.fc-source{color:var(--accent);font-weight:600}
 #fcMoveApply:disabled{opacity:.5;cursor:not-allowed}
 #exportScope fieldset{margin:12px 0;padding:0;border:none;min-width:0}
 #exportScope legend{padding:0 0 8px;color:var(--mute);font-size:14px}
@@ -264,7 +268,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.11</title>
+<title>網路架構速繪 v1.3.12</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1074,7 +1078,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.11</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.12</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1159,7 +1163,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.11" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.11" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.12" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4423,7 +4427,7 @@ function editingInterfaces(o){
 function interfaceToggle(o){
  if(live?.readonly)return '';
  const editing=editingInterfaces(o);
- return `<button type="button" class="if-toggle" data-a="toggleInterfaces" aria-pressed="${editing}" title="${kindOf(o)==='link'?'在連線端點新增介面':'新增、排序或刪除介面'}">${editing?'完成編輯':'編輯模式'}</button>`;
+ return `<button type="button" class="if-toggle" data-a="toggleInterfaces" aria-pressed="${editing}" title="新增、排序或刪除介面">${editing?'完成編輯':'編輯模式'}</button>`;
 }
 function renderInsp(){
  endIfDrag();
@@ -4445,7 +4449,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.11';
+const APP_VER='1.3.12';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4943,7 +4947,7 @@ function linkPanel(l){
    if(i.n===cur)title=label;
    return opt(i.n,label,cur);
   }).join('');
-  return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${editingInterfaces(l)?opt('__new',wwn?'＋新增 WWN 介面…':'＋新增介面…',''):''}</select>`;
+  return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${S.mode==='draw'&&!live?.readonly?opt('__new',wwn?'＋新增 WWN 介面…':'＋新增介面…',''):''}</select>`;
  };
  const endpoint=(n,side)=>{
   const cur=l[side+'i'],i=cur&&n.ifs.find(i=>i.n===cur);
@@ -4954,12 +4958,12 @@ function linkPanel(l){
  };
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
-  return `<h2 class="if-heading">VPN 連線${vg(a)&&vg(b)?'':interfaceToggle(l)}</h2>${side(a,'ai')}${side(b,'bi')}
+  return `<h2>VPN 連線</h2>${side(a,'ai')}${side(b,'bi')}
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="IPsec S2S"></label>
  <label class="f"><span>類型</span><select class="sel" data-f="kind">${[['eth','實體線路'],['vpn','VPN 通道'],['dash','邏輯 / 備援'],['ha','HA / Sync'],['stack','堆疊線']].map(x=>opt(x[0],x[1],l.kind)).join('')}</select></label></div>
  ${routeField}
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
- return `<h2 class="if-heading">連線${interfaceToggle(l)}</h2>
+ return `<h2>連線</h2>
  ${S.mode==='draw'&&!live?.readonly&&storagePortMismatch(l,a,b)?'<div class="card">Server 與 Storage 直連需使用 WWN 介面。<div class="acts"><button class="btn sm" data-a="usewwn">改用 WWN 介面</button></div></div>':''}
  ${endpoint(a,'a')}
  ${endpoint(b,'b')}
@@ -4982,25 +4986,45 @@ function fcMovePorts(n,l){
   .map(i=>({i,busy:used.has(i.n)}));
 }
 // A null port requests a new WWN interface. Validate both ends before creating either one.
-function applyFCMove(l,ends){
+function applyFCMove(l,ends,ask=message=>confirm(message)){
  if(!canMoveFC(l)||byId(l.id)!==l)return '連線已變更，請重新選取。';
  if(ends.a.id===ends.b.id)return '請選擇兩台不同的設備。';
- const moves=[];
+ const moves=[],overwrites=[];
  for(const side of ['a','b']){
-  const {id,port}=ends[side],n=nodeBy(id);
+  const {id,port,lockedWWN}=ends[side],n=nodeBy(id);
   if(!n)return '設備已變更，請重新選取。';
   if(id===l[side]&&port===l[side+'i'])continue;
-  if(port!==null&&!fcMovePorts(n,l).some(({i,busy})=>!busy&&i.n===port))return '介面已占用或已變更，請重新選取。';
-  moves.push({side,n,port});
+  const dest=port!==null&&fcMovePorts(n,l).find(({i,busy})=>!busy&&i.n===port)?.i;
+  if(port!==null&&!dest)return '介面已占用或已變更，請重新選取。';
+  const move={side,n,port,dest};
+  if(lockedWWN){
+   const from=nodeBy(l[side]),name=l[side+'i'];
+   const src=from?.ifs.find(i=>i.n===name);
+   if(!src||src.wwn!==lockedWWN)return '原介面的 WWN 已變更，請關閉後重新選取。';
+   if(usedIfs(from.id,l.id).has(name))return '其他連線正在使用原介面，無法移轉 WWN。';
+   if(dest?.wwn&&(hdsWWN(dest.wwn)||dest.wwn)!==(hdsWWN(lockedWWN)||lockedWWN)){
+    overwrites.push(`${side.toUpperCase()} 端　${n.name} ${port}\n${dest.wwn} → ${lockedWWN}`);
+   }
+   move.src=src;
+  }
+  moves.push(move);
  }
  if(!moves.length)return '請先變更設備或介面。';
+ if(moves.some(m=>m.src&&moves.some(t=>t.dest===m.src)))return '另一端已選用要移出 WWN 的介面，請改選其他介面。';
+ if(overwrites.length&&!ask('以下介面已有不同的 WWN，確定要覆蓋嗎？\n\n'+overwrites.join('\n\n')))return '已取消覆蓋，尚未移動連線。';
  pushUndo();
  const twin=pairedLink(l);
  if(twin)twin.twin=null;
  if(l.twin)l.twin=null;
- for(const {side,n,port} of moves){
+ for(const {side,n,port,dest,src} of moves){
+  const target=port===null?appendInterface(n,true):dest;
+  if(src){
+   target.wwn=src.wwn;
+   if(src.wwnInferred)target.wwnInferred=true;else delete target.wwnInferred;
+   src.wwn='';delete src.wwnInferred;
+  }
   l[side]=n.id;
-  l[side+'i']=port??appendInterface(n,true).n;
+  l[side+'i']=target.n;
   clearPortPosition(l,side);
  }
  if(linkMedia(l)!=='fc')l.media='fc';
@@ -5012,20 +5036,31 @@ function openFCMove(l){
  if(!canMoveFC(l))return;
  const sides=['a','b'],original={a:l.a,ai:l.ai,b:l.b,bi:l.bi};
  const nodes=[...D().nodes].sort((a,b)=>String(a.name).localeCompare(b.name,'zh-Hant',{numeric:true}));
- const card=side=>`<div class="card">
-  <label class="f"><span>${side.toUpperCase()} 端設備</span><select class="sel" data-fc-node="${side}">${nodes.map(n=>opt(n.id,n.name+' · '+(TYPES[n.type]?.label||n.type),l[side])).join('')}</select></label>
-  <label class="f"><span>介面與 WWN</span><select class="sel" data-fc-port="${side}"></select></label>
- </div>`;
+ const locked=Object.fromEntries(sides.map(side=>{
+  const port=original[side+'i'],n=nodeBy(original[side]);
+  const wwn=port&&n.ifs.find(i=>i.n===port)?.wwn;
+  return [side,{wwn,busy:usedIfs(n.id,l.id).has(port)}];
+ }));
+ const card=side=>{
+  const {wwn,busy}=locked[side],label=side.toUpperCase();
+  return `<div class="card">
+   <label class="f"><span>${label} 端設備</span><select class="sel" data-fc-node="${side}">${nodes.map(n=>opt(n.id,n.name+' · '+(TYPES[n.type]?.label||n.type),l[side])).join('')}</select></label>
+   <label class="f"><span>介面與 WWN</span><select class="sel" data-fc-port="${side}"></select></label>
+   <label class="chk fc-lock"><input type="checkbox" data-fc-lock="${side}"${!wwn||busy?' disabled':''}>鎖定 ${label} 端設備的 WWN</label>
+   <div class="hint fc-source">${!wwn?'原介面沒有 WWN':busy?'其他連線正在使用原介面，無法移轉。':`原 WWN　<code>${esc(wwn)}</code>`}</div>
+  </div>`;
+ };
  showAux('移動 FC 連線',`<div class="hint">原連線　${esc(linkDescription(l))}</div>
  ${sides.map(card).join('')}
- <div class="hint">原設備的介面與 WWN 會保留。已接線的介面無法重複選用。${pairedLink(l)?'移動會解除 HA 配對，另一條線保留原接法。':''}</div>
+ <div class="hint">勾選後，改接時只會將 WWN 移到新介面。原介面的埠名、Zone 和註記都會保留。${pairedLink(l)?'移動會解除 HA 配對，另一條線保留原接法。':''}</div>
  <div id="fcMoveError" role="alert" style="color:var(--bad)"></div>
  <div class="acts" style="justify-content:flex-end"><button class="btn" id="fcMoveCancel">取消</button><button class="btn pri" id="fcMoveApply">套用移動</button></div>`);
  const error=$('#fcMoveError'),apply=$('#fcMoveApply');
  const device=side=>$('[data-fc-node="'+side+'"]',aux),port=side=>$('[data-fc-port="'+side+'"]',aux);
+ const lock=side=>$('[data-fc-lock="'+side+'"]',aux);
  const choices=()=>Object.fromEntries(sides.map(side=>{
   const sel=port(side),keep=sel.selectedOptions[0]?.hasAttribute('data-keep');
-  return [side,{id:device(side).value,port:keep?original[side+'i']:sel.value||null}];
+  return [side,{id:device(side).value,port:keep?original[side+'i']:sel.value||null,lockedWWN:lock(side).checked?locked[side].wwn:null}];
  }));
  function check(){
   const ends=choices();
@@ -5330,7 +5365,9 @@ insp.addEventListener('change',e=>{
  if(el.dataset.g==='mode'){pushUndo();groupOf(o).mode=el.value;changed();return}
  if(el.dataset.g==='mirror'||el.dataset.g==='sync'){pushUndo();groupOf(o)[el.dataset.g]=el.checked;changed();return}
  if(el.dataset.rf==='ifn'){pushUndo();o.routes[+el.dataset.rt].ifn=el.value;changed();return}
- if(el.dataset.l){if(el.value==='__new'&&!editingInterfaces(o))return;pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;
+ if(el.dataset.l){
+  if(live?.readonly||S.mode!=='draw'||kindOf(o)!=='link'||S.sel.size!==1)return;
+  pushUndo();const side=el.dataset.l;const n=nodeBy(side==='ai'?o.a:o.b);let v=el.value;
   if(v==='__new'){
    const peer=nodeBy(side==='ai'?o.b:o.a);
    v=appendInterface(n,linkWantsWWN(o,n,peer)).n;
@@ -5405,7 +5442,7 @@ insp.addEventListener('click',e=>{
   case 'hdsHosts':openHdsHosts(o);break;
   case 'hdsAccessInfo':showHdsInfo(nodeBy(o.b));break;
   case 'toggleInterfaces':{
-   if(live?.readonly||S.mode!=='draw'||S.sel.size!==1||!['node','link'].includes(kindOf(o)))return;
+   if(live?.readonly||S.mode!=='draw'||S.sel.size!==1||kindOf(o)!=='node')return;
    const scroll=insp.scrollTop;
    const closed=$$('.bond-vlans:not([open])',insp).map(d=>d.dataset.parent);
    ifEditTarget=editingInterfaces(o)?null:o;
@@ -5954,7 +5991,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.11" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.12" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
