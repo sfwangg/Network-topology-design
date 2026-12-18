@@ -32,7 +32,7 @@ function importer(){
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
-    return {insertCableDevice,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
+    return {insertCableDevice,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
@@ -349,6 +349,52 @@ test('VSF 跨成員改接保留線路、另一端與設定，IP 可選擇留在�
     assert.equal(src.note,'keep me');assert.equal(dest.note,'target note');assert.equal(dest.vlan,'access 10');
     assert.equal(a.S.undo.length,undos+1);assert.equal(a.S.undo.at(-1),before);
   }
+});
+
+function defaultPort(a,side='b',target=a.target){
+  const end=a.stackMoveEnds(a.link).find(e=>e.side===side);
+  return a.stackPortDefault(end,target,a.stackPortChoices(end.group,target));
+}
+
+test('堆疊只預選對應埠，若已接線則指出對端，不能自動跳到第一個空閒埠',()=>{
+  const a=stackedLink(),{target,third,dest}=a;
+  assert.deepEqual(defaultPort(a),{name:'3/1/28'});
+  a.addLink(third.id,target.id,'eth',{ai:'5/1/28',bi:dest.n});
+  const before=JSON.stringify(a.D()),busy=defaultPort(a);
+  assert.equal(busy.name,undefined);
+  assert.ok(busy.warning.includes(dest.n)&&busy.warning.includes(third.name)&&busy.warning.includes('5/1/28'));
+  assert.match(busy.warning,/重新選擇/);
+  assert.equal(JSON.stringify(a.D()),before);
+  a.link.bi='1/1/19';
+  assert.match(defaultPort(a).warning,/找不到對應介面 3\/1\/19/);
+});
+
+test('Aruba VSF 的 lag1 只對應目標成員的唯一實體埠，不能用聚合編號猜測',()=>{
+  const a=stackedLink(),{link,target,from,third}=a;
+  link.bi='lag1';
+  const lag=from.ifs.find(i=>i.n==='lag1');
+  const port=target.ifs.find(i=>i.n==='3/1/1');
+  port.n='3/1/23';
+  lag.vlan=lag.vlan.replace('3/1/1','3/1/23');
+  assert.deepEqual(defaultPort(a),{name:'3/1/23'});
+  port.vlan='';
+  assert.deepEqual(defaultPort(a),{name:'3/1/23'});
+  a.addLink(target.id,third.id,'eth',{ai:port.n,bi:'5/1/28'});
+  assert.match(defaultPort(a).warning,/3\/1\/23 已連接/);
+  lag.vlan='';
+  assert.match(defaultPort(a).warning,/手動選擇/);
+  port.vlan='lag1 成員';
+  target.ifs.push({n:'3/1/24',vlan:'lag1 成員'});
+  assert.match(defaultPort(a).warning,/手動選擇/);
+});
+
+test('一般堆疊用正規化埠名比對，優先使用成員編號且不繞過占用警告',()=>{
+  const a=stackedLink(),{sw,third}=a;
+  const target={id:'sw2',name:'SW2',type:'sw',ifs:[{n:'Gi1/0/1'},{n:'GigabitEthernet2/0/1'}],routes:[]};
+  a.D().nodes.push(target);a.makeStack(sw,0,[target]);
+  assert.deepEqual(defaultPort(a,'a',target),{name:'GigabitEthernet2/0/1'});
+  a.addLink(target.id,third.id,'eth',{ai:'GigabitEthernet2/0/1',bi:'5/1/28'});
+  assert.match(defaultPort(a,'a',target).warning,/GigabitEthernet2\/0\/1 已連接/);
 });
 
 test('堆疊改接拒絕保留埠、已占用埠、非同組成員、過期設定與唯讀操作',()=>{

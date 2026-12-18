@@ -711,7 +711,7 @@ test('visual presets filter mixed ports and keep the document TAG selection and 
   const n=addNode('server',0,0,{name:'srv',model:''});
   n.ifs=[{n:'eth0',ip:'192.0.2.1/24'},{n:'FC0',wwn:'10:00:00:00:00:00:00:01'},{n:'eth1'}];
   const visible=()=>shownIfs(n,new Set()).map(i=>i.n);
-  S.lockNodes=S.portDrag=S.cmdOn=true;
+  S.lockNodes=S.portDrag=S.lagDrag=S.cmdOn=true;
   D().hiddenTags=['FW'];
   applyDisplay(full);
   assert.deepEqual(visible(),['eth0','FC0','eth1']);
@@ -720,6 +720,7 @@ test('visual presets filter mixed ports and keep the document TAG selection and 
   assert.deepEqual(visible(),[]);
   assert.equal(S.showSpeed,true);
   assert.equal(S.showCable,false);
+  assert.equal(S.showLagVlan,false);
   assert.equal(S.hideDeviceVersion,true);
   assert.equal(viewDisabled('portDrag'),true);
   assert.equal(viewDisabled('hideFiber'),true);
@@ -731,13 +732,15 @@ test('visual presets filter mixed ports and keep the document TAG selection and 
   applyDisplay(san);
   assert.deepEqual(visible(),['FC0']);
   assert.equal(D().rtShow,false);
-  assert.ok(S.lockNodes&&S.portDrag&&S.cmdOn);
+  assert.ok(S.lockNodes&&S.portDrag&&S.lagDrag&&S.cmdOn);
+  assert.ok(S.showLag&&S.showLagVlan&&S.showLagDetails);
   S.ifScope='ip';
   assert.deepEqual(visible(),['eth0']);
   applyDisplay(defaultView());
   assert.deepEqual(visible(),['eth0','FC0']);
   assert.deepEqual(D().hiddenTags,['FW']);
   assert.deepEqual([S.lockNodes,S.portDrag,S.cmdOn],[false,false,false]);
+  assert.equal(S.lagDrag,false);
   assert.equal(n.ifs.length,3);
 });
 
@@ -933,18 +936,64 @@ function labelEditor(){
   const S={mode:'draw',tool:'select'},live={};
   const tools=Function('S','live','visibleTopology','linkMedia',[
     section('function canDragPort(', 'function portLabelSVG('),
-    section('function mediaStyle(', 'function mediaText('),
+    section('function mediaStyle(', 'function canDragPort('),
+    section('const LGN=', 'function lgLine('),
+    section('function normPort(', 'const isMac='),
+    section('const isPortChannel=', 'function nextLacpName('),
+    section('const bondPorts=', 'const bondText='),
+    section('function bondVlan(', 'function syncBondVlan('),
     section('const CABLE_ROUTES=', 'function obstacles('),
-    section('function linkLayout(', 'function cableEnds('),
+    section('function bondRings(', 'function cablePath('),
     `const nodeBy=id=>visibleTopology().nodes.find(n=>n.id===id);
+     const D=visibleTopology,canvasView=D(),FN_SM='',FN_MONO='',groupOf=()=>null,ifNote=i=>i.note||'';
      const clamp=(v,l,h)=>Math.min(h,Math.max(v,l)),F_MONO='',tw=t=>t.length*6,
-       linkWarn=()=>'',midText=()=>'',nodeBottom=()=>60,
-       obstacles=()=>[],bondOf=()=>null,bondRings=()=>[];
+       linkWarn=()=>'',nodeBottom=()=>60,deviceCaptionY=()=>46,obstacles=()=>[];
      return {canDragPort,portMoveItem,clearPortPosition,flipLink,showPortLabel,
-       geometry:()=>linkLayout().geos[0]};`
+       canDragLag,lagMoveItem,linkLayout,geometry:()=>linkLayout().geos[0]};`
   ].join('\n'))(S,live,D,linkMedia);
-  return {a,b,l,D,S,live,...tools};
+  return {a,b,l,D,S,live,addLink,...tools};
 }
+
+test('聚合標籤可分別顯示 Port-channel 與 VLAN，位置跟隨設備且不移動聚合圈',()=>{
+  const {a,b,S,live,D,addLink,canDragLag,lagMoveItem,linkLayout}=labelEditor();
+  const bond={n:'Po15',ip:'',vlan:'Trunk VLAN 40,90',members:['1/1/27','1/1/28'],bondMode:'lacp'};
+  a.ifs.push(bond);
+  addLink(a.id,b.id,'eth',{ai:'1/1/28',bi:'2/1/29'});
+  const caption=()=>linkLayout().labels[0];
+  assert.deepEqual(caption().lines,['Po15 · LACP · Trunk VLAN 40,90']);
+  assert.equal(canDragLag(),false);
+  S.lagDrag=true;assert.equal(canDragLag(),true);
+  const ring=linkLayout().rings[0],item=lagMoveItem({h:'lag-bond-'+a.ifs.indexOf(bond),id:a.id});
+  item.o[item.kx]=45;item.o[item.ky]=-35;
+  assert.equal(linkLayout().rings[0].x,ring.x);
+  S.lagDrag=false;S.showLag=false;
+  assert.deepEqual(caption().lines,['Trunk VLAN 40,90']);
+  a.x+=32;
+  assert.equal(caption().x+caption().w/2,a.x+45);
+  assert.equal(caption().y+caption().h/2,a.y-35);
+  S.showLagVlan=false;assert.equal(caption(),undefined);
+  S.showLag=true;assert.deepEqual(caption().lines,['Po15 · LACP']);
+  S.lagDrag=true;live.readonly=true;assert.equal(canDragLag(),false);
+  validate(capture(D()));
+});
+
+test('移動線路上的 LAG 標籤保留原速率位置，沒有 VLAN 不推測，切換顯示不改寫標籤',()=>{
+  const {a,b,l,S,geometry,lagMoveItem}=labelEditor();
+  Object.assign(l,{label:'lag30',speed:'10G',media:'fiber'});
+  S.showLagVlan=true;
+  assert.equal(geometry().ml,'10G 光纖 · lag30');
+  a.ifs.push({n:'lag30',vlan:'Uplink · trunk 10,20 · 1/1/27+2/1/27'});
+  assert.equal(geometry().ml,'10G 光纖 · lag30 · Trunk VLAN 10,20');
+  const item=lagMoveItem({h:'lag-link',id:l.id});
+  item.o[item.kx]=40;item.o[item.ky]=-60;
+  S.showLag=false;
+  const g=geometry();
+  assert.equal(g.ml,'10G 光纖');assert.equal(g.lag.text,'Trunk VLAN 10,20');
+  assert.deepEqual([g.lag.x,g.lag.y],[(a.x+b.x)/2+40,(a.y+b.y)/2-60]);
+  S.showLagVlan=false;assert.equal(geometry().lag,undefined);
+  assert.equal(l.label,'lag30');
+  l.label='備援線路';assert.equal(geometry().ml,'10G 光纖 · 備援線路');
+});
 
 test('port dragging is opt-in and available only for editable drawing selections',()=>{
   const {S,live,canDragPort,showPortLabel,l}=labelEditor();

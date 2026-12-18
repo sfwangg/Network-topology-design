@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.28
+# 網路架構速繪 v1.3.29
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.28](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.29](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.28#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -111,16 +111,19 @@
 
 ### 顯示選單
 
-繪圖模式下，點工具列的眼睛圖示。選單分為四類，瀏覽器會記住展開的分類。調整選項可立即預覽。
+繪圖模式下，點工具列的眼睛圖示。瀏覽器會記住展開的分類，調整選項可立即預覽。
 
 | 分類 | 可調整的內容 |
 | --- | --- |
 | 設備資訊 | 名稱、型號、版本、序號、HA 群組外框與角色 |
 | IP 與網路資訊 | IP／WWN 介面表、PA／FG HA、Bond／LACP、介面註記、叢集 VIP、路由表 |
-| 連線與介面 | 介面名稱、外框與拖曳、速率、線材、光纖文字與 LAG 名稱 |
+| 連線與介面 | 介面名稱、外框與拖曳、速率、線材、光纖文字 |
+| 鏈路聚合 | Port-channel／LAG 名稱與模式、VLAN、聚合 IP 與註記、拖曳及重設聚合標籤位置 |
 | 畫布與操作 | 圖例、討論點與標註、背景格點、底部快速輸入列、鎖定設備位置 |
 
-「顯示範本」提供完整、簡報、維運、SAN 四種模式。內建範本保留 TAG 篩選、設備鎖定、快速輸入列及介面名稱拖曳設定。「我的範本」可在本機儲存顯示與操作設定。「恢復預設值」保留 TAG 篩選及已存範本，但會解除設備鎖定。
+「顯示範本」提供完整、簡報、維運、SAN 四種模式。內建範本保留 TAG 篩選、設備鎖定、快速輸入列及介面名稱與聚合標籤的拖曳設定。「我的範本」可在本機儲存顯示與操作設定。「恢復預設值」保留 TAG 篩選及已存範本，但會解除設備鎖定。
+
+在「顯示」→「鏈路聚合」可單獨顯示 `Po15 · LACP` 或 `Trunk VLAN 40,90`，也可同時顯示。IP 與註記可另外切換。開啟「允許拖曳聚合標籤」後，用選取工具拖動設備旁的聚合資訊或線路上的 `lag30`。關閉拖曳後會保留位置，改動會隨圖面儲存。按「重設所有聚合標籤位置」恢復自動排列，按 Ctrl+Z 可復原。
 
 鎖定設備位置後可選取及接線，設備拖曳與自動排版會暫停。隱藏資訊只改變顯示方式，圖面原始資料與分享內容仍可能包含這些資訊。
 
@@ -263,7 +266,7 @@ IP 表預設最多顯示 8 筆介面。超過可見筆數時，表頭會顯示�
 
 在側欄「路由表」下方，L2 Switch 與 L3 Core 可設定「堆疊（Stack）」，支援 HA 的設備可設定「HA 架構」或已建立的叢集。
 
-選取接到堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。可改接的端點會顯示「移」，外圍有閃爍的紅色虛線圈。將「移」拖到同組的綠框設備，再選目標介面。只有一端能改接時，也可直接點綠框。按「改用表單」可從清單選擇設備。預設保留原介面 IP，勾選「一起移動原介面的 IP／Mask」才會移轉並清空原 IP。目標已有不同 IP 時會先確認，VLAN、註記與路由維持原設定。按 Ctrl+Z 可復原。
+選取接到堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。可改接的端點會顯示紅底白字的「移」，搭配機櫃「移動中」的閃爍效果和繞行的紅色虛線圈。將「移」拖到同組的綠框設備。系統會預選對應的空閒埠，例如從 1/1/11 改接成員 2 時預選 2/1/11。若已占用，會顯示接線對端並要求重新選擇。若無法判斷唯一對應埠，請手動選擇。只有一端能改接時，也可直接點綠框。按「改用表單」可從清單選擇設備。預設保留原介面 IP，勾選「一起移動原介面的 IP／Mask」才會移轉並清空原 IP。目標已有不同 IP 時會先確認，VLAN、註記與路由維持原設定。按 Ctrl+Z 可復原。
 
 ### Bond 與 LACP
 
