@@ -57,6 +57,7 @@ function importer(){
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        setCustomModel,customModelName,modelBy,modelsOf,mkIfs,
        readHusReports,husIssues,husShelves,hdsValid,
+       otRaidChoices,otShelves,otStorageSummary,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
        load(switches,peers=false){
@@ -2216,6 +2217,134 @@ function otFiles(self='one'){
  }
  return folder;
 }
+async function otFCFixture(a,online=true){
+ const sys=['System Serial Number: serial-one','Model Name: FAS-Test',
+  'slot 0: Fibre Channel Target Host Adapter 0e',
+  ' (Test HBA rev. 12, <'+(online?'ONLINE, 16 Gb':'LINK NOT CONNECTED')+'>)',
+  ' FC Nodename: 50:00:00:00:00:00:10:00 (5000000000001000)',
+  ' FC Portname: 50:00:00:00:00:00:00:01 (5000000000000001)',
+  ' Connection: '+(online?'Fabric':'No link'),
+  ' SFP Vendor Name: Test',' SFP Vendor P/N: TEST-SFP',' SFP Serial No.: TEST-SN',
+  ' SFP Connector: LC',' SFP Capabilities: 4, 8, 16 Gbit/Sec',
+  'slot 0: Fibre Channel Target Host Adapter 0f',
+  ' (Test HBA rev. 12, <LINK NOT CONNECTED>)',
+  ' FC Portname: 50:00:00:00:00:00:00:05 (5000000000000005)',
+  ' Connection: No link','slot 1: Ethernet Controller','SFP Serial No.: IGNORE'
+ ];
+ const files=otFiles().filter(f=>f.name!=='network-interface.xml');
+ const row='<asup:ROW><vserver>svm</vserver><vif>lif1</vif><curr_node>one</curr_node><curr_port>0e</curr_port><wwpn>50:00:00:00:00:00:00:02</wwpn></asup:ROW>';
+ return a.readNetApp([...files,new File([row],'network-interface.xml'),new File([sys.join('\r\n')],'SYSCONFIG-A.txt')]);
+}
+test('ONTAP FC 實體與邏輯 WWPN 分開，未連線不以 SFP 能力推定速率或另建對端',async()=>{
+ const a=importer(),h=await otFCFixture(a,false);
+ const [p,q]=h.fcPorts;
+ assert.equal(h.fcPorts.length,2);
+ assert.deepEqual([p.id,p.status,p.wwnn,p.rates,p.speed,p.connector,p.serial,q.serial],['0e','down','50:00:00:00:00:00:10:00','4G / 8G / 16G','','LC','TEST-SN','']);
+ const n=a.otApply(h,a.otPlan(h),{fc:true});
+ assert.deepEqual(n.ifs.filter(i=>i.wwn).map(i=>i.n),['lif1','0e','0f']);
+ const port=n.ifs.find(i=>i.n==='0e');port.note='custom';
+ a.load(hdsSwitch(a),true);
+ assert.equal(a.D().nodes.length,2);assert.equal(a.D().links.length,0);
+ const partial=await a.readNetApp(otFiles().filter(f=>f.name!=='network-interface.xml'));
+ a.otApply(partial,a.otPlan(partial),{});
+ assert.equal(n.hds.fcPorts.length,2);assert.equal(port.note,'custom');
+ assert.equal(n.ifs.filter(i=>i.wwn).length,3);
+ validate(capture(a.D()));
+});
+test('ONTAP FC 在 SAN 匯入前後皆以唯一實體或 LIF WWPN 配對，保留接線 ID、註記和實體 WWPN',async()=>{
+ for(const logical of [false,true])for(const order of ['ontap','san','placeholder']){
+  const a=importer(),h=await otFCFixture(a),switches=hdsSwitch(a);
+  assert.equal(h.fcPorts[0].speed,'16G');assert.equal(h.lifs.length,1);
+  switches[0].ports=[switches[0].ports[logical?1:0]];
+  if(order!=='ontap')a.load(switches,order==='placeholder');
+  const original=a.D().links[0];
+  if(original)original.label='keep';
+  const plan=a.otStage([h],{fc:true});
+  if(order!=='ontap'){
+   assert.equal(plan.doc.links.length,1);assert.equal(plan.doc.nodes.length,2);
+   assert.equal(a.otStage([h],{fc:false}).doc.links.length,original?1:0);
+  }
+  const n=a.otApply(h,a.otPlan(h),{fc:true});
+  if(order==='ontap')a.load(switches,true);
+  const l=a.D().links[0];
+  assert.equal(a.D().nodes.length,2,order);assert.equal(a.D().links.length,1);
+  assert.deepEqual([l.b,l.bi,l.media,l.speed],[n.id,'0e','fc','16G']);
+  if(original){assert.equal(l.id,original.id);assert.equal(l.label,'keep')}
+  a.load(switches,true);a.otApply(h,a.otPlan(h),{fc:true});
+  assert.equal(n.ifs.find(i=>i.n==='0e').wwn,h.fcPorts[0].wwn);
+  assert.equal(a.D().links.length,1);
+  validate(capture(a.D()));
+ }
+});
+test('ONTAP FC 不重複占用同一實體介面，不覆寫手動 WWPN 或搶接其他線路',async()=>{
+ for(const mode of ['duplicate','custom','busy']){
+  const a=importer(),h=await otFCFixture(a),sw=hdsSwitch(a);
+  const n=a.otApply(h,a.otPlan(h),{fc:true});
+  if(mode!=='duplicate')sw[0].ports=sw[0].ports.slice(0,1);
+  if(mode==='custom')n.ifs.find(i=>i.n==='0e').wwn='50:00:00:00:00:00:00:88';
+  if(mode==='busy')a.addLink(n.id,a.addNode('server',0,0,{}).id,'eth',{ai:'0e',bi:'Fc0'});
+  a.load(sw,true);
+  assert.equal(a.D().links.length,mode==='busy'?1:0);
+  assert.equal(a.D().nodes.length,mode==='busy'?3:2);
+ }
+});
+function otStorageFiles(extraRaid=[],serial='TEST1'){
+ const inventory=[
+  'System Serial Number: serial-one','Model Name: FAS-Test',
+  '00.1 : NETAPP TEST REV 915.4GB 520B/sect (TEST1)',
+  '10.2 : NETAPP TEST REV 915.4GB 520B/sect (TEST2)',
+  '00.1 : NETAPP TEST REV 915.4GB 520B/sect (TEST1)',
+  'Shelf 0: DS224-12  Firmware rev. A: 0100','Shelf 10: DS224-12 Firmware rev. A: 0100',
+  'boot0 : NETAPP TEST REV 16GB 512B/sect (BOOT)'
+ ];
+ const raid=[
+  'Aggregate aggr1 (online, raid_dp) (block checksums)',
+  ' RAID group /aggr1/plex0/rg0 (normal, block checksums)',
+  ' data 0a.00.1P1 0a 0 1 SA:A 0 SSD N/A 450/22 460/23',
+  ' partner 0a.00.1P2 0a 0 1 SA:A 0 SSD N/A 0/0 460/23',
+  ' spare 0d.10.2P3 0d 10 2 SA:B 0 SSD N/A 450/22 460/23',...extraRaid
+ ];
+ const owners=[
+  '0d.00.1 one(1) Pool0 '+serial+' HOME PRkey=skip-me',
+  '0d.00.1P1 one(1) Pool0 TEST1NP001','0d.00.1P2 two(2) Pool0 TEST1NP002',
+  '0d.10.2P3 one(1) Pool0 TEST2NP003'
+ ];
+ return [new File([inventory.join('\r\n')],'SYSCONFIG-A.txt'),new File([raid.join('\n')],'SYSCONFIG-R.txt'),
+  new File([owners.join('\n')],'disk-partition-ownership.txt')];
+}
+test('ONTAP 缺少磁碟區與 Aggregate XML 仍依櫃槽合併多路徑，區分實體碟、夥伴及備援分割區',async()=>{
+ const a=importer(),xml=otFiles().filter(f=>!['volume.xml','aggr-info.xml'].includes(f.name));
+ const h=await a.readNetApp([...xml,...otStorageFiles()]);
+ assert.equal(h.volumes.length,0);
+ assert.match(a.otStorageSummary(h),/2 櫃 · 2 顆實體硬碟/);
+ assert.doesNotMatch(a.otStorageSummary(h),/0 個磁碟區/);
+ assert.deepEqual(h.disks.map(d=>[d.shelf,d.bay,d.sn,d.size]),[['0','1','TEST1','915.4GB'],['10','2','TEST2','915.4GB']]);
+ assert.deepEqual(h.disks.flatMap(d=>d.parts.map(p=>[p.id,p.role,p.owner])),[['P1','data','one'],['P2','partner','two'],['P3','spare','one']]);
+ assert.equal(h.pools[0].raid,'RAID-DP');assert.equal(h.pools[0].count,'1');
+ assert.doesNotMatch(JSON.stringify(h),/skip-me|PRkey/);
+ const choices=a.otRaidChoices(h);
+ assert.deepEqual(choices,[{pool:'aggr1',group:'plex0/rg0'}]);
+ const html=a.otShelves(h,choices[0]);
+ for(const re of [/櫃 0/,/櫃 10/,/class="member" title=/,/class="spare" title=/,/3 個分割區/,/備援分割區（1）/])assert.match(html,re);
+ const n=a.otApply(h,a.otPlan(h),{});
+ validate(capture(a.D()));assert.ok(a.hdsValid(JSON.parse(JSON.stringify(n.hds))));
+ const partial=await a.readNetApp(xml);
+ assert.equal(partial.disks.length,0);
+ const updated=a.otApply(partial,a.otPlan(partial),{});
+ assert.equal(updated,n);assert.deepEqual(updated.hds.disks,h.disks);assert.ok(updated.hds.diskDate);
+});
+test('ONTAP 同一硬碟可含群組與備援分割區，保留 XML 統計，拒絕同槽不同序號',async()=>{
+ const a=importer(),h=await a.readNetApp([...otFiles(),...otStorageFiles([
+  ' RAID group /aggr1/plex0/rg1 (normal, block checksums)',
+  ' parity 0d.10.2P1 0d 10 2 SA:B 0 SSD N/A 450/22 460/23'
+ ])]);
+ assert.equal(h.pools.length,1);assert.equal(h.pools[0].count,'5');
+ const choices=a.otRaidChoices(h);
+ assert.deepEqual(choices.map(c=>c.group),['','plex0/rg0','plex0/rg1']);
+ assert.match(a.otShelves(h,choices[0]),/2 \/ 2 顆/);
+ assert.match(a.otShelves(h,choices[2]),/class="member mixed"/);
+ await assert.rejects(a.readNetApp([...otFiles(),...otStorageFiles([],'OTHER')]),/不同硬碟序號/);
+});
 test('ONTAP 同一埠的 CDP/LLDP 合併，HA 補匯沿用節點，兩個圖層都保留複寫關係',async()=>{
  const a=importer(),h=await a.readNetApp(otFiles());
  assert.equal(h.neighbors.length,3);

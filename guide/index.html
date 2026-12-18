@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.2｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.2 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.3｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.3 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.2</span></h1>
+      <h1>使用說明 <span>v1.4.3</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -683,8 +683,12 @@
         <li>核對 HA 夥伴、網路埠及鄰居。CDP 與 LLDP 指向同一對端時會合併。可以略過夥伴、隱藏未使用的 Down 埠，或加入 IPv4 路由。對端不一致或埠已占用時會保留原接線。</li>
         <li>核對每個埠的「速率」與「推定線材」。10G 以上預設光纖，低於 10G 預設 RJ45 銅線。未提供速率時，線材依介面自動判斷。若實際線材不同，匯入後可在連線側欄修改。重匯會更新舊版預設的 Ethernet 線材，保留手動修改的設定。</li>
         <li>有 <code>ifgrps.xml</code> 時，核對 LACP 群組及成員埠，例如 a0a 的 e0c 與 e0d。LLDP 提供機型與機箱識別碼時，可勾選新增 HPE 5710 或 Aruba Instant On 1830。</li>
+        <li>有 FC 介面時，點開「FC 實體介面」卡片可核對實體和邏輯 WWPN、HBA、SFP 型號、序號、接頭與速率。「最高」表示模組支援的上限。若解壓後匯入，請加選 <code>SYSCONFIG-A.txt</code> 和 <code>network-interface.xml</code>。</li>
+        <li>匯入 Brocade SAN Switch 時勾選「為上線 F-Port 連接對端」，或在匯入 ONTAP 時勾選「比對實體與邏輯 WWPN」。兩端均上線且唯一符合時，線路會接到實體埠。狀態未知、未連線、重複配對或占用衝突時會略過，保留原接線。</li>
         <li>在 SnapMirror 預覽核對來源、目的地和排程。兩端叢集、磁碟區路徑及關係 ID 吻合時會顯示「雙端 ID 相符」。只有單端報表時，可稍後補匯另一端，配對成功後虛線會改連實際節點。</li>
         <li>按「匯入到圖面」後雙擊 Storage。ONTAP、E-Series 與 HDS 共用磁碟區選單、藍色磁碟區橫列及下方明細。選取 ONTAP 複寫磁碟區可查看來源、目的地、跨叢集 LIF 和 Aggregate。虛線代表複寫關係，無法單憑 LIF 確認實體路徑。</li>
+        <li>在「磁碟櫃與實體槽位」選擇 RAID 群組，藍色標示群組成員，綠色標示備援。藍底綠邊表示同一顆硬碟也含備援分割區。點選磁碟櫃可查看每個槽位的型號、容量、序號及用途。選「全部硬碟」可查看報表列出的所有實體硬碟。</li>
+        <li>舊圖面請重新匯入原始支援包以補上槽位。若已解壓，請在匯入 XML 時一併選取 <code>SYSCONFIG-A.txt</code>、<code>SYSCONFIG-R.txt</code> 及 <code>disk-partition-ownership.txt</code>。缺少磁碟區 XML 時，仍可查看硬碟及 RAID 群組。</li>
         <li>另匯入 HA 夥伴報表可補齊節點資料。重匯前請核對收集日期，選取部分 XML 會讓快照缺少未選取的明細。可用 Ctrl+Z 復原整批變更。原始檔只在本機讀取，分享圖面前請確認位址和儲存配置的公開範圍。</li>
       </ol>
       <h3 id="netapp-import">匯入 NetApp E-Series</h3>
@@ -876,7 +880,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.2 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.3 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
