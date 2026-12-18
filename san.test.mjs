@@ -56,6 +56,7 @@ function importer(){
        applyFCMove,canMoveFC,cableDragTarget,fcDragEnds,fcEndView,tagImportedIP,linkInterfaceLabel,linkPanel,grantPortChoice,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        setCustomModel,customModelName,modelBy,modelsOf,mkIfs,
+       readHusReports,husIssues,husShelves,hdsValid,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
        load(switches,peers=false){
@@ -67,6 +68,109 @@ function importer(){
 
 
 // Synthetic, deliberately small report. No production WWPNs or serial numbers in fixtures.
+// Synthetic HSNM2 reports. Keep real customer identifiers and drive inventories out of the repo.
+function husFiles(edit=()=>{}){
+ const table=(title,rows)=>'---- '+title+' ----\nColumns\n'+rows+'\n-- End\n';
+ const drives=table('Drive Configuration Information',Array.from({length:6},(_,i)=>
+  `Unit${i>>1} ,HDU${i%2} Normal Data TEST SAS-DISK 0100 SN${i} 600GB SAS 10000rpm`).join('\n'));
+ const lan=(type,subnet)=>`---- ${type} LAN Parameter ----\n`+['0','1'].map(id=>`---- CTL${id} Parameter ----
+   IPv4 Address = 192.0.${subnet}.1${id}
+   IPv4 Subnet Mask = 255.255.255.0
+   Ether Address = 02:00:00:00:0${subnet}:0${id}`).join('\n')+'\n';
+ const bodies={
+  parts:'Drive and Parts information list.\n'+drives+
+    table('Controller Information','0 Normal\n1 Normal')+table('Cache Information','0 0 8192 Normal\n1 0 8192 Normal')+
+    table('Unit Information','CTU Standard TEST\n0 S TEST1\n1 S TEST2\n2 S TEST3')+
+    table('Host Connector Information','0A Normal\n1A Normal')+
+    table('I/F Module Information','0 E I/O Module(Host(Fibre Channel)) Normal\n1 E I/O Module(Host(Fibre Channel)) Normal')+
+    ['Battery','Fan','AC PS','ENC'].map(k=>table(k+' Information','0 Normal')).join(''),
+  lan:'LAN parameter list.\n'+lan('User',2)+lan('Maintenance',3),
+  config:'Array unit configuration information list.\n'+
+    table('RAID Configuration','0 1+0 0 0 2 1 0 SAS N/A')+
+    table('Drive Location of RAID Group','0 0-0 0-1')+
+    table('DP Pool Configuration','0 N/A 5 2.0 TB 1.9 TB SAS N/A 32MB 97% 97% 99% Disable')+
+    table('DP RAID Configuration','0 1 5 1 0 4 1 SAS N/A 1GB')+
+    table('Drive Location of DP RAID Group','1 1-0 1-1\n    2-0 2-1')+
+    table('LU Configuration','0 2097152 Normal 0 N/A 1+0 1 256 1.0 GB SAS N/A N/A 0 N/A\n1 2097152 Normal N/A 0 5 1 256 1.0 GB SAS Enable Enable 2 N/A')+
+    drives,
+  sysp:'System parameter list.\nAuto Reconstruction Mode = ON',
+  bootopt:'Boot Option list.\nSystem Startup Attribute = Dual Active Mode'
+ };
+ const data={};
+ for(const [key,body] of Object.entries(bodies)){
+  data[key]=body.replace('\n','\nDF Name : Array Test\nDate : 2026/02/03 04:05:06\nFirmware Revision : TEST\nArray Unit Type : HUS150\nSerial Number : TEST\n#HSNM2 Version : 32.00\n');
+ }
+ edit(data);
+ return Object.entries(data).map(([key,text])=>new File([text.replaceAll('\n','\r\n')],key+'.TXT'));
+}
+test('HUS150 依實際槽位串接跨櫃群組與 LU，辨認 Pool 0、直接配置及報表門檻',async()=>{
+ const api=importer(),h=await api.readHusReports(husFiles());
+ assert.ok(api.hdsValid(h));
+ assert.equal(h.date,'2026-02-03');
+ assert.equal(h.settings.length,2);
+ assert.equal(h.controllers.length,2);
+ assert.equal(h.ports.length,2);
+ assert.equal(h.mgmt.length,4);
+ assert.equal(h.mgmt[0].ip,'192.0.2.10/24');
+ assert.equal(h.mgmt[3].mac,'02:00:00:00:03:01');
+ assert.equal(h.volumes[0].ecc,'0');
+ assert.equal(h.volumes[1].pool,'0');
+ assert.equal(h.volumes[1].paths,'2');
+ assert.equal(h.disks.filter(d=>d.pool==='0').length,4);
+ assert.equal(h.disks.find(d=>d.slot==='2-1').ecc,'1');
+ assert.match(api.husIssues(h).join(),/Pool 0.*97%/);
+ assert.match(api.husShelves(h,h.raids.filter(g=>g.pool==='0')),/4 顆/);
+ const partial=await api.readHusReports(husFiles(d=>{delete d.sysp;delete d.bootopt}));
+ assert.equal(partial.settings.length,0);
+ assert.deepEqual(partial.disks,h.disks);
+});
+test('HUS150 空白 WWPN 不會誤配或接線，重匯只依序號更新，保留手改的資料及接線',async()=>{
+ const api=importer(),h=await api.readHusReports(husFiles());
+ const other=api.addNode('storage',0,0);
+ const plan=api.hdsPlan(h);
+ assert.equal(plan.target,undefined);
+ const n=api.hdsApply(h,plan,true,{mark:true});
+ assert.notEqual(n.id,other.id);
+ assert.equal(api.D().links.length,0);
+ assert.deepEqual(n.tags,['Storage','L2']);
+ assert.ok(n.issue);
+ assert.deepEqual(n.ifs.filter(i=>i.wwn==='').map(i=>i.n),['FC 0A','FC 1A']);
+ assert.equal(api.modelBy(n.type,n.model).n,'HUS150');
+ validate(capture(api.D()));
+ const copy=api.normalize(JSON.parse(JSON.stringify(api.D()))).nodes.find(d=>d.id===n.id);
+ assert.deepEqual(copy.hds,h);
+ n.name='手動修改';
+ n.ifs[0].ip='192.0.2.70/24';
+ n.ifs[4].n='A';n.ifs[4].wwn='50:00:00:00:00:00:00:01';
+ const cable=api.addLink(n.id,other.id,'eth',{ai:'A',bi:'Fc0',media:'fc'});
+ const fresh=await api.readHusReports(husFiles(d=>{d.lan=d.lan.replace('192.0.2.11','192.0.2.91')}));
+ api.hdsApply(fresh,api.hdsPlan(fresh),false,{mark:false});
+ assert.equal(api.D().nodes.length,2);
+ assert.equal(n.name,'手動修改');
+ assert.equal(n.ifs.length,6);
+ assert.equal(n.ifs[0].ip,'192.0.2.70/24');
+ assert.equal(n.ifs[1].ip,'192.0.2.91/24');
+ assert.equal(n.ifs[4].wwn,'50:00:00:00:00:00:00:01');
+ assert.equal(cable.ai,'A');
+ assert.equal(api.D().links[0].id,cable.id);
+ assert.equal(n.issue,false);
+ other.sn=h.sn;
+ assert.throws(()=>api.hdsPlan(h),/相同序號/);
+});
+test('HUS150 在預覽前攔截混機、缺表、重複檔、錯誤遮罩和槽位不一致',async()=>{
+ const api=importer();
+ const files=husFiles();
+ await assert.rejects(api.readHusReports([...files,files[0]]),/重複/);
+ for(const [edit,message] of [
+  [d=>delete d.lan,/lan.txt/],
+  [d=>d.parts=d.parts.replace('Number : TEST','Number : OTHER'),/序號或韌體/],
+  [d=>d.config=d.config.replace('2-0 2-1','2-0'),/硬碟數/],
+  [d=>d.parts=d.parts.replace('SN3','OTHER'),/硬碟位置或序號/],
+  [d=>d.lan=d.lan.replace('255.255.255.0','255.0.255.0'),/遮罩/],
+  [d=>d.parts=d.parts.replace('---- Unit Information','---- Broken'),/Unit Information/]
+ ])await assert.rejects(api.readHusReports(husFiles(edit)),message);
+ assert.equal(api.D().nodes.length,0);
+});
 function hdsFixture(overrides={}){
  const files={
   'ReportSummary.txt':'StartTime=20260102120000',

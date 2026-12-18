@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.1｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.1 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.2｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.2 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.1</span></h1>
+      <h1>使用說明 <span>v1.4.2</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -695,6 +695,14 @@
         <li>雙擊 Storage 查看管理介面、登入紀錄、儲存池、鏡像配對及硬碟明細。在側欄按「更新報表」可重匯，Ctrl+Z 可復原整批操作。匯出或分享前請確認圖面中的位址、序號與儲存配置可供接收者查閱。</li>
       </ol>
       <h3 id="hds-import">匯入 HDS Storage</h3>
+      <h4 id="hus150-import">HUS150 文字報表</h4>
+      <ol>
+        <li>在「匯入」選「匯入 HDS Storage」，按「選擇 HUS150 資料夾」。也可多選或一起拖入同一台設備的 <code>config.txt</code>、<code>parts.txt</code>、<code>lan.txt</code>，另加 <code>bootopt.txt</code> 和 <code>sysp.txt</code> 查看開機與系統設定。</li>
+        <li>核對序號、日期、控制器、管理與維護 IP 和儲存池使用率。若達到報表內的門檻，可選擇是否在圖面標記警示，再按「匯入到圖面」。重新匯入同一序號會保留已修改的名稱、IP、WWN 及接線。</li>
+        <li>雙擊設備展開拓樸。選擇 LU 或點選儲存池，再選 RAID 群組。藍色顯示這組硬碟在各櫃的槽位。點磁碟櫃可查硬碟型號、序號和狀態。下方另有 LAN、快取、風扇、電源和電池等明細。</li>
+      </ol>
+      <p>這組文字報表只列出 FC 連接器狀態和 LU 路徑數，未提供 WWPN、速率或主機映射。請核對 SAN 接線後再填寫介面與連線。圖面和匯出的 JSON 會保留報表中的 IP、MAC 及硬體序號。</p>
+      <h4>Hitachi CreateConfigurationReport 壓縮檔</h4>
       <ol>
         <li>選擇「匯入」→「匯入 HDS Storage」，或將一份 Hitachi <code>CreateConfigurationReport</code> 拖到畫布。支援 <code>.tar</code>、<code>.tgz</code> 和 <code>.tar.gz</code>。瀏覽器會在本機解壓縮，原檔與解壓後大小各以 128 MB 為限。</li>
         <li>核對日期、設備序號、FC 埠與配對結果。未登錄 WWPN 的 Host Group 仍會保留有效的 LUN 映射，預覽會顯示筆數。若已匯入 Brocade，只有 WWPN 唯一符合且兩端均空閒的上線 F-Port 會新增連線。預覽會列出可合併的 SAN 自動對端。按「匯入到圖面」後可用 Ctrl+Z 復原。</li>
@@ -868,7 +876,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.1 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.2 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

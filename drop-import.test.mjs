@@ -107,6 +107,19 @@ test('拖放 NetApp 7z 或同批兩份報表，在確認選項後才傳入原始
  assert.deepEqual(opened,[['netapp',archive],['netapp',reports]]);
 });
 
+test('HUS150 的多份文字報表依內容推薦 HDS，檔名 config.txt 本身不影響其他匯入',async()=>{
+  const {send,close,opened,recommended}=canvas();
+  const files=['config','bootopt','parts','sysp','lan'].map(k=>new File(['Array Unit Type : HUS150\r\n'],k+'.TXT'));
+  send('drop',files);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(recommended(),['hds']);
+  close('hds');
+  assert.deepEqual(opened,[['hds',files]]);
+  send('drop',[new File(['plain text'],'config.txt')]);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(recommended(),[]);
+});
+
 for(const name of ['report.TAR','report.tgz','report.TAR.GZ'])test('拖曳 '+name+' 建議 HDS Storage 並傳遞原始檔案',async()=>{
   const {send,close,opened,recommended}=canvas();
   const file=new File(['ARCHIVE/'],name);
