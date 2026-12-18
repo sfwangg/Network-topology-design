@@ -280,7 +280,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.25</title>
+<title>網路架構速繪 v1.3.26</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -432,7 +432,7 @@ h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:650}
 .f{display:grid;gap:4px;margin-bottom:10px}
 .f>span{font-size:13px;color:var(--mute)}
 .in,.sel{font:16px/1.25 inherit;font-family:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
-.sel[data-l]{min-width:0;text-overflow:ellipsis}
+.sel[data-l],.sel[data-grant-port]{min-width:0;text-overflow:ellipsis}
 .in.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .in.bad{border-color:var(--bad);color:var(--bad)}
 .in:focus,.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
@@ -752,9 +752,8 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .san-summary{font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .san-summary .acts{margin-top:8px}
 .san-id{font:13px/1.6 ui-monospace,Consolas,monospace;user-select:text;overflow-wrap:anywhere}
-.grant-port{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin-top:6px;overflow-wrap:anywhere;user-select:text}
-.grant-port>span{color:var(--mute);font-size:13px}
-.grant-port+.grant-port{border-top:1px solid var(--line);padding-top:8px}
+.grant-detail{float:right;margin-left:6px;overflow-wrap:anywhere}
+#insp .sel[data-grant-port]:disabled,#insp .sel[data-grant-field]:disabled{opacity:1;-webkit-text-fill-color:var(--ink)}
 .link-fields{margin-top:10px;row-gap:0}
 .link-fields .f{min-width:0}
 #sanDialog{width:min(860px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--chrome);color:var(--ink);box-shadow:0 18px 60px #0004}
@@ -1135,7 +1134,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.25</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.26</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1223,7 +1222,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.25" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.25" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.26" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.26" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4621,7 +4620,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.25';
+const APP_VER='1.3.26';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -4881,8 +4880,8 @@ insp.addEventListener('keydown',e=>{
  const rows=$$(':scope > .ifr:not(.vip)',h.closest('.ift'));
  moveInterface(h,rows.indexOf(h.closest('.ifr'))+(e.key==='ArrowUp'?-1:1),true);
 });
-function wwnInput(i,attrs){
- return `<input class="in mono${i.wwn&&!sanWWN.test(i.wwn)?' bad':''}" ${attrs} value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="WWN" spellcheck="false">`;
+function wwnInput(i,attrs,placeholder='WWN'){
+ return `<input class="in mono${i.wwn&&!sanWWN.test(i.wwn)?' bad':''}" ${attrs} value="${esc(i.wwn)}" title="${esc(i.wwn)}${i.wwnInferred?'（由 Alias 推定）':''}" aria-label="WWN" placeholder="${esc(placeholder)}" spellcheck="false">`;
 }
 function editWWN(i,el){
  i.wwn=el.value;
@@ -5112,8 +5111,7 @@ function linkPanel(l){
  const routeField=`<label class="f"><span>走線</span><select class="sel" data-f="route">${CABLE_ROUTES.map(([id,name])=>opt(id,name,l.route||'')).join('')}</select></label><div class="hint">設備在同一行或同一列時，選「弧線」可繞開中間的文字。</div>${resets?`<div class="acts">${resets}</div>`:''}`;
  if(l.otMirror&&a?.hds?.vendor==='ONTAP')return '<h2>SnapMirror</h2><div class="hint">叢集複寫關係，不占用實體埠。</div>'+a.hds.mirrors.filter(m=>m.remote===l.otMirror).map(m=>otMirrorView(a.hds,m)).map(m=>'<div class="card">'+esc(m.source)+' → '+esc(m.dest)+'<div>'+esc([m.confirmed?'雙端 ID 相符':m.peer?'路徑相符':'單端紀錄',m.schedule,m.status].filter(Boolean).join(' · '))+'</div></div>').join('')+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
  if(l.naMirror&&a?.hds?.vendor==='NetApp')return '<h2>非同步鏡像</h2><div class="card">'+esc(a.name)+' ↔ '+esc(b.name)+'<div>'+esc(l.naMirror)+'</div><div class="hint">邏輯關係，不占用實體埠。</div></div>'+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">檢視鏡像報表</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
- if(view!==l)return hdsAccessPanel(l,a,b,routeField,view);
- const autoMedia=linkMedia({...l,media:''}),isFC=linkMedia(l)==='fc';
+ const grant=view!==l,autoMedia=linkMedia({...view,media:''}),isFC=linkMedia(view)==='fc';
  const portChoices=(n,cur,wwn)=>orderedIfs(n).filter(i=>{
   if(activeLayer()!=='all'&&(i.wwn!=null)!==wwn)return false;
   if(l.kind!=='eth'||cur===i.n)return true;
@@ -5132,13 +5130,21 @@ function linkPanel(l){
   return `<select class="sel" data-l="${side}" title="${esc(title)}">${opt('','（未指定）',cur)}${options}${S.mode==='draw'&&!live?.readonly?opt('__new',wwn?'＋新增 WWN 介面…':'＋新增介面…',''):''}</select>`;
  };
  const endpoint=(n,side)=>{
-  const cur=l[side+'i'],i=cur&&n.ifs.find(i=>i.n===cur);
+  const report=grant&&grantEndpoint(l,n,side,view);
+  const cur=l[side+'i'],i=report?report.i:cur&&n.ifs.find(i=>i.n===cur);
   const address=!i?'':i.wwn!=null?
-   `<span>WWN</span>${wwnInput(i,`data-lwwn="${side}"`)}`:
+   `<span>WWN</span>${wwnInput(i,report?'readonly':`data-lwwn="${side}"`,report?'未確認':'WWN')}`:
    `<span>IP / Mask</span><input class="in mono" data-lip="${side}" value="${esc(i.ip)}" inputmode="decimal" placeholder="IP/Mask">`;
-  return `<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,cur,side+'i')}</label>${address?`<label class="f">${address}</label>`:''}</div>`;
+  return `<div class="card"><b>${esc(n.name)}</b>
+   <label class="f" style="margin-top:6px"><span>介面${report?`<span class="grant-detail">${esc(report.detail)}</span>`:''}</span>${report?report.select:ifSel(n,cur,side+'i')}</label>
+   ${address?`<label class="f">${address}</label>`:''}</div>`;
  };
- const kindField=`<label class="f"><span>類型</span><select class="sel" data-f="kind">${['eth','wireless','vpn','dash','ha','stack'].map(k=>opt(k,k==='eth'?'實體線路':LGN[k],l.kind)).join('')}</select></label>`;
+ const linkSelect=(title,key,items)=>{
+  const value=view[key]||'';
+  const choices=grant?items.filter(([id])=>id===value):items;
+  return `<label class="f"><span>${title}</span><select class="sel" ${grant?'disabled data-grant-field title="依 FC 授權報表顯示"':`data-f="${key}"`}>${choices.map(([id,name])=>opt(id,name,value)).join('')}</select></label>`;
+ };
+ const kindField=linkSelect('類型','kind',['eth','wireless','vpn','dash','ha','stack'].map(k=>[k,k==='eth'?'實體線路':LGN[k]]));
  const vg=n=>l.kind==='vpn'&&groupOf(n)?groupOf(n):null;
  if(vg(a)||vg(b)){const side=(n,k)=>vg(n)?`<div class="card ha"><b>${esc(vg(n).name)} 叢集</b><div class="hint">VPN 終結在整個 ${esc(HAV[vg(n).vendor].term)} 叢集${vg(n).vendor==='cp'?'（叢集 VIP）':''}，任一台 failover 都不影響通道。</div></div>`:`<div class="card"><b>${esc(n.name)}</b><label class="f" style="margin-top:6px"><span>介面</span>${ifSel(n,k==='ai'?l.ai:l.bi,k)}</label></div>`;
   return `<h2>VPN 連線</h2>${side(a,'ai')}${side(b,'bi')}
@@ -5146,20 +5152,26 @@ function linkPanel(l){
  ${kindField}</div>
  ${routeField}
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
+ const mediaField=view.kind==='eth'?linkSelect('線材','media',[
+  ['','自動判斷（'+LGN[autoMedia]+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['fc','FC'],['other','其他']
+ ]):'';
+ const speedHint=grant?(view.autoSpeed?'儲存埠 '+view.autoSpeed:view.targets.length>1?'依各埠資料':'未確認'):'—';
  return `<h2>連線</h2>
- ${S.mode==='draw'&&!live?.readonly&&storagePortMismatch(l,a,b)?'<div class="card">Server 與 Storage 直連需使用 WWN 介面。<div class="acts"><button class="btn sm" data-a="usewwn">改用 WWN 介面</button></div></div>':''}
+ ${!grant&&S.mode==='draw'&&!live?.readonly&&storagePortMismatch(l,a,b)?'<div class="card">Server 與 Storage 直連需使用 WWN 介面。<div class="acts"><button class="btn sm" data-a="usewwn">改用 WWN 介面</button></div></div>':''}
  ${endpoint(a,'a')}
  ${endpoint(b,'b')}
  ${w?`<div class="hint" style="color:var(--bad)">${esc(w)}</div>`:''}
- <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="${l.kind==='wireless'?'SSID / 頻段':a.type==='sansw'||b.type==='sansw'?'Fabric A':'VLAN 10 / 10.1.1.0/30'}"></label>
+ <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="${l.kind==='wireless'?'SSID / 頻段':isFC||a.type==='sansw'||b.type==='sansw'?'Fabric A':'VLAN 10 / 10.1.1.0/30'}"></label>
  ${kindField}</div>
  ${routeField}
- ${l.kind==='eth'?`<div class="row2"><label class="f"><span>線材</span><select class="sel" data-f="media">${[['','自動判斷（'+(LGN[autoMedia])+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['fc','FC'],['other','其他']].map(x=>opt(x[0],x[1],l.media||'')).join('')}</select></label>${linkSpeedField(l,isFC)}</div>${l.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}`:''}
+ ${mediaField?`<div class="row2">${mediaField}${linkSpeedField(l,isFC,speedHint)}</div>`:''}
+ ${view.kind==='eth'&&view.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}
  ${isFC?fcNoteField(l):''}
  ${l.kind==='wireless'?'<div class="hint">綠色點線表示無線連線。可在標籤填入 SSID 或頻段。</div>':''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
  ${pairedLink(l)?`<div class="hint">這條線與另一台 HA 設備的連線配對。刪除時可選擇只刪這條，或兩條一起刪。</div>`:''}
- <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button>${stackMoveEnds(l).length?'<button class="btn sm" data-a="movestack">更換接入堆疊</button>':''}${canMoveFC(l)?'<button class="btn sm" data-a="movefc">FC線路異動</button>':''}<button class="btn sm warn" data-a="del">刪除連線</button></div>`;
+ ${grant?hdsAccessDetails(view,b):
+ `<div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button>${stackMoveEnds(l).length?'<button class="btn sm" data-a="movestack">更換接入堆疊</button>':''}${canMoveFC(l)?'<button class="btn sm" data-a="movefc">FC線路異動</button>':''}<button class="btn sm warn" data-a="del">刪除連線</button></div>`}`;
 }
 // Moving a cable changes only one endpoint. The stack's internal links never move.
 function stackMoveEnds(l){
@@ -5834,6 +5846,12 @@ insp.addEventListener('keydown',e=>{
 });
 insp.addEventListener('change',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
+ if(el.dataset.grantPort==='b'&&o?.hdsAccess){
+  grantPortChoice.set(o,el.value);
+  renderInsp();
+  $('[data-grant-port="b"]',insp)?.focus({preventScroll:true});
+  return;
+ }
  if(el.dataset.noteSize&&kindOf(o)==='note'&&S.mode==='draw'&&!live?.readonly){
   const key=el.dataset.noteSize;
   if(Number.isFinite(el.valueAsNumber)){
@@ -6671,7 +6689,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.25" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.26" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -9861,7 +9879,23 @@ function hdsAccessView(l,host,array){
  const bi=targets.length>2?targets[0].name+' 等 '+targets.length+' 埠':targets.map(p=>p.name).join(' / ');
  return {...l,kind:'eth',media:'fc',ai,bi,speed:l.speed||autoSpeed,autoSpeed,targets,grants};
 }
-function hdsAccessPanel(l,host,array,routeField,view){
+// Browsing the reported targets is local to the inspector, never a cable edit.
+const grantPortChoice=new WeakMap();
+function grantEndpoint(l,n,side,view){
+ const host=side==='a',netapp=n.hds?.vendor==='NetApp';
+ const ports=host?[{id:'host',name:view.ai,wwn:l.hdsAccess}]:view.targets;
+ const choice=grantPortChoice.get(l);
+ const selected=ports.find(p=>p.id===choice)||ports[0];
+ const label=p=>linkInterfaceLabel(n,{n:p.name||'未確認',wwn:p.wwn});
+ const options=ports.map(p=>opt(p.id,label(p),selected.id)).join('');
+ const select=`<select class="sel" data-grant-port="${side}"${ports.length<2?' disabled':''} title="${esc(selected?label(selected):'未確認')}">${options||opt('','未確認','')}</select>`;
+ const source=netapp?'登入埠':'授權埠';
+ const count=ports.length>1?`（${ports.indexOf(selected)+1}/${ports.length}）`:'';
+ const detail=host?'FC 授權':!selected?(netapp?'沒有對應的有效登入紀錄':'沒有對應的授權埠'):
+  [source+' '+selected.id+count,selected.speed].filter(Boolean).join(' · ');
+ return {select,detail,i:{wwn:selected?.wwn||''}};
+}
+function hdsAccessDetails(view,array){
  const rows=view.grants.map(t=>{
   if(array.hds.vendor==='NetApp'){
    const luns=array.hds.luns.filter(v=>v.group===t.group||v.group===t.cluster||v.group==='Default Host Cluster');
@@ -9872,27 +9906,9 @@ function hdsAccessPanel(l,host,array,routeField,view){
   return `<div class="card"><b>FC ${esc(t.port)} · ${esc(t.group)}</b>
    ${luns.map(v=>'<div>LUN '+esc(v.lun)+' → LDEV '+esc(v.id)+'</div>').join('')}</div>`;
  });
- const netapp=array.hds.vendor==='NetApp';
- const portRow=(name,wwn,detail='')=>`<div class="grant-port">
-  <span>介面</span><div>${esc(name||'未確認')}${detail?`<div class="hint">${esc(detail)}</div>`:''}</div>
-  <span>WWN</span><div class="san-id">${esc(wwn||'未確認')}</div></div>`;
- const ports=view.targets.map(p=>portRow(p.name,p.wwn,[
-  (netapp?'登入埠':'授權埠')+' '+p.id,p.speed&&'埠速率 '+p.speed
- ].filter(Boolean).join(' · '))).join('');
- const auto=view.autoSpeed?'儲存埠 '+view.autoSpeed:view.targets.length>1?'依各埠資料':'未確認';
- return `<h2>連線</h2>
-  <div class="card"><b>${esc(host.name)}</b>${portRow(view.ai,l.hdsAccess)}</div>
-  <div class="card"><b>${esc(array.name)}</b>${ports||portRow('','',netapp?'沒有對應的有效登入紀錄':'沒有對應的授權埠')}</div>
-  <div class="hint">${esc(linkWarn(l)||'依 FC 授權繪製，未占用實體埠。實際接線請核對 SAN Switch。')}</div>
-  <div class="row2 link-fields">
-   <label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="例如 Fabric A"></label>
-   <label class="f"><span>類型</span><input class="in" readonly value="實體線路（FC 授權）"></label>
-   <label class="f"><span>線材</span><input class="in" readonly value="FC 光纖"></label>
-   ${linkSpeedField(l,true,auto)}
-  </div>
-  ${routeField}${fcNoteField(l)}
-  <h3>FC 授權與 LUN</h3>${rows.join('')}
-  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="hdsAccessInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除授權線</button></div>`;
+ return `<div class="acts" style="margin-top:12px"><button class="btn sm" data-a="hdsAccessInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除授權線</button></div>
+  <div class="hint">依 FC 授權繪製，不占用實體埠。切換介面僅供查閱，實際接線請核對 SAN Switch。</div>
+  <h3>FC 授權與 LUN</h3>${rows.join('')}`;
 }
 function storageBrand(h){
  return h.vendor==='ONTAP'?'NetApp ONTAP':h.vendor==='NetApp'?'NetApp E-Series':'HDS';

@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.25
+# 網路架構速繪 v1.3.26
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.25](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.26](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -202,7 +202,7 @@
 
 - 預覽設備、雙控制器管理位址、FC 埠、主機 WWPN、LUN、儲存池、鏡像群組和硬碟狀態。可隱藏未接線的 Down 埠，或標記收集時的硬碟異常。
 - 同一 Host 下名稱如 `SRV01_port0`、`SRV01_port1` 的新 WWPN 預設合成一台推定主機。請核對清冊，取消勾選會分開建立。已存在的唯一 WWPN 會沿用原節點。
-- 標示「FC 授權」的粉紅實線代表主機授權，灰色虛線代表非同步鏡像。點授權線可查看主機介面、儲存端登入埠、兩端 WWN 和 LUN。沒有對應的有效登入紀錄時，儲存端顯示「未確認」。實體接線需與 Brocade 上線 F-Port 唯一配對且兩端空閒。遠端陣列先依 ID 建立，匯入遠端報表時沿用該節點。
+- 標示「FC 授權」的粉紅實線代表主機授權，灰色虛線代表非同步鏡像。點授權線可在「連線」側欄查看兩端介面、WWN 和 LUN。若有多個登入埠，可從儲存端的「介面」選單切換查看各埠的 WWN 和速率。沒有對應的有效登入紀錄時，儲存端顯示「未確認」。實體接線需與 Brocade 上線 F-Port 唯一配對且兩端空閒。遠端陣列先依 ID 建立，匯入遠端報表時沿用該節點。
 - 按「匯入到圖面」套用，可用 Ctrl+Z 復原。雙擊 Storage 後切換磁碟區，查看主機授權、登入埠、LUN、儲存池及鏡像。原始支援包只在本機讀取，圖面與分享資料會含 IP、MAC、序號、WWPN 和儲存配置。
 
 ### 匯入 HDS Storage
@@ -210,7 +210,7 @@
 在「繪圖」選「匯入」→「匯入 HDS Storage」，或拖入一份 Hitachi `CreateConfigurationReport` 報表。支援 `.tar`、`.tgz` 和 `.tar.gz`，瀏覽器會在本機解壓縮。原檔與解壓後的 TAR 各以 128 MB 為限。核對報表日期、序號、FC 埠及配對結果，再按「匯入到圖面」。可用 Ctrl+Z 復原。
 
 - 預設「畫出 FC 對端與授權線」。主機端 WWPN 僅符合一個既有介面時沿用設備，無對應時以 Server 圖示表示推定的對端。相同 WWPN 的多筆授權共用一個節點。已確認新 WWPN 都在同一台主機時，勾選合併到同一台 Server。舊圖面可點選 HDS，在右側選「畫出 FC 對端」補畫。
-- 主機授權與實體 FC 接線都以粉紅實線顯示。點選標示「FC 授權」的線可查看兩端介面、WWN、各儲存埠速率、Host Group 及 LUN 對應。HDS 與 E-Series 都可修改標籤、速率、走線與 FC 備註。授權線不占用實體埠。[IEEE FC 的 NAA 5 格式](https://standards.ieee.org/wp-content/uploads/import/documents/tutorials/fibre.pdf)可讀出廠商識別碼，例如 [14:02:EC 登記為 HPE](https://maclookup.app/macaddress/1402ec)。此資訊僅供命名參考，仍需核對主機廠牌及台數。
+- 主機授權與實體 FC 接線都以粉紅實線顯示。點選標示「FC 授權」的線可查看兩端介面、WWN、各儲存埠速率、Host Group 及 LUN 對應。HDS 與 E-Series 授權線沿用一般 FC 連線的欄位順序，可修改標籤、速率、走線與 FC 備註。切換儲存端介面只供查閱。授權線不占用實體埠。[IEEE FC 的 NAA 5 格式](https://standards.ieee.org/wp-content/uploads/import/documents/tutorials/fibre.pdf)可讀出廠商識別碼，例如 [14:02:EC 登記為 HPE](https://maclookup.app/macaddress/1402ec)。此資訊僅供命名參考，仍需核對主機廠牌及台數。
 - 雙擊 Storage 或選「展開儲存拓樸」，依磁碟區查看主機 WWPN、Host Group、FC 埠、LUN、LDEV、Pool、RAID 與硬碟。配置容量不代表實際用量。主機端 WWPN 數量也不等同主機台數。
 - 報表列出的空白主機群組不會產生設備。若已設定 LUN 但尚未登錄 WWPN，工具會保留映射並在預覽列出筆數。未填完整的 LUN／LDEV 配對或無效 WWPN 仍會提示錯誤。
 - 支援含 DkcInfo、LunPortInfo、WwnInfo、LunInfo、LdevInfo、PdevInfo CSV 的 FC 配置報表。只讀取配置資料，不執行封存檔中的程式。JSON 與共享圖面包含設備 IP、WWPN、硬碟序號及配置，分享前請確認可公開範圍。

@@ -17,7 +17,7 @@ function importer(){
   return Function([
     section('const cfgClean=', 'function cfgVendor('),
     section('const rng=', 'function glyph('),
-    section('let _u=', 'const clamp='),
+    section('const esc=', 'const clamp='),
     section('function ip2n(', 'const maskOf='),
     section('const blank=', 'function pushUndo('),
     section('function deviceTags(', 'function tagChips('),
@@ -28,12 +28,18 @@ function importer(){
     section('const isPortChannel=', 'function addLacp('),
     section('function bondVlan(', 'const bondPorts='),
     section('const bondPorts=', 'const bondText='),
-    section('function linkInterfaceLabel(', 'function linkPanel('),
+    section('function opt(', 'let ifEditTarget='),
+    section('function wwnInput(', 'function editWWN('),
+    section('const LGN=', 'function lgLine('),
+    section('const CABLE_ROUTES=', 'function cableCurve('),
+    section('function canDragPort(', 'function showPortLabel('),
+    section('function linkInterfaceLabel(', 'function stackPortNumber('),
     section('function setBondPorts(', 'function removeLink('),
     section('function clearPortPosition(', 'function flipLink('),
     section('function canMoveFC(', 'function openFCMove('),
     section('function normalize(d)', 'function saveTpl('),
     section('const HAV=', '/* ---------- routes'),
+    section('function linkWarn(', '/* ---------- rendering'),
     section('const ifNote=', 'function renderWorld('),
     section('const FIBER_RE=', 'function mediaStyle('),
     section('function removeLink(', 'function canDelete('),
@@ -46,7 +52,7 @@ function importer(){
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsAccessView,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
-       applyFCMove,canMoveFC,fcDragTarget,fcDragEnds,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       applyFCMove,canMoveFC,fcDragTarget,fcDragEnds,linkInterfaceLabel,linkPanel,grantPortChoice,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
@@ -206,6 +212,47 @@ function hostFixture(api){
   {port:'4A',group:'G01',wwn:'51:40:2e:c0:00:00:00:01',name:''}];
  return h;
 }
+test('FC 授權與實體線路共用介面、WWN 及連線欄位順序，授權資料唯讀',()=>{
+ const api=importer(),h=hostFixture(api);
+ api.S.mode='draw';
+ h.ports.push({id:'4A',wwn:'50:00:00:00:00:00:00:04',speed:'32G'});
+ h.ports[0].speed='16G';
+ const array=api.hdsApply(h,api.hdsPlan(h),true);
+ const [grant]=api.D().links;
+ const host=api.nodeBy(grant.a);
+ const physical=api.addLink(host.id,array.id,'eth');
+ const before=structuredClone(api.D());
+ const fields=markup=>Array.from(markup.matchAll(/<label class="f"[^>]*><span>([^<]+).*?<(input|select) /g),m=>m[1]+' '+m[2]);
+ const normal=api.linkPanel(physical),panel=api.linkPanel(grant);
+ assert.deepEqual(fields(panel),fields(normal));
+ assert.deepEqual(fields(panel),['介面 select','WWN input','介面 select','WWN input','標籤 input','類型 select','走線 select','線材 select','速率 select','FC 備註 input']);
+ assert.match(normal,/data-a="movefc"/);
+ assert.doesNotMatch(panel,/data-lwwn=|data-l=|data-a="(?:flip|movefc)"/);
+ assert.equal(panel.match(/readonly value=/g).length,2);
+ assert.match(panel,/value="1A" selected/);
+ assert.match(panel,/授權埠 1A[^<]*16G/);
+ api.grantPortChoice.set(grant,'4A');
+ const next=api.linkPanel(grant);
+ assert.match(next,/value="4A" selected/);
+ assert.match(next,/readonly value="50:00:00:00:00:00:00:04"/);
+ assert.match(next,/授權埠 4A[^<]*32G/);
+ assert.match(next,/LUN 0000 → LDEV/);
+ assert.deepEqual(api.D(),before);
+});
+
+test('E-Series 沒有有效登入紀錄時顯示未確認，不會補上第一個儲存埠',()=>{
+ const api=importer(),h=api.parseNetApp(naText,naState);
+ const array=api.hdsApply(h,api.naPlan(h),true,{byAlias:true});
+ const [,missing]=api.D().links.filter(l=>l.hdsAccess);
+ const panel=api.linkPanel(missing);
+ assert.match(panel,/沒有對應的有效登入紀錄/);
+ assert.match(panel,/data-grant-port="b" disabled/);
+ assert.match(panel,/readonly value=""[^>]*placeholder="未確認"/);
+ assert.ok(h.ports.every(p=>!panel.includes(p.wwn)));
+ assert.match(panel,/LUN 1 → DataA/);
+ assert.equal(api.usedIfs(array.id).size,0);
+});
+
 test('HDS 授權顯示所有對應埠，混合速率與 Auto 不推定線速，重匯保留註記',()=>{
  const api=importer(),h=hostFixture(api);
  h.ports[0].speed='16 Gbps';
