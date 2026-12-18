@@ -13,7 +13,10 @@ function importer(){
   return Function([
     section('const esc=', 'const clamp='),
     section('function ip2n(', 'function pushUndo('),
-    section('function emptyInterface(', '// Keep the device snapshot'),
+    section('const rng=', 'function glyph('),
+    section('function nextName(', '// Keep the device snapshot'),
+    section('function pairedLink(', 'function removeLink('),
+    section('function editableCable(', 'function openLinkLacp('),
     section('function usedIfs(', 'function pairedLink('),
     section('const FIBER_RE=', 'function mediaStyle('),
     section('function clearPortPosition(', 'function flipLink('),
@@ -26,7 +29,7 @@ function importer(){
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
-    return {stackMoveEnds,stackPortSuggestion,stackPortChoices,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
+    return {insertCableDevice,applyLinkLacp,lacpPeers,stackMoveEnds,stackPortSuggestion,stackPortChoices,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
@@ -234,6 +237,67 @@ function stackedLink(){
   const choice={side:'b',from:from.id,group:groups[0].id,port:src.n,ip:src.ip,id:target.id,name:dest.n,moveIP:false};
   return {...a,from,target,third,sw,link,src,dest,choice};
 }
+
+test('右鍵插入設備保留原來兩端、IP、線材與標籤位置，只需復原一次',()=>{
+ const a=stackedLink(),{link,src,sw,from}=a;
+ const before=JSON.stringify(a.D());
+ const inserted=a.insertCableDevice(link,'sw',{x:100,y:100});
+ const tail=a.D().links.find(t=>t.a===inserted.id);
+ assert.deepEqual([link.a,link.ai,tail.b,tail.bi],[sw.id,'Gi1/0/1',from.id,src.n]);
+ assert.equal(link.b,inserted.id);
+ assert.ok(link.bi&&tail.ai&&link.bi!==tail.ai);
+ assert.deepEqual([link.label,link.speed,tail.speed,link.media,tail.media],['test','10G','10G','rj45','rj45']);
+ assert.deepEqual([link.aiX,link.biX,tail.biX,tail.biY,src.ip],[5,undefined,70,20,'192.0.2.2/30']);
+ assert.equal(a.S.undo.at(-1),before);
+});
+
+test('LACP 可新增第二條實體線，保留原設定並避開既有群組、占用及 VSF 互連埠',()=>{
+ const a=stackedLink(),{link,sw,from,src}=a;
+ sw.ifs.push({n:'Po1',members:['Gi1/0/8']},{n:'Gi1/0/8'},{n:'Gi1/0/9'});
+ a.addLink(sw.id,a.target.id,'eth',{ai:'Gi1/0/9',bi:'3/1/1'});
+ const first=[link.ai,link.bi],before=JSON.stringify(a.D());
+ for(const invalid of [['Gi1/0/8','1/1/12'],['Gi1/0/9','1/1/12'],['Gi1/0/2','1/1/1'],['Gi1/0/2','1/1/28'],['Gi1/0/2','1/1/25'],['Gi1/0/2','3/1/1']]){
+  assert.ok(a.applyLinkLacp(link,first,invalid));
+  assert.equal(JSON.stringify(a.D()),before);
+ }
+ assert.equal(a.applyLinkLacp(link,first,['Gi1/0/2','1/1/12']),'');
+ assert.deepEqual(sw.ifs.find(i=>i.n==='Port-channel2').members,['Gi1/0/1','Gi1/0/2']);
+ assert.deepEqual(from.ifs.find(i=>i.n==='Port-channel1').members,['1/1/28','1/1/12']);
+ assert.deepEqual([a.D().links.at(-1).speed,link.label,src.ip],['10G','test','192.0.2.2/30']);
+ assert.equal(a.S.undo.at(-1),before);
+});
+
+test('LACP 沿用反向平行線並允許改接 lag 邏輯介面，保留舊的 lag 資料',()=>{
+ const a=stackedLink(),{link,sw,from}=a;
+ const lag=from.ifs.find(i=>i.n==='lag1'),original={...lag};
+ link.bi='lag1';
+ const other=a.addLink(from.id,sw.id,'eth',{ai:'1/1/12',bi:'Gi1/0/2'});
+ const count=a.D().links.length;
+ other.speed='1G';
+ assert.deepEqual(a.lacpPeers(link),[]);
+ other.speed='10G';
+ assert.deepEqual(a.lacpPeers(link),[other]);
+ assert.equal(a.applyLinkLacp(link,[link.ai,'1/1/28'],[],other),'');
+ assert.equal(a.D().links.length,count);
+ assert.equal(link.bi,'1/1/28');
+ assert.deepEqual(lag,original);
+ assert.deepEqual(sw.ifs.find(i=>i.n==='Port-channel1').members,['Gi1/0/1','Gi1/0/2']);
+ assert.deepEqual(from.ifs.find(i=>i.n==='Port-channel1').members,['1/1/28','1/1/12']);
+});
+
+test('唯讀、討論、堆疊互連和報表授權不允許拆線或建立 LACP',()=>{
+ const a=stackedLink(),{link}=a;
+ const blocked=l=>{
+  const before=JSON.stringify(a.D());
+  assert.equal(a.insertCableDevice(l,'sw',{x:100,y:100}),undefined);
+  assert.ok(a.applyLinkLacp(l,[l.ai,l.bi],['Gi1/0/2','1/1/1']));
+  assert.equal(JSON.stringify(a.D()),before);
+ };
+ a.readOnly(true);blocked(link);a.readOnly(false);
+ a.S.mode='disc';blocked(link);a.S.mode='draw';
+ blocked(a.D().links.find(l=>l.kind==='stack'));
+ link.kind='dash';link.hdsAccess='wwpn';blocked(link);
+});
 
 test('VSF 跨成員改接保留線路、另一端與設定，IP 可選擇留在原處或移動',()=>{
   for(const moveIP of [false,true]){

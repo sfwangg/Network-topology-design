@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.23
+# 網路架構速繪 v1.3.24
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.23](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.24](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.23#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -144,7 +144,7 @@
 
 點選連線後，在側欄直接修改 IP、WWN，或從下拉選單切換、新增介面。修改會立即生效。
 
-要改接 FC 實體線路，點選該線 →「移動編輯」，更換一端或兩端的設備，選擇空閒介面或新增 WWN 介面，再按「套用移動」。線路速率與備註會保留。
+要改接 FC 實體線路，在線上按右鍵選「移動線路」，或在側欄按「移動編輯」。更換一端或兩端的設備，選擇空閒介面或新增 WWN 介面，再按「套用移動」。線路速率與備註會保留。
 
 兩端可分別勾選「鎖定 A 端設備的 WWN」或「鎖定 B 端設備的 WWN」。改接時，勾選端的 WWN 會移到新介面，原介面只清空 WWN，保留埠名、Zone 和註記。若新介面已有不同的 WWN，確認後才會覆蓋。未勾選時，兩個介面的 WWN 都維持原值。
 
@@ -200,7 +200,7 @@
 
 - 預覽設備、雙控制器管理位址、FC 埠、主機 WWPN、LUN、儲存池、鏡像群組和硬碟狀態。可隱藏未接線的 Down 埠，或標記收集時的硬碟異常。
 - 同一 Host 下名稱如 `SRV01_port0`、`SRV01_port1` 的新 WWPN 預設合成一台推定主機。請核對清冊，取消勾選會分開建立。已存在的唯一 WWPN 會沿用原節點。
-- 標示「FC 授權」的粉紅實線代表主機授權，灰色虛線代表非同步鏡像。登入表只列出能對到本機 WWPN 的活動紀錄。實體接線需與 Brocade 上線 F-Port 唯一配對且兩端空閒。遠端陣列先依 ID 建立，匯入遠端報表時沿用該節點。
+- 標示「FC 授權」的粉紅實線代表主機授權，灰色虛線代表非同步鏡像。點授權線可查看主機介面、儲存端登入埠、兩端 WWN 和 LUN。沒有對應的有效登入紀錄時，儲存端顯示「未確認」。實體接線需與 Brocade 上線 F-Port 唯一配對且兩端空閒。遠端陣列先依 ID 建立，匯入遠端報表時沿用該節點。
 - 按「匯入到圖面」套用，可用 Ctrl+Z 復原。雙擊 Storage 後切換磁碟區，查看主機授權、登入埠、LUN、儲存池及鏡像。原始支援包只在本機讀取，圖面與分享資料會含 IP、MAC、序號、WWPN 和儲存配置。
 
 ### 匯入 HDS Storage
@@ -208,7 +208,7 @@
 在「繪圖」選「匯入」→「匯入 HDS Storage」，或拖入一份 Hitachi `CreateConfigurationReport` 報表。支援 `.tar`、`.tgz` 和 `.tar.gz`，瀏覽器會在本機解壓縮。原檔與解壓後的 TAR 各以 128 MB 為限。核對報表日期、序號、FC 埠及配對結果，再按「匯入到圖面」。可用 Ctrl+Z 復原。
 
 - 預設「畫出 FC 對端與授權線」。主機端 WWPN 僅符合一個既有介面時沿用設備，無對應時以 Server 圖示表示推定的對端。相同 WWPN 的多筆授權共用一個節點。已確認新 WWPN 都在同一台主機時，勾選合併到同一台 Server。舊圖面可點選 HDS，在右側選「畫出 FC 對端」補畫。
-- 主機授權與實體 FC 接線都以粉紅實線顯示。點選標示「FC 授權」的線可查看 Host Group、儲存端埠號及 LUN 對應。授權線不占用實體埠。[IEEE FC 的 NAA 5 格式](https://standards.ieee.org/wp-content/uploads/import/documents/tutorials/fibre.pdf)可讀出廠商識別碼，例如 [14:02:EC 登記為 HPE](https://maclookup.app/macaddress/1402ec)。此資訊僅供命名參考，仍需核對主機廠牌及台數。
+- 主機授權與實體 FC 接線都以粉紅實線顯示。點選標示「FC 授權」的線可查看兩端介面、WWN、各儲存埠速率、Host Group 及 LUN 對應。HDS 與 E-Series 都可修改標籤、速率、走線與 FC 備註。授權線不占用實體埠。[IEEE FC 的 NAA 5 格式](https://standards.ieee.org/wp-content/uploads/import/documents/tutorials/fibre.pdf)可讀出廠商識別碼，例如 [14:02:EC 登記為 HPE](https://maclookup.app/macaddress/1402ec)。此資訊僅供命名參考，仍需核對主機廠牌及台數。
 - 雙擊 Storage 或選「展開儲存拓樸」，依磁碟區查看主機 WWPN、Host Group、FC 埠、LUN、LDEV、Pool、RAID 與硬碟。配置容量不代表實際用量。主機端 WWPN 數量也不等同主機台數。
 - 報表列出的空白主機群組不會產生設備。若已設定 LUN 但尚未登錄 WWPN，工具會保留映射並在預覽列出筆數。未填完整的 LUN／LDEV 配對或無效 WWPN 仍會提示錯誤。
 - 支援含 DkcInfo、LunPortInfo、WwnInfo、LunInfo、LdevInfo、PdevInfo CSV 的 FC 配置報表。只讀取配置資料，不執行封存檔中的程式。JSON 與共享圖面包含設備 IP、WWPN、硬碟序號及配置，分享前請確認可公開範圍。
@@ -290,9 +290,16 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 設備屬性中的「路由表」預設收合，標題會顯示路由筆數。點開後可新增路由、貼上路由資料或切換「顯示在圖上」。收合面板不會隱藏畫布上的路由表。
 
-### 用右鍵新增設備或刪除物件
+### 用右鍵新增設備、編輯線路或刪除物件
 
-在「繪圖」模式的空白處或物件上按右鍵，從「新增設備」下方的「網路、其他、外部、端點、儲存、防火牆」選擇設備類型。新設備會出現在點擊處或附近空位，不會自動連線。Maestro MHO 和 Check Point SMS 位於「防火牆」，NAS、Storage 和 SAN Switch 位於「儲存」，Wi-Fi AP 位於「其他」。
+在「繪圖」模式的空白處或設備上按右鍵，從「新增設備」下方的「網路、其他、外部、端點、儲存、防火牆」選擇設備類型。新設備會出現在點擊處或附近空位，不會自動連線。Maestro MHO 和 Check Point SMS 位於「防火牆」，NAS、Storage 和 SAN Switch 位於「儲存」，Wi-Fi AP 位於「其他」。
+
+在線路或線路標籤上按右鍵，可使用以下操作。
+
+- **刪除**只針對點選的線路，HA 配對線會先詢問刪除範圍。
+- **插入設備**選擇設備類型後，自動將原線拆成兩段，保留兩端原本的介面與 IP。
+- **移動線路**可改接 FC 實體線路的一端或兩端，並選擇是否一起移轉 WWN。一般網路線接到堆疊時，可改接同組成員並選擇是否一起移動 IP／Mask。
+- **建立 LACP**以選取的乙太網路線為第一條，沿用相同兩台設備間的平行線或新增第二條。確認兩端實體介面後，會在兩台設備建立 LACP 群組。原介面的 IP、VLAN 與註記會保留。
 
 在 L2 Switch 或 L3 Core 上按右鍵選「建立堆疊」，預設共兩台。之後可在任一成員上按右鍵選「增加堆疊成員」。在支援 HA 的防火牆或 Maestro MHO 上按右鍵選「新增 HA 設備」，即可加入第二台並建立同步連線。若已在該設備的屬性面板選好堆疊台數或 HA 模式，右鍵選單會沿用這項設定。
 

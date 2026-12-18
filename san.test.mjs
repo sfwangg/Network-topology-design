@@ -45,7 +45,7 @@ function importer(){
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
-     return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
+     return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsAccessView,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        applyFCMove,canMoveFC,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
@@ -206,6 +206,48 @@ function hostFixture(api){
   {port:'4A',group:'G01',wwn:'51:40:2e:c0:00:00:00:01',name:''}];
  return h;
 }
+test('HDS 授權顯示所有對應埠，混合速率與 Auto 不推定線速，重匯保留註記',()=>{
+ const api=importer(),h=hostFixture(api);
+ h.ports[0].speed='16 Gbps';
+ h.ports.push({id:'4A',wwn:'50:00:00:00:00:00:00:04',speed:'32G'});
+ h.hosts.push({...h.hosts[0],group:'G99'});
+ const array=api.hdsApply(h,api.hdsPlan(h),true);
+ const [l,second]=api.D().links,host=api.nodeBy(l.a);
+ host.ifs[0].n='HBA-1';
+ array.ifs.find(i=>i.wwn===h.ports[0].wwn).n='Front 1';
+ const view=()=>api.hdsAccessView(l,host,array);
+ const v=view();
+ assert.equal(v.ai,'HBA-1');
+ assert.equal(v.bi,'Front 1 / FC 4A');
+ assert.deepEqual(v.targets.map(p=>[p.wwn,p.rate]),[[h.ports[0].wwn,'16G'],[h.ports[2].wwn,'32G']]);
+ assert.equal(v.speed,'');
+ assert.equal(api.hdsAccessView(second,api.nodeBy(second.a),array).speed,'');
+ assert.ok(!l.ai&&!l.bi&&!api.usedIfs(array.id).size);
+ h.ports[2].speed='16G';
+ assert.equal(view().speed,'16G');
+ Object.assign(l,{label:'Fabric B',speed:'8G',fcNote:'B01'});
+ api.hdsApply(h,api.hdsPlan(h),true);
+ assert.equal(api.D().links[0],l);
+ assert.deepEqual([view().label,view().speed,view().fcNote],['Fabric B','8G','B01']);
+ host.ifs[0].wwnInferred=true;
+ assert.equal(view().ai,'');
+});
+
+test('E-Series 只用有效登入解析兩端 WWN，無登入時不指定儲存埠或速率',()=>{
+ const api=importer(),h=api.parseNetApp(naText.replace('Link status:  Up','Link status:  Up\n Current data rate:  16 Gbps'),naState);
+ const array=api.hdsApply(h,api.naPlan(h),true,{byAlias:true});
+ const [a,b]=api.D().links.filter(l=>l.hdsAccess);
+ const host=api.nodeBy(a.a);
+ delete a.hdsAutoLabel; // 既有圖檔
+ const v=api.hdsAccessView(a,host,array);
+ assert.deepEqual([v.ai,v.bi,v.speed,v.targets[0].wwn],['FC0','FC A-0a','16G',h.ports[0].wwn]);
+ const other=api.hdsAccessView(b,host,array);
+ assert.deepEqual([other.ai,other.bi,other.speed,other.targets],['FC1','','',[]]);
+ h.hosts[0].port='A-0a / B-0b / A-0a';
+ assert.equal(api.hdsAccessView(a,host,array).bi,'FC A-0a / FC B-0b');
+ assert.ok(!a.ai&&!a.bi&&!a.speed&&a.kind==='dash');
+});
+
 test('FC 對端按 WWPN 去重，授權線留在儲存層，不佔用實體埠',()=>{
  const api=importer(),h=hostFixture(api);
  const a=api.hdsApply(h,api.hdsPlan(h),true);
