@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.24
+# 網路架構速繪 v1.3.25
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.24](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.25](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.24#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.25#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -144,9 +144,11 @@
 
 點選連線後，在側欄直接修改 IP、WWN，或從下拉選單切換、新增介面。修改會立即生效。
 
-要改接 FC 實體線路，在線上按右鍵選「移動線路」，或在側欄按「移動編輯」。更換一端或兩端的設備，選擇空閒介面或新增 WWN 介面，再按「套用移動」。線路速率與備註會保留。
+選取 FC 實體線路後，在右鍵選單或連線側欄選「FC線路異動」。更換一端或兩端的設備，選擇空閒介面或新增 WWN 介面，再按「套用移動」。線路速率與備註會保留。
 
-兩端可分別勾選「鎖定 A 端設備的 WWN」或「鎖定 B 端設備的 WWN」。改接時，勾選端的 WWN 會移到新介面，原介面只清空 WWN，保留埠名、Zone 和註記。若新介面已有不同的 WWN，確認後才會覆蓋。未勾選時，兩個介面的 WWN 都維持原值。
+按「圖形拖拉」，把粉紅色的 A 或 B 端拖到目標設備圖示。拖回原設備可換埠。放開後選擇目標介面，再選「遷移 WWN」或「不遷移」。原介面沒有 WWN 或仍有其他線路使用時，只能改接線路。拖曳空白處可平移，按 Esc 可取消。
+
+兩端可分別勾選「遷移 A 端設備的 WWN」或「遷移 B 端設備的 WWN」。改接時，勾選端的 WWN 會移到新介面，原介面只清空 WWN，保留埠名、Zone 和註記。若新介面已有不同的 WWN，確認後才會覆蓋。未勾選時，兩個介面的 WWN 都維持原值。
 
 點選 SAN Switch →「編輯模式」，按「＋增加介面」可新增 IP 介面（從 `eth0` 開始），按「＋增加 WWN」可新增 FC 埠。兩種介面分開編號，匯入的 FCIP 介面保留原本的位址欄位。
 
@@ -256,7 +258,7 @@ IP 表預設最多顯示 8 筆介面。超過可見筆數時，表頭會顯示�
 
 在側欄「路由表」下方，L2 Switch 與 L3 Core 可設定「堆疊（Stack）」，支援 HA 的設備可設定「HA 架構」或已建立的叢集。
 
-選取接到堆疊或 Aruba VSF 的網路線，按「移動線路」可改接同組另一台設備的空閒介面。兩端都接堆疊時可選要移動的一端。預設保留原介面 IP，勾選「一起移動原介面的 IP／Mask」才會移轉並清空原 IP。目標已有不同 IP 時會先確認，VLAN、註記與路由維持原設定。按 Ctrl+Z 可復原。
+選取接到堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」，可改接同組另一台設備的空閒介面。兩端都接堆疊時可選要移動的一端。預設保留原介面 IP，勾選「一起移動原介面的 IP／Mask」才會移轉並清空原 IP。目標已有不同 IP 時會先確認，VLAN、註記與路由維持原設定。按 Ctrl+Z 可復原。
 
 ### Bond 與 LACP
 
@@ -298,7 +300,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 - **刪除**只針對點選的線路，HA 配對線會先詢問刪除範圍。
 - **插入設備**選擇設備類型後，自動將原線拆成兩段，保留兩端原本的介面與 IP。
-- **移動線路**可改接 FC 實體線路的一端或兩端，並選擇是否一起移轉 WWN。一般網路線接到堆疊時，可改接同組成員並選擇是否一起移動 IP／Mask。
+- **FC線路異動**可改接 FC 實體線路的一端或兩端，並選擇是否一起移轉 WWN。
+- **更換接入堆疊**可將網路線改接到同組的另一台設備並選擇是否一起移動 IP／Mask。
 - **建立 LACP**以選取的乙太網路線為第一條，沿用相同兩台設備間的平行線或新增第二條。確認兩端實體介面後，會在兩台設備建立 LACP 群組。原介面的 IP、VLAN 與註記會保留。
 
 在 L2 Switch 或 L3 Core 上按右鍵選「建立堆疊」，預設共兩台。之後可在任一成員上按右鍵選「增加堆疊成員」。在支援 HA 的防火牆或 Maestro MHO 上按右鍵選「新增 HA 設備」，即可加入第二台並建立同步連線。若已在該設備的屬性面板選好堆疊台數或 HA 模式，右鍵選單會沿用這項設定。

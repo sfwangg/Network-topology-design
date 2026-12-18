@@ -46,7 +46,7 @@ function importer(){
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsAccessView,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
-       applyFCMove,canMoveFC,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       applyFCMove,canMoveFC,fcDragTarget,fcDragEnds,linkInterfaceLabel,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
@@ -973,6 +973,36 @@ test('WWN 欄位可輸入、清空與檢查格式，手動修改後移除推定�
   assert.equal(el.classList.bad,false);
 });
 
+test('FC 拖拉以畫布座標選取最近的設備，縮小後保留可觸控範圍',()=>{
+ const {fcDragTarget}=importer();
+ const nodes=[{x:20,y:0},{x:100,y:0}];
+ assert.equal(fcDragTarget(nodes,{x:55,y:0},1),null);
+ assert.equal(fcDragTarget(nodes,{x:55,y:0},.25),nodes[0]);
+ assert.equal(fcDragTarget(nodes,{x:66,y:0},.25),nodes[1]);
+ assert.equal(fcDragTarget(nodes,{x:100,y:70},2),null);
+ assert.equal(fcDragTarget(nodes,{x:130,y:-25},2),nodes[1]);
+});
+
+test('FC 拖拉只變更選定端，保留另一端及線路設定，可選擇是否遷移原 WWN',()=>{
+ for(const side of ['a','b'])for(const migrate of [false,true]){
+  const {S,D,addNode,addLink,fcDragEnds,applyFCMove}=importer();
+  S.mode='draw';
+  const [a,b,n]=['server','storage','sansw'].map(t=>addNode(t,0,0));
+  const line=addLink(a.id,b.id),src=(side==='a'?a:b).ifs.find(i=>i.n===line[side+'i']);
+  const dest=n.ifs.find(i=>i.wwn!=null);
+  const wwn='50:00:00:00:00:00:00:01';
+  Object.assign(line,{route:'arc1',label:'A',speed:'16G',fcNote:'P1'});
+  src.wwn=wwn;
+  const before=structuredClone(D());
+  const change=fcDragEnds(line,side,n.id,dest.n,migrate?wwn:null);
+  assert.deepEqual(D(),before);
+  assert.equal(applyFCMove(line,change),'');
+  assert.deepEqual(line,{...before.links[0],[side]:n.id,[side+'i']:dest.n});
+  assert.equal(src.wwn,migrate?'':wwn);
+  assert.equal(dest.wwn,migrate?wwn:'');
+ }
+});
+
 test('FC 移動先核對兩端，保留原介面、線路與另一條 HA 線',()=>{
   const {D,S,addNode,addLink,applyFCMove,canMoveFC}=importer();
   S.mode='draw';
@@ -1000,7 +1030,7 @@ test('FC 移動先核對兩端，保留原介面、線路與另一條 HA 線',()
   assert.equal(D().links.length,2);
 });
 
-test('FC 鎖定單端時只移轉 WWN，原埠和目標埠保留自己的 Zone 與註記',()=>{
+test('FC 單端遷移時只移轉 WWN，原埠和目標埠保留自己的 Zone 與註記',()=>{
   const {S,addNode,addLink,applyFCMove}=importer();
   S.mode='draw';
   const [sw,host]=['sansw','storage'].map(t=>addNode(t,0,0));
@@ -1018,7 +1048,7 @@ test('FC 鎖定單端時只移轉 WWN，原埠和目標埠保留自己的 Zone �
   assert.equal(line.ai,after.n);
 });
 
-test('FC 鎖定兩端時覆蓋前先核對，取消不改接也不建立新埠',()=>{
+test('FC 兩端遷移時覆蓋前先核對，取消不改接也不建立新埠',()=>{
   const {S,D,addNode,addLink,applyFCMove}=importer();
   S.mode='draw';
   const [a,b,c,d]=['server','storage','server','storage'].map(t=>addNode(t,0,0));
@@ -1043,7 +1073,7 @@ test('FC 鎖定兩端時覆蓋前先核對，取消不改接也不建立新埠',
   validate(capture(D()));
 });
 
-test('FC 鎖定後若原 WWN 變更或介面被其他線使用，不移動也不清空',()=>{
+test('FC 選擇遷移後若原 WWN 變更或介面被其他線使用，不移動也不清空',()=>{
   const {S,D,addNode,addLink,applyFCMove}=importer();
   S.mode='draw';
   const [a,b,c]=['server','storage','storage'].map(t=>addNode(t,0,0));

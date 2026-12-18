@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.24｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.24 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.25｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.25 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.24</span></h1>
+      <h1>使用說明 <span>v1.3.25</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -226,9 +226,10 @@
       <p>點選 Server，按「編輯模式」→「＋WWN」。在新增的 <code>FC0</code> 欄位填入該埠的 WWN，例如 <code>21:00:00:00:00:00:00:01</code>。再按一次「＋WWN」即可新增 <code>FC1</code>。新建 Server 預設只有 <code>eth0</code>。按「＋新增介面」或接上第二條一般網路線，即可新增 <code>eth1</code>。</p>
       <p>在畫布上將 SRV1 和 Storage1 直連兩次，或在快速輸入列輸入兩次 <code>SRV1 - Storage1</code>。Server 端第一條線預設用 <code>FC0</code>，第二條用 <code>FC1</code>，從 Storage 端開始拉線也一樣。系統會跳過已占用的埠，自動新增缺少的埠，並保留舊圖的介面名稱與 WWN。Storage 端仍優先使用空閒的 <code>Fc0</code>。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
       <p>點選 FC 連線，在側欄直接修改任一端的 WWN。請用冒號分隔 8 組十六進位數字，例如 <code>50:00:00:00:00:00:00:02</code>。修改只會更新所選的介面，另一端的值會保留。連線側欄的修改會立即生效。</p>
-      <h3>移動 FC 連線</h3>
-      <p>在 FC 實體線路上按右鍵選「移動線路」，或選取線路後在側欄下方按「移動編輯」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
-      <p>若要把 WWN 一起移走，請勾選「鎖定 A 端設備的 WWN」或「鎖定 B 端設備的 WWN」，也可同時勾選兩端。改接時只清空原介面的 WWN，保留埠名、Zone 和註記。新介面已有不同的 WWN 時，系統會列出新舊值，確認後才覆蓋。取消覆蓋會保留整條線的原設定。</p>
+      <h3>FC線路異動</h3>
+      <p>選取 FC 實體線路後，在右鍵選單或連線側欄選「FC線路異動」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
+      <p>按「圖形拖拉」，把粉紅色的 A 或 B 端拖到目標設備圖示。拖回原設備可換埠。放開後選擇目標介面，再選「遷移 WWN」或「不遷移」。原介面沒有 WWN 或仍有其他線路使用時，只能改接線路。拖曳空白處可平移，按 Esc 可取消。</p>
+      <p>若要把 WWN 一起移走，請勾選「遷移 A 端設備的 WWN」或「遷移 B 端設備的 WWN」，也可同時勾選兩端。改接時只清空原介面的 WWN，保留埠名、Zone 和註記。新介面已有不同的 WWN 時，系統會列出新舊值，確認後才覆蓋。取消覆蓋會保留整條線的原設定。</p>
       <p>預設不勾選，原介面和新介面的 WWN 都會保留。原介面沒有 WWN 或有其他連線在使用時，該端無法勾選。</p>
       <p>移動 HA 配對線路會解除配對，另一條線維持原接法。HDS 與 NetApp 的 FC 授權線不提供移動功能。</p>
       <h3>SAN Switch 與 Storage 的介面</h3>
@@ -619,9 +620,9 @@
           <figcaption><b>圖 24</b> 依序為 Active、Standby、Member。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
-      <h3>移動線路到另一台堆疊成員</h3>
+      <h3>更換接入堆疊</h3>
       <ol>
-        <li>在繪圖模式點選接到一般堆疊或 Aruba VSF 的網路線，按右鍵或在連線側欄選「移動線路」。若兩端都是堆疊，先選要移動的一端。</li>
+        <li>在繪圖模式點選接到一般堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。若兩端都是堆疊，先選要移動的一端。</li>
         <li>選擇同組的另一台設備和空閒介面。例如從成員 1 的 <code>1/1/11</code> 改接到成員 3 的 <code>3/1/11</code>。已占用的埠無法選取，VSF 互連埠不列入選單。若設定檔缺少目標埠，可選「＋新增介面…」。</li>
         <li>預設只移動線路。勾選「一起移動原介面的 IP／Mask」，套用時會把 IP 與遮罩移到目標介面並清空原介面的 IP。若目標已有不同 IP，會先詢問是否覆蓋。原介面沒有 IP 或仍有其他連線使用時，只能移動線路。</li>
         <li>按「套用移動」。另一端、線路標籤、速率和走線會保留，VLAN、註記與路由維持原設定。按 <kbd>Ctrl</kbd> + <kbd>Z</kbd> 可一次復原改接與 IP 變更。</li>
@@ -839,7 +840,8 @@
       <ul>
         <li><b>刪除</b>會移除線路，保留兩端設備。</li>
         <li><b>插入設備</b>會開啟新增設備選單。選好類型後，原線會分成兩段，接回兩端原有的介面。</li>
-        <li><b>移動線路</b>可改接 FC 實體線路的一端或兩端，並選擇是否移轉 WWN。報表產生的 FC 授權線不提供改接。接到堆疊的網路線可改接同組成員，並選擇是否一起移動 IP／Mask。</li>
+        <li><b>FC線路異動</b>可改接 FC 實體線路的一端或兩端，並選擇是否移轉 WWN。報表產生的 FC 授權線不提供改接。</li>
+        <li><b>更換接入堆疊</b>可將網路線改接到同組的另一台設備，並選擇是否一起移動 IP／Mask。</li>
         <li><b>建立 LACP</b>適用於乙太網路實體線路。可沿用同兩台設備間的另一條線，或新增平行線路。若原線接到 <code>lag1</code> 等邏輯介面，請先選擇實體埠。確認後，兩端各建立一個 LACP 群組，IP、VLAN 與註記留在原介面。</li>
       </ul>
       <h3>常用鍵盤操作</h3>
@@ -852,7 +854,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.24 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.25 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
