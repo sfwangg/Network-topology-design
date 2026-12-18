@@ -388,7 +388,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.0</title>
+<title>網路架構速繪 v1.4.1</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1263,7 +1263,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.0</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.1</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1352,7 +1352,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.0" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.0" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.1" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.1" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1949,7 +1949,15 @@ const MODELS={
 const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',sansw:'san24',server:'srv',vm:'vm',storage:'storage',nas:'nas',lb:'lb',mgmt:'mgmt',laptop:'laptop',mobile:'mobile',ap:'ap',mho:'mho140',sms:'smart1'};
 let TPL=[]; // custom templates {k,type,n,ifs}
 function modelsOf(type){return [...(MODELS[type]||[]),...TPL.filter(t=>t.type===type)]}
-function modelBy(type,k){return modelsOf(type).find(m=>m.k===k)}
+// A typed model travels with the device, without creating a port template.
+const CUSTOM_MODEL='custom:';
+function setCustomModel(n,value){const name=value.trim();n.model=name?CUSTOM_MODEL+name:''}
+function customModelName(k){return typeof k==='string'&&k.startsWith(CUSTOM_MODEL)?k.slice(CUSTOM_MODEL.length).trim():''}
+function modelPreset(type,k){return modelsOf(type).find(m=>m.k===k)}
+function modelBy(type,k){
+ const n=customModelName(k);
+ return n?{k,n}:modelPreset(type,k);
+}
 
 function glyph(type){
  const t=TYPES[type]||TYPES.server, c=t.color;
@@ -2087,7 +2095,7 @@ function emptyInterface(type,n,sanIp=false){
  if((type==='server'||type==='storage')&&/^Fc\d+$/i.test(n))return {n,ip:'',vlan:'',wwn:''};
  return {n,ip:'',vlan:''};
 }
-function mkIfs(type,mk){const m=mk&&modelBy(type,mk);return m?m.ifs.map(n=>emptyInterface(type,n,m.sanIpIfs?.includes(n))):[]}
+function mkIfs(type,mk){const m=mk&&modelPreset(type,mk);return m?m.ifs.map(n=>emptyInterface(type,n,m.sanIpIfs?.includes(n))):[]}
 function addNode(type,x,y,o={}){
  const model=o.model!==undefined?o.model:(DEFMODEL[type]||'');
  const n={id:uid('n'),name:o.name||nextName(type),type,model,x:Math.round(x),y:Math.round(y),ifs:mkIfs(type,model),routes:[],note:'',issue:false,group:null};
@@ -4934,7 +4942,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.0';
+const APP_VER='1.4.1';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5320,7 +5328,7 @@ function commitBond(n,el){
 }
 function nodePanel(n){
  const t=TYPES[n.type];const g=groupOf(n);
- const ms=modelsOf(n.type);
+ const ms=modelsOf(n.type),custom=customModelName(n.model);
  const sectionOpen=selector=>insp.querySelector(selector+'[open]')?.dataset.node===String(n.id)?' open':'';
  let h=`<div class="node-heading"><h2>${esc(t.label)}</h2>
  <form id="deviceTagForm"><input id="tagInput" aria-label="新增設備 TAG" placeholder="新增 TAG" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="submit" aria-label="加入 TAG" title="加入 TAG（Enter）">＋</button></form></div>
@@ -5329,7 +5337,8 @@ function nodePanel(n){
  ${D().hiddenTags?.length&&visibleTopology().excluded?.has(n.id)?'<div class="hint hidden-by-tag">這台設備已依 TAG 隱藏，可在「設備篩選」勾選。</div>':''}
  <div class="row2"><label class="f"><span>名稱</span><input class="in" data-f="name" data-focus value="${esc(n.name)}"></label><label class="f"><span>版本</span><input class="in mono" data-f="ver" value="${esc(n.ver||'')}" placeholder="例：R81.20 Take 89" autocapitalize="off"></label></div>
  <div class="row2"><label class="f"><span>類型</span><select class="sel" data-f="type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k].label,n.type)).join('')}</select></label>
- <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}</select></label></div>
+ <label class="f"><span>型號</span><select class="sel" data-f="model">${opt('','（不指定）',n.model)}${ms.map(m=>opt(m.k,m.n,n.model)).join('')}${opt(CUSTOM_MODEL,'自訂輸入…',custom?CUSTOM_MODEL:n.model)}</select></label></div>
+ <label class="f"${custom?'':' hidden'}><span>自訂型號</span><input class="in" data-f="customModel" data-node="${esc(n.id)}" value="${esc(custom)}" placeholder="輸入廠牌與型號" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label>
  <details class="device-details" data-node="${esc(n.id)}"${sectionOpen('.device-details')}>
   <summary>序號與位置</summary>
   <label class="f"><span>序號 S/N</span><input class="in mono" data-f="sn" value="${esc(n.sn||'')}" placeholder="例：CP0000123456" autocapitalize="characters"></label>
@@ -6252,7 +6261,8 @@ insp.addEventListener('input',e=>{
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed','stackn'].includes(f))return;
   if(f==='label'&&o.hdsAccess&&o.hdsAutoLabel==null)o.hdsAutoLabel=o.label;
-  o[f]=el.value;
+  if(f==='customModel')setCustomModel(o,el.value);
+  else o[f]=el.value;
   if(f==='location')showLocations(el,el.value);
   if(f==='text'&&kindOf(o)==='note')syncNoteSize(o);
   renderWorld();scheduleSave();return}
@@ -6295,12 +6305,21 @@ insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
   toast('此層位禁止/無法 放置，請改選其他位置');
  }
  if(el.dataset.f==='location')hideLocations(el);
+ if(el.dataset.f==='customModel'){
+  el.value=el.value.trim();
+  if(!el.value){
+   // Opening the editor without typing leaves the original selection intact.
+   const n=nodeBy(el.dataset.node);
+   $('[data-f="model"]',insp).value=n&&modelPreset(n.type,n.model)?n.model:'';
+   el.closest('label').hidden=true;
+  }
+ }
  const norm=v=>{const p=parseIP(v);return p&&!p.bad?p.text:v};
  if(el.dataset.ff==='ip'||el.dataset.vip!=null||el.dataset.lip||(el.dataset.rf&&el.dataset.rf!=='ifn')){const nv=el.dataset.rf==='gw'?el.value.trim():norm(el.value);if(nv!==el.value){el.value=nv;typing=true;el.dispatchEvent(new Event('input',{bubbles:true}));typing=false}
   if(el.dataset.rf==='dst'||el.dataset.rf==='gw'){/* refresh warnings */setTimeout(()=>{if(!insp.contains(document.activeElement)||document.activeElement.tagName==='BODY')renderInsp()},0)}}
 });
 insp.addEventListener('keydown',e=>{
- if(e.target.dataset.noteSize&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();return}
+ if((e.target.dataset.noteSize||e.target.dataset.f==='customModel')&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur();return}
  if((e.target.dataset.bond!=null||e.target.dataset.ff==='n')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
 });
 insp.addEventListener('change',e=>{
@@ -6326,8 +6345,14 @@ insp.addEventListener('change',e=>{
  const f=el.dataset.f;
  if(f==='issue'){setDeviceIssue(o,el.checked,issueColor(o));return}
  if(f==='rtShow'){pushUndo();o[f]=el.checked;changed();return}
- if(f==='type'){pushUndo();const g=groupOf(o);if(g&&g.vendor!=='stack'&&!canHA(el.value))dissolve(g);if(g&&g.vendor==='stack'&&!stackable(el.value))dissolve(g);if(o.type==='sansw'||el.value==='sansw')switchSanFields(o,el.value);o.type=el.value;if(!modelBy(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
- if(f==='model'){pushUndo();o.model=el.value;mergeModel(o);const p=peerOf(o);if(p){p.model=o.model;mergeModel(p)}changed();return}
+ if(f==='type'){pushUndo();const g=groupOf(o);if(g&&g.vendor!=='stack'&&!canHA(el.value))dissolve(g);if(g&&g.vendor==='stack'&&!stackable(el.value))dissolve(g);if(o.type==='sansw'||el.value==='sansw')switchSanFields(o,el.value);o.type=el.value;if(!modelPreset(o.type,o.model)){o.model=DEFMODEL[o.type]||'';mergeModel(o)}changed();return}
+ if(f==='model'){
+  if(el.value===CUSTOM_MODEL){
+   const input=$('[data-f="customModel"]',insp);
+   input.closest('label').hidden=false;input.focus();return;
+  }
+  pushUndo();o.model=el.value;mergeModel(o);const p=peerOf(o);if(p){p.model=o.model;mergeModel(p)}changed();return
+ }
  if(f==='route'&&kindOf(o)==='link'){
   pushUndo();if(el.value)o.route=el.value;else delete o.route;changed();return;
  }
@@ -6404,7 +6429,7 @@ function extendGroup(n,key){
  const {x,y,k}=S.view,{width,height}=cv.getBoundingClientRect();
  if(added.some(m=>m.x*k+x+32>width||m.x*k+x<32||m.y*k+y+32>height||m.y*k+y<32))fit();
 }
-function mergeModel(n){const m=modelBy(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||emptyInterface(n.type,k,m.sanIpIfs?.includes(k)));for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||i.previousTag||used.has(i.n)||bondOf(n,i.n)||(n.type==='cp'&&isBond(i.n))))out.push(i);n.ifs=out;if(n.type==='cp')hydrateBonds(n)}
+function mergeModel(n){const m=modelPreset(n.type,n.model);if(!m)return;const old=new Map(n.ifs.map(i=>[i.n,i]));const used=usedIfs(n.id);const out=m.ifs.map(k=>old.get(k)||emptyInterface(n.type,k,m.sanIpIfs?.includes(k)));for(const i of n.ifs)if(!m.ifs.includes(i.n)&&(ifFilled(i)||i.previousTag||used.has(i.n)||bondOf(n,i.n)||(n.type==='cp'&&isBond(i.n))))out.push(i);n.ifs=out;if(n.type==='cp')hydrateBonds(n)}
 insp.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const o=byId([...S.sel][0]);
  if(['addif','addwwn','addlacp','addsub','delif','bondvlan'].includes(a)&&!editingInterfaces(o))return;
@@ -6492,7 +6517,14 @@ insp.addEventListener('click',e=>{
   }
   case 'addsub':{pushUndo();const base=(o.ifs.find(i=>i.wwn==null&&!RESV.test(i.n)&&!i.n.includes('.'))||{n:'eth1'}).n;o.ifs.push({n:base+'.',ip:'',vlan:'VLAN '});changed();focusLast('[data-ff=n]');break}
   case 'delif':{pushUndo();const i=o.ifs[+b.dataset.if];o.ifs.splice(+b.dataset.if,1);for(const f of o.ifs)if(hasBond(f))f.members=f.members.filter(p=>p!==i.n);for(const l of D().links){if(l.a===o.id&&l.ai===i.n){l.ai='';clearPortPosition(l,'a')}if(l.b===o.id&&l.bi===i.n){l.bi='';clearPortPosition(l,'b')}}changed();break}
-  case 'savetpl':{const name=(modelBy(o.type,o.model)||{}).n;const tn=(name?name+'（自訂）':TYPES[o.type].label+' 自訂')+' '+(TPL.filter(t=>t.type===o.type).length+1);const t={k:uid('tpl'),type:o.type,n:tn,ifs:o.ifs.map(i=>i.n)};if(o.type==='sansw')t.sanIpIfs=o.ifs.filter(i=>i.wwn==null).map(i=>i.n);TPL.push(t);o.model=t.k;saveTpl();changed();toast(`已存成範本「${tn}」，之後在型號選單可選`);break}
+  case 'savetpl':{
+   const name=modelBy(o.type,o.model)?.n;
+   const useName=customModelName(o.model)&&!modelsOf(o.type).some(m=>m.n===name);
+   const tn=useName?name:(name?name+'（自訂）':TYPES[o.type].label+' 自訂')+' '+(TPL.filter(t=>t.type===o.type).length+1);
+   const t={k:uid('tpl'),type:o.type,n:tn,ifs:o.ifs.map(i=>i.n)};
+   if(o.type==='sansw')t.sanIpIfs=o.ifs.filter(i=>i.wwn==null).map(i=>i.n);
+   TPL.push(t);o.model=t.k;saveTpl();changed();toast(`已存成範本「${tn}」，之後在型號選單可選`);break
+  }
   case 'addrt':pushUndo();(o.routes=o.routes||[]).push({dst:'',gw:'',ifn:'',note:''});changed();focusLast('[data-rf=dst]');break;
   case 'delrt':pushUndo();o.routes.splice(+b.dataset.rt,1);changed();break;
   case 'pastert':{const p=$('#rtPaste');p.hidden=!p.hidden;if(!p.hidden)$('#rtText').focus();break}
@@ -7189,7 +7221,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.0" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.1" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }

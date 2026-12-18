@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.0
+# 網路架構速繪 v1.4.1
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.1](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.1#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -138,6 +138,8 @@
 [![使用快速輸入建立 4 台設備和 3 條連線](guide/images/overview.png)](https://sfwangg.github.io/Network-topology-design/guide/#start)
 
 選「端點」可加入「VM主機」、「一般PC」（桌機圖示）、「移動裝置」（筆電圖示）或「平板/手機」。「VM主機」預設使用 `eth0`，可快速輸入 `VM1 - SW1` 建立連線。快速輸入 `Laptop1 - AP1 - Mobile1` 可將筆電和平板或手機接到同一台 AP。
+
+型號不在清單內時，選取設備，在「型號」選「自訂輸入…」，填入廠牌與型號。這只會修改所選設備的型號名稱，保留原有介面、IP 和連線。若要重複使用這組介面，可按「存成型號範本」。
 
 選「儲存」→「NAS」可加入網路附加儲存設備，預設有 `eth0` 和 `eth1`。輸入 `PC1 - SW1 - NAS1` 可將一般PC 和 NAS 接到同一台交換器，或用 `Backup:nas` 自訂 NAS 名稱。
 

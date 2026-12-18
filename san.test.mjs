@@ -55,6 +55,7 @@ function importer(){
      return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsAccessView,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
        applyFCMove,canMoveFC,cableDragTarget,fcDragEnds,fcEndView,tagImportedIP,linkInterfaceLabel,linkPanel,grantPortChoice,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
+       setCustomModel,customModelName,modelBy,modelsOf,mkIfs,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
        load(switches,peers=false){
@@ -1280,6 +1281,33 @@ test('VM主機有獨立類型、VM 標籤與 eth0，支援快速連線、共享�
   const doc=normalize(JSON.parse(JSON.stringify(D())));
   const copy=doc.nodes.find(n=>n.id===vm.id);
   assert.deepEqual([copy.type,copy.tags],['vm',['Lab']]);
+});
+
+test('自訂型號只改名稱，保留接線與介面設定，隨圖面儲存且不會變成範本',()=>{
+  const {D,runCommand,normalize,setCustomModel,customModelName,modelBy,modelsOf,mkIfs}=importer();
+  assert.ok(runCommand('R1:isr4331 - SW1'));
+  const router=D().nodes.find(n=>n.name==='R1');
+  assert.equal(modelBy(router.type,router.model).n,'Cisco ISR 4331');
+  router.ifs[0].ip='203.0.113.6/30';
+  const before=structuredClone(router.ifs),links=structuredClone(D().links),presets=modelsOf(router.type);
+  assert.equal(links.length,1);
+  const name='分公司 8200/A & "B"';
+  setCustomModel(router,'  '+name+'  ');
+  assert.equal(customModelName(router.model),name);
+  assert.deepEqual(modelsOf(router.type),presets);
+  validate(capture(D()));
+  const doc=normalize(JSON.parse(JSON.stringify(D()))),copy=doc.nodes.find(n=>n.id===router.id);
+  assert.equal(modelBy(copy.type,copy.model).n,name);
+  assert.deepEqual(copy.ifs,before);
+  assert.deepEqual(doc.links,links);
+  setCustomModel(copy,'rt4');
+  assert.equal(modelBy(copy.type,copy.model).n,'rt4');
+  assert.deepEqual(mkIfs(copy.type,copy.model),[]);
+  assert.equal(mkIfs(copy.type,'rt4').length,4);
+  setCustomModel(copy,'  ');
+  assert.equal(copy.model,'');
+  assert.equal(modelBy(copy.type,copy.model),undefined);
+  assert.deepEqual(copy.ifs,before);
 });
 
 test('Storage defaults start at Fc0 and new ports avoid duplicates after reordering',()=>{

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.0｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.0 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.1｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.1 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.0</span></h1>
+      <h1>使用說明 <span>v1.4.1</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -121,6 +121,8 @@
     </section>
     <section id="connect">
       <h2><span>02</span>新增設備與連線</h2>
+      <h3>輸入清單外的型號</h3>
+      <p>選取設備，在右側「型號」選「自訂輸入…」，再填入廠牌與型號，例如 <code>Cisco C8200-1N-4T</code>。畫布會立即顯示新名稱，原有介面、IP 和連線都會保留。要讓同類設備也能選用這個型號及介面配置，可按「存成型號範本」。</p>
       <h3 id="drawing-layers">分開查看網路與儲存接線</h3>
       <p>在「繪圖」或「討論」畫布左上角選「全部」、「網路層」或「儲存層」。各按鈕會顯示篩選後的台數。網路層顯示 IP 介面及尚無介面的節點，儲存層顯示 WWN 介面，也會列出 ONTAP 節點、叢集互連與 SnapMirror。介面即使尚未填入位址，也會算在對應圖層。</p>
       <p>例如一台伺服器的 eth0 接網路交換器，FC0 接 SAN Switch。切換圖層，畫布就會改顯示對應的介面與線路。「全部」只會看到一台伺服器。兩層可分開拖曳、對齊、調整介面表與排版。名稱、序號和接線資料共用，刪除設備會從兩層一起移除。</p>
@@ -866,7 +868,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.0 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.1 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
