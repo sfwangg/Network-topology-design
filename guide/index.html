@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.3｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.3 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.4｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.4 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.3</span></h1>
+      <h1>使用說明 <span>v1.4.4</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -678,10 +678,11 @@
         </figure>
       </div>
       <h3 id="ontap-import">匯入 NetApp ONTAP（FAS／AFF）</h3>
+      <p>只有 <code>SYSCONFIG-A.txt</code> 時，將單檔拖入畫布，選「匯入 NetApp ONTAP」。可勾選補上 HA 夥伴。匯入後雙擊 Storage 查看網路埠、FC、SAS、磁碟櫃與快取。單檔未提供 IP、VLAN、網路對端與 RAID 群組，可用同一台設備的完整支援包補齊，無須刪除原設備。</p>
       <ol>
         <li>在「繪圖」選「匯入」→「匯入 NetApp ONTAP」，或一起拖入來源端與備援端的 AutoSupport <code>.7z</code>。每批最多 16 份，每個節點限一份，每份最多 128 MB。如果壓縮格式不支援，請解壓後同時選取同一份報表的 XML 與 <code>SYSCONFIG-A.txt</code>，至少包含 <code>CLUSTER-INFO.xml</code> 及 <code>network-ports.xml</code>。每份最多 8 MB，讀取合計最多 64 MB。</li>
         <li>核對 HA 夥伴、網路埠及鄰居。CDP 與 LLDP 指向同一對端時會合併。可以略過夥伴、隱藏未使用的 Down 埠，或加入 IPv4 路由。對端不一致或埠已占用時會保留原接線。</li>
-        <li>核對每個埠的「速率」與「推定線材」。10G 以上預設光纖，低於 10G 預設 RJ45 銅線。未提供速率時，線材依介面自動判斷。若實際線材不同，匯入後可在連線側欄修改。重匯會更新舊版預設的 Ethernet 線材，保留手動修改的設定。</li>
+        <li>核對每個埠的速率與線材。硬體報表中的 CR、CR4 或 Twinax 會顯示 DAC，BASE-T 顯示 RJ45，SR、LR 顯示光纖。未提供線材時，10G 以上推定光纖，低於 10G 推定 RJ45。可在連線側欄手動修改。</li>
         <li>有 <code>ifgrps.xml</code> 時，核對 LACP 群組及成員埠，例如 a0a 的 e0c 與 e0d。LLDP 提供機型與機箱識別碼時，可勾選新增 HPE 5710 或 Aruba Instant On 1830。</li>
         <li>有 FC 介面時，點開「FC 實體介面」卡片可核對實體和邏輯 WWPN、HBA、SFP 型號、序號、接頭與速率。「最高」表示模組支援的上限。若解壓後匯入，請加選 <code>SYSCONFIG-A.txt</code> 和 <code>network-interface.xml</code>。</li>
         <li>匯入 Brocade SAN Switch 時勾選「為上線 F-Port 連接對端」，或在匯入 ONTAP 時勾選「比對實體與邏輯 WWPN」。兩端均上線且唯一符合時，線路會接到實體埠。狀態未知、未連線、重複配對或占用衝突時會略過，保留原接線。</li>
@@ -880,7 +881,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.3 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.4 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

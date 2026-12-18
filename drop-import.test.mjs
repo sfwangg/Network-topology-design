@@ -355,7 +355,7 @@ test('storage failures leave last saved name and index intact, retry saves and a
 
 test('FAS、AFF 診斷包與 ONTAP XML 拖放建議',async()=>{
  const {send,close,opened,recommended}=canvas();
- for(const names of [['FAS-Test.7z'],['aff_node.7Z'],['nvme_A150.7z'],['node01.7z','node02.7z'],['ifgrps.xml','snapmirror-destination.xml'],['SYSCONFIG-A.txt','CLUSTER-INFO.xml','network-ports.xml'],['SYSCONFIG-R.txt','disk-partition-ownership.txt','CLUSTER-INFO.xml','network-ports.xml']]){
+ for(const names of [['SYSCONFIG-A.txt'],['sysconfig-a (1).txt'],['FAS-Test.7z'],['aff_node.7Z'],['nvme_A150.7z'],['node01.7z','node02.7z'],['ifgrps.xml','snapmirror-destination.xml'],['SYSCONFIG-A.txt','CLUSTER-INFO.xml','network-ports.xml'],['SYSCONFIG-R.txt','disk-partition-ownership.txt','CLUSTER-INFO.xml','network-ports.xml']]){
   const files=names.map(n=>new File(['test'],n));
   send('drop',files);
   await new Promise(resolve=>setImmediate(resolve));

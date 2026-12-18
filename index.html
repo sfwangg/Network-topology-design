@@ -388,7 +388,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.3</title>
+<title>網路架構速繪 v1.4.4</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -950,6 +950,18 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 .ot-disks .hus-legend .spare:before{background:#087768}
 .ot-disks .hus-legend .fault:before{background:#b31d38}
 .ot-raid-info{background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:9px;text-align:center;font-weight:600}
+.ot-hardware{margin:12px 0}
+.ot-hardware h3{font-size:15px;margin:0 0 7px;color:var(--ink)}
+.ot-hardware .ot-ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:6px}
+.ot-hardware .ot-port{padding:8px 10px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.ot-port>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ot-port b{font:700 15px ui-monospace,monospace}
+.ot-port small{margin-left:auto;color:var(--mute);font-size:12px}
+.ot-port .up{color:var(--ok)}
+.ot-port .down{color:var(--bad)}
+.ot-port strong{color:var(--accent)}
+.ot-hardware .hint{margin:5px 0}
+@media(max-width:540px){.ot-hardware .ot-ports{grid-template-columns:repeat(2,minmax(0,1fr))}.ot-port>span{gap:4px}}
 .ot-meta .ot-date{display:inline-block;margin-left:1em}
 .ot-meta .ot-summary:before{content:' · '}
 @media(max-width:540px){
@@ -1353,7 +1365,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.3</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.4</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1442,7 +1454,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.3" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.3" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.4" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.4" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3667,7 +3679,7 @@ async function showSuggestion(files){
   try{
    const text=await f.slice(0,16384).text();
    if(!dropImport.open||dropImport.batch!==files)return;
-   if(/^(?:cluster-info|network-ports|network-interface|network-routes|storage_failover|sp-network-info|device-discovery|clusterpeer-itable|clusterpeer-health-monitor-cache|vserver-peer|snapmirror(?:-destination)?|ifgrps|volume|aggr-info)\.xml$|^(?:sysconfig-[ar]|disk-partition-ownership)\.txt$|(?:fas|aff|ontap|autosupport|nvme|a150).*\.7z$/i.test(f.name)||files.length>1&&files.every(v=>/\.7z$/i.test(v.name)))kinds.add('ontap');
+   if(/^(?:cluster-info|network-ports|network-interface|network-routes|storage_failover|sp-network-info|device-discovery|clusterpeer-itable|clusterpeer-health-monitor-cache|vserver-peer|snapmirror(?:-destination)?|ifgrps|volume|aggr-info)\.xml$|^(?:sysconfig-a(?: \(\d+\))?|sysconfig-r|disk-partition-ownership)\.txt$|(?:fas|aff|ontap|autosupport|nvme|a150).*\.7z$/i.test(f.name)||files.length>1&&files.every(v=>/\.7z$/i.test(v.name)))kinds.add('ontap');
    else kinds.add(/(?:\.7z|^(?:storage-array-profile|state-capture-data)\.txt)$/i.test(f.name)?'netapp':/\.(?:tar(?:\.gz)?|tgz)$/i.test(f.name)||text.includes('CSV/DkcInfo.csv')?'hds':suggestKind(text));
   }catch{return}
   if(kinds.size>1)break;
@@ -5033,7 +5045,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.3';
+const APP_VER='1.4.4';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -7312,7 +7324,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.3" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.4" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -10419,6 +10431,7 @@ function parseHds(buffer){
 }
 function hdsValid(h){
  if(!h)return false;
+ if(h.vendor==='ONTAP'&&h.sas!=null&&(!Array.isArray(h.sas)||!h.sas.every(s=>Array.isArray(s?.shelves))))return false;
  if(h.vendor==='ONTAP'&&h.fcPorts!=null&&(!Array.isArray(h.fcPorts)||!h.fcPorts.every(p=>typeof p?.id==='string'&&typeof p.wwn==='string')))return false;
  if(h.vendor==='ONTAP'&&h.groups!=null&&(!Array.isArray(h.groups)||!h.groups.every(g=>Array.isArray(g?.members)&&Array.isArray(g.active))))return false;
  const keys=['ports','hosts','luns','volumes','disks','cache'];
@@ -10872,7 +10885,7 @@ function showHdsInfo(n){
  const ot=h.vendor==='ONTAP',na=h.vendor==='NetApp';
  const volumes=ot?h.volumes:hdsVolumes(h);
  const label=v=>ot?[v.id,otSize(v)]:na?[v.id,h.luns.find(l=>l.id===v.id)?.size]:[v.id,v.name,hdsSize(v)];
- const hint=ot&&!volumes.length&&h.disks.length?'這份報表沒有磁碟區清單，下方依硬碟與 RAID 紀錄顯示槽位。':
+ const hint=ot&&h.sysOnly?'':ot&&!volumes.length&&h.disks.length?'這份報表沒有磁碟區清單，下方依硬碟與 RAID 紀錄顯示槽位。':
   ot?'SnapMirror 虛線表示複寫關係。跨叢集 LIF 為可用介面，實際傳輸路徑需另行確認。':
   na?'授權與登入紀錄來自收集時的快照。虛線表示鏡像或尚未確認的接線。':
   '虛線表示尚未確認的路徑。Host Group 顯示存取授權，實際上線狀態請核對 SAN 與主機。';
@@ -10880,7 +10893,7 @@ function showHdsInfo(n){
   ${ot?otMeta(h):na?naMeta(h):hdsMeta(h)}
   ${volumes.length>1?`<label class="hds-select"><span>磁碟區</span><select class="sel" id="hdsVolume">${volumes.map((v,i)=>opt(i,label(v).filter(Boolean).join(' · '),0)).join('')}</select></label>`:''}
   <div class="hint">${hint}</div>
-  <div id="hdsFlow" class="hds-flow" aria-live="polite"${ot&&h.disks.length&&!volumes.length?' hidden':''}></div>
+  <div id="hdsFlow" class="hds-flow" aria-live="polite"${ot&&(h.sysOnly||h.disks.length)&&!volumes.length?' hidden':''}></div>
   ${ot&&h.disks.length?'<section class="ot-disks" id="otDisks" aria-label="實體硬碟與槽位"></section>':''}
   ${ot?otFcView(h):''}
   ${ot?otDetails(h):na?naDetails(h):hdsDetails(h)}
@@ -11152,7 +11165,7 @@ async function readNetApp(files,signal,ontap=false){
  }else if(ontap||files.some(f=>otFiles.has(f.name.toLowerCase()))){
   let total=0;
   for(const f of files){
-   const key=f.name.toLowerCase();
+   const key=files.length===1&&/^sysconfig-a(?: \(\d+\))?\.txt$/i.test(f.name)?'sysconfig-a.txt':f.name.toLowerCase();
    if(!otFiles.has(key))continue;
    if(texts.has(key))throw Error('請一次選一個節點的報表。');
    total+=f.size;
@@ -11168,7 +11181,7 @@ async function readNetApp(files,signal,ontap=false){
   }
  }
  signal?.throwIfAborted();
- if(texts.has('cluster-info.xml')||ontap&&!texts.has(profile)){
+ if(texts.has('cluster-info.xml')||!texts.has(profile)&&(ontap||texts.has('sysconfig-a.txt'))){
   const h=parseOntap(texts);
   const complete=k=>texts.has(k)&&!texts.get(k).includes('<asup:ABORT');
   h.hasMirrors=['snapmirror.xml','snapmirror-destination.xml'].some(complete);
@@ -11510,24 +11523,99 @@ function otFcInventory(sys){
 }
 function otFcLifs(h,p){return h.lifs.filter(v=>v.port===p.id&&v.wwn)}
 function otFcStatus(p){return p.status==='up'?'已連線':p.status==='down'?'未連線':'狀態未知'}
+// SYSCONFIG-A is a hardware snapshot, with no cluster UUID or LLDP evidence.
+function otHardware(sys){
+ const identity=sys.match(/^\s*System ID:\s*(\d+)\s*\(([^)\r\n]+)\)(?:[ \t]*;[ \t]*partner ID:[ \t]*(\d+)[ \t]*\(([^)\r\n]+)\))?/im);
+ const ports=[],sas=[],cache=[];
+ const hw={systemId:identity?.[1],name:identity?.[2]?.trim(),partnerId:identity?.[3],partnerName:identity?.[4]?.trim(),
+  cpu:sys.match(/^\s*Processor type:[ \t]*([^\r\n]+)/im)?.[1]?.trim(),memory:sys.match(/^\s*Memory Size:[ \t]*([^\r\n]+)/im)?.[1]?.trim(),
+  config:sys.match(/^\s*System Storage Configuration:[ \t]*([^\r\n]+)/im)?.[1]?.trim(),ports,sas,cache};
+ let adapter='',drive,port,bay;
+ for(const line of sys.split(/\r?\n/)){
+  const slot=line.match(/^\s*slot\s+(\d+):\s*(.*)$/i);
+  if(slot){
+   adapter=slot[2];drive=port=bay=null;
+   const host=adapter.match(/^SAS Host Adapter\s+(\w+)/i);
+   if(host){
+    bay={id:host[1],status:adapter.match(/<([^>]+)>/)?.[1],shelves:[]};sas.push(bay);
+   }else if(/^Flash Cache\b/i.test(adapter)){
+    drive={slot:slot[1],type:adapter};cache.push(drive);
+   }
+   continue;
+  }
+  if(bay){
+   const shelf=line.match(/^\s*Shelf\s+(\d+):/i);
+   if(shelf)bay.shelves.push(shelf[1]);
+   bay.rate||=line.match(/Phy State:.*?([\d.]+\s*Gb\/s)/i)?.[1];
+   bay.cable||=line.match(/Mini-SAS HD Type:\s*(.+)/i)?.[1]?.trim();
+   continue;
+  }
+  if(drive){
+   const field=line.match(/^\s*(Model Name|Capacity|State|Serial Number|Firmware Version):\s*(.+)$/i);
+   if(field)drive[field[1].toLowerCase().split(' ')[0]]=field[2].trim();
+   continue;
+  }
+  const mac=line.match(/^\s*(e\d+\w+)\s+MAC Address:\s*((?:[a-f\d]{2}:){5}[a-f\d]{2})(?:\s+\(([^)]*)\))?/i);
+  if(mac){
+   const [,id,address,mode='']=mac;
+   const rate=mode.match(/(?:^|-)(\d+(?:\.\d+)?)(g|m)?(?:base)?(?:[_-]|t|$)/i);
+   const speed=rate?String(+rate[1]*(rate[2]?.toLowerCase()==='g'?1000:1)):'';
+   const medium=/(?:^|[_-])(?:cr\d*|twinax|dac)(?:-|$)/i.test(mode)?'dac':
+    /(?:^|[_-])(?:sr|lr|er|dr|fr|sx|lx|aoc)\d*(?:-|$)/i.test(mode)?'fiber':
+    /(?:\d|[_-])t(?:x)?(?:-|$)/i.test(mode)||/\bIX\d+-T\b/i.test(adapter)?'rj45':'';
+   port={id,mac:address.toLowerCase(),speed,medium,mode,status:mode.match(/-(up|down)$/i)?.[1]?.toLowerCase()||'unknown',remote:''};
+   ports.push(port);
+   continue;
+  }
+  const sfp=line.match(/^\s*Q?SFP (Vendor|Part Number|Serial Number):\s*(.+)$/i);
+  if(port&&sfp)port[sfp[1].toLowerCase().split(' ')[0]]=sfp[2].trim();
+ }
+ if(ports.length>512||sas.length>128||cache.length>128||new Set(ports.map(p=>p.id)).size!==ports.length)throw Error('SYSCONFIG-A.txt 介面數量異常或有重複的埠。');
+ return hw;
+}
+function otHardwarePorts(ports,hardware){
+ const map=new Map(ports.map(p=>[p.id,p]));
+ for(const p of hardware){
+  const xml=map.get(p.id);
+  if(xml?.mac&&xml.mac.toLowerCase()!==p.mac)continue;
+  if(!xml)map.set(p.id,{...p});
+  else{
+   const changed=otMbps(xml.speed)&&otMbps(p.speed)&&otMbps(xml.speed)!==otMbps(p.speed);
+   map.set(p.id,{...p,...xml,mac:xml.mac||p.mac,speed:otMbps(xml.speed)?xml.speed:p.speed,
+    status:xml.status||p.status,medium:changed?'':p.medium,mode:changed?'':p.mode});
+  }
+ }
+ return [...map.values()];
+}
+function otStandalone(hw,sn,model,version){
+ if(!hw.systemId||!hw.name||!sn||!version||model==='ONTAP'||!hw.ports.length&&!hw.sas.length)
+  throw Error('無法辨識 NetApp SYSCONFIG-A.txt。請確認包含系統 ID、節點名稱、序號、型號與硬體介面。');
+ const me={name:hw.name,id:'sys:'+hw.systemId,systemId:hw.systemId,sn,sysOnly:true};
+ if(hw.partnerId&&!/^0+$/.test(hw.partnerId)&&hw.partnerName&&hw.partnerId!==hw.systemId&&hw.partnerName!==hw.name)
+  me.partner={name:hw.partnerName,id:'sys:'+hw.partnerId,systemId:hw.partnerId,sn:'',sysOnly:true};
+ return me;
+}
 function parseOntap(files){
- const members=otRows(files.get('cluster-info.xml')).map(r=>({name:r.node,id:r['node-uuid'],sn:r.serialnumber,cluster:r['cluster-name'],clusterId:r['cluster-uuid'],self:r['is-self']==='true'}));
- const me=members.find(r=>r.self);
- if(!me?.name||!me.id||!me.clusterId||!me.sn||members.filter(m=>m.self).length!==1)throw Error('找不到本機節點與序號。請選擇包含 CLUSTER-INFO.xml 的 ONTAP AutoSupport。');
- const read=name=>otRows(files.get(name+'.xml'),me.id);
  const sys=files.get('sysconfig-a.txt')||'';
  const sn=sys.match(/System Serial Number:\s+(\S+)/i)?.[1];
- if(sn&&sn!==me.sn)throw Error('SYSCONFIG-A.txt 與叢集報表的序號不符。');
  const model=sys.match(/Model Name:[ \t]+([^\r\n]+)/i)?.[1].trim()||'ONTAP';
  const version=sys.match(/NetApp Release +([^:\s]+)/i)?.[1]||'';
+ const hw=otHardware(sys),single=files.has('sysconfig-a.txt')&&files.size===1;
+ const members=otRows(files.get('cluster-info.xml')).map(r=>({name:r.node,id:r['node-uuid'],sn:r.serialnumber,cluster:r['cluster-name'],clusterId:r['cluster-uuid'],self:r['is-self']==='true'}));
+ const me=single?otStandalone(hw,sn,model,version):members.find(r=>r.self);
+ if(!single&&(!me?.name||!me.id||!me.clusterId||!me.sn||members.filter(m=>m.self).length!==1))throw Error('請單獨選擇 SYSCONFIG-A.txt，或提供含 CLUSTER-INFO.xml 和 network-ports.xml 的同一節點報表。');
+ if(sn&&sn!==me.sn)throw Error('SYSCONFIG-A.txt 與叢集報表的序號不符。');
+ const read=name=>otRows(files.get(name+'.xml'),me.id);
  const fo=read('storage_failover').find(r=>r.node===me.name||r.node_name===me.name);
- const partner=members.find(m=>!m.self&&m.id&&m.sn&&m.name&&m.name===fo?.partner_name&&m.clusterId===me.clusterId);
+ const partner=me.partner||members.find(m=>!m.self&&m.id&&m.sn&&m.name&&m.name===fo?.partner_name&&m.clusterId===me.clusterId);
+ if(partner&&partner.name===hw.partnerName)partner.systemId=hw.partnerId;
  const ha={enabled:fo?.enabled,possible:fo?.possible,up:fo?.interconnect_up,state:fo?.state};
  const date=/^\d{10}$/.test(fo?.current_time)?new Date(+fo.current_time*1000).toISOString().slice(0,10):'';
- const ports=read('network-ports').filter(r=>r.node===me.name).map(r=>({
+ const xmlPorts=read('network-ports').filter(r=>r.node===me.name).map(r=>({
   id:r.port,status:r.link,speed:otMbps(r['speed-actual'])?r['speed-actual']:r['speed-oper'],mtu:r.mtu,mac:r.mac,domain:r['broadcast-domain'],type:r.type,health:r['health-status'],remote:r['remote-device-id']||''
  }));
- if(!ports.length||ports.length>512||ports.some(p=>!p.id)||new Set(ports.map(p=>p.id)).size!==ports.length)throw Error('network-ports.xml 缺少本機網路埠，或埠號重複。');
+ if(!single&&(!xmlPorts.length||xmlPorts.length>512||xmlPorts.some(p=>!p.id)||new Set(xmlPorts.map(p=>p.id)).size!==xmlPorts.length))throw Error('network-ports.xml 缺少本機網路埠，或埠號重複。');
+ const ports=otHardwarePorts(xmlPorts,hw.ports);
  const lifs=read('network-interface').filter(r=>(r.curr_node||r.home_node)===me.name&&r.vif).map(r=>({
   name:r.vif,svm:r.vserver,role:r.role,home:r.home_port,port:r.curr_port||r.home_port,status:r.status_oper,
   ip:r.address?r.address+(r.bits_in_netmask?'/'+r.bits_in_netmask:''):'',wwn:hdsWWN(r.wwpn),group:r.failover_group
@@ -11592,7 +11680,8 @@ function parseOntap(files){
  volumes.sort((a,b)=>Number(mirrored.has(b.id))-Number(mirrored.has(a.id)));
  if(neighbors.length>1024||clusters.length>256||volumes.length>4096||mirrors.length>4096)throw Error('ONTAP 報表項目過多。');
  const disks=otDiskInventory(files,pools,me.name),fcPorts=otFcInventory(sys);
- return {...me,vendor:'ONTAP',version,model,date,partner,ha,ports,fcPorts,hasSys:!!sys,lifs,routes,groups,neighbors,clusters,mirrors,volumes,pools,hosts:[],luns:[],disks,cache:[]};
+ const {systemId,cpu,memory,config,sas,cache}=hw;
+ return {...me,vendor:'ONTAP',version,model,date,partner,ha,ports,fcPorts,hasSys:!!sys,systemId,cpu,memory,config,sas,lifs,routes,groups,neighbors,clusters,mirrors,volumes,pools,hosts:[],luns:[],disks,cache};
 }
 
 // Match model signatures in LLDP system descriptions, without saving the full text.
@@ -11768,13 +11857,28 @@ function otFcWire(items,connect){
 function otPlan(h){
  function find(r){
   const hits=D().nodes.filter(n=>n.type==='storage'&&(
-   n.hds?.id===r.id||n.otPeer?.id===r.id||n.sn===r.sn||n.name===r.name));
-  if(hits.length>1||hits.some(n=>n.sn&&n.sn!==r.sn||n.hds&&n.hds.id!==r.id||n.otPeer&&n.otPeer.id!==r.id||n.otRemote))
+   n.hds?.id===r.id||n.otPeer?.id===r.id||r.sn&&n.sn===r.sn||n.name===r.name||
+   r.systemId&&(n.hds?.systemId===r.systemId||n.otPeer?.systemId===r.systemId)));
+  const conflict=n=>{
+   const old=n.hds||n.otPeer;
+   if(n.otRemote||n.hds&&n.hds.vendor!=='ONTAP'||r.sn&&n.sn&&n.sn!==r.sn)return true;
+   if(!old)return false;
+   if(old.sn&&r.sn&&old.sn!==r.sn)return true;
+   if(old.systemId&&r.systemId&&old.systemId!==r.systemId)return true;
+   return !old.sysOnly&&!r.sysOnly&&old.id!==r.id;
+  };
+  if(hits.length>1||hits.some(conflict))
    throw Error(r.name+' 與圖面上的名稱、序號或節點 ID 衝突，請先核對。');
   return hits[0];
  }
  const target=find(h),peer=h.partner&&find(h.partner);
  if(target&&target===peer)throw Error('本機與 HA 夥伴指向同一台設備。');
+ const old=target?.hds;
+ if(!h.hasSys&&old?.vendor==='ONTAP'&&old.systemId){
+  const {systemId,config,cpu,memory,sas,cache,model,version}=old;
+  h={...h,systemId,config,cpu,memory,sas,cache,model,version,
+   ports:otHardwarePorts(h.ports,old.ports.filter(p=>p.mode))};
+ }
  const cables=h.neighbors.map(t=>{
   const p=h.ports.find(p=>p.id===t.port),paired=!!h.partner&&t.name===h.partner.name;
   const sw=paired?null:otSwitchPlan(t,target);
@@ -11798,7 +11902,7 @@ function otPlan(h){
   if(existing.length>1)throw Error('多個遠端叢集使用相同的 ID，請核對 '+c.name);
   return {c,node:existing[0]};
  });
- return {target,peer,cables,remotes};
+ return {target,peer,cables,remotes,report:h};
 }
 function otMbps(value){
  // AutoSupport normally reports Mbps. Some snapshots include the units.
@@ -11811,19 +11915,23 @@ function otSpeed(p){
  return speed>0?(speed>=1000?speed/1000+'G':speed+'M'):'';
 }
 function otMedia(p){
+ if(p?.medium==='dac')return 'other';
+ if(p?.medium==='fiber'||p?.medium==='rj45')return p.medium;
  const rate=otMbps(p?.speed);
  return rate>=10000?'fiber':rate?'rj45':'';
 }
+function otMediaLabel(p){return p?.medium==='dac'?'DAC 銅纜':LGN[otMedia(p)]||'未提供'}
 function otCableChanged(l,prior,p){
  // Only refresh ONTAP-generated Ethernet links that still match the last import.
  if(l.kind!=='eth'||!l.ipLink||typeof l.otCluster!=='boolean'||!otSpeed(p))return false;
  if(l.speed!==otSpeed(prior||p))return false;
  if(l.media==='other'&&/^ethernet$/i.test(l.mediaName||''))return true;
- return prior&&!l.mediaName&&l.media===otMedia(prior)&&l.speed!==otSpeed(p);
+ if(!prior||l.media!==otMedia(prior)||(l.mediaName||'')!==(prior.medium==='dac'?'DAC':''))return false;
+ return l.speed!==otSpeed(p)||l.media!==otMedia(p);
 }
 function otSetCable(l,p){
  l.speed=otSpeed(p);l.media=otMedia(p);
- delete l.mediaName;
+ if(p.medium==='dac')l.mediaName='DAC';else delete l.mediaName;
 }
 function otInterfaces(n,h,hide){
  const seen=new Set(),used=usedIfs(n.id);
@@ -11846,7 +11954,8 @@ function otInterfaces(n,h,hide){
   const ifs=h.lifs.filter(v=>v.port===p.id&&!v.wwn);
   if(hide&&p.status==='down'&&!ifs.length&&!h.groups?.some(g=>g.members.includes(p.id)))continue;
   const lif=ifs.find(v=>v.role==='node-mgmt')||ifs[0];
-  put('port:'+p.id,p.id,{mac:p.mac||'',ip:lif?.ip||'',note:lif?lif.role||lif.name:p.status==='down'?'Down':p.domain||''});
+  const hardware=[otSpeed(p),p.medium&&otMediaLabel(p),p.status==='down'&&'Down'].filter(Boolean).join(' · ');
+  put('port:'+p.id,p.id,{mac:p.mac||'',ip:lif?.ip||'',note:lif?lif.role||lif.name:p.domain||hardware});
   for(const v of ifs)if(v!==lif)put('lif:'+v.svm+':'+v.name,v.name,{ip:v.ip,note:p.id});
  }
  for(const v of h.lifs){
@@ -11861,7 +11970,21 @@ function otInterfaces(n,h,hide){
  n.ifs=n.ifs.filter(i=>!i.otKey||seen.has(i.otKey)||i.otNew!==i.n||used.has(i.n)||i.vlan||i.zone||
   ['ip','note','mac','wwn'].some(k=>(i[k]||'')!==(i.otLast?.[k]||'')));
 }
+// A single hardware report does not invalidate the XML topology or RAID assignments.
+function otRefreshHardware(old,h){
+ const slots=new Map(old.disks.map(d=>[d.shelf+'-'+d.bay,d]));
+ const disks=h.disks.map(d=>{
+  const prior=slots.get(d.shelf+'-'+d.bay);
+  return prior?.sn&&prior.sn===d.sn?{...prior,...d,parts:prior.parts}:d;
+ });
+ const ports=new Map(old.ports.map(p=>[p.id,p]));
+ for(const p of h.ports)ports.set(p.id,{...ports.get(p.id),...p});
+ return {...old,model:h.model,version:h.version,systemId:h.systemId,config:h.config,cpu:h.cpu,memory:h.memory,
+  ports:[...ports.values()],fcPorts:h.fcPorts,fcDate:'',hasSys:true,sas:h.sas,cache:h.cache,
+  disks:disks.length?disks:old.disks,diskDate:disks.length?'':old.diskDate||old.date||'前次快照',sysRefresh:true};
+}
 function otApply(h,plan,options){
+ h=plan.report||h;
  const finishImport=!options.stage&&trackImportedDevices();
  if(!options.stage){pushUndo();showAddedDevices('network')}
  const {target,peer,cables,remotes}=plan;
@@ -11876,6 +11999,9 @@ function otApply(h,plan,options){
   }
  }
  const n=target||addNode('storage',pos.x,pos.y,{name:h.name});
+ const hardwareOnly=h.sysOnly;
+ if(hardwareOnly&&n.hds?.vendor==='ONTAP'&&!n.hds.sysOnly)h=otRefreshHardware(n.hds,h);
+ if(!hardwareOnly&&target?.otPeer?.sysOnly&&target.otPeer.systemId&&!h.systemId)h={...h,systemId:target.otPeer.systemId};
  // A partial XML selection cannot disprove the previous node's LIF assignments.
  if(n.hds?.vendor==='ONTAP'&&!h.hasLifs)h={...h,lifs:n.hds.lifs};
  if(n.hds?.vendor==='ONTAP'&&!h.hasSys&&n.hds.fcPorts?.length){
@@ -11907,6 +12033,9 @@ function otApply(h,plan,options){
   const node=addNode(type,x,y,{name,model});node.ifs=[];return node;
  }
  let partner=peer;
+ if(options.partner&&partner?.otPeer?.sysOnly&&h.partner&&!h.partner.sysOnly){
+  partner.otPeer=h.partner;partner.sn=h.partner.sn;
+ }
  if(options.partner&&h.partner&&!partner){
   partner=extra(h.partner.name,pos.x+(n.sanLeft?1:-1)*460,pos.y);
   partner.otPeer=h.partner;partner.sn=h.partner.sn;partner.sanLeft=!n.sanLeft;
@@ -11936,7 +12065,7 @@ function otApply(h,plan,options){
   const previous=newCables.find(k=>k.b===dest.id&&!k.route);newCables.push(l);
   if(previous){previous.route='arc1';l.route='arc2'}
  }
- otSync(n,remotes,options,extra);
+ if(!hardwareOnly)otSync(n,remotes,options,extra);
  if(!options.stage)otFcWire([{h,n}],options.fc??options.connect);
  if(!options.stage){S.sel=new Set([n.id]);changed();insp.scrollTop=0;fit();finishImport()}
  return n;
@@ -12045,17 +12174,37 @@ function otFcView(h,preview){
   <div class="ot-fc-grid">${cards}</div>
   <div class="hint">卡片顯示實體 WWPN，點選可查邏輯 WWPN 與 SFP。最高速率取自模組規格，連線狀態以報表收集時為準。</div></section>`;
 }
+function otHardwareView(h){
+ const ports=h.ports.filter(p=>p.mode!=null);
+ if(!ports.length)return '';
+ const names={up:'上線',down:'離線'};
+ const cards=ports.map(p=>{
+  const rate=otSpeed(p),cable=p.medium?otMediaLabel(p):rate?otMediaLabel(p)+'（推定）':'';
+  return `<div class="ot-port" title="${esc([p.mode,p.mac,p.part].filter(Boolean).join(' · '))}">
+   <span><b>${esc(p.id)}</b><small class="${esc(p.status)}">${Object.hasOwn(names,p.status)?names[p.status]:'狀態未知'}</small></span>
+   <span><strong>${esc(rate)}</strong>${esc(cable||'線材未知')}</span></div>`;
+ }).join('');
+ const details=[h.config,...(h.sas?.length?['SAS '+h.sas.filter(s=>s.status==='UP').length+' / '+h.sas.length+' 埠上線']:[]),
+  ...h.cache.map(c=>[c.type,c.capacity,c.state].filter(Boolean).join(' '))].filter(Boolean);
+ return `<section class="ot-hardware"><h3>乙太網路實體埠</h3><div class="ot-ports">${cards}</div>
+  ${details.length?'<div class="hint">'+esc(details.join(' · '))+'</div>':''}</section>`;
+}
 function otMeta(h){
  const up=h.ports.filter(p=>p.status==='up').length;
  const mgmt=h.lifs.filter(i=>i.role?.includes('mgmt')).map(i=>i.ip).join('、');
  return `<div class="hds-meta ot-meta"><b>${esc(h.name)} · NetApp ${esc(h.model)}</b><span class="ot-date">${esc(h.date||'未提供日期')}</span>
   <div class="hint">S/N ${esc(h.sn)}　ONTAP ${esc(h.version)}　${esc(h.cluster)}　${esc(mgmt)}</div>
-  <div>${up} / ${h.ports.length} 埠上線 · ${h.lifs.filter(v=>v.role!=='BMC').length} 個 LIF<span class="ot-summary">${otStorageSummary(h)}${h.diskDate?'（硬碟資料沿用 '+esc(h.diskDate)+'）':''}</span></div>
-  ${h.partner?'<div>HA 夥伴 · '+esc(h.partner.name)+'　'+(h.ha.possible==='true'?'可接管':'請核對接管狀態')+'　互連 '+esc(h.ha.up==='true'?'Up':h.ha.up==='false'?'Down':'未知')+'</div>':''}</div>`;
+  <div>${up} / ${h.ports.length} 埠上線${h.sysOnly?'':' · '+h.lifs.filter(v=>v.role!=='BMC').length+' 個 LIF'}<span class="ot-summary">${otStorageSummary(h)}${h.diskDate?'（硬碟資料沿用 '+esc(h.diskDate)+'）':''}</span></div>
+  ${h.partner?'<div>HA 夥伴 · '+esc(h.partner.name)+(h.sysOnly?'':'　'+(h.ha.possible==='true'?'可接管':'請核對接管狀態')+'　互連 '+esc(h.ha.up==='true'?'Up':h.ha.up==='false'?'Down':'未知'))+'</div>':''}
+  ${h.sysOnly?'<div class="hint">單檔硬體報表未提供 IP、VLAN、RAID 群組或網路對端。可補匯同一節點的 AutoSupport。</div>':
+   h.sysRefresh?'<div class="hint">硬體已由單檔更新，日期與網路、RAID 配置沿用上次完整報表。</div>':''}</div>${otHardwareView(h)}`;
 }
 function otDetails(h,doc=D()){
  const detail=storageDetail;
- return detail('網路埠',['埠','狀態','速率','MTU','廣播網域','MAC','健康','記錄對端'],h.ports.map(p=>[p.id,p.status,otSpeed(p),p.mtu,p.domain,p.mac,p.health,p.remote]))
+ return detail('網路埠',['埠','狀態','速率','線材','模式','MTU','廣播網域','MAC','健康','記錄對端','廠牌','料號','序號'],h.ports.map(p=>[p.id,p.status,otSpeed(p),p.medium?otMediaLabel(p):otSpeed(p)?otMediaLabel(p)+'（推定）':'',p.mode,p.mtu,p.domain,p.mac,p.health,p.remote,p.vendor,p.part,p.serial]))
+  +detail('硬體資訊',['系統 ID','處理器','記憶體','儲存架構'],h.systemId?[[h.systemId,h.cpu,h.memory,h.config]]:[])
+  +detail('SAS 介面',['埠','狀態','每通道速率','磁碟櫃','線材'],(h.sas||[]).map(p=>[p.id,p.status,p.rate,p.shelves.join('、'),p.cable]))
+  +detail('Flash Cache',['插槽','類型','型號','容量','狀態','韌體','序號'],h.cache.map(c=>[c.slot,c.type,c.model,c.capacity,c.state,c.firmware,c.serial]))
   +detail('邏輯介面與管理位址',['名稱','角色','目前埠','原屬埠','IP／WWPN','SVM','狀態','容錯移轉群組'],h.lifs.map(v=>[v.name,v.role,v.port,v.home,v.ip||v.wwn,v.svm,v.status,v.group]))
   +detail('LACP 聚合',['群組','成員','速率','上線成員','分流依據'],(h.groups||[]).map(g=>[g.id,g.members.join(' + '),otGroupSpeed(h,g),g.active.join('、'),g.hash]))
   +detail('LLDP／CDP 鄰居',['本機埠','對端','機型','對端埠','來源'],h.neighbors.map(t=>[t.port,t.name,otSwitchLabel(t),t.to,t.protocol]))
@@ -12159,7 +12308,7 @@ function otStage(reports,options){
   for(const h of reports){
    const plan=otPlan(h),previous=plan.target?.hds;
    const n=otApply(h,plan,{...options,stage:true,complete:h.complete});
-   items.push({h,plan,n,previous});
+   items.push({h:plan.report,plan,n,previous});
   }
   // Check uniqueness against the entire HA batch, including nodes added later.
   otFcWire(items,options.fc??options.connect);
@@ -12183,7 +12332,7 @@ function otPreview(reports,preview,go){
  ${all(h=>h.mirrors.some(m=>m.remote))?choice('otMirror','畫出 SnapMirror 虛線，配對後沿用實際節點'):''}
  ${all(h=>h.ports.some(p=>p.status==='down'))?choice('otHide','隱藏未使用的 Down 埠',false):''}
  ${all(h=>h.routes.length)?choice('otRoutes','加入 IPv4 路由（報表保留各 SVM 的完整路由）',false):''}
- <div class="hint">依實體埠速率推定線材，10G 以上用光纖，低於 10G 用 RJ45 銅線。未提供速率時沿用介面自動判斷。依介面群組報表建立 LACP。對端不一致或已占用時保留原接線。SnapMirror 虛線表示複寫關係，不占用實體埠。</div></div>
+ <div class="hint">優先依硬體報表識別 DAC、光纖或 RJ45。未標示線材時，依速率推定。對端不一致或已占用時保留原接線。</div></div>
  <div id="otRecords"></div>`;
  const result=$('#otResult'),records=$('#otRecords');
  let stage;
@@ -12198,8 +12347,9 @@ function otPreview(reports,preview,go){
    const wires=next.links.filter(l=>l.kind==='eth'&&!doc.links.some(k=>l.id===k.id));
    const matched=pairs.filter(m=>m.confirmed).length;
    const warnings=items.flatMap(({h,plan,previous})=>[
-    previous?.date&&previous.date>h.date?h.name+' · 報表時間早於原快照或未提供日期，請核對。':'',
-    previous&&!h.complete?h.name+' · 這份快照可能缺少部分明細。':'',
+    h.sysOnly&&previous&&!previous.sysOnly?h.name+' · 只更新硬體，保留原有網路與 RAID 配置。':'',
+    !h.sysOnly&&previous?.date&&previous.date>h.date?h.name+' · 報表時間早於原快照或未提供日期，請核對。':'',
+    !h.sysOnly&&previous&&!previous.sysOnly&&!h.complete?h.name+' · 這份快照可能缺少部分明細。':'',
     ...plan.cables.filter(c=>c.status.includes('待核對')).map(c=>h.name+' · '+c.t.port+' '+c.status+'，略過接線。')
    ]).filter(Boolean);
    result.innerHTML=`<div class="hds-meta"><b>${reports.length} 份 ONTAP 報表</b>　新增 ${added.length} 台設備（含 ${added.filter(n=>n.otSwitch).length} 台交換器） · ${wires.length} 條實體線</div>
@@ -12209,10 +12359,10 @@ function otPreview(reports,preview,go){
    records.innerHTML=items.map(({h,plan,fc})=>{
     const {cables}=plan;
     const body=otMeta(h)+otFcView(h,fc)+
-     (cables.length?hdsTable(['本機埠','速率','推定線材','鄰居','機型','對端埠','來源','圖面操作'],cables.map(({t,p,status,create,paired,update})=>{
+     (cables.length?hdsTable(['本機埠','速率','線材','鄰居','機型','對端埠','來源','圖面操作'],cables.map(({t,p,status,create,paired,update})=>{
       const skip=!connect||paired&&!$('#otPartner')?.checked||create&&!$('#otSwitches')?.checked;
       const action=update&&!skip?'更新線材／速率':status==='新增連線'&&skip?'不新增':status;
-      return [t.port,otSpeed(p),LGN[otMedia(p)]||'自動判斷',t.name,otSwitchLabel(t),t.to,t.protocol,action];
+      return [t.port,otSpeed(p),otMediaLabel(p),t.name,otSwitchLabel(t),t.to,t.protocol,action];
      })):'' )+otDetails(h,next);
     return items.length===1?body:'<details><summary>'+esc(h.name)+' · 網路埠與儲存明細</summary>'+body+'</details>';
    }).join('');
@@ -12407,7 +12557,7 @@ function husPreview(h,preview,go){
 function openHdsImport(files=[],netapp=false,ontap=false){
  if(live?.readonly)return;
  sanDialog.innerHTML=sanHeader(ontap?'匯入 NetApp ONTAP':netapp?'匯入 NetApp E-Series':'匯入 HDS Storage')+`<div class="san-body hds-view">
- <div class="hint">${ontap?'可同時選取來源端與備援端的 FAS／AFF AutoSupport（最多 16 份 .7z，每份 128 MB）。解壓後匯入至少需 CLUSTER-INFO.xml 和 network-ports.xml。加選 SYSCONFIG-A.txt、SYSCONFIG-R.txt 和 disk-partition-ownership.txt 可查看硬碟槽位、RAID 與分割區。僅在本機讀取。':netapp?'選擇 SANtricity 支援包（.7z，最多 128 MB），或 storage-array-profile.txt，可加選同一份的 state-capture-data.txt。僅在本機讀取報表。':'選擇一份 Hitachi CreateConfigurationReport（.tar、.tgz 或 .tar.gz，解壓前後各限 128 MB）。<br><b>HUS150</b> 可選資料夾或多選 config.txt、parts.txt、lan.txt，另可加入 bootopt.txt、sysp.txt。檔案在本機解析，確認後才更新圖面。'}</div>
+ <div class="hint">${ontap?'可單獨選擇 SYSCONFIG-A.txt 匯入硬體，或選 FAS／AFF AutoSupport（最多 16 份 .7z，每份 128 MB）。解壓後多檔匯入需 CLUSTER-INFO.xml 和 network-ports.xml，可加選 SYSCONFIG-A.txt、SYSCONFIG-R.txt 與 disk-partition-ownership.txt。僅在本機讀取。':netapp?'選擇 SANtricity 支援包（.7z，最多 128 MB），或 storage-array-profile.txt，可加選同一份的 state-capture-data.txt。僅在本機讀取報表。':'選擇一份 Hitachi CreateConfigurationReport（.tar、.tgz 或 .tar.gz，解壓前後各限 128 MB）。<br><b>HUS150</b> 可選資料夾或多選 config.txt、parts.txt、lan.txt，另可加入 bootopt.txt、sysp.txt。檔案在本機解析，確認後才更新圖面。'}</div>
  <div class="acts"><button class="btn" id="hdsPick">${netapp?'選擇 NetApp 報表':'選擇 HDS 報表'}</button><input type="file" id="hdsFile" multiple accept="${ontap?'.7z,.xml,.txt':netapp?'.7z,.txt':'.tar,.tgz,.tar.gz,.txt'}" hidden>
  ${!netapp&&'webkitdirectory' in document.createElement('input')?'<button class="btn" id="husPick">選擇 HUS150 資料夾</button><input type="file" id="husFolder" webkitdirectory multiple hidden>':''}</div>
  <div id="hdsPreview" role="status"></div></div>

@@ -2288,6 +2288,77 @@ test('ONTAP FC 不重複占用同一實體介面，不覆寫手動 WWPN 或搶�
   assert.equal(a.D().nodes.length,mode==='busy'?3:2);
  }
 });
+function otHardwareFile(name='one',sn='serial-one',partner=true){
+ const header='System ID: 101 ('+name+')'+(partner?'; partner ID: 102 (two)':'');
+ return new File([[
+  'NetApp Release 9.8P1: test',header,'System Serial Number: '+sn+' ('+name+')',
+  'System Storage Configuration: Multi-Path HA','slot 0: System Board','Model Name: FAS-Test',
+  'Memory Size: 8000 MB','slot 0: 10G/25G Ethernet Controller',
+  'e0a MAC Address: 02:00:00:00:00:10 (auto-25g_cr-fd-up)',
+  'e0b MAC Address: 02:00:00:00:00:11 (auto-100g_cr4-fd-up)',
+  'e0c MAC Address: 02:00:00:00:00:12 (auto-10g_twinax-fd-up)',
+  'slot 1: 1/10 Gigabit Ethernet Controller IX4-T',
+  'e0d MAC Address: 02:00:00:00:00:13 (auto-10g_t-fd-up)',
+  'e1b MAC Address: 02:00:00:00:00:14 (auto-unknown-fd-down)',
+  'slot 0: SAS Host Adapter 0a (SAS, <UP>)','Phy State: [0] Enabled, 12.0 Gb/s',
+  '00.1 : NETAPP TEST REV 900GB 520B/sect (TEST1)','Shelf 0: DS224-12  Firmware rev. A: 0100',
+  'slot 0: Fibre Channel Target Host Adapter 0e',' (Test HBA rev. 12, <LINK NOT CONNECTED>)',
+  ' FC Portname: 50:00:00:00:00:00:00:01',' Connection: No link',
+  'slot 6: Flash Cache NVMe','Model Name: cache-test','Capacity: 512 GB','State: ok'
+ ].join('\r\n')],'SYSCONFIG-A.txt');
+}
+test('單獨匯入 SYSCONFIG-A 可選 HA 夥伴，不虛構接線、LIF 或 RAID，補匯 XML 保留介面與節點',async()=>{
+ const a=importer(),[h]=await a.otReadBatch([otHardwareFile()],null,true);
+ assert.deepEqual([h.sysOnly,h.name,h.partner.name,h.sn,h.memory],[true,'one','two','serial-one','8000 MB']);
+ assert.equal(h.disks.length,1);assert.equal(h.disks[0].parts.length,0);
+ assert.deepEqual([h.sas[0].id,h.sas[0].rate,h.cache[0].capacity],['0a','12.0 Gb/s','512 GB']);
+ assert.equal(h.lifs.length+h.pools.length+h.neighbors.length,0);
+ assert.deepEqual(h.ports.map(p=>[p.medium,p.speed]),[['dac','25000'],['dac','100000'],['dac','10000'],['rj45','10000'],['rj45','']]);
+ assert.equal(a.otStage([h],{}).doc.nodes.length,1);
+ assert.equal(a.D().nodes.length,0);
+ a.S.doc=a.otStage([h],otOptions).doc;
+ const [n,peer]=a.D().nodes;
+ assert.equal(peer.otPeer.name,'two');assert.equal(a.D().links.length,0);
+ assert.equal(n.ifs.find(i=>i.n==='0e').wwn,h.fcPorts[0].wwn);
+ n.name='custom';n.ifs.find(i=>i.n==='e0a').note='manual';
+ const added=a.otStage([await a.readNetApp(otFiles())],otOptions).doc;
+ assert.equal(added.nodes[0].hds.sas[0].id,'0a');
+ assert.equal(added.nodes[0].hds.cache[0].capacity,'512 GB');
+ assert.equal(added.nodes[0].hds.disks.length,1);
+ assert.equal(added.nodes[0].hds.fcPorts.length,1);
+ assert.equal(added.links.find(l=>l.ai==='e0a').mediaName,'DAC');
+ const full=await a.readNetApp([...otFiles(),...otStorageFiles()]);
+ a.S.doc=a.otStage([full],otOptions).doc;
+ assert.equal(a.D().nodes[0].name,'custom');assert.equal(a.D().nodes[1].id,peer.id);
+ assert.equal(a.D().nodes[1].sn,'serial-two');
+ const links=a.D().links.map(l=>l.id);
+ a.S.doc=a.otStage([h],otOptions).doc;
+ const current=a.D().nodes[0];
+ assert.equal(current.id,n.id);assert.equal(current.hds.id,'one');
+ assert.equal(current.ifs.find(i=>i.n==='e0a').note,'manual');
+ assert.ok(current.ifs.some(i=>i.ip==='192.0.2.1/24'));
+ assert.equal(current.hds.disks[0].parts.length,2);
+ assert.equal(current.hds.volumes.length,1);assert.equal(current.hds.mirrors.length,1);
+ assert.deepEqual(a.D().links.map(l=>l.id),links);validate(capture(a.D()));
+});
+test('SYSCONFIG-A 硬體線材優先於速率推定，略過手動修改的線材',async()=>{
+ const a=importer(),old=await a.readNetApp(otSource());
+ a.S.doc=a.otStage([old],otOptions).doc;
+ const report=await a.readNetApp([...otSource(),otHardwareFile('prod','prod1',false)]);
+ const next=a.otStage([report],otOptions);
+ assert.deepEqual(next.doc.links.slice(0,2).map(l=>[l.speed,l.media,l.mediaName]),[['10G','other','DAC'],['10G','rj45',undefined]]);
+ a.D().links[0].media='other';a.D().links[0].mediaName='manual';
+ assert.equal(a.otStage([report],otOptions).doc.links[0].mediaName,'manual');
+});
+test('SYSCONFIG-A 拒絕無效檔與識別衝突，不混入其他節點 XML',async()=>{
+ const a=importer();
+ await assert.rejects(a.readNetApp([new File(['not a report'],'SYSCONFIG-A.txt')]),/無法辨識/);
+ await assert.rejects(a.readNetApp([otHardwareFile(),otFiles()[1]]),/CLUSTER-INFO/);
+ const h=await a.readNetApp([otHardwareFile()]);
+ a.S.doc=a.otStage([h],otOptions).doc;
+ const conflict=await a.readNetApp([otHardwareFile('one','other')]);
+ assert.throws(()=>a.otPlan(conflict),/衝突/);
+});
 function otStorageFiles(extraRaid=[],serial='TEST1'){
  const inventory=[
   'System Serial Number: serial-one','Model Name: FAS-Test',
