@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.26
+# 網路架構速繪 v1.3.27
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.26](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.27](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.26#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.27#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -146,6 +146,8 @@
 
 選取 FC 實體線路後，在右鍵選單或連線側欄選「FC線路異動」。更換一端或兩端的設備，選擇空閒介面或新增 WWN 介面，再按「套用移動」。線路速率與備註會保留。
 
+上方接線圖會即時顯示選定的設備、介面、速率與線路附註。下方可對照各端的原接點、原 WWN 與接入後 WWN。灰色勾號代表維持原接點，藍色箭頭代表換埠或改接設備，綠色箭頭代表遷移 WWN。紅色警告表示目標埠已有不同的 WWN，套用前會詢問是否覆蓋。
+
 按「圖形拖拉」，把粉紅色的 A 或 B 端拖到目標設備圖示。拖回原設備可換埠。放開後選擇目標介面，再選「遷移 WWN」或「不遷移」。原介面沒有 WWN 或仍有其他線路使用時，只能改接線路。拖曳空白處可平移，按 Esc 可取消。
 
 兩端可分別勾選「遷移 A 端設備的 WWN」或「遷移 B 端設備的 WWN」。改接時，勾選端的 WWN 會移到新介面，原介面只清空 WWN，保留埠名、Zone 和註記。若新介面已有不同的 WWN，確認後才會覆蓋。未勾選時，兩個介面的 WWN 都維持原值。
@@ -190,7 +192,8 @@
 在「繪圖」選「匯入」→「匯入 NetApp ONTAP」，或一起拖入來源端與備援端的 AutoSupport 支援包。每批最多 16 份，每個節點限一份。支援獨立壓縮各檔案的 LZMA、LZMA2、Deflate、Copy 格式 `.7z`，每份最多 128 MB。若封存格式不符，同時選取解壓後同一節點的 XML 及 `SYSCONFIG-A.txt`。至少要有 `CLUSTER-INFO.xml` 和 `network-ports.xml`。每份報表最多 8 MB，選用報表合計最多 64 MB。
 
 - 預覽 HA 夥伴、管理位址、網路埠與鄰居。相同對端的 CDP 和 LLDP 紀錄合併，保留既有連線。若 LLDP 提供機型與機箱識別碼，可新增 HPE 5710 或 Aruba Instant On 1830。其他鄰居需符合唯一的既有設備與埠，對端不一致時請手動核對。
-- 依 `ifgrps.xml` 建立 LACP 群組，保留每個成員埠的實體接線。
+- 依各實體埠的速率推定線材。10G 以上預設選用光纖，低於 10G 預設選用 RJ45 銅線。若報表沒有可用速率，速率欄留空，線材依介面自動判斷。可在匯入預覽核對「推定線材」，匯入後也能在連線側欄手動調整。
+- 依 `ifgrps.xml` 建立 LACP 群組。兩個 10G 成員埠會分別畫成 10G 光纖。重匯時保留手動調整的線材與速率，並更新舊版仍標為 Ethernet 的預設線材。
 - 來源端的 `snapmirror-destination.xml` 與目的端的 `snapmirror.xml` 可一起或分次匯入。依雙向叢集 ID、磁碟區路徑及關係 ID 配對。若缺關係 ID，預覽會標示「路徑相符」。配對完成會沿用虛線，移除未修改且已無連線的暫代叢集。
 - 可另選隱藏未使用的 Down 埠、加入 IPv4 路由或繪出遠端叢集。SnapMirror 虛線顯示 SVM 之間的複寫關係。網路層與儲存層都能看到叢集互連和複寫關係，IP 請在網路層查看。
 - 匯入後雙擊 Storage 可切換磁碟區，查看 SVM、LIF、跨叢集複寫及 Aggregate。下一份 HA 夥伴報表可補上該節點的介面。匯入後可用 Ctrl+Z 復原。
@@ -258,7 +261,7 @@ IP 表預設最多顯示 8 筆介面。超過可見筆數時，表頭會顯示�
 
 在側欄「路由表」下方，L2 Switch 與 L3 Core 可設定「堆疊（Stack）」，支援 HA 的設備可設定「HA 架構」或已建立的叢集。
 
-選取接到堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」，可改接同組另一台設備的空閒介面。兩端都接堆疊時可選要移動的一端。預設保留原介面 IP，勾選「一起移動原介面的 IP／Mask」才會移轉並清空原 IP。目標已有不同 IP 時會先確認，VLAN、註記與路由維持原設定。按 Ctrl+Z 可復原。
+選取接到堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。將藍色端點拖到同組的綠框設備，再選目標介面。只有一端能改接時，也可直接點綠框。若兩端都能改接，拖曳 A 或 B 端即可選定要移動的一端。按「改用表單」可從清單選擇設備。預設保留原介面 IP，勾選「一起移動原介面的 IP／Mask」才會移轉並清空原 IP。目標已有不同 IP 時會先確認，VLAN、註記與路由維持原設定。按 Ctrl+Z 可復原。
 
 ### Bond 與 LACP
 
@@ -301,8 +304,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 - **刪除**只針對點選的線路，HA 配對線會先詢問刪除範圍。
 - **插入設備**選擇設備類型後，自動將原線拆成兩段，保留兩端原本的介面與 IP。
 - **FC線路異動**可改接 FC 實體線路的一端或兩端，並選擇是否一起移轉 WWN。
-- **更換接入堆疊**可將網路線改接到同組的另一台設備並選擇是否一起移動 IP／Mask。
-- **建立 LACP**以選取的乙太網路線為第一條，沿用相同兩台設備間的平行線或新增第二條。確認兩端實體介面後，會在兩台設備建立 LACP 群組。原介面的 IP、VLAN 與註記會保留。
+- **更換接入堆疊**可拖曳端點到同組的另一台設備，再選擇介面和是否一起移動 IP／Mask。
+- **建立 LACP**會並排顯示兩端設備和群組名稱。上方藍色實線是選取的乙太網路線，下方綠色虛線可直接選擇兩端要新增接線的實體埠。若已有可沿用的平行線，第二條線預設沿用並以藍色實線顯示，也可切換成「新增平行線路」。兩端各建立一個 LACP 群組，原介面的 IP、VLAN 與註記會保留。
 
 在 L2 Switch 或 L3 Core 上按右鍵選「建立堆疊」，預設共兩台。之後可在任一成員上按右鍵選「增加堆疊成員」。在支援 HA 的防火牆或 Maestro MHO 上按右鍵選「新增 HA 設備」，即可加入第二台並建立同步連線。若已在該設備的屬性面板選好堆疊台數或 HA 模式，右鍵選單會沿用這項設定。
 
@@ -341,6 +344,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 「防火牆」分類中的 Check Point、Palo Alto、FortiGate、其他防火牆、Maestro MHO 和 Check Point SMS 都會自動加上 `FW`。「外部」分類中的 Internet、MPLS/WAN 和雲端/VPC 都會自動加上 `Internet`。
 
 新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 `L2`、`L3` 和 `SAN-SW`。新建 NAS 和 Storage 都會加上 `Storage`。Server 自動加上 `Ser`，Router 自動加上 `Router`，負載平衡自動加上 `LB`，Wi-Fi AP 自動加上 `AP`，使用者自動加上 `User`。「移動裝置」和「平板/手機」都會自動加上 `Mobile`。從 F-Port 匯入的 Server 和 Storage 也適用。可移除預設 TAG，開啟舊圖面時會保留原有標籤。在設備標題旁輸入自訂 TAG，按 Enter 或「＋」逐一加入，點「×」移除。標籤和機櫃資料都會隨圖面與 JSON 儲存。
+
+匯入設備設定檔、SAN Switch 紀錄、儲存報表或 JSON 圖面時，介面已有 IP 的設備會補上 `L2`，例如有管理 IP 的儲存設備會同時保留 `Storage` 與 `L2`。重匯會保留自訂標籤，且不會重複加入 `L2`。只有 WWN 的設備不會因此加上 `L2`。
 
 ### 依 TAG 顯示設備
 

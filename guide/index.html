@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.26｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.26 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.27｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.27 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.26</span></h1>
+      <h1>使用說明 <span>v1.3.27</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -227,6 +227,7 @@
       <p>在畫布上將 SRV1 和 Storage1 直連兩次，或在快速輸入列輸入兩次 <code>SRV1 - Storage1</code>。Server 端第一條線預設用 <code>FC0</code>，第二條用 <code>FC1</code>，從 Storage 端開始拉線也一樣。系統會跳過已占用的埠，自動新增缺少的埠，並保留舊圖的介面名稱與 WWN。Storage 端仍優先使用空閒的 <code>Fc0</code>。若舊圖仍接到 <code>eth0</code>，點選連線並按「改用 WWN 介面」，原有的 IP 和介面會保留。</p>
       <p>點選 FC 連線，在側欄直接修改任一端的 WWN。請用冒號分隔 8 組十六進位數字，例如 <code>50:00:00:00:00:00:00:02</code>。修改只會更新所選的介面，另一端的值會保留。連線側欄的修改會立即生效。</p>
       <h3>FC線路異動</h3>
+      <p>上方接線圖會隨設定更新。對照 A、B 端的原接點和接入後 WWN，灰色勾號代表維持原接點，藍色箭頭代表更換介面或設備，綠色箭頭代表遷移 WWN。出現紅色警告時，先核對將被覆蓋的 WWN。</p>
       <p>選取 FC 實體線路後，在右鍵選單或連線側欄選「FC線路異動」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
       <p>按「圖形拖拉」，把粉紅色的 A 或 B 端拖到目標設備圖示。拖回原設備可換埠。放開後選擇目標介面，再選「遷移 WWN」或「不遷移」。原介面沒有 WWN 或仍有其他線路使用時，只能改接線路。拖曳空白處可平移，按 Esc 可取消。</p>
       <p>若要把 WWN 一起移走，請勾選「遷移 A 端設備的 WWN」或「遷移 B 端設備的 WWN」，也可同時勾選兩端。改接時只清空原介面的 WWN，保留埠名、Zone 和註記。新介面已有不同的 WWN 時，系統會列出新舊值，確認後才覆蓋。取消覆蓋會保留整條線的原設定。</p>
@@ -292,6 +293,7 @@
             <li>「防火牆」分類中的 Check Point、Palo Alto、FortiGate、其他防火牆、Maestro MHO 和 Check Point SMS 都會自動加上 <code>FW</code>。</li>
             <li>「外部」分類中的 Internet、MPLS/WAN 和雲端/VPC 都會自動加上 <code>Internet</code>。</li>
             <li>新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 <code>L2</code>、<code>L3</code> 和 <code>SAN-SW</code>。新建 NAS 和 Storage 都會加上 <code>Storage</code>。Server 自動加上 <code>Ser</code>，Router 自動加上 <code>Router</code>，負載平衡自動加上 <code>LB</code>，Wi-Fi AP 自動加上 <code>AP</code>，使用者自動加上 <code>User</code>。「移動裝置」和「平板/手機」都會自動加上 <code>Mobile</code>。從 F-Port 匯入的 Server 和 Storage 也適用。可按「×」移除預設 TAG。</li>
+            <li>匯入設備設定、SAN 紀錄、儲存報表或 JSON 圖面時，介面有 IP 的設備會補上 <code>L2</code>。例如有管理 IP 的 Storage 會同時顯示 <code>Storage</code> 與 <code>L2</code>，原有自訂 TAG 也會保留。</li>
             <li>選 Core，在「新增 TAG」輸入「核心」，按 <kbd>Enter</kbd> 或「＋」。一台設備可加多個 TAG。</li>
             <li>展開「序號與位置」，填入位置「辦公室」、機櫃編號 <code>A-01</code>、機櫃層位 <code>U20</code>，擺放位置選「前」。</li>
             <li>在同一櫃正面，把 FW1 放在 <code>U22</code>，TAG 填「防火牆」。把 SW1 放在 <code>U18</code>，TAG 填「接入」。</li>
@@ -622,8 +624,8 @@
       </div>
       <h3>更換接入堆疊</h3>
       <ol>
-        <li>在繪圖模式點選接到一般堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。若兩端都是堆疊，先選要移動的一端。</li>
-        <li>選擇同組的另一台設備和空閒介面。例如從成員 1 的 <code>1/1/11</code> 改接到成員 3 的 <code>3/1/11</code>。已占用的埠無法選取，VSF 互連埠不列入選單。若設定檔缺少目標埠，可選「＋新增介面…」。</li>
+        <li>在繪圖模式點選接到一般堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。將藍色的 A 或 B 端拖到同組的綠框設備。只有一端可改接時，也能直接點選綠框。拖曳空白處可平移，按 Esc 可取消。</li>
+        <li>確認設備與目標介面。按「重新拖拉」可重選設備，也可以在拖曳畫面按「改用表單」從清單選擇。例如從成員 1 的 <code>1/1/11</code> 改接到成員 3 的 <code>3/1/11</code>。已占用的埠無法選取，VSF 互連埠不列入選單。若設定檔缺少目標埠，可選「＋新增介面…」。</li>
         <li>預設只移動線路。勾選「一起移動原介面的 IP／Mask」，套用時會把 IP 與遮罩移到目標介面並清空原介面的 IP。若目標已有不同 IP，會先詢問是否覆蓋。原介面沒有 IP 或仍有其他連線使用時，只能移動線路。</li>
         <li>按「套用移動」。另一端、線路標籤、速率和走線會保留，VLAN、註記與路由維持原設定。按 <kbd>Ctrl</kbd> + <kbd>Z</kbd> 可一次復原改接與 IP 變更。</li>
       </ol>
@@ -668,6 +670,7 @@
       <ol>
         <li>在「繪圖」選「匯入」→「匯入 NetApp ONTAP」，或一起拖入來源端與備援端的 AutoSupport <code>.7z</code>。每批最多 16 份，每個節點限一份，每份最多 128 MB。如果壓縮格式不支援，請解壓後同時選取同一份報表的 XML 與 <code>SYSCONFIG-A.txt</code>，至少包含 <code>CLUSTER-INFO.xml</code> 及 <code>network-ports.xml</code>。每份最多 8 MB，讀取合計最多 64 MB。</li>
         <li>核對 HA 夥伴、網路埠及鄰居。CDP 與 LLDP 指向同一對端時會合併。可以略過夥伴、隱藏未使用的 Down 埠，或加入 IPv4 路由。對端不一致或埠已占用時會保留原接線。</li>
+        <li>核對每個埠的「速率」與「推定線材」。10G 以上預設光纖，低於 10G 預設 RJ45 銅線。未提供速率時，線材依介面自動判斷。若實際線材不同，匯入後可在連線側欄修改。重匯會更新舊版預設的 Ethernet 線材，保留手動修改的設定。</li>
         <li>有 <code>ifgrps.xml</code> 時，核對 LACP 群組及成員埠，例如 a0a 的 e0c 與 e0d。LLDP 提供機型與機箱識別碼時，可勾選新增 HPE 5710 或 Aruba Instant On 1830。</li>
         <li>在 SnapMirror 預覽核對來源、目的地和排程。兩端叢集、磁碟區路徑及關係 ID 吻合時會顯示「雙端 ID 相符」。只有單端報表時，可稍後補匯另一端，配對成功後虛線會改連實際節點。</li>
         <li>按「匯入到圖面」後雙擊 Storage。ONTAP、E-Series 與 HDS 共用磁碟區選單、藍色磁碟區橫列及下方明細。選取 ONTAP 複寫磁碟區可查看來源、目的地、跨叢集 LIF 和 Aggregate。虛線代表複寫關係，無法單憑 LIF 確認實體路徑。</li>
@@ -841,8 +844,8 @@
         <li><b>刪除</b>會移除線路，保留兩端設備。</li>
         <li><b>插入設備</b>會開啟新增設備選單。選好類型後，原線會分成兩段，接回兩端原有的介面。</li>
         <li><b>FC線路異動</b>可改接 FC 實體線路的一端或兩端，並選擇是否移轉 WWN。報表產生的 FC 授權線不提供改接。</li>
-        <li><b>更換接入堆疊</b>可將網路線改接到同組的另一台設備，並選擇是否一起移動 IP／Mask。</li>
-        <li><b>建立 LACP</b>適用於乙太網路實體線路。可沿用同兩台設備間的另一條線，或新增平行線路。若原線接到 <code>lag1</code> 等邏輯介面，請先選擇實體埠。確認後，兩端各建立一個 LACP 群組，IP、VLAN 與註記留在原介面。</li>
+        <li><b>更換接入堆疊</b>將端點拖到同組的綠框設備，再選擇目標介面及是否一起移動 IP／Mask。</li>
+        <li><b>建立 LACP</b>適用於乙太網路實體線路。兩端設備並排顯示。上方藍色實線是原線路，下方綠色虛線是即將新增的線路，點兩側選單可換埠。若已有可用的平行線，第二條線預設沿用並以藍色實線顯示。可從「第二條線」選單切換成「新增平行線路」。若原線接到 <code>lag1</code> 等邏輯介面，請先選擇實體埠。確認後，兩端各建立一個 LACP 群組，IP、VLAN 與註記留在原介面。</li>
       </ul>
       <h3>常用鍵盤操作</h3>
       <p>先點畫布離開輸入欄位。Mac 可用 <kbd>⌘</kbd> 取代 <kbd>Ctrl</kbd>。</p>
@@ -854,7 +857,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.26 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.27 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

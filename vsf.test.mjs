@@ -13,7 +13,9 @@ function importer(){
   return Function([
     section('const esc=', 'const clamp='),
     section('function ip2n(', 'function pushUndo('),
-    section('const rng=', 'function glyph('),
+    section('const rng=', '/* ---------- IP helpers'),
+    section('function opt(', '// This is local to the current selection'),
+    section('function linkInterfaceLabel(', 'function linkSpeedField('),
     section('function nextName(', '// Keep the device snapshot'),
     section('function pairedLink(', 'function removeLink('),
     section('function editableCable(', 'function openLinkLacp('),
@@ -29,7 +31,7 @@ function importer(){
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
-    return {insertCableDevice,applyLinkLacp,lacpPeers,stackMoveEnds,stackPortSuggestion,stackPortChoices,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
+    return {insertCableDevice,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
@@ -75,6 +77,7 @@ test('reimport updates the selected stack in place only when the member IDs matc
   a.cfgImport();
   assert.deepEqual(a.D().nodes.map(n=>n.id),ids);
   assert.ok(a.D().nodes[0].ifs.some(i=>i.ip==='192.0.2.6/24'));
+  assert.equal(a.D().nodes[0].tags.filter(t=>t==='L2').length,1);
   a.reset();a.cfgAdd(config('Stack',[1,2]),'two.txt');
   Object.assign(a.devs[0],{vsfMode:'stack',action:'update:'+group.id});
   assert.ok(a.cfgPlan().blocked);
@@ -251,6 +254,22 @@ test('右鍵插入設備保留原來兩端、IP、線材與標籤位置，只需
  assert.equal(a.S.undo.at(-1),before);
 });
 
+test('LACP 圖依左右位置排列設備，反向接線的介面欄位與平行線選項仍對應正確',()=>{
+ const a=stackedLink(),{link,sw,from}=a;
+ sw.x=from.x+200;
+ sw.name='SW<2>';
+ const form=()=>a.lacpForm(link,[sw,from],a.lacpPeers(link));
+ const single=form();
+ assert.match(single,/class="lacp-choice" hidden/);
+ assert.ok(single.indexOf('<b>'+from.name+'</b>')<single.indexOf('<b>SW&lt;2&gt;</b>'));
+ assert.match(single,/id="lacp01"[^>]*value="1\/1\/28".*原線路.*id="lacp00"[^>]*value="Gi1\/0\/1"/s);
+ assert.match(single,/id="lacp11".*新增線路.*id="lacp10"/s);
+ a.addLink(from.id,sw.id,'eth',{ai:'1/1/12',bi:'Gi1/0/2'});
+ assert.match(form(),/沿用　1\/1\/12 ↔ Gi1\/0\/2/);
+ sw.x=from.x-200;
+ assert.match(form(),/沿用　Gi1\/0\/2 ↔ 1\/1\/12/);
+});
+
 test('LACP 可新增第二條實體線，保留原設定並避開既有群組、占用及 VSF 互連埠',()=>{
  const a=stackedLink(),{link,sw,from,src}=a;
  sw.ifs.push({n:'Po1',members:['Gi1/0/8']},{n:'Gi1/0/8'},{n:'Gi1/0/9'});
@@ -297,6 +316,19 @@ test('唯讀、討論、堆疊互連和報表授權不允許拆線或建立 LACP
  a.S.mode='disc';blocked(link);a.S.mode='draw';
  blocked(a.D().links.find(l=>l.kind==='stack'));
  link.kind='dash';link.hdsAccess='wwpn';blocked(link);
+});
+
+test('圖形改接只標出可移動端的同組成員，兩端分屬不同堆疊時分開判斷',()=>{
+ const a=stackedLink(),{sw,link,target,third}=a;
+ const targets=()=>a.stackDragTargets(a.stackMoveEnds(link));
+ const vsf=new Set([target.id,third.id]);
+ assert.deepEqual(targets(),{all:vsf,b:vsf});
+ const peer={id:'other',name:'SW2',type:'sw',x:0,y:300,ifs:[],routes:[]};
+ a.D().nodes.push(peer);
+ a.makeStack(sw,0,[peer]);
+ assert.deepEqual(targets(),{all:new Set([...vsf,peer.id]),a:new Set([peer.id]),b:vsf});
+ a.readOnly(true);
+ assert.deepEqual(targets(),{all:new Set()});
 });
 
 test('VSF 跨成員改接保留線路、另一端與設定，IP 可選擇留在原處或移動',()=>{

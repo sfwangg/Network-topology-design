@@ -147,20 +147,124 @@
 #auxDialog .acts{align-items:center}
 #auxDialog .fc-lock{min-height:30px;font-size:14px;cursor:pointer}
 #auxDialog .fc-lock:has(:disabled){color:var(--mute);cursor:default}
-#auxDialog .fc-source{padding-left:30px;overflow-wrap:anywhere}
-#auxDialog .fc-lock:has(:checked)+.fc-source{color:var(--accent);font-weight:600}
-#fcMoveDrag,#fcDragRetry{margin-right:auto}
-#auxDialog:has(#fcDragCanvas){position:fixed;inset:0;width:100%;height:100%;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;overflow:hidden;touch-action:none}
-#auxDialog:has(#fcDragCanvas)::backdrop{background:transparent}
-#fcDragCanvas{position:absolute;touch-action:none;cursor:grab;box-shadow:0 0 0 200vmax #09111e66;overflow:hidden}
-#fcDragCanvas:active{cursor:grabbing}
-#fcDragCanvas text{font:bold 15px system-ui;fill:var(--ink);pointer-events:none;text-anchor:middle;dominant-baseline:central}
-#fcDragCanvas [data-fc-end] circle{fill:var(--card);stroke:var(--fc);stroke-width:3}
-#fcDragCanvas [data-fc-end]:hover circle{stroke-width:5}
-#fcDragBar{position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;width:max-content;max-width:calc(100% - 12px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px #0002;font-size:14px}
-#fcDragBar b{white-space:nowrap;color:var(--fc-text)}
-#fcDragStatus{overflow-wrap:anywhere;max-width:45vw}
-@media(max-width:670px){#fcDragBar{gap:4px;font-size:12px}#fcDragBar b{display:none}#fcDragStatus{flex:1;min-width:0}#fcDragBar .btn{padding:0 6px}}
+/* FC endpoint preview and live WWN annotations */
+#auxDialog:has(#fcDiagram){width:min(840px,calc(100vw - 24px));padding:20px 24px;box-shadow:0 16px 56px #0002}
+#auxDialog:has(#fcDiagram) h2{font-size:21px;margin:0}
+#fcDiagram{display:grid;grid-template-columns:1fr 23% 1fr;align-items:center;margin:14px 0;--pad:12px}
+#fcDiagram .cable-node{align-self:stretch;border-radius:13px}
+#fcDiagram .cable-node small{font-weight:600}
+#fcDiagram .lacp-wire{--wire:var(--fc);align-self:center;margin:0}
+#fcDiagram .lacp-wire span{color:var(--fc-text)}
+.fc-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
+.fc-end{--state:var(--mute);border:1px solid var(--line);border-radius:13px;padding:15px;overflow-wrap:anywhere}
+.fc-end.changed{--state:var(--accent);border-color:var(--accent)}
+.fc-end.migrating{--state:var(--ok);border-color:var(--ok)}
+.fc-end.conflict{--state:var(--bad);border-color:var(--bad)}
+.fc-end header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.fc-end header b{font-size:16px}
+.fc-end header span{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--state) 9%,var(--card));color:var(--state);font-size:13px;font-weight:650;padding:4px 9px;border-radius:8px}
+.fc-end header svg{width:16px;height:16px}
+.fc-end .sel{font-size:15px;text-overflow:ellipsis}
+.fc-end .fc-lock input{margin:0 2px 0 0}
+.fc-end .fc-lock:has(:checked){color:var(--state);font-weight:600}
+.fc-summary{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:14px}
+.fc-summary dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;margin:0}
+.fc-summary dt{color:var(--mute)}
+.fc-summary dd{margin:0;user-select:text}
+.fc-summary code{font:14px/1.4 ui-monospace,Consolas,monospace}
+.fc-summary strong{display:block;font-weight:600;margin-top:6px;color:var(--state)}
+.fc-legend{display:flex;align-items:flex-start;gap:7px;color:var(--mute);font-size:14px;line-height:1.55;margin:8px 0}
+.fc-legend svg{flex:none;margin-top:2px;width:17px;height:17px}
+#fcMoveError{color:var(--bad);overflow-wrap:anywhere}
+#fcMoveError+.acts{margin-top:15px;justify-content:flex-end}
+#fcMoveDrag{display:flex;align-items:center;gap:7px;color:var(--accent)}
+#fcMoveDrag svg{width:20px;height:20px}
+.fc-description{grid-column:1/-1;text-align:center;margin-top:7px;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:720px){
+ #auxDialog:has(#fcDiagram){padding:14px;max-height:calc(100dvh - 24px)}
+ #fcDiagram{--pad:8px;grid-template-columns:1fr 24% 1fr}
+ #fcDiagram .cable-node{flex-direction:column;text-align:center;gap:3px}
+ #fcDiagram .cable-node svg{width:34px}
+ #fcDiagram .cable-node b{font-size:14px}
+ #fcDiagram .cable-node small,#fcDiagram .lacp-wire span{font-size:12px}
+ #fcDiagram .lacp-wire span{white-space:normal;text-align:center}
+ .fc-fields{grid-template-columns:1fr;gap:12px}
+ .fc-end{padding:12px}
+ .fc-summary code{font-size:13px}
+ #fcMoveDrag,#fcMoveCancel,#fcMoveApply{font-size:14px;padding:0 9px}
+ #fcMoveDrag svg{display:none}
+}
+/* Each port control is also an endpoint in the LACP diagram. */
+#auxDialog:has(#lacpMap){width:min(700px,calc(100vw - 24px));padding:22px 24px;box-shadow:0 16px 56px #0002}
+#auxDialog:has(#lacpMap) h2{margin:0;font-size:21px}
+.lacp-intro{margin:2px 0 16px;font-size:15px;color:var(--mute)}
+.lacp-choice{display:flex;align-items:center;gap:12px;font-weight:600;margin-bottom:14px}
+.lacp-choice select{flex:1;text-overflow:ellipsis}
+#lacpMap{--wire:var(--accent);--pad:14px;--span:30%;margin:12px 0 16px}
+.lacp-row{display:grid;grid-template-columns:1fr var(--span) 1fr}
+.cable-node,.lacp-port{padding:var(--pad);background:color-mix(in srgb,var(--accent) 5%,var(--card));border:1px solid var(--line);overflow-wrap:anywhere}
+.cable-node{display:flex;align-items:center;gap:10px;border-radius:14px 14px 0 0}
+.cable-node svg{width:46px;flex:none}
+.cable-node .glyph,.cable-node .tile{stroke:var(--accent)}
+.cable-node .glyph text{fill:var(--accent)!important}
+.cable-path{--pad:10px;display:grid;grid-template-columns:1fr 10% 1fr;align-items:center;margin:12px 0}
+.cable-path .cable-node{border-radius:12px;align-self:stretch;gap:6px}
+.cable-path .cable-node b{font-size:15px}
+.cable-path>svg{width:65%;justify-self:center;color:var(--accent)}
+#stackMoveHint{margin:4px 0}
+#stackMoveError{color:var(--bad);overflow-wrap:anywhere}
+.cable-node b{font-size:17px;display:block;line-height:1.3}
+.cable-node small{display:block;font-size:14px;color:var(--accent);margin-top:2px}
+.lacp-bundle{justify-self:center;align-self:center;width:min(100px,86%);color:var(--accent)}
+.lacp-port{border-top:none;border-bottom:none;padding-bottom:0}
+.lacp-row:last-child .lacp-port{padding-bottom:var(--pad);border-bottom:1px solid var(--line);border-radius:0 0 14px 14px}
+.lacp-port :is(.in,.sel){font-size:15px;height:42px;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.lacp-port .sel{border-color:var(--wire);cursor:pointer;font-weight:600}
+.lacp-port input[readonly]{background:var(--card);font-weight:600}
+.lacp-port .sel+.in{margin-top:6px}
+.lacp-wire{position:relative;align-self:start;margin:var(--pad) calc(-1 * var(--pad));height:42px;display:flex;align-items:center;justify-content:center;color:var(--wire)}
+.lacp-wire::before,.lacp-wire::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.lacp-wire span{white-space:nowrap;font-weight:650;font-size:14px}
+.lacp-wire i{flex:1;border-top:2px solid;margin:0 7px 0 -1px}
+.lacp-wire i:last-of-type{margin:0 -1px 0 7px}
+#lacpSecond.new{--wire:var(--ok)}
+#lacpSecond.new i{border-top-style:dashed}
+.lacp-info{display:flex;align-items:flex-start;gap:7px;color:var(--mute);font-size:14px;margin:10px 0;overflow-wrap:anywhere}
+.lacp-info svg{width:17px;height:17px;flex:none;margin-top:2px}
+#lacpError{color:var(--bad);overflow-wrap:anywhere}
+#lacpError+.acts{justify-content:flex-end;margin-top:18px;gap:10px}
+@media(max-width:600px){
+ #auxDialog:has(#lacpMap){padding:14px}
+ #lacpMap{--pad:8px;--span:25%}
+ .cable-node{flex-direction:column;text-align:center;gap:4px}
+ .cable-node svg{width:38px}
+ .cable-node b{font-size:15px}
+ .cable-node small,.lacp-wire span{font-size:12px}
+ .lacp-port :is(.in,.sel){font-size:14px;padding:6px}
+ .lacp-wire i{margin-right:3px}
+ .lacp-wire i:last-of-type{margin-left:3px}
+ .lacp-wire::before,.lacp-wire::after{width:6px;height:6px}
+}
+@media(max-width:365px){
+ #stackMoveDrag,#stackMoveCancel,#stackMoveApply{font-size:14px;padding:0 8px}
+ .lacp-port :is(.in,.sel){font-size:13px;padding:4px}
+}
+#fcMoveDrag,#fcDragRetry,#stackMoveDrag{margin-right:auto}
+#auxDialog:has(#cableDragCanvas){position:fixed;inset:0;width:100%;height:100%;max-height:none;padding:0;margin:0;border:0;border-radius:0;background:transparent;overflow:hidden;touch-action:none}
+#auxDialog:has(#cableDragCanvas)::backdrop{background:transparent}
+#cableDragCanvas{position:absolute;touch-action:none;cursor:grab;box-shadow:0 0 0 200vmax #09111e66;overflow:hidden}
+#cableDragCanvas:active{cursor:grabbing}
+#cableDragCanvas text{font:bold 15px system-ui;fill:var(--ink);pointer-events:none;text-anchor:middle;dominant-baseline:central}
+#cableDragCanvas [data-drag-end] circle{fill:var(--card);stroke:var(--handle,var(--fc));stroke-width:3}
+#cableDragCanvas [data-drag-end]:hover circle{stroke-width:5}
+#cableDragCanvas.stack-drag{--handle:var(--sel)}
+#cableDragCanvas.stack-drag + #cableDragBar b{color:var(--accent)}
+#cableDragCanvas [data-stack-target]{cursor:pointer}
+#cableDragCanvas [data-stack-target]:hover{stroke-width:4;fill-opacity:.18}
+#cableDragBar{position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;width:max-content;max-width:calc(100% - 12px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px #0002;font-size:14px}
+#cableDragBar b{white-space:nowrap;color:var(--fc-text)}
+#cableDragStatus{overflow-wrap:anywhere;max-width:45vw}
+@media(max-width:670px){#cableDragBar{gap:4px;font-size:12px}#cableDragBar b{display:none}#cableDragStatus{flex:1;min-width:0}#cableDragBar .btn{padding:0 6px}}
 #fcMoveApply:disabled,#stackMoveApply:disabled{opacity:.5;cursor:not-allowed}
 #exportScope fieldset{margin:12px 0;padding:0;border:none;min-width:0}
 #exportScope legend{padding:0 0 8px;color:var(--mute);font-size:14px}
@@ -280,7 +384,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.26</title>
+<title>網路架構速繪 v1.3.27</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1134,7 +1238,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.26</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.27</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1222,7 +1326,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.26" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.26" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.27" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.27" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1973,6 +2077,21 @@ function insertNode(n){
  if(tag&&!n.tags?.includes(tag))n.tags=[...(n.tags||[]),tag];
  D().nodes.push(n);
  return n;
+}
+// Run only on file import, after the interfaces are populated. A normal open,
+// undo or edit must not reinsert a tag the user removed.
+function tagImportedIP(n){
+ const tags=Array.isArray(n.tags)?n.tags:[];
+ if(tags.includes('L2')||!Array.isArray(n.ifs))return false;
+ const assigned=n.ifs.some(i=>{
+  const addr=String(i?.ip||'').trim().split(/[\/\s]/,1)[0];
+  if(!addr.includes(':'))return !!ip2n(addr);
+  // Older SAN exports sometimes kept an eight-byte WWN in the IP field.
+  if(!/^[\da-f:.]+$/i.test(addr)||/^(?:[\da-f]{2}:){7}[\da-f]{2}$/i.test(addr))return false;
+  try{return new URL('http://['+addr+']/').hostname!=='[::]'}catch{return false}
+ });
+ if(assigned)n.tags=[...tags,'L2'];
+ return assigned;
 }
 // Keep the device snapshot in this tab, separate from the text clipboard.
 let copiedNodes=null;
@@ -4620,7 +4739,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.26';
+const APP_VER='1.3.27';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5191,6 +5310,14 @@ function stackMoveEnds(l){
  }
  return ends;
 }
+function stackDragTargets(ends){
+ const targets={all:new Set()};
+ for(const {side,members} of ends){
+  targets[side]=new Set(members.map(n=>n.id));
+  for(const id of targets[side])targets.all.add(id);
+ }
+ return targets;
+}
 function stackPortNumber(group,n){
  const index=group.members.indexOf(n.id);
  return group.vsf?.ids[index]??index+1;
@@ -5247,28 +5374,35 @@ function applyStackMove(l,choice,ask=message=>confirm(message)){
  changed();
  return '';
 }
+function cableDevice(n,detail){
+ return `<div class="cable-node"><svg viewBox="-31 -31 62 62" aria-hidden="true">${glyph(n.type)}</svg>
+  <div><b>${esc(n.name)}</b><small>${esc(detail)}</small></div></div>`;
+}
+function cableChangePath(from,port,target,name){
+ return cableDevice(from,port||'未指定介面')+
+  '<svg viewBox="0 0 32 24" role="img" aria-label="改接至"><path d="M3 12H28M20 4l8 8-8 8" stroke="currentColor" stroke-linecap="round" fill="none" stroke-width="2.5"/></svg>'+
+  cableDevice(target,name||'請選擇介面');
+}
 function openStackMove(l){
  const ends=stackMoveEnds(l);
  if(!ends.length)return;
  const original={a:l.a,ai:l.ai,b:l.b,bi:l.bi};
  const source=e=>e.from.name+' · '+(e.port||'未指定介面');
- showAux('更換接入堆疊',`<div class="hint">目前接線　${esc(linkDescription(l))}</div>
- <div class="card">
+ showAux('更換接入堆疊',`<div id="stackMovePath" class="cable-path" aria-live="polite"></div>
  ${ends.length>1?`<label class="f"><span>要移動的一端</span><select class="sel" id="stackMoveSide">${ends.map(e=>opt(e.side,source(e),ends[0].side)).join('')}</select></label>`:''}
- <div id="stackMoveFrom" class="hint"></div>
- <label class="f" style="margin-top:12px"><span>同一堆疊的目標設備</span><select class="sel" id="stackMoveNode"></select></label>
+ <label class="f"><span>同一堆疊的目標設備</span><select class="sel" id="stackMoveNode"></select></label>
  <label class="f"><span>目標介面</span><select class="sel" id="stackMovePort"></select></label>
  <label class="f" id="stackNewField" hidden><span>新增介面名稱</span><input class="in" id="stackNewPort" autocomplete="off"></label>
  <label class="chk fc-lock"><input type="checkbox" id="stackMoveIP">一起移動原介面的 IP／Mask</label>
- <div class="hint fc-source" id="stackMoveHint" aria-live="polite"></div>
- </div>
+ <div class="hint" id="stackMoveHint" aria-live="polite"></div>
  <div class="hint">只改接選定的一端。VLAN、介面註記與路由設定留在原處。</div>
- <div id="stackMoveError" role="alert" style="color:var(--bad)"></div>
- <div class="acts" style="justify-content:flex-end"><button class="btn" id="stackMoveCancel">取消</button><button class="btn pri" id="stackMoveApply">套用移動</button></div>`);
+ <div id="stackMoveError" role="alert"></div>
+ <div class="acts"><button class="btn" id="stackMoveDrag">圖形拖拉</button><button class="btn" id="stackMoveCancel">取消</button><button class="btn pri" id="stackMoveApply">套用移動</button></div>`);
  const side=$('#stackMoveSide'),node=$('#stackMoveNode'),port=$('#stackMovePort');
  const field=$('#stackNewField'),input=$('#stackNewPort'),ip=$('#stackMoveIP');
  const hint=$('#stackMoveHint'),error=$('#stackMoveError'),apply=$('#stackMoveApply');
  const current=()=>ends.find(e=>e.side===side?.value)||ends[0];
+ const unchanged=()=>Object.keys(original).every(k=>original[k]===l[k])&&byId(l.id)===l;
  function choice(){
   const e=current();
   return {side:e.side,from:e.from.id,port:e.port,group:e.group.id,id:node.value,
@@ -5277,6 +5411,8 @@ function openStackMove(l){
  function review(){
   const e=current(),c=choice(),plan=stackMovePlan(l,c);
   field.hidden=!c.create;
+  const target=e.members.find(n=>n.id===c.id);
+  $('#stackMovePath').innerHTML=cableChangePath(e.from,e.port,target,c.name);
   const destIP=plan.dest?.ip;
   hint.textContent=!e.ip?'原介面未設定 IP，僅移動線路。':e.shared?'原介面還有其他接線，IP 將留在原處。':
    !c.moveIP?'保留原介面的 '+e.ip+'，目標介面的 IP 不變。':
@@ -5295,24 +5431,37 @@ function openStackMove(l){
   input.placeholder=e.group.vsf?'例如 '+stackPortNumber(e.group,n)+'/1/11':'輸入實體埠名稱';
   review();
  }
- function fillMembers(){
+ function fillMembers(targetId){
   const e=current();
-  $('#stackMoveFrom').textContent='原接點　'+source(e)+(e.ip?' · '+e.ip:'');
-  node.innerHTML=e.members.map(n=>opt(n.id,n.name+' · '+roleOf(n).label)).join('');
+  node.innerHTML=e.members.map(n=>opt(n.id,[n.name,roleOf(n)?.label].filter(Boolean).join(' · '),targetId)).join('');
   ip.checked=false;ip.disabled=!e.ip||e.shared;
   fillPorts();
  }
- if(side)side.onchange=fillMembers;
+ if(side)side.onchange=()=>fillMembers();
  node.onchange=fillPorts;
  port.onchange=ip.onchange=input.oninput=review;
  $('#stackMoveCancel').onclick=()=>aux.close();
  apply.onclick=()=>{
-  if(Object.keys(original).some(k=>original[k]!==l[k])){error.textContent='連線已變更，請關閉後重新選取。';return}
+  if(!unchanged()){error.textContent='連線已變更，請關閉後重新選取。';return}
   const c=choice(),message=applyStackMove(l,c);
   if(message){error.textContent=message;return}
   aux.close();toast('已改接至 '+nodeBy(c.id).name+' · '+c.name+(c.moveIP?'，IP 已移動':''));
  };
  fillMembers();
+ const form=[...aux.childNodes],drag=$('#stackMoveDrag');
+ const restore=()=>{aux.replaceChildren(...form);node.focus()};
+ function drop(end,target){
+  const valid=stackMoveEnds(l).some(e=>e.side===end&&e.members.some(n=>n.id===target.id));
+  if(!unchanged()||!valid){aux.close();toast('堆疊或連線已變更，請重新選取。');return}
+  aux.replaceChildren(...form);
+  if(side)side.value=end;
+  fillMembers(target.id);
+  drag.textContent='重新拖拉';
+  port.focus();
+ }
+ function begin(){startCableDrag(l,drop,restore,ends)}
+ drag.onclick=begin;
+ begin();
 }
 function canMoveFC(l){
  return S.mode==='draw'&&!live?.readonly&&l?.kind==='eth'&&!l.hdsAccess&&linkMedia(l)==='fc';
@@ -5374,7 +5523,7 @@ function fcDragEnds(original,side,id,port,wwn){
  ends[side]={id,port:port||null,lockedWWN:wwn};
  return ends;
 }
-function fcDragTarget(nodes,point,zoom){
+function cableDragTarget(nodes,point,zoom){
  const radius=Math.max(33,18/zoom);
  let hit=null,best=Infinity;
  for(const n of nodes){
@@ -5394,19 +5543,25 @@ function fcMovePortOptions(select,n,ports,current){
  }else select.value=current??ports.find(p=>!p.busy)?.i.n??'';
 }
 // Keep the modal open above the real drawing. Handle sizes are in screen pixels
-// so the same targets work on a zoomed-out SAN diagram and with touch input.
-function startFCDrag(l,onDrop,onBack){
+// so the same targets work on a zoomed-out diagram and with touch input.
+function startCableDrag(l,onDrop,onBack,stackEnds){
+ const sides=stackEnds?stackEnds.map(e=>e.side):['a','b'];
+ const targets=stackEnds&&stackDragTargets(stackEnds);
+ const one=stackEnds?.length===1;
+ const help=!stackEnds?'拖曳 A 或 B 端到目標設備，拖曳空白處可平移。':
+  one?'拖曳 '+sides[0].toUpperCase()+' 端，或點選綠框中的同組設備。':'拖曳 A 或 B 端到同一堆疊的綠框設備。';
  const path=$$('.link',world).find(g=>g.dataset.id===l.id)?.querySelector('.lk');
- if(!path||!canMoveFC(l)||byId(l.id)!==l){aux.close();toast('找不到原連線，請重新選取。');return}
+ if(stackEnds&&!path){onBack();return}
+ if(!path||!(stackEnds?stackMoveEnds(l).length:canMoveFC(l))||byId(l.id)!==l){aux.close();toast('找不到原連線，請重新選取。');return}
  const ends={a:path.getPointAtLength(0),b:path.getPointAtLength(path.getTotalLength())};
- aux.innerHTML=`<svg id="fcDragCanvas" aria-label="拖曳 A 或 B 端到目標設備"></svg>
-  <div id="fcDragBar"><b id="auxTitle">FC 圖形拖拉</b><span id="fcDragStatus" role="status"></span>
-  <button class="btn sm fc-zoom" aria-label="縮小" data-zoom=".8">−</button>
-  <button class="btn sm fc-zoom" aria-label="放大" data-zoom="1.25">＋</button>
-  <button class="btn sm" id="fcDragBack">返回表單</button><button class="btn sm" id="fcDragCancel">取消</button></div>`;
- const svg=$('#fcDragCanvas'),status=$('#fcDragStatus');
- const help='拖曳 A 或 B 端到目標設備，拖曳空白處可平移。';
+ aux.innerHTML=`<svg id="cableDragCanvas" class="${stackEnds?'stack-drag':''}" aria-label="${help}"></svg>
+  <div id="cableDragBar"><b id="auxTitle">${stackEnds?'更換接入堆疊':'FC 圖形拖拉'}</b><span id="cableDragStatus" role="status"></span>
+  <button class="btn sm cable-zoom" aria-label="縮小" data-zoom=".8">−</button>
+  <button class="btn sm cable-zoom" aria-label="放大" data-zoom="1.25">＋</button>
+  <button class="btn sm" id="cableDragBack">${stackEnds?'改用表單':'返回表單'}</button><button class="btn sm" id="cableDragCancel">取消</button></div>`;
+ const svg=$('#cableDragCanvas'),status=$('#cableDragStatus');
  const other=s=>s==='a'?'b':'a';
+ const valid=(side,n)=>n&&n.id!==l[other(side)]&&(!targets||targets[side].has(n.id));
  let drag=null;
  function draw(message=help){
   const {x,y,k}=S.view;
@@ -5415,24 +5570,32 @@ function startFCDrag(l,onDrop,onBack){
   let markup='';
   // Separate handles on short cables at low zoom.
   const dx=p.b.x-p.a.x,dy=p.b.y-p.a.y,len=Math.hypot(dx,dy);
-  if(len<42){
+  if(sides.length===2&&len<42){
    const offset=(42-len)/2,ux=len?dx/len:1,uy=len?dy/len:0;
    p.a.x-=offset*ux;p.a.y-=offset*uy;p.b.x+=offset*ux;p.b.y+=offset*uy;
+  }
+  if(targets){
+   const allowed=targets[drag?.side||'all'],r=Math.max(18,32*k);
+   for(const n of canvasView.nodes){
+    if(!allowed.has(n.id)||n===drag?.target)continue;
+    const pos=point(n);
+    markup+=`<rect ${one?'data-stack-target="'+esc(n.id)+'"':''} x="${pos.x-r}" y="${pos.y-r}" width="${2*r}" height="${2*r}" rx="10" stroke="var(--ok)" stroke-width="2.5" stroke-dasharray="6 4" fill="var(--ok)" fill-opacity=".06"/>`;
+   }
   }
   if(drag?.side&&drag.cursor){
    const {side,cursor,target}=drag,base=p[other(side)];
    const end=p[side]=cursor;
-   markup+=`<line x1="${base.x}" y1="${base.y}" x2="${end.x}" y2="${end.y}" stroke="var(--fc)" stroke-width="3" stroke-dasharray="7 4"/>`;
+   markup+=`<line x1="${base.x}" y1="${base.y}" x2="${end.x}" y2="${end.y}" stroke="var(--handle,var(--fc))" stroke-width="3" stroke-dasharray="7 4"/>`;
    if(target){
-    const invalid=target.id===l[other(side)],center=point(target),r=Math.max(21,35*k);
-    const color=invalid?'var(--bad)':'var(--accent)';
+    const invalid=!valid(side,target),center=point(target),r=stackEnds?Math.max(18,32*k):Math.max(21,35*k);
+    const color=invalid?'var(--bad)':stackEnds?'var(--ok)':'var(--accent)';
     markup+=`<rect x="${center.x-r}" y="${center.y-r}" width="${2*r}" height="${2*r}" rx="10" stroke="${color}" stroke-width="3" fill="${color}" fill-opacity=".15"/>`;
-    message=invalid?'不能接到另一端的設備，請換一台。':side.toUpperCase()+' 端 → '+target.name+'　放開後選擇介面';
+    message=invalid?(stackEnds?'只能改接到同一堆疊的其他成員。':'不能接到另一端的設備，請換一台。'):side.toUpperCase()+' 端 → '+target.name+'　放開後選擇介面';
    }else message='正在移動 '+side.toUpperCase()+' 端，請拖到設備圖示上。';
   }
-  for(const side of ['a','b']){
+  for(const side of sides){
    const pos=p[side];
-   markup+=`<g data-fc-end="${side}" transform="translate(${pos.x} ${pos.y})"><circle r="17"/><text>${side.toUpperCase()}</text></g>`;
+   markup+=`<g data-drag-end="${side}" transform="translate(${pos.x} ${pos.y})"><circle r="17"/><text>${side.toUpperCase()}</text></g>`;
   }
   svg.innerHTML=markup;
   if(status.textContent!==message)status.textContent=message;
@@ -5448,9 +5611,9 @@ function startFCDrag(l,onDrop,onBack){
   resize.disconnect();aux.removeEventListener('close',stop);
  }
  aux.addEventListener('close',stop);
- $('#fcDragBack').onclick=()=>{stop();onBack()};
- $('#fcDragCancel').onclick=()=>aux.close();
- for(const btn of $$('.fc-zoom',aux))btn.onclick=()=>{if(!drag){zoomCenter(+btn.dataset.zoom);draw()}};
+ $('#cableDragBack').onclick=()=>{stop();onBack()};
+ $('#cableDragCancel').onclick=()=>aux.close();
+ for(const btn of $$('.cable-zoom',aux))btn.onclick=()=>{if(!drag){zoomCenter(+btn.dataset.zoom);draw()}};
  svg.onwheel=e=>{
   e.preventDefault();
   if(!drag){zoomAt(e.clientX,e.clientY,S.view.k*Math.exp(-e.deltaY*.0015));draw()}
@@ -5459,7 +5622,8 @@ function startFCDrag(l,onDrop,onBack){
   if(drag||e.button!==0)return;
   e.preventDefault();live?.stopFollowing();
   svg.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,side:e.target.closest('[data-fc-end]')?.dataset.fcEnd,
+  drag={id:e.pointerId,side:e.target.closest('[data-drag-end]')?.dataset.dragEnd,
+   tap:e.target.closest('[data-stack-target]')?.dataset.stackTarget,
    sx:e.clientX,sy:e.clientY,vx:S.view.x,vy:S.view.y};
  };
  svg.onpointermove=e=>{
@@ -5473,23 +5637,43 @@ function startFCDrag(l,onDrop,onBack){
    const r=svg.getBoundingClientRect();
    drag.cursor={x:e.clientX-r.left,y:e.clientY-r.top};
    drag.target=drag.cursor.x>=0&&drag.cursor.x<=r.width&&drag.cursor.y>=0&&drag.cursor.y<=r.height?
-    fcDragTarget(canvasView.nodes,toWorld(e.clientX,e.clientY),S.view.k):null;
+    cableDragTarget(canvasView.nodes,toWorld(e.clientX,e.clientY),S.view.k):null;
   }
   draw();
  };
  svg.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
   svg.onpointermove(e);
-  const {side,target,moved}=drag;
+  let {side,target,moved,tap}=drag;
   drag=null;
-  if(!side||!moved){draw();return}
-  if(!target||target.id===l[other(side)]){draw('未改接。請拖到設備圖示上，兩端須連接不同設備。');return}
+  if(one&&!moved&&tap){side=sides[0];target=nodeBy(tap)}
+  else if(!side||!moved){draw();return}
+  if(!valid(side,target)){
+   draw(stackEnds?'未改接。請拖到同一堆疊的綠框設備。':'未改接。請拖到設備圖示上，兩端須連接不同設備。');return
+  }
   stop();onDrop(side,target);
  };
  svg.onpointercancel=svg.onlostpointercapture=e=>{
   if(drag?.id===e.pointerId){drag=null;draw()}
  };
  align();
+}
+function fcEndView(from,port,source,target,choice){
+ const changed=target.id!==from.id||choice.port!==port;
+ const name=changed&&choice.port===null?nextWWNPort(target):choice.port;
+ const dest=target.ifs.find(i=>i.n===name)?.wwn||'';
+ const migrate=!!(changed&&choice.lockedWWN);
+ const conflict=!!(migrate&&dest&&(hdsWWN(dest)||dest)!==(hdsWWN(source.wwn)||source.wwn));
+ const status=conflict?'將覆蓋 WWN':migrate?'遷移 WWN':!changed?'維持原接點':target.id!==from.id?'改接設備':'更換介面';
+ const state=conflict?'conflict':migrate?'migrating':changed?'changed':'';
+ let hint='';
+ if(conflict)hint='套用前會確認是否覆蓋 '+dest+'。';
+ else if(migrate)hint='WWN 將移至新介面，原介面會清空。';
+ else if(!source.wwn)hint='原介面沒有 WWN，僅改接線路。';
+ else if(source.busy)hint='原介面仍有其他接線，WWN 會留在原處。';
+ else if(changed)hint='只改接線路，兩個介面各自保留 WWN。';
+ else if(choice.lockedWWN)hint='選擇新接點後才會遷移 WWN。';
+ return {name,changed,state,status,hint,after:migrate?source.wwn:dest};
 }
 function openFCMove(l){
  if(!canMoveFC(l))return;
@@ -5502,18 +5686,21 @@ function openFCMove(l){
  }));
  const card=side=>{
   const {wwn,busy}=locked[side],label=side.toUpperCase();
-  return `<div class="card">
+  return `<section class="fc-end" data-fc-side="${side}">
+   <header><b>${label} 端設定</b><span role="status"></span></header>
    <label class="f"><span>${label} 端設備</span><select class="sel" data-fc-node="${side}">${nodes.map(n=>opt(n.id,n.name+' · '+(TYPES[n.type]?.label||n.type),l[side])).join('')}</select></label>
-   <label class="f"><span>介面與 WWN</span><select class="sel" data-fc-port="${side}"></select></label>
+   <label class="f"><span>介面與 WWN</span><select class="sel" aria-label="${label} 端介面與 WWN" data-fc-port="${side}"></select></label>
    <label class="chk fc-lock"><input type="checkbox" data-fc-lock="${side}"${!wwn||busy?' disabled':''}>遷移 ${label} 端設備的 WWN</label>
-   <div class="hint fc-source">${!wwn?'原介面沒有 WWN':busy?'其他連線正在使用原介面，無法遷移。':`原 WWN　<code>${esc(wwn)}</code>`}</div>
-  </div>`;
+   <div class="fc-summary" aria-live="polite"></div>
+  </section>`;
  };
- showAux('FC線路異動',`<div class="hint">原連線　${esc(linkDescription(l))}</div>
- ${sides.map(card).join('')}
- <div class="hint">勾選後會將 WWN 遷移到新介面，原介面保留埠名、Zone 和註記。${pairedLink(l)?'移動會解除 HA 配對，另一條線保留原接法。':''}</div>
- <div id="fcMoveError" role="alert" style="color:var(--bad)"></div>
- <div class="acts" style="justify-content:flex-end"><button class="btn" id="fcMoveDrag">圖形拖拉</button><button class="btn" id="fcMoveCancel">取消</button><button class="btn pri" id="fcMoveApply">套用移動</button></div>`);
+ const details=[l.label,l.fcNote].filter(Boolean).join(' · ');
+ showAux('FC線路異動',`<div id="fcDiagram" aria-label="接線預覽"></div>
+ <div class="fc-fields">${sides.map(card).join('')}</div>
+ <div class="fc-legend"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5M10 5.5v1.8"/></svg>
+ <span>勾選遷移後，只有 WWN 會移到新介面。埠名、Zone 和註記留在原介面。${pairedLink(l)?'移動會解除 HA 配對，另一條線保留原接法。':''}</span></div>
+ <div id="fcMoveError" role="alert"></div>
+ <div class="acts"><button class="btn" id="fcMoveDrag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="5" r="3"/><path d="M5 8v5a4 4 0 0 0 4 4h2M11 10l10 4-4 2 4 4-2 2-4-4-2 4z"/></svg>圖形拖拉</button><button class="btn" id="fcMoveCancel">取消</button><button class="btn pri" id="fcMoveApply">套用移動</button></div>`);
  const error=$('#fcMoveError'),apply=$('#fcMoveApply');
  const device=side=>$('[data-fc-node="'+side+'"]',aux),port=side=>$('[data-fc-port="'+side+'"]',aux);
  const lock=side=>$('[data-fc-lock="'+side+'"]',aux);
@@ -5524,7 +5711,28 @@ function openFCMove(l){
  function check(){
   const ends=choices();
   error.textContent=ends.a.id===ends.b.id?'請選擇兩台不同的設備。':'';
-  apply.disabled=!!error.textContent||sides.every(s=>ends[s].id===original[s]&&ends[s].port===original[s+'i']);
+  const previews=[];
+  let changed=false;
+  for(const side of sides){
+   const from=nodeBy(original[side]),target=nodeBy(ends[side].id),cur=original[side+'i'];
+   if(!from||!target){error.textContent='設備已變更，請重新選取。';apply.disabled=true;return}
+   const view=fcEndView(from,cur,locked[side],target,ends[side]);
+   changed||=view.changed;
+   previews.push(cableDevice(target,side.toUpperCase()+' 端 · '+(view.name||'未指定介面')));
+   const panel=$('[data-fc-side="'+side+'"]',aux);
+   panel.className='fc-end '+view.state;
+   const path=view.state==='conflict'?'M12 3 2 21h20L12 3ZM12 9v5M12 17v.1':
+    view.changed?'M3 12h17m-6-6 6 6-6 6':'M4 12l5 5L20 6';
+   $('header span',panel).innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>${view.status}`;
+   $('.fc-summary',panel).innerHTML=`<dl>
+    <dt>原接點</dt><dd>${esc(from.name)} · ${esc(cur||'未指定介面')}</dd>
+    <dt>原 WWN</dt><dd><code>${esc(locked[side].wwn||'未設定')}</code></dd>
+    ${view.changed?`<dt>接入後 WWN</dt><dd><code>${esc(view.after||'未設定')}</code></dd>`:''}
+   </dl>${view.hint?`<strong>${esc(view.hint)}</strong>`:''}`;
+  }
+  const wire=`<div class="lacp-wire"><i></i><span>${esc([l.speed,'FC'].filter(Boolean).join(' '))}</span><i></i></div>`;
+  $('#fcDiagram').innerHTML=previews.join(wire)+(details?`<div class="fc-description">${esc(details)}</div>`:'');
+  apply.disabled=!!error.textContent||!changed;
  }
  function fill(side){
   const n=nodeBy(device(side).value),sel=port(side);
@@ -5535,7 +5743,7 @@ function openFCMove(l){
  for(const side of sides){
   fill(side);
   device(side).onchange=()=>{fill(side);check()};
-  port(side).onchange=check;
+  port(side).onchange=lock(side).onchange=check;
  }
  check();
  $('#fcMoveCancel').onclick=()=>aux.close();
@@ -5548,27 +5756,30 @@ function openFCMove(l){
  apply.onclick=()=>commit(choices());
  $('#fcMoveDrag').onclick=()=>{
   const form=[...aux.childNodes];
-  const begin=()=>startFCDrag(l,drop,()=>{aux.replaceChildren(...form);$('#fcMoveDrag').focus()});
+  const begin=()=>startCableDrag(l,drop,()=>{aux.replaceChildren(...form);$('#fcMoveDrag').focus()});
   function drop(side,target){
    if(!unchanged()||!nodeBy(target.id)){aux.close();toast('設備或線路已變更，請重新選取。');return}
    const {wwn,busy}=locked[side],canMigrate=!!wwn&&!busy;
    const from=nodeBy(original[side]),port=original[side+'i'];
    const label=side.toUpperCase()+' 端';
-   showAux('確認改接 '+label,`<div class="card"><b>${esc(from.name)} · ${esc(port||'未指定介面')}</b>
-    <div class="hint">原 WWN　<code>${esc(wwn||'未設定')}</code></div></div>
-    <div class="card"><b>接到 ${esc(target.name)}</b>
-     <label class="f" style="margin-top:8px"><span>目標介面與 WWN</span><select class="sel" id="fcDragPort"></select></label></div>
+   showAux('確認改接 '+label,`<div class="cable-path" id="fcDragPath" aria-live="polite"></div>
+    <div class="hint">原 WWN　<code>${esc(wwn||'未設定')}</code></div>
+    <label class="f" style="margin-top:10px"><span>目標介面與 WWN</span><select class="sel" id="fcDragPort"></select></label>
     ${canMigrate?`<h3>是否遷移 ${label}設備的 WWN？</h3>
      <div class="hint">選「遷移 WWN」會清空原介面的 WWN，保留埠名、Zone 和註記。選「不遷移」只改接線路。</div>`:
      `<div class="hint">${busy?'其他線路仍使用原介面，WWN 會留在原處。':'原介面未設定 WWN，僅改接線路。'}</div>`}
     ${pairedLink(l)?'<div class="hint">移動會解除 HA 配對，另一條線保留原接法。</div>':''}
-    <div id="fcMoveError" role="alert" style="color:var(--bad)"></div>
+    <div id="fcMoveError" role="alert"></div>
     <div class="acts"><button class="btn sm" id="fcDragRetry">重新拖拉</button><button class="btn sm" id="fcMoveCancel">取消</button>
      <button class="btn ${canMigrate?'':'pri'}" id="fcDragKeep">${canMigrate?'不遷移':'套用移動'}</button>
      ${canMigrate?'<button class="btn pri" id="fcDragMigrate">遷移 WWN</button>':''}</div>`);
    const select=$('#fcDragPort');
    fcMovePortOptions(select,target,fcMovePorts(target,l).filter(p=>target.id!==from.id||p.i.n!==port));
-   select.onchange=()=>{$('#fcMoveError').textContent=''};
+   select.onchange=()=>{
+    $('#fcDragPath').innerHTML=cableChangePath(from,port,target,select.value||nextWWNPort(target));
+    $('#fcMoveError').textContent='';
+   };
+   select.onchange();
    const move=migrate=>commit(fcDragEnds(original,side,target.id,select.value,migrate?wwn:null));
    $('#fcDragRetry').onclick=begin;
    $('#fcMoveCancel').onclick=()=>aux.close();
@@ -6240,37 +6451,64 @@ function applyLinkLacp(l,first,second,peer){
  changed();
  return '';
 }
-function openLinkLacp(l){
- if(!canLinkLacp(l))return;
- const nodes=[nodeBy(l.a),nodeBy(l.b)],peers=lacpPeers(l);
- const initial=[l.ai,l.bi],starts=[l.a,l.b,...initial];
+function lacpForm(l,nodes,peers){
+ const initial=[l.ai,l.bi];
+ // Keep the cable's A/B keys even when its B end is on the left of the drawing.
+ const order=nodes[0].x>nodes[1].x?[1,0]:[0,1];
+ const device=n=>cableDevice(n,nextLacpName(n));
  const pick=(k,j)=>{
-  const n=nodes[k],cur=initial[k],id='lacp'+j+k;
-  if(!j&&lacpPhysical(n,cur))return `<input class="in" readonly id="${id}" value="${esc(cur)}">`;
+  const n=nodes[k],cur=initial[k],id='lacp'+j+k,label=esc(n.name)+' 第'+(j?'二':'一')+'條線的介面';
+  if(!j&&lacpPhysical(n,cur))return `<input class="in" readonly id="${id}" aria-label="${label}" value="${esc(cur)}" title="${esc(cur)}">`;
   const ports=lacpPorts(n,j?null:l.id);
   const selected=ports[j&&!lacpPhysical(n,cur)?1:0]?.n||'';
-  return `<select class="sel" id="${id}">${ports.map(i=>opt(i.n,linkInterfaceLabel(n,i),selected)).join('')}${opt('','＋新增介面…',selected)}</select>
-   <input class="in" id="${id}New" placeholder="新介面名稱" autocomplete="off" ${selected?'hidden':''}>`;
+  return `<div><select class="sel" id="${id}" aria-label="${label}">${ports.map(i=>opt(i.n,linkInterfaceLabel(n,i),selected)).join('')}${opt('','＋新增介面…',selected)}</select>
+   <input class="in" id="${id}New" aria-label="${label}名稱" placeholder="新介面名稱" autocomplete="off" ${selected?'hidden':''}></div>
+   ${j?`<input class="in" readonly id="lacpUsed${k}" aria-label="${label}" hidden>`:''}`;
  };
- const row=j=>`<div class="row2 link-fields">${nodes.map((n,k)=>`<label class="f"><span>${esc(n.name)} · ${esc(nextLacpName(n))}</span>${pick(k,j)}</label>`).join('')}</div>`;
- showAux('建立 LACP',`<div class="hint">${esc(linkDescription(l))}</div>
-  <div class="card"><b>第一條線</b>${row(0)}
-   ${initial.some((name,k)=>name&&!lacpPhysical(nodes[k],name))?'<div class="hint">原線路含邏輯或保留介面。請選擇要改接的實體埠，原介面設定會保留。</div>':''}
+ const port=(k,j)=>`<div class="lacp-port">${pick(k,j)}</div>`;
+ const row=j=>`<div class="lacp-row" ${j?'id="lacpSecond"':''}>
+  ${port(order[0],j)}<div class="lacp-wire"><i></i><span>${j?'新增線路':'原線路'}</span><i></i></div>${port(order[1],j)}</div>`;
+ const peerLabel=t=>{const ports=lacpPeerPorts(l,t);return '沿用　'+order.map(k=>ports[k]).join(' ↔ ')};
+ const logical=initial.some((name,k)=>name&&!lacpPhysical(nodes[k],name));
+ return `<p class="lacp-intro">將 2 條實體線路聚合為 1 條邏輯連線。</p>
+  <label class="lacp-choice" ${peers.length?'':'hidden'}>第二條線<select class="sel" id="lacpPeer">
+   ${peers.map(t=>opt(t.id,peerLabel(t),peers[0].id)).join('')}${opt('','新增平行線路',peers.length?null:'')}</select></label>
+  <div id="lacpMap">
+   <div class="lacp-row">${device(nodes[order[0]])}
+    <svg class="lacp-bundle" viewBox="0 0 110 40" aria-hidden="true">
+     <g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M3 11h8l10 9-10 9H3M21 20h7M107 11h-8l-10 9 10 9h8M89 20h-7"/></g>
+     <text x="55" y="25" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700">LACP</text>
+    </svg>${device(nodes[order[1]])}</div>
+   ${row(0)}${row(1)}
   </div>
-  <div class="card"><label class="f"><span>第二條線</span><select class="sel" id="lacpPeer">
-   ${peers.map(t=>opt(t.id,'沿用　'+lacpPeerPorts(l,t).join(' ↔ '),peers[0].id)).join('')}${opt('','新增平行線路',peers.length?null:'')}</select></label>
-   <div id="lacpNew">${row(1)}</div></div>
-  <div class="hint">兩端各建立一個 LACP 群組，原介面的 IP、VLAN 與註記留在原處。已加入聚合的埠不能重複使用。</div>
-  <div id="lacpError" role="alert" style="color:var(--bad)"></div>
-  <div class="acts" style="justify-content:flex-end"><button class="btn" id="lacpCancel">取消</button><button class="btn pri" id="lacpApply">建立 LACP</button></div>`);
- const peer=$('#lacpPeer'),error=$('#lacpError');
+  ${logical?'<p class="lacp-info">原線路含邏輯或保留介面，請在第一列選擇要改接的實體埠。</p>':''}
+  <div class="lacp-info"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5M10 5.5v1.8"/></svg>兩端各建立一個 LACP 群組，IP、VLAN 與註記會保留在原介面。</div>
+  <div id="lacpError" role="alert"></div>
+  <div class="acts"><button class="btn" id="lacpCancel">取消</button><button class="btn pri" id="lacpApply">建立 LACP</button></div>`;
+}
+function openLinkLacp(l){
+ if(!canLinkLacp(l))return;
+ const nodes=[nodeBy(l.a),nodeBy(l.b)],peers=lacpPeers(l),starts=[l.a,l.b,l.ai,l.bi];
+ showAux('建立 LACP',lacpForm(l,nodes,peers));
+ const peer=$('#lacpPeer'),error=$('#lacpError'),second=$('#lacpSecond');
  const read=j=>nodes.map((_,k)=>{
   const id='#lacp'+j+k,input=$(id),extra=$(id+'New');
-  if(extra)extra.hidden=!!input.value;
+  if(extra){
+   extra.hidden=!!input.value;
+   input.title=input.selectedOptions[0].textContent;
+  }
   return input.value||extra?.value.trim()||'';
  });
  function refresh(){
-  $('#lacpNew').hidden=!!peer.value;
+  const other=peers.find(t=>t.id===peer.value),ports=other&&lacpPeerPorts(l,other);
+  second.classList.toggle('new',!other);
+  $('.lacp-wire span',second).textContent=other?'沿用線路':'新增線路';
+  for(const k of [0,1]){
+   const fixed=$('#lacpUsed'+k);
+   fixed.hidden=!other;
+   fixed.value=fixed.title=ports?.[k]||'';
+   $('#lacp1'+k).parentElement.hidden=!!other;
+  }
   read(0);read(1);error.textContent='';
  }
  for(const el of $$('select',aux))el.onchange=refresh;
@@ -6689,7 +6927,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.26" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.27" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -6931,6 +7169,7 @@ async function importJsonFile(file){
   if(live?.active||$('dialog[open]')||!$('#modal').hidden)return;
   if(!d||!Array.isArray(d.nodes)||d.nodes.some(n=>!n||typeof n!=='object'||Array.isArray(n)))throw Error();
   d.fileInfo=readFileInfo(d);d.fileInfo.fileName=file.name;
+  d.nodes.forEach(tagImportedIP);
   const duplicate=!!d.id&&(d.id===D().id||!!LS.get('nds:doc:'+d.id));
   if(!await confirmJsonImport(d,duplicate)||live?.active||!saveLocal())return;
   // Don't install bundled model templates or touch the open document before confirmation.
@@ -8841,6 +9080,7 @@ function cfgImport(){
  pushUndo();const pairOn=$('#cfgPair')?$('#cfgPair').checked:true;
  const fill=(n,d)=>{
   n.ifs=d.ifs.map(i=>({...i}));hydrateBonds(n);
+  tagImportedIP(n);
   n.routes=d.routes.map(r=>({...r}));
   if(d.note)n.note=d.note;
   if(d.ver)n.ver=d.ver;
@@ -9470,7 +9710,7 @@ function sanImport(selected,targets,connect,endpoints=new Map()){
  for(const sw of selected){
   let n=targets.get(sw);
   if(!n){n=addNode('sansw',0,0,{name:sw.name,model:''});added.push(n)}
-  sanFill(n,sw,cfgIds);nodes.set(sw,n);
+  sanFill(n,sw,cfgIds);tagImportedIP(n);nodes.set(sw,n);
  }
  const wires=connect?sanWires(selected):[];
  const count=wires.filter(w=>sanConnect(w,nodes)).length;
@@ -9805,6 +10045,7 @@ function hdsApply(h,plan,connect,hosts={}){
  for(const other of extras)removeNode(other.id);
  delete n.sanPlaceholder;
  n.hds=h;
+ tagImportedIP(n);
  hdsDrawHosts(n,plan.peers,{...hosts,connect});
  if(netapp)naMirrors(n,h,hosts.mirror);
  S.sel=new Set([n.id]);changed();insp.scrollTop=0;fit();
@@ -10530,7 +10771,7 @@ function parseOntap(files){
  const ha={enabled:fo?.enabled,possible:fo?.possible,up:fo?.interconnect_up,state:fo?.state};
  const date=/^\d{10}$/.test(fo?.current_time)?new Date(+fo.current_time*1000).toISOString().slice(0,10):'';
  const ports=read('network-ports').filter(r=>r.node===me.name).map(r=>({
-  id:r.port,status:r.link,speed:r['speed-actual']||r['speed-oper'],mtu:r.mtu,mac:r.mac,domain:r['broadcast-domain'],type:r.type,health:r['health-status'],remote:r['remote-device-id']||''
+  id:r.port,status:r.link,speed:otMbps(r['speed-actual'])?r['speed-actual']:r['speed-oper'],mtu:r.mtu,mac:r.mac,domain:r['broadcast-domain'],type:r.type,health:r['health-status'],remote:r['remote-device-id']||''
  }));
  if(!ports.length||ports.length>512||ports.some(p=>!p.id)||new Set(ports.map(p=>p.id)).size!==ports.length)throw Error('network-ports.xml 缺少本機網路埠，或埠號重複。');
  const lifs=read('network-interface').filter(r=>(r.curr_node||r.home_node)===me.name&&r.vif).map(r=>({
@@ -10686,12 +10927,13 @@ function otSync(n,remotes,options,extra){
   if(!verified){
    endpoint=node||extra(c.name,n.x,n.y+(rows[0].incoming?-380:430));
    if(!node||endpoint.name===endpoint.otRemote.name)endpoint.name=c.name;
-   endpoint.otRemote={name:c.name,id:c.id};
+   endpoint.otRemote={...endpoint.otRemote,name:c.name,id:c.id};
    c.ips.forEach((ip,index)=>{
     const i=endpoint.ifs.find(i=>i.otAddress===index);
     if(i){if(i.ip===i.otIP)i.ip=ip;i.otIP=ip}
     else endpoint.ifs.push({n:nextNumberedPort(endpoint,'IC',1),ip,otIP:ip,otAddress:index});
    });
+   if(tagImportedIP(endpoint))endpoint.otRemote.autoL2=true;
   }
   const reverse=verified&&rows.every(r=>r.incoming);
   const a=reverse?endpoint:n,b=reverse?n:endpoint;
@@ -10709,7 +10951,7 @@ function otSync(n,remotes,options,extra){
  for(const id of unused){
   const o=D().nodes.find(n=>n.id===id);
   if(!o?.otRemote||o.name!==o.otRemote.name||o.note||o.sn||o.ver||o.issue||o.issueText||o.rackId||o.rackUnit||
-     o.location||o.group||o.routes.length||o.tags?.join()!=='Storage'||o.ifs.some(i=>i.otAddress==null||i.ip!==i.otIP||i.note||i.vlan||i.n!=='IC'+(i.otAddress+1))||
+     o.location||o.group||o.routes.length||o.tags?.join()!==(o.otRemote.autoL2?'Storage,L2':'Storage')||o.ifs.some(i=>i.otAddress==null||i.ip!==i.otIP||i.note||i.vlan||i.n!=='IC'+(i.otAddress+1))||
      D().disc?.pins?.some(p=>p.target===id)||D().links.some(l=>l.a===id||l.b===id))continue;
   removeNode(id);
  }
@@ -10731,14 +10973,16 @@ function otPlan(h){
   const local=target?.ifs.find(i=>i.otKey==='port:'+t.port)||target?.ifs.find(i=>i.n===t.port);
   const port=other?.ifs.find(i=>i.otKey==='port:'+t.to)||sw?.port||other?.ifs.find(i=>i.n===t.to);
   const a=local?.n||t.port,b=port?.n||otPortLabel(t.to);
-  const wired=target&&other&&D().links.some(l=>l.a===target.id&&l.ai===a&&l.b===other.id&&l.bi===b||l.b===target.id&&l.bi===a&&l.a===other.id&&l.ai===b);
+  const wired=target&&other&&D().links.find(l=>l.a===target.id&&l.ai===a&&l.b===other.id&&l.bi===b||l.b===target.id&&l.bi===a&&l.a===other.id&&l.ai===b);
   const busy=target&&usedIfs(target.id).has(a)||other&&usedIfs(other.id).has(b);
   const conflict=h.neighbors.some(o=>o!==t&&(o.port===t.port||o.name===t.name&&o.to===t.to||
    t.mac&&t.mac===o.mac&&(o.to===t.to||o.model&&t.model&&o.model!==t.model)));
   const remote=p?.remote.replace(/\s+\([0-9a-f:.-]+\)$/i,'');
-  const status=wired?'已接線':busy?'保留原接線':p?.status!=='up'?'未上線':conflict||remote&&remote!==t.name?'鄰居不一致，待核對':
+  const inconsistent=conflict||remote&&remote!==t.name;
+  const update=wired&&p?.status==='up'&&!inconsistent&&!sw?.blocked&&otCableChanged(wired,target.hds?.ports?.find(i=>i.id===t.port),p);
+  const status=wired?'已接線':busy?'保留原接線':p?.status!=='up'?'未上線':inconsistent?'鄰居不一致，待核對':
    local?.wwn!=null||port?.wwn!=null||sw?.blocked||!paired&&!sw.create&&!sw.extend&&(!other||!port)||/^\(?[\da-f]{2}:/i.test(t.name)?'待核對':'新增連線';
-  return {t,p,other,b,paired,status,create:!!sw?.create};
+  return {t,p,other,b,paired,status,create:!!sw?.create,update:update?wired:null};
  });
  const remotes=h.clusters.filter(c=>h.mirrors.some(m=>m.remote===c.id)).map(c=>{
   const existing=D().nodes.filter(n=>n.otRemote?.id===c.id);
@@ -10747,9 +10991,30 @@ function otPlan(h){
  });
  return {target,peer,cables,remotes};
 }
+function otMbps(value){
+ // AutoSupport normally reports Mbps. Some snapshots include the units.
+ const m=String(value??'').trim().match(/^(\d+(?:\.\d+)?)\s*([mg])?(?:bps|b\/s|bit\/s)?(?:\s+ethernet)?$/i);
+ const rate=m&&Number(m[1])*(m[2]?.toUpperCase()==='G'?1000:1);
+ return Number.isFinite(rate)&&rate>0?rate:0;
+}
 function otSpeed(p){
- const speed=Number(p?.speed);
+ const speed=otMbps(p?.speed);
  return speed>0?(speed>=1000?speed/1000+'G':speed+'M'):'';
+}
+function otMedia(p){
+ const rate=otMbps(p?.speed);
+ return rate>=10000?'fiber':rate?'rj45':'';
+}
+function otCableChanged(l,prior,p){
+ // Only refresh ONTAP-generated Ethernet links that still match the last import.
+ if(l.kind!=='eth'||!l.ipLink||typeof l.otCluster!=='boolean'||!otSpeed(p))return false;
+ if(l.speed!==otSpeed(prior||p))return false;
+ if(l.media==='other'&&/^ethernet$/i.test(l.mediaName||''))return true;
+ return prior&&!l.mediaName&&l.media===otMedia(prior)&&l.speed!==otSpeed(p);
+}
+function otSetCable(l,p){
+ l.speed=otSpeed(p);l.media=otMedia(p);
+ delete l.mediaName;
 }
 function otInterfaces(n,h,hide){
  const seen=new Set(),used=usedIfs(n.id);
@@ -10804,6 +11069,7 @@ function otApply(h,plan,options){
  n.sn=h.sn;delete n.otPeer;
  if(n.hds?.groups&&!h.hasGroups)h={...h,groups:n.hds.groups};
  otInterfaces(n,h,options.hide);
+ tagImportedIP(n);
  otSetGroups(n,h);
  if(options.routes){
   n.routes=n.routes.filter(r=>!r.otRoute||r.otRoute!==JSON.stringify([r.dst,r.gw,r.ifn,r.note]));
@@ -10825,8 +11091,10 @@ function otApply(h,plan,options){
  }
  const newCables=[];
  const switches=new Map();
- for(const {t,p,paired,other,b,status,create} of cables){
-  if(!options.connect||status!=='新增連線'||paired&&!options.partner)continue;
+ for(const {t,p,paired,other,b,status,create,update} of cables){
+  if(!options.connect||paired&&!options.partner)continue;
+  if(update){otSetCable(update,p);continue}
+  if(status!=='新增連線')continue;
   let dest=paired?partner:other;
   if(create&&options.switches){
    dest=switches.get(t.mac);
@@ -10840,8 +11108,8 @@ function otApply(h,plan,options){
   const i=n.ifs.find(i=>i.otKey==='port:'+t.port);
   if(!dest||!i||usedIfs(n.id).has(i.n)||usedIfs(dest.id).has(b))continue;
   const l=addLink(n.id,dest.id,'eth',{ai:i.n,bi:b,unassigned:true,noMirror:true});
-  l.ipLink=true;l.speed=otSpeed(p);l.otCluster=paired;
-  l.media='other';l.mediaName='Ethernet';
+  l.ipLink=true;l.otCluster=paired;
+  otSetCable(l,p);
   if(paired)l.label='Cluster';
   const previous=newCables.find(k=>k.b===dest.id&&!k.route);newCables.push(l);
   if(previous){previous.route='arc1';l.route='arc2'}
@@ -10978,12 +11246,12 @@ function otPreview(reports,preview,go){
  go.disabled=true;
  preview.innerHTML=`<div id="otResult"></div><div class="hds-hosts">
  ${all(h=>h.partner)?choice('otPartner','補上 HA 夥伴與已知叢集埠'):''}
- ${all(h=>h.neighbors.length)?choice('otConnect','連接已確認且兩端空閒的鄰居埠'):''}
+ ${all(h=>h.neighbors.length)?choice('otConnect','連接已確認的空閒鄰居埠，並更新未手動修改的線材與速率'):''}
  ${all(h=>h.neighbors.some(t=>t.model&&t.mac))?choice('otSwitches','依 LLDP 機型和機箱識別碼新增交換器'):''}
  ${all(h=>h.mirrors.some(m=>m.remote))?choice('otMirror','畫出 SnapMirror 虛線，配對後沿用實際節點'):''}
  ${all(h=>h.ports.some(p=>p.status==='down'))?choice('otHide','隱藏未使用的 Down 埠',false):''}
  ${all(h=>h.routes.length)?choice('otRoutes','加入 IPv4 路由（報表保留各 SVM 的完整路由）',false):''}
- <div class="hint">依介面群組報表建立 LACP。對端不一致或已占用時保留原接線。SnapMirror 虛線表示複寫關係，不占用實體埠。</div></div>
+ <div class="hint">依實體埠速率推定線材，10G 以上用光纖，低於 10G 用 RJ45 銅線。未提供速率時沿用介面自動判斷。依介面群組報表建立 LACP。對端不一致或已占用時保留原接線。SnapMirror 虛線表示複寫關係，不占用實體埠。</div></div>
  <div id="otRecords"></div>`;
  const result=$('#otResult'),records=$('#otRecords');
  let stage;
@@ -11009,9 +11277,10 @@ function otPreview(reports,preview,go){
    records.innerHTML=items.map(({h,plan})=>{
     const {cables}=plan;
     const body=otMeta(h)+
-     (cables.length?hdsTable(['本機埠','速率','鄰居','機型','對端埠','來源','圖面操作'],cables.map(({t,p,status,create,paired})=>{
-      const skip=status==='新增連線'&&(!connect||paired&&!$('#otPartner')?.checked||create&&!$('#otSwitches')?.checked);
-      return [t.port,otSpeed(p),t.name,otSwitchLabel(t),t.to,t.protocol,skip?'不新增':status];
+     (cables.length?hdsTable(['本機埠','速率','推定線材','鄰居','機型','對端埠','來源','圖面操作'],cables.map(({t,p,status,create,paired,update})=>{
+      const skip=!connect||paired&&!$('#otPartner')?.checked||create&&!$('#otSwitches')?.checked;
+      const action=update&&!skip?'更新線材／速率':status==='新增連線'&&skip?'不新增':status;
+      return [t.port,otSpeed(p),LGN[otMedia(p)]||'自動判斷',t.name,otSwitchLabel(t),t.to,t.protocol,action];
      })):'' )+otDetails(h,next);
     return items.length===1?body:'<details><summary>'+esc(h.name)+' · 網路埠與儲存明細</summary>'+body+'</details>';
    }).join('');

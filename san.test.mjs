@@ -52,7 +52,7 @@ function importer(){
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
        ifGeom=()=>null,rtGeom=()=>null,snap=v=>Math.round(v/12)*12;
      return {otReadBatch,otStage,otPlan,otApply,readNetApp,parseNetApp,naPlan,readHdsReport,parseHds,hdsPlan,hdsApply,hdsHostPlan,hdsDrawHosts,hdsAccessView,hdsVolumes,hdsSize,visibleTopology,layoutStorage,nodeBy,byId,activeLayer,withExportLayer,exportDetails,exportNodeView,layerScope,layerDestinations,clearHiddenSelection,addDrawingNode,
-       applyFCMove,canMoveFC,fcDragTarget,fcDragEnds,linkInterfaceLabel,linkPanel,grantPortChoice,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
+       applyFCMove,canMoveFC,cableDragTarget,fcDragEnds,fcEndView,tagImportedIP,linkInterfaceLabel,linkPanel,grantPortChoice,insertNode,addNode,parseSanLog,sanBatch,sanLookup,sanWires,sanConfig,sanMatch,removeNode,D,S,
        addLink,nextWWNPort,runCommand,linkMedia,assignStoragePorts,storagePortMismatch,
        nextIfName,emptyInterface,appendInterface,ensureIf,normalizeSan,switchSanFields,sanInterfaceZones,
        sanEndpoints,sanEndpointType,normalize,makeHA,roleOf,shownIfs,usedIfs,
@@ -1021,13 +1021,13 @@ test('WWN 欄位可輸入、清空與檢查格式，手動修改後移除推定�
 });
 
 test('FC 拖拉以畫布座標選取最近的設備，縮小後保留可觸控範圍',()=>{
- const {fcDragTarget}=importer();
+ const {cableDragTarget}=importer();
  const nodes=[{x:20,y:0},{x:100,y:0}];
- assert.equal(fcDragTarget(nodes,{x:55,y:0},1),null);
- assert.equal(fcDragTarget(nodes,{x:55,y:0},.25),nodes[0]);
- assert.equal(fcDragTarget(nodes,{x:66,y:0},.25),nodes[1]);
- assert.equal(fcDragTarget(nodes,{x:100,y:70},2),null);
- assert.equal(fcDragTarget(nodes,{x:130,y:-25},2),nodes[1]);
+ assert.equal(cableDragTarget(nodes,{x:55,y:0},1),null);
+ assert.equal(cableDragTarget(nodes,{x:55,y:0},.25),nodes[0]);
+ assert.equal(cableDragTarget(nodes,{x:66,y:0},.25),nodes[1]);
+ assert.equal(cableDragTarget(nodes,{x:100,y:70},2),null);
+ assert.equal(cableDragTarget(nodes,{x:130,y:-25},2),nodes[1]);
 });
 
 test('FC 拖拉只變更選定端，保留另一端及線路設定，可選擇是否遷移原 WWN',()=>{
@@ -1162,6 +1162,37 @@ test('link choices place VLAN and Zone after the address and preserve bond infor
   assert.equal(linkInterfaceLabel(cp,{n:'eth1',vlan:'LAN'}),'eth1 · LACP bond1 · LAN');
   assert.equal(linkInterfaceLabel(cp,{...sub,n:'bond1.20'}),'bond1.20  192.0.2.1/24 · VLAN 20 · dmz');
   assert.equal(linkInterfaceLabel(cp,{n:'bond1.20',vlan:'LAN'}),'bond1.20 · VLAN 20 · LAN');
+});
+
+test('FC 改接預覽區分原接點、換埠、換設備、遷移與覆蓋，預覽不修改 WWN',()=>{
+ const {fcEndView}=importer();
+ const source={wwn:'10:00:00:00:00:00:00:01',busy:false};
+ const from={id:'a',ifs:[{n:'fc1',wwn:source.wwn},{n:'fc2',wwn:''}]};
+ const to={id:'c',ifs:[{n:'fc3',wwn:'10:00:00:00:00:00:00:02'}]};
+ const view=(n,port,move=false)=>fcEndView(from,'fc1',source,n,{port,lockedWWN:move?source.wwn:null});
+ assert.equal(view(from,'fc1',true).status,'維持原接點');
+ assert.equal(view(from,'fc2').status,'更換介面');
+ assert.equal(view(to,'fc3').status,'改接設備');
+ assert.equal(view(to,'fc3').after,to.ifs[0].wwn);
+ assert.equal(view(from,'fc2',true).state,'migrating');
+ assert.equal(view(to,'fc3',true).state,'conflict');
+ assert.equal(view(to,'fc3',true).after,source.wwn);
+ assert.match(view(to,'fc3',true).hint,/10:00:00:00:00:00:00:02/);
+ assert.equal(from.ifs[0].wwn,source.wwn);
+ assert.equal(from.ifs[1].wwn,'');
+});
+
+test('匯入時只為有 IP 的設備補一次 L2，保留自訂 TAG，略過 WWN、空白與未指定位址',()=>{
+ const {tagImportedIP}=importer();
+ const n={tags:['Storage','Lab'],ifs:[{ip:''},{ip:'DHCP'},{ip:'0.0.0.0/0'},{ip:'::/0'},
+  {wwn:'50:00:00:00:00:00:00:02'},{ip:'10:00:00:00:00:00:00:03'}]};
+ assert.equal(tagImportedIP(n),false);
+ assert.deepEqual(n.tags,['Storage','Lab']);
+ n.ifs.push({ip:'192.0.2.2/24'},{ip:'192.0.2.3'});
+ assert.equal(tagImportedIP(n),true);assert.equal(tagImportedIP(n),false);
+ assert.deepEqual(n.tags,['Storage','Lab','L2']);
+ const v6={ifs:[{ip:'2001:db8::123/64'}]};
+ tagImportedIP(v6);assert.deepEqual(v6.tags,['L2']);
 });
 
 test('new device tags preserve custom tags without duplicates',()=>{
@@ -1599,6 +1630,8 @@ Ethernet Subnet mask: 255.255.0.0`;
   assert.equal(a.san.ports.length,3);
   assert.equal(a.ifs[0].n,'mgmt');
   assert.equal(a.ifs[0].ip,'192.0.2.10/25');
+  assert.deepEqual(a.tags,['SAN-SW','L2']);
+  assert.deepEqual(b.tags,['SAN-SW','L2']);
   assert.equal(a.ifs[0].wwn,undefined);
   assert.equal(b.ifs.find(i=>i.n==='ge0').ip,'203.0.113.9/24');
   assert.equal(b.ifs[0].ip,'192.0.2.2');
@@ -1915,6 +1948,7 @@ test('NetApp 推定分組、鏡像、異常與重匯保留手動欄位及實體�
   const apply=(report,opts={})=>a.hdsApply(report,a.naPlan(report),true,{byAlias:true,mirror:true,mark:true,...opts});
   const n=apply(h);
   if(!first)a.load(sw,true);
+  assert.deepEqual(n.tags,['Storage','L2']);
   assert.equal(a.D().nodes.length,4);
   assert.equal(a.D().links.filter(l=>l.kind==='eth').length,1);
   assert.equal(a.D().links.filter(l=>l.hdsAccess&&!l.ai&&!l.bi).length,2);
@@ -1984,13 +2018,18 @@ test('ONTAP 同一埠的 CDP/LLDP 合併，HA 補匯沿用節點，兩個圖層�
  assert.doesNotMatch(JSON.stringify(h),/skip-me/);
  const apply=(report,hide=false)=>a.otApply(report,a.otPlan(report),{partner:true,connect:true,mirror:true,hide,routes:true});
  const n=apply(h),peer=a.D().nodes.find(n=>n.otPeer);
+ assert.deepEqual(n.tags,['Storage','L2']);
+ assert.deepEqual(peer.tags,['Storage']);
+ assert.deepEqual(a.D().nodes.find(n=>n.otRemote).tags,['Storage','L2']);
+ n.tags=['Storage','Lab'];
  assert.equal(n.routes.length,1);assert.equal(a.D().links.length,3);
- assert.equal(a.D().links.filter(l=>l.otCluster&&l.speed==='25G'&&l.ipLink).length,2);
+ assert.equal(a.D().links.filter(l=>l.otCluster&&l.speed==='25G'&&l.media==='fiber'&&l.ipLink).length,2);
  assert.ok(a.D().links.some(l=>l.kind==='dash'&&l.otMirror&&!l.ai&&!l.bi));
  assert.equal(a.D().nodes.find(n=>n.otRemote).ifs[0].ip,'198.51.100.1');
  const ids=a.D().links.map(l=>l.id);
  n.ifs.find(i=>i.n==='e0M').ip='192.0.2.42/24';n.name='custom';
  assert.equal(apply(h,true),n);
+ assert.deepEqual(n.tags,['Storage','Lab','L2']);
  assert.equal(n.name,'custom');assert.equal(n.ifs.find(i=>i.n==='e0M').ip,'192.0.2.42/24');
  assert.equal(n.ifs.length,3);assert.equal(n.routes.length,1);
  assert.equal(apply(await a.readNetApp(otFiles('two'))),peer);
@@ -2032,6 +2071,61 @@ function otSource(){
  return files;
 }
 const otOptions={partner:true,connect:true,switches:true,mirror:true};
+test('ONTAP 按實體埠速率選擇線材，LACP 每條 10G 光纖與 1G 管理銅線分開處理',async()=>{
+ const a=importer(),src=await a.readNetApp(otSource());
+ a.S.doc=a.otStage([src],otOptions).doc;
+ const links=a.D().links.filter(l=>l.kind==='eth');
+ assert.deepEqual(links.map(l=>[l.ai,l.media,l.speed]),[
+  ['e0c','fiber','10G'],['e0d','fiber','10G'],['e0M','rj45','1G']
+ ]);
+ for(const l of links){
+  assert.equal(l.mediaName,undefined);
+  assert.equal(a.linkMedia(l),l.media);
+  const panel=a.linkPanel(l);
+  assert.match(panel,new RegExp('value="'+l.media+'" selected'));
+  assert.match(panel,new RegExp('value="'+l.speed+'" selected'));
+  assert.doesNotMatch(panel,/data-f="mediaName"/);
+ }
+ assert.equal(a.D().links.find(l=>l.otMirror).media,undefined);
+ assert.doesNotThrow(()=>validate(capture(a.D())));
+});
+
+test('ONTAP 辨識速率單位與運作速率，未知速率保留自動線材判斷',async()=>{
+ const a=importer(),files=otSource();
+ const xml=(await files[1].text()).replace('10000','10G ETHERNET')
+  .replace('<speed-actual>10000</speed-actual>','<speed-actual>auto</speed-actual><speed-oper>25 Gbps</speed-oper>')
+  .replace('<speed-actual>1000</speed-actual>','<speed-actual>0</speed-actual><speed-oper>100 Mbps</speed-oper>');
+ files[1]=new File([xml],'network-ports.xml');
+ const src=await a.readNetApp(files);
+ const values=()=>a.otStage([src],otOptions).doc.links.filter(l=>l.kind==='eth').map(l=>[l.media,l.speed]);
+ assert.deepEqual(values(),[['fiber','10G'],['fiber','25G'],['rj45','100M']]);
+ src.ports[0].speed='unknown';src.ports[1].speed='100000';src.ports[2].speed='2500';
+ assert.deepEqual(values(),[['',''],['fiber','100G'],['rj45','2.5G']]);
+});
+
+test('ONTAP 重匯更新舊 Ethernet 線材及未修改的速率，保留手動設定、反向線路與 ID',async()=>{
+ const a=importer(),src=await a.readNetApp(otSource());
+ a.S.doc=a.otStage([src],otOptions).doc;
+ const [one,two,mgmt]=a.D().links;
+ for(const l of [one,two,mgmt])Object.assign(l,{media:'other',mediaName:'Ethernet'});
+ [one.a,one.b,one.ai,one.bi]=[one.b,one.a,one.bi,one.ai];
+ two.mediaName='DAC';mgmt.speed='100M';
+ const before=JSON.stringify(a.D());
+ const off=a.otStage([src],{...otOptions,connect:false});
+ assert.equal(off.doc.links[0].media,'other');
+ const staged=a.otStage([src],otOptions);
+ assert.equal(JSON.stringify(a.D()),before);
+ assert.equal(staged.items[0].plan.cables.filter(c=>c.update).length,1);
+ assert.deepEqual(staged.doc.links.map(l=>l.id),a.D().links.map(l=>l.id));
+ const [fixed,manual,slow]=staged.doc.links;
+ assert.equal(fixed.media,'fiber');assert.equal(fixed.mediaName,undefined);assert.equal(fixed.ai,one.ai);
+ assert.equal(manual.mediaName,'DAC');assert.equal(slow.speed,'100M');
+ a.S.doc=staged.doc;
+ const next=await a.readNetApp(otSource());
+ next.ports[0].speed='1000';
+ assert.deepEqual(a.otStage([next],otOptions).doc.links.map(l=>l.media),['rj45','other','other',undefined]);
+});
+
 test('ONTAP 批次預覽兩端配對、交換器與 LACP，取消不更動圖面，重匯保留手動編輯',async()=>{
  const a=importer(),src=await a.readNetApp(otSource()),dst=await a.readNetApp(otFiles());
  dst.mirrors[0].id='rel1';
