@@ -47,6 +47,7 @@ function importer(){
     section('function inferType(', 'function freeSpot('),
     section('const EP=', "$('#cmdGo').onclick"),
     `const S={doc:blank('SAN'),view:{x:0,y:0,k:1}},live=null,insp={},sanDialog={close(){}};
+     const highlightImportedDevices=nodes=>{S.highlighted=nodes.map(n=>n.id)};
      const freeSpot=()=>({x:50,y:50}),cv={getBoundingClientRect:()=>({width:800,height:600})};
      const readFileInfo=d=>d.fileInfo||{},normalizeRackExtras=()=>{},cleanTagFilter=()=>{};
      const pushUndo=()=>{},changed=()=>{},toast=()=>{},fit=()=>{},nodeBottom=()=>60,
@@ -1429,6 +1430,7 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   const {switches}=sanBatch([parseSanLog(sample)]);
   load(switches,true);
   const [a,b,server,disk]=D().nodes;
+  assert.deepEqual(S.highlighted,D().nodes.map(n=>n.id));
   assert.deepEqual(D().nodes.map(n=>n.type),['sansw','sansw','server','storage']);
   assert.deepEqual([server.name,disk.name],['Server01','Disk01']);
   assert.deepEqual([a.tags,b.tags,server.tags,disk.tags],[['SAN-SW'],['SAN-SW'],['Ser'],['Storage']]);
@@ -1444,6 +1446,7 @@ test('each online F-Port creates one FC peer with a WWN and survives refresh',()
   disk.x=1700;disk.name='Custom';
   S.doc=JSON.parse(JSON.stringify(D()));
   load(switches,true);
+  assert.deepEqual(S.highlighted,[]);
   assert.equal(D().nodes.length,4);
   assert.equal(D().links.length,3);
   assert.deepEqual(D().nodes[3],disk);

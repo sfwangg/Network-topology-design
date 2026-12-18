@@ -28,6 +28,7 @@ function importer(){
     section('function cfgAdd(', "$('#cfgIn').addEventListener"),
     section('function addVSFStack(', '/* ---------- Brocade SAN'),
     `S.doc=blank('test');
+    const highlightImportedDevices=nodes=>{S.highlighted=nodes.map(n=>n.id)};
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
@@ -69,6 +70,7 @@ test('reimport updates the selected stack in place only when the member IDs matc
   a.cfgAdd(config('Stack'),'stack.txt');
   a.devs[0].vsfMode='stack';a.cfgImport();
   const group=a.D().groups[0],ids=group.members.slice();
+  assert.deepEqual(a.S.highlighted,ids);
   a.reset();a.cfgAdd(config('Stack').replace('192.0.2.5','192.0.2.6'),'new.txt');
   a.devs[0].vsfMode='stack';
   assert.ok(a.cfgPlan().blocked);
@@ -76,6 +78,7 @@ test('reimport updates the selected stack in place only when the member IDs matc
   assert.equal(a.cfgPlan().updates.length,3);
   a.cfgImport();
   assert.deepEqual(a.D().nodes.map(n=>n.id),ids);
+  assert.deepEqual(a.S.highlighted,[]);
   assert.ok(a.D().nodes[0].ifs.some(i=>i.ip==='192.0.2.6/24'));
   assert.equal(a.D().nodes[0].tags.filter(t=>t==='L2').length,1);
   a.reset();a.cfgAdd(config('Stack',[1,2]),'two.txt');

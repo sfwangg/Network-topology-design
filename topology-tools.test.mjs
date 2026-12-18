@@ -12,6 +12,16 @@ const links=['ab','bc','cd','db','ba','ac'].map(([a,b],i)=>({id:'l'+i,a,b,ai:'et
 const d={nodes,links,groups:[{id:'ha',members:['a','b']}],disc:{pins:[{target:'a'},{target:'l2'},{target:'e'}]}};
 const group={id:'fold1',name:'機房',closed:true,members:['a','b']};
 
+test('匯入提示依位置分區，遇到既有設備或大段空白時分開顯示台數',()=>{
+  const regions=Function(html.slice(html.indexOf('function importRegions('),html.indexOf('let importPulse='))+'return importRegions')();
+  const fresh=[{x:0,y:0},{x:380,y:0},{x:380,y:300}];
+  assert.deepEqual(regions([],fresh),[]);
+  assert.deepEqual(regions(fresh,[]),[{x0:0,x1:380,y0:0,y1:300,count:3}]);
+  assert.deepEqual(regions(fresh,[{x:190,y:0}]).map(b=>b.count),[1,2]);
+  assert.deepEqual(regions([...fresh,{x:1200,y:300}],[]).map(b=>b.count),[3,1]);
+  assert.equal(regions([fresh[0],fresh[0]],fresh)[0].count,2);
+});
+
 test('直接連線開關只在設備篩選顯示，沿用目前的勾選狀態',()=>{
   const S={mode:'draw',traceLinks:true};
   const menu=Function('S',[
