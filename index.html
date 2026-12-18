@@ -149,7 +149,7 @@
 #auxDialog .fc-lock:has(:disabled){color:var(--mute);cursor:default}
 #auxDialog .fc-source{padding-left:30px;overflow-wrap:anywhere}
 #auxDialog .fc-lock:has(:checked)+.fc-source{color:var(--accent);font-weight:600}
-#fcMoveApply:disabled{opacity:.5;cursor:not-allowed}
+#fcMoveApply:disabled,#stackMoveApply:disabled{opacity:.5;cursor:not-allowed}
 #exportScope fieldset{margin:12px 0;padding:0;border:none;min-width:0}
 #exportScope legend{padding:0 0 8px;color:var(--mute);font-size:14px}
 #exportScope label{display:flex;align-items:center;gap:10px;min-height:48px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;cursor:pointer;background:var(--chrome)}
@@ -268,7 +268,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.20</title>
+<title>網路架構速繪 v1.3.23</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -388,12 +388,12 @@ button{font:inherit;color:inherit}
 #cv.ip-movable :is([data-h="iptable"],[data-h="rttable"]){cursor:grab}
 #cv.ip-movable rect:is([data-h="iptable"],[data-h="rttable"]):hover,#cv rect.ip-dragging{stroke:var(--sel);stroke-width:1.5}
 #cv:has(.ip-dragging),#cv:has(.ip-dragging) :is([data-h="iptable"],[data-h="rttable"]){cursor:grabbing!important}
-#cv [data-h="ip-width"],#cv [data-h="rt-width"],#cv[data-table-resize$="-width"]{cursor:ew-resize!important}
-#cv [data-h="ip-height"],#cv [data-h="rt-height"],#cv[data-table-resize$="-height"]{cursor:ns-resize!important}
-#cv [data-h="ip-size"],#cv [data-h="rt-size"],#cv[data-table-resize$="-size"]{cursor:nwse-resize!important}
+#cv [data-h="ip-width"],#cv [data-h="rt-width"],#cv [data-h="note-width"],#cv[data-table-resize$="-width"]{cursor:ew-resize!important}
+#cv [data-h="ip-height"],#cv [data-h="rt-height"],#cv [data-h="note-height"],#cv[data-table-resize$="-height"]{cursor:ns-resize!important}
+#cv [data-h="ip-size"],#cv [data-h="rt-size"],#cv [data-h="note-size"],#cv[data-table-resize$="-size"]{cursor:nwse-resize!important}
 #cv :is([data-h="ip-scroll"],[data-h="rt-scroll"]){cursor:ns-resize}
 #cv :is([data-h="ip-scroll"],[data-h="rt-scroll"]):hover :is(.ip-thumb,.rt-thumb){fill:var(--sel)}
-#cv .ip-grip{transform:scale(var(--ip-grip-scale,1))}
+#cv .ip-grip{transform:scale(min(var(--ip-grip-scale,1),var(--grip-max,2)))}
 #cv .ip-grip .mark{fill:var(--sel);stroke:var(--card);stroke-width:1.5}
 #cv .ip-grip:hover .mark{stroke:var(--sel);fill:var(--card)}
 .if-heading{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
@@ -426,6 +426,7 @@ h3{font-size:14px;margin:18px 0 8px;color:var(--mute);font-weight:650}
 .in:focus,.sel:focus{outline:2px solid var(--accent);outline-offset:-1px}
 textarea.in{min-height:72px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note-dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .node-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:10px}
 .node-heading h2{margin:0;overflow-wrap:anywhere}
 #deviceTagForm{display:flex;align-items:center;flex:1 1 128px;max-width:200px;background:var(--card);border:1px solid var(--line);border-radius:9px}
@@ -1117,7 +1118,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.20</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.3.23</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1205,7 +1206,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.20" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.20" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.23" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.23" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1699,9 +1700,6 @@ text{font-family:${F_UI};fill:var(--ink)}
 .pinct{font-size:12px}
 .pinsel{fill:none;stroke:var(--sel);stroke-width:2;stroke-dasharray:4 3}
 .lk.dash{stroke:var(--mute);stroke-dasharray:3 5}
-.lk.grant{stroke:var(--fc);stroke-width:2.4;stroke-dasharray:7 5}
-.mlb.grant{stroke:var(--fc)}
-.ml.grant{fill:var(--fc-text);font-weight:600}
 .lk.ha{stroke:var(--ha);stroke-width:5.5}
 .lk.ha2{stroke:var(--bg);stroke-width:1.6}
 .lk.stack{stroke:var(--stack);stroke-width:6}
@@ -1743,7 +1741,7 @@ text{font-family:${F_UI};fill:var(--ink)}
 .zr{fill:var(--card);stroke:var(--sel);stroke-width:2}
 .zone.sel .zb{stroke-dasharray:6 4}
 .nb{fill:var(--note);stroke:none}
-.nt{font-size:13px;fill:var(--noteink)}
+.nt{white-space:pre;fill:var(--noteink)}
 .note.sel .nb{stroke:var(--sel);stroke-width:2}
 .mq{fill:var(--sel);fill-opacity:.08;stroke:var(--sel);stroke-dasharray:4 3}
 .pv{stroke:var(--sel);stroke-width:2;stroke-dasharray:6 4;fill:none}
@@ -1890,7 +1888,7 @@ function markVisible(m,layer){return layer==='all'||m.drawingLayer===layer}
 // Keep the overview's original coordinates as defaults for old drawings. A layer's
 // first drag captures both axes. Only the small layout records are saved in JSON.
 const layerViews={network:new WeakMap(),storage:new WeakMap()};
-const layoutFields=new Set(['x','y','w','h','ifX','ifY','ifW','ifH','rtX','rtY','rtW','rtH','sanLeft']);
+const layoutFields=new Set(['x','y','w','h','ifX','ifY','ifW','ifH','rtX','rtY','rtW','rtH','noteW','noteH','noteFont','sanLeft']);
 function placed(item,layer=activeLayer()){
  if(!item||layer==='all')return item;
  const cache=layerViews[layer],key=layer+'Layout';
@@ -2497,7 +2495,7 @@ function visibleVips(d,g){
 function renderTopology(exportView){
  $('#gridbg').style.opacity=S.showGrid===false?'0':'';
  cv.classList.toggle('ip-movable',!live?.readonly&&S.mode==='draw'&&S.tool==='select');
- cv.dataset.tableResize=act?.type==='tableResize'&&act.moved?act.hi.h:'';
+ cv.dataset.tableResize=act?.type==='boxResize'&&act.moved?act.hi.h:'';
  const dragging=act?.type==='move'&&act.moved?act.hi:null;
  cv.classList.toggle('port-movable',canDragPort());
  cv.classList.toggle('port-moving',!!dragging?.h?.startsWith('port-'));
@@ -2554,11 +2552,11 @@ function topologyMarkup(d,sel,dragging){
  let lh='',lab='';const {geos,rings,labels}=linkLayout(d);
  for(const G of geos){const {l,pa,pb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
-  const dpath=cablePath(G),style=l.hdsAccess?'grant':G.style;
-  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${l.kind}${style?' '+style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
+  const dpath=cablePath(G),style=G.style;
+  lh+=`<g class="link${s?' sel':''}" data-k="link" data-id="${l.id}"><path class="lhit" d="${dpath}"/><path class="lk ${G.kind}${style?' '+style:''}${warn?' warn':''}" d="${dpath}"/>${l.kind==='ha'||l.kind==='stack'?`<path class="lk ha2" d="${dpath}"/>`:''}</g>`;
   if(showPortLabel(l,'a',seg))lab+=portLabelSVG(l.id,l.ai,pa,'a');
   if(showPortLabel(l,'b',seg))lab+=portLabelSVG(l.id,l.bi,pb,'b');
-  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,l.hdsAccess?'dash grant':style||l.kind,showLinkFrame(l))}</g>`;
+  if(ml)lab+=`<g data-k="link" data-id="${l.id}">${pillSVG(ml,mx,my,style||G.kind,showLinkFrame(l))}</g>`;
   if(warn){const wx=mx,wy=my+(ml?-22:0);lab+=`<g data-k="link" data-id="${l.id}"><path class="wtri" d="M${wx} ${wy-9}l9 15h-18z"/><text class="ibadt" x="${wx}" y="${wy+1}" style="font-size:11px">!</text></g>`}
  }
  // table backgrounds sit under the links so no connection is ever hidden; their text sits above with a halo
@@ -2646,8 +2644,8 @@ function pillSVG(t,mx,my,cls,framed=true){
  if(!framed)return `<text class="ml ${cls} halo" x="${mx}" y="${my}">${esc(t)}</text>`;
  const lock=cls==='vpn';const w=tw(t,FN_SM)+14+(lock?14:0);const x0=mx-w/2;
  return `<rect class="mlb ${cls}" x="${x0}" y="${my-10}" width="${w}" height="20" rx="10"/>`+(lock?`<path class="lock" d="M${x0+9} ${my-1}v-3a3.5 3.5 0 0 1 7 0v3"/><rect class="lockb" x="${x0+7.5}" y="${my-1.5}" width="10" height="7.5" rx="1.5"/>`:'')+`<text class="ml ${cls}" x="${mx+(lock?7:0)}" y="${my}">${esc(t)}</text>`}
-function legendKinds(d=visibleTopology()){const k=new Set();for(const l of d.links){if(l.kind==='eth')k.add(linkMedia(l));else k.add(l.hdsAccess?'grant':l.kind)}return ['rj45','fiber','fc','grant','other','wireless','vpn','ha','stack','dash'].filter(x=>k.has(x))}
-const LGN={rj45:'RJ45 銅線',fiber:'光纖',fc:'FC',grant:'FC 授權',other:'其他線材',wireless:'無線 Wireless',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
+function legendKinds(d=visibleTopology()){const k=new Set();for(const l of d.links)k.add(l.hdsAccess?'fc':l.kind==='eth'?linkMedia(l):l.kind);return ['rj45','fiber','fc','other','wireless','vpn','ha','stack','dash'].filter(x=>k.has(x))}
+const LGN={rj45:'RJ45 銅線',fiber:'光纖',fc:'FC',other:'其他線材',wireless:'無線 Wireless',vpn:'VPN 通道',ha:'HA / Sync',stack:'堆疊線',dash:'邏輯 / 備援'};
 function lgLine(k,x1,y,x2){const c='lk '+(k==='rj45'?'eth':k);return `<path class="${c}" d="M${x1} ${y}H${x2}"/>`+(k==='ha'||k==='stack'?`<path class="lk ha2" d="M${x1} ${y}H${x2}"/>`:'')}
 function legendSVG(x,y,view){const ks=S.legendOn===false?[]:legendKinds(view);if(!ks.length)return{s:'',h:0};let h=`<g><rect class="ib" x="${x}" y="${y}" width="190" height="${30+ks.length*20}" rx="8"/><text class="rth" x="${x+10}" y="${y+18}">圖例</text>`;
  ks.forEach((k,i)=>{const yy=y+34+i*20;h+=lgLine(k,x+10,yy,x+56)+`<text class="lgt" x="${x+66}" y="${yy+4}">${LGN[k]}</text>`});return{s:h+'</g>',h:30+ks.length*20}}
@@ -2774,7 +2772,9 @@ function linkGeoms(obs,d=visibleTopology()){
     pa[1]-=rise;pb[1]+=rise;
    }
   }
-  out.push({l,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,curve,style:mediaStyle(linkMedia(l)),warn:linkWarn(l)})}
+  // Show grants like FC cables, including older drawings. Keep WWPN and port occupancy unchanged.
+  const kind=l.hdsAccess?'eth':l.kind,style=l.hdsAccess?'fc':mediaStyle(linkMedia(l));
+  out.push({l,kind,style,x1,y1,x2,y2,ux,uy,pa,pb,seg,mx,my,ml,curve,warn:linkWarn(l)})}
  return out}
 function obstacles(d=visibleTopology()){const out=[];for(const n of d.nodes){const nb=nodeBottom(n);out.push({x:n.x-40,y:n.y-48,w:80,h:nb+48});const ib=ifGeom(n,usedIfs(n.id));if(ib)out.push({x:n.x+ib.x,y:n.y+ib.y,w:ib.W,h:ib.H});const rg=rtGeom(n);if(rg)out.push({x:n.x+rg.x,y:n.y+rg.y,w:rg.W,h:rg.H})}return out}
 // Store the table's top-left corner in device coordinates, independent of zoom.
@@ -3165,12 +3165,12 @@ function nodeBottom(n){
  const rg=hasRtPosition(n)?null:rtGeom(n);
  return rg?rg.y+rg.H+6:deviceCaptionY(n)+16;
 }
-function tableGrips({x,y,W,H},prefix){
- const name=prefix==='rt'?'路由表':'IP 表';
+function resizeGrips({x,y,W,H},prefix){
+ const name=prefix==='note'?'便條':prefix==='rt'?'路由表':'IP 表';
  const grip=(h,label,cx,cy,w,height)=>`<g data-h="${h}" transform="translate(${cx} ${cy})"><title>${label}</title><g class="ip-grip"><rect width="22" height="22" x="-11" y="-11" fill="transparent"/><rect class="mark" x="${-w/2}" y="${-height/2}" width="${w}" height="${height}" rx="2.5"/></g></g>`;
  return `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="8" fill="none" stroke="var(--sel)" stroke-width="1.3" vector-effect="non-scaling-stroke" pointer-events="none"/>`+
   grip(prefix+'-width','拖曳調整'+name+'寬度',x+W,y+H/2,6,15)+
-  grip(prefix+'-height','拖曳調整'+name+'高度與顯示筆數',x+W/2,y+H,15,6)+
+  grip(prefix+'-height','拖曳調整'+name+(prefix==='note'?'高度':'高度與顯示筆數'),x+W/2,y+H,15,6)+
   grip(prefix+'-size','拖曳調整'+name+'大小',x+W,y+H,11,11);
 }
 function nodeSVG(n,s,used){
@@ -3197,19 +3197,38 @@ function nodeSVG(n,s,used){
  const ib=ifGeom(n,used);
  if(ib){
   h+=`<g data-h="iptable">${ipRows(ib)}</g>`;
-  if(canResize)h+=tableGrips(ib,'ip');
+  if(canResize)h+=resizeGrips(ib,'ip');
  }
  const rg=rtGeom(n);
  if(rg){
   h+=`<g data-h="rttable">${routeRows(rg)}</g>`;
-  if(canResize)h+=tableGrips(rg,'rt');
+  if(canResize)h+=resizeGrips(rg,'rt');
  }
  if(s&&!live?.readonly&&S.mode!=='disc'&&(S.tool==='select'||S.tool==='link'))h+=`<g data-h="handle"><circle class="hhit" cx="38" cy="0" r="18"/><circle class="handle" cx="38" cy="0" r="8"/></g>`;
  return h+`</g>`;
 }
 function wrapText(t,max,font){const out=[];for(const para of String(t).split('\n')){let line='';for(const ch of para){if(tw(line+ch,font)>max&&line){out.push(line);line=ch}else line+=ch}out.push(line)}return out}
-function noteSVG(no,s){const lines=wrapText(no.text||'（空白便條）',200,'13px '+F_UI).slice(0,14);const w=Math.max(80,Math.min(220,Math.max(...lines.map(l=>tw(l,'13px '+F_UI)))+24)),h=lines.length*18+18;
- return `<g class="note${s?' sel':''}" data-k="note" data-id="${no.id}" transform="translate(${no.x} ${no.y})"><rect class="nb" width="${w}" height="${h}" rx="6"/>${lines.map((l,i)=>`<text class="nt" x="12" y="${22+i*18}">${esc(l)}</text>`).join('')}</g>`}
+// Only manual sizes are saved. Height is a minimum so reflow never hides text.
+function noteGeometry(n){
+ const font=Number.isFinite(n.noteFont)?clamp(Math.round(n.noteFont),8,72):13;
+ const step=Math.ceil(font*1.35),face=font+'px '+F_UI;
+ const minW=Math.max(80,font+24);
+ const width=Number.isFinite(n.noteW)?clamp(Math.round(n.noteW),minW,4096):0;
+ const limit=width?width-24:200;
+ const lines=n.text?wrapText(n.text,limit,face):[!width||tw('（空白便條）',face)<=limit?'（空白便條）':''];
+ const W=width||lines.reduce((w,line)=>Math.max(w,Math.ceil(tw(line,face))+24),minW);
+ const minH=lines.length*step+18;
+ const H=Math.max(minH,Number.isFinite(n.noteH)?Math.min(4096,Math.round(n.noteH)):0);
+ return {W,H,font,step,lines,minW,minH};
+}
+function noteSVG(no,s){
+ const {W,H,font,step,lines}=noteGeometry(no);
+ const edit=s&&S.sel.size===1&&S.mode==='draw'&&S.tool==='select'&&!S.armed&&!live?.readonly;
+ return `<g class="note${s?' sel':''}" data-k="note" data-id="${no.id}" transform="translate(${no.x} ${no.y})">
+  <rect class="nb" width="${W}" height="${H}" rx="6"/>
+  ${lines.map((l,i)=>`<text class="nt" x="12" y="${9+font+i*step}" style="font-size:${font}px">${esc(l)}</text>`).join('')}
+  ${edit?`<g style="--grip-max:${H/32}">${resizeGrips({x:0,y:0,W,H},'note')}</g>`:''}</g>`;
+}
 const INKS=['red','orange','green','blue','purple','pink','ink'];const INKN={red:'紅',orange:'橘',green:'綠',blue:'藍',purple:'紫',pink:'粉紅',ink:'黑'};
 const inkCol=c=>({red:'#e0283a',orange:'#f07800',green:'#14935a',blue:'#1f6fd6',purple:'#7a3fd6',pink:'#e0378f',ink:'var(--ink)'}[c]||'#e0283a');
 const unflat=a=>{const o=[];for(let i=0;i<a.length;i+=3)o.push([a[i],a[i+1],a[i+2]]);return o};
@@ -3372,7 +3391,7 @@ cv.addEventListener('pointerdown',e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(e.pointerType==='touch'){
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if((was.type==='move'||was.type==='tableResize')&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
+  if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if((was.type==='move'||was.type==='boxResize')&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
   if(touches.size>2)return;
   if(S.penMode&&!live?.readonly){act={type:'tpan',touch:true,id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:S.view.x,vy:S.view.y,moved:false,target:e.target};return}
  }
@@ -3435,13 +3454,18 @@ function startAct(e){
  if(tool==='zone'){act={...base,type:'zone'};return}
  if(tool==='text'){act={...base,type:'text'};return}
  if(hi.h==='handle'||(tool==='link'&&hi.k==='node')){const nid=hi.id||[...S.sel][0];act={...base,type:'link',from:nid};return}
+ if(tool==='select'&&hi.k==='note'&&/^note-(width|height|size)$/.test(hi.h)){
+  const n=byId(hi.id);
+  act={...base,type:'boxResize',n,box:noteGeometry(n),prefix:'note'};
+  return;
+ }
  if(tool==='select'&&/^(ip|rt)(table|-width|-height|-size)$/.test(hi.h)){
   const n=nodeBy(hi.id),rt=hi.h.startsWith('rt'),box=tableGeom(n,hi.h.slice(0,2));
   if(!box)return;
   S.sel=new Set([n.id]);
   const prefix=rt?'rt':'if';
   if(hi.h.endsWith('table'))act={...base,type:'move',tapId:n.id,items:[{o:n,x:box.x,y:box.y,kx:prefix+'X',ky:prefix+'Y'}]};
-  else act={...base,type:'tableResize',n,box,prefix};
+  else act={...base,type:'boxResize',n,box,prefix};
   renderWorld();renderInsp();return;
  }
  if(canDragPort()&&!e.shiftKey&&hi.k==='link'&&(hi.h==='port-a'||hi.h==='port-b')){
@@ -3546,10 +3570,15 @@ cv.addEventListener('pointermove',e=>{
    if(act.moved)scrollTable(act.n,act.g,act.start+(w.y-act.w0.y)*act.ratio);
    break;
   }
-  case 'tableResize':{
+  case 'boxResize':{
    if(!act.moved)break;
    const {n,box,hi,w0,prefix}=act,rt=prefix==='rt';
    if(!act.undoPushed){pushUndo();act.undoPushed=true}
+   if(prefix==='note'){
+    if(hi.h!=='note-height')n.noteW=clamp(Math.round(box.W+w.x-w0.x),box.minW,4096);
+    if(hi.h!=='note-width')n.noteH=clamp(Math.round(box.H+w.y-w0.y),18+box.step,4096);
+    renderWorld();syncNoteSize(n);break;
+   }
    // Hold the left edge fixed when widening a centered or left-facing table.
    const vertical=hi.h.endsWith('-height');
    if(!vertical&&(rt?!hasRtPosition(n):!hasIfPosition(n)&&box.x<0)){
@@ -3593,7 +3622,7 @@ function endPointer(e){
   case 'tableScroll':
    if(!a.moved&&!cancelled&&!a.hi.h.endsWith('-scroll')){S.sel=new Set([a.n.id]);renderWorld();renderInsp()}
    break;
-  case 'tableResize':case 'zresize':if(a.undoPushed){updUndo();changed()}break;
+  case 'boxResize':case 'zresize':if(a.undoPushed){updUndo();changed()}break;
   case 'text':{if(cancelled)break;pushUndo();const no={...layerMark(),id:uid('t'),x:snap(w.x),y:snap(w.y),text:''};D().notes.push(no);S.sel=new Set([no.id]);setTool('select');changed();openEdit(no.id);break}
   case 'laser':laserLift();break;
   case 'ink':{if(cancelled||!a.pts.length)break;pushUndo();const flat=[];for(const p of a.pts)flat.push(+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(2));if(a.layer==='disc')D().disc.ink.push({...layerMark(),id:uid('k'),dl:1,...(a.hl?{hl:1,c:S.hlColor||'hl',w:+hlSize().toFixed(2)}:{c:S.inkColor,w:+inkSize().toFixed(2)}),pts:flat});else D().ink.push({...layerMark(),id:uid('k'),c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});changed(false);break}
@@ -3743,7 +3772,7 @@ function refreshHaTables(redraw){
 function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
  const d=canvasView?.[foldInfo]&&D().id===canvasView.id&&!previewDoc?canvasView:visibleTopology();const pts=[];
  for(const g of d[foldInfo]?.folded||[])pts.push([g.x-60,g.y-48],[g.x+60,g.y+48]);
- for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes)pts.push([n.x,n.y],[n.x+200,n.y+80]);
+ for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes){const {W,H}=noteGeometry(n);pts.push([n.x,n.y],[n.x+W,n.y+H])}
  if(d.links.some(l=>l.route||hasPortPosition(l,'a')||hasPortPosition(l,'b'))||(d.bondShow!==false&&d.nodes.some(n=>n.ifs.some(hasBond)))){
   const {geos,labels}=linkLayout(d);
   for(const g of geos){
@@ -4566,7 +4595,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.20';
+const APP_VER='1.3.23';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -5097,7 +5126,148 @@ function linkPanel(l){
  ${l.kind==='wireless'?'<div class="hint">綠色點線表示無線連線。可在標籤填入 SSID 或頻段。</div>':''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
  ${pairedLink(l)?`<div class="hint">這條線與另一台 HA 設備的連線配對。刪除時可選擇只刪這條，或兩條一起刪。</div>`:''}
- <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button>${canMoveFC(l)?'<button class="btn sm" data-a="movefc">移動編輯</button>':''}<button class="btn sm warn" data-a="del">刪除連線</button></div>`;
+ <div class="acts" style="margin-top:12px"><button class="btn sm" data-a="flip">對調兩端</button>${stackMoveEnds(l).length?'<button class="btn sm" data-a="movestack">移動線路</button>':''}${canMoveFC(l)?'<button class="btn sm" data-a="movefc">移動編輯</button>':''}<button class="btn sm warn" data-a="del">刪除連線</button></div>`;
+}
+// Moving a cable changes only one endpoint. The stack's internal links never move.
+function stackMoveEnds(l){
+ if(S.mode!=='draw'||live?.readonly||!l||!['eth','wireless','dash'].includes(l.kind)||
+    l.hdsAccess||l.otMirror||l.naMirror||linkMedia(l)==='fc')return [];
+ const ends=[];
+ for(const side of ['a','b']){
+  const from=nodeBy(l[side]),group=groupOf(from),opposite=l[side==='a'?'b':'a'];
+  if(group?.vendor!=='stack'||!group.members.includes(from.id))continue;
+  const port=l[side+'i']||'',src=port&&from.ifs.find(i=>i.n===port);
+  if(src?.wwn!=null||src?.vsfLink!=null)continue;
+  const members=group.members.filter(id=>id!==from.id&&id!==opposite)
+   .map(nodeBy).filter(n=>n&&n.group===group.id);
+  if(!members.length)continue;
+  const ip=src?.ip||'',shared=!!ip&&[...usedIfs(from.id,l.id)].some(p=>normPort(p)===normPort(port));
+  ends.push({side,from,group,port,src,ip,shared,members});
+ }
+ return ends;
+}
+function stackPortNumber(group,n){
+ const index=group.members.indexOf(n.id);
+ return group.vsf?.ids[index]??index+1;
+}
+function stackPortSuggestion(end,n){
+ const number=stackPortNumber(end.group,n);
+ return end.port.replace(/^([a-z]*)\d+(\/\d+\/\d+)$/i,(_,prefix,suffix)=>prefix+number+suffix);
+}
+function stackPortAllowed(group,n,name){
+ if(!name||logicalPort(name)||/^(?:lag|ae)\s*\d+$|^mgmt$|\.\d+$/i.test(name))return false;
+ return !group.vsf||vsfPortMember(name)===stackPortNumber(group,n);
+}
+function stackPortChoices(group,n){
+ const used=new Set([...usedIfs(n.id)].map(normPort)),seen=new Set(),duplicate=new Set();
+ for(const i of n.ifs){
+  const key=normPort(i.n);
+  if(seen.has(key))duplicate.add(key);
+  seen.add(key);
+ }
+ return orderedIfs(n).filter(i=>i.wwn==null&&i.vsfLink==null&&stackPortAllowed(group,n,i.n))
+  .map(i=>({i,blocked:duplicate.has(normPort(i.n))?'埠名重複':used.has(normPort(i.n))?'已占用':''}));
+}
+function stackMovePlan(l,choice){
+ const {side,from,group,port,id,name,create,moveIP,ip}=choice;
+ const end=stackMoveEnds(l).find(e=>e.side===side);
+ if(!end||byId(l.id)!==l||end.from.id!==from||end.group.id!==group||end.port!==port||end.ip!==ip)
+  return {error:'原連線或 IP 已變更，請關閉後重新選取。'};
+ const n=end.members.find(m=>m.id===id);
+ if(!n)return {error:'請選擇同一堆疊的另一台成員。'};
+ if(!name)return {error:'請指定目標介面。'};
+ let dest;
+ if(create){
+  if(n.ifs.some(i=>normPort(i.n)===normPort(name)))return {error:'此介面已存在，請從清單選取空閒埠。'};
+  if(!stackPortAllowed(end.group,n,name))return {error:end.group.vsf?'請輸入成員 '+stackPortNumber(end.group,n)+' 的實體埠編號。':'請輸入實體介面名稱。'};
+  if([...usedIfs(n.id)].some(p=>normPort(p)===normPort(name)))return {error:'此介面已有接線。'};
+ }else{
+  dest=stackPortChoices(end.group,n).find(p=>p.i.n===name&&!p.blocked)?.i;
+  if(!dest)return {error:'目標介面已占用或已變更，請重新選取。'};
+ }
+ if(moveIP&&(!ip||end.shared))return {error:'原介面沒有 IP 或仍有其他接線，無法移動 IP。'};
+ return {n,dest,src:end.src,conflict:moveIP&&dest?.ip&&dest.ip!==ip};
+}
+function applyStackMove(l,choice,ask=message=>confirm(message)){
+ const {n,dest,src,conflict,error}=stackMovePlan(l,choice);
+ if(error)return error;
+ const {side,name,moveIP,ip}=choice;
+ if(conflict&&!ask(n.name+' 的 '+name+' 已有 IP／Mask。\n確定要將 '+dest.ip+' 改為 '+ip+'，並清空原介面的 IP／Mask 嗎？'))
+  return '已取消覆蓋，尚未移動線路。';
+ pushUndo();
+ const target=dest||ensureIf(n,name);
+ if(moveIP){target.ip=ip;src.ip=''}
+ l[side]=n.id;l[side+'i']=target.n;
+ clearPortPosition(l,side);
+ changed();
+ return '';
+}
+function openStackMove(l){
+ const ends=stackMoveEnds(l);
+ if(!ends.length)return;
+ const original={a:l.a,ai:l.ai,b:l.b,bi:l.bi};
+ const source=e=>e.from.name+' · '+(e.port||'未指定介面');
+ showAux('移動線路',`<div class="hint">目前接線　${esc(linkDescription(l))}</div>
+ <div class="card">
+ ${ends.length>1?`<label class="f"><span>要移動的一端</span><select class="sel" id="stackMoveSide">${ends.map(e=>opt(e.side,source(e),ends[0].side)).join('')}</select></label>`:''}
+ <div id="stackMoveFrom" class="hint"></div>
+ <label class="f" style="margin-top:12px"><span>同一堆疊的目標設備</span><select class="sel" id="stackMoveNode"></select></label>
+ <label class="f"><span>目標介面</span><select class="sel" id="stackMovePort"></select></label>
+ <label class="f" id="stackNewField" hidden><span>新增介面名稱</span><input class="in" id="stackNewPort" autocomplete="off"></label>
+ <label class="chk fc-lock"><input type="checkbox" id="stackMoveIP">一起移動原介面的 IP／Mask</label>
+ <div class="hint fc-source" id="stackMoveHint" aria-live="polite"></div>
+ </div>
+ <div class="hint">只改接選定的一端。VLAN、介面註記與路由設定留在原處。</div>
+ <div id="stackMoveError" role="alert" style="color:var(--bad)"></div>
+ <div class="acts" style="justify-content:flex-end"><button class="btn" id="stackMoveCancel">取消</button><button class="btn pri" id="stackMoveApply">套用移動</button></div>`);
+ const side=$('#stackMoveSide'),node=$('#stackMoveNode'),port=$('#stackMovePort');
+ const field=$('#stackNewField'),input=$('#stackNewPort'),ip=$('#stackMoveIP');
+ const hint=$('#stackMoveHint'),error=$('#stackMoveError'),apply=$('#stackMoveApply');
+ const current=()=>ends.find(e=>e.side===side?.value)||ends[0];
+ function choice(){
+  const e=current();
+  return {side:e.side,from:e.from.id,port:e.port,group:e.group.id,id:node.value,
+   name:port.value||input.value.trim(),create:!port.value,moveIP:ip.checked,ip:e.ip};
+ }
+ function review(){
+  const e=current(),c=choice(),plan=stackMovePlan(l,c);
+  field.hidden=!c.create;
+  const destIP=plan.dest?.ip;
+  hint.textContent=!e.ip?'原介面未設定 IP，僅移動線路。':e.shared?'原介面還有其他接線，IP 將留在原處。':
+   !c.moveIP?'保留原介面的 '+e.ip+'，目標介面的 IP 不變。':
+   '將 '+e.ip+' 移至 '+(c.name||'目標介面')+'，並清空原介面的 IP。'+(plan.conflict?'套用前會確認是否覆蓋 '+destIP+'。':'');
+  error.textContent=c.create&&!c.name?'':plan.error||'';
+  apply.disabled=!!plan.error;
+ }
+ function fillPorts(){
+  const e=current(),n=e.members.find(m=>m.id===node.value);
+  const ports=stackPortChoices(e.group,n),suggestion=stackPortSuggestion(e,n);
+  const free=ports.filter(p=>!p.blocked);
+  const best=free.find(p=>normPort(p.i.n)===normPort(suggestion))||free.find(p=>p.i.n===e.port);
+  port.innerHTML=ports.map(({i,blocked})=>`<option value="${esc(i.n)}"${blocked?' disabled':''}>${esc(linkInterfaceLabel(n,i))}${blocked?'（'+blocked+'）':''}</option>`).join('')+opt('','＋新增介面…');
+  port.value=(best||free[0])?.i.n||'';
+  input.value=stackPortAllowed(e.group,n,suggestion)&&!n.ifs.some(i=>normPort(i.n)===normPort(suggestion))?suggestion:'';
+  input.placeholder=e.group.vsf?'例如 '+stackPortNumber(e.group,n)+'/1/11':'輸入實體埠名稱';
+  review();
+ }
+ function fillMembers(){
+  const e=current();
+  $('#stackMoveFrom').textContent='原接點　'+source(e)+(e.ip?' · '+e.ip:'');
+  node.innerHTML=e.members.map(n=>opt(n.id,n.name+' · '+roleOf(n).label)).join('');
+  ip.checked=false;ip.disabled=!e.ip||e.shared;
+  fillPorts();
+ }
+ if(side)side.onchange=fillMembers;
+ node.onchange=fillPorts;
+ port.onchange=ip.onchange=input.oninput=review;
+ $('#stackMoveCancel').onclick=()=>aux.close();
+ apply.onclick=()=>{
+  if(Object.keys(original).some(k=>original[k]!==l[k])){error.textContent='連線已變更，請關閉後重新選取。';return}
+  const c=choice(),message=applyStackMove(l,c);
+  if(message){error.textContent=message;return}
+  aux.close();toast('已改接至 '+nodeBy(c.id).name+' · '+c.name+(c.moveIP?'，IP 已移動':''));
+ };
+ fillMembers();
 }
 function canMoveFC(l){
  return S.mode==='draw'&&!live?.readonly&&l?.kind==='eth'&&!l.hdsAccess&&linkMedia(l)==='fc';
@@ -5222,7 +5392,23 @@ function zonePanel(z){return `<h2>區域 / 網段</h2><label class="f"><span>名
  <div class="f"><span>顏色</span><div class="swatches">${Object.entries(ZC).map(([k,c])=>`<button class="sw" data-a="zcolor" data-c="${k}" style="background:${c}" aria-pressed="${z.color===k}" aria-label="${k}"></button>`).join('')}</div></div>
  <div class="hint">拖曳標籤可移動整個區域（框內設備一起移動），選取後拖右下角可調整大小。</div>
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除區域</button></div>`}
-function notePanel(n){return `<h2>文字便條</h2><textarea class="in" data-f="text" data-focus style="min-height:140px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(n.text)}</textarea><div class="acts"><button class="btn sm warn" data-a="del">刪除便條</button></div>`}
+function notePanel(n){
+ const box=noteGeometry(n);
+ const field=(k,label,value,min,max)=>`<label class="f"><span>${label}</span><input class="in" type="number" inputmode="numeric" data-note-size="${k}" min="${min}" max="${max}" value="${value}"></label>`;
+ return `<h2>文字便條</h2>
+ <textarea class="in" data-f="text" data-focus style="min-height:140px" placeholder="可用鍵盤或 Apple Pencil 手寫輸入">${esc(n.text)}</textarea>
+ <div class="note-dims">${field('noteW','寬度',box.W,box.minW,4096)}${field('noteH','高度',box.H,box.minH,Math.max(4096,box.minH))}${field('noteFont','字級',box.font,8,72)}</div>
+ <div class="hint">拖曳右邊或下方的藍點調整寬高，右下角可同時調整。文字會自動換行，內容較多時會撐高便條。</div>
+ <div class="acts"><button class="btn sm" data-a="noteAuto">恢復自動大小</button><button class="btn sm warn" data-a="del">刪除便條</button></div>`;
+}
+function syncNoteSize(n){
+ const w=$('[data-note-size="noteW"]',insp);
+ if(!w)return;
+ const box=noteGeometry(n),h=$('[data-note-size="noteH"]',insp);
+ w.min=box.minW;w.value=box.W;
+ h.min=box.minH;h.max=Math.max(4096,box.minH);h.value=box.H;
+ $('[data-note-size="noteFont"]',insp).value=box.font;
+}
 function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const canStack=nodes.length>=2&&nodes.every(n=>n.type===nodes[0].type&&stackable(n.type)&&!n.group);const canPair=nodes.length===2&&nodes[0].type===nodes[1].type&&canHA(nodes[0].type)&&!nodes[0].group&&!nodes[1].group;
  const g=nodes.length===2&&nodes[0].group&&nodes[0].group===nodes[1].group?groupOf(nodes[0]):null;
  return `<h2>已選取 ${objs.length} 個物件</h2><div class="hint">拖曳任一個即可一起移動。</div>
@@ -5396,7 +5582,7 @@ function setDeviceIssue(o,enabled,color){
 let typing=false;
 insp.addEventListener('input',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
- if(el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
+ if(el.dataset.noteSize||el.tagName==='SELECT'||el.type==='checkbox'||el.id==='tagInput'||el.dataset.bond!=null)return;
  if(el.dataset.f==='issueText'&&(S.mode!=='disc'||kindOf(o)!=='node'))return;
  if(o&&rackFields.includes(el.dataset.f)){
   // A partial value (e.g. U2 on the way to U25) may temporarily be forbidden.
@@ -5417,7 +5603,8 @@ insp.addEventListener('input',e=>{
  if(el.dataset.dp&&o){o[el.dataset.dp]=el.value;renderWorld();scheduleSave();return}
  if(el.dataset.f&&o){const f=el.dataset.f;if(['issue','rtShow'].includes(f))return;if(['type','model','kind','newmode','media','speed','stackn'].includes(f))return;o[f]=el.value;
   if(f==='location')showLocations(el,el.value);
-  if(f==='name'&&kindOf(o)==='node'){} renderWorld();scheduleSave();return}
+  if(f==='text'&&kindOf(o)==='note')syncNoteSize(o);
+  renderWorld();scheduleSave();return}
  if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;
   // Rename a Bond and its VLANs together only once the new name is complete.
   if(ff==='n'&&o.type==='cp'&&/^bond\d+$/i.test(el.defaultValue))return;
@@ -5462,10 +5649,19 @@ insp.addEventListener('focusout',e=>{typing=false;const el=e.target;
   if(el.dataset.rf==='dst'||el.dataset.rf==='gw'){/* refresh warnings */setTimeout(()=>{if(!insp.contains(document.activeElement)||document.activeElement.tagName==='BODY')renderInsp()},0)}}
 });
 insp.addEventListener('keydown',e=>{
+ if(e.target.dataset.noteSize&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();return}
  if((e.target.dataset.bond!=null||e.target.dataset.ff==='n')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}
 });
 insp.addEventListener('change',e=>{
  const el=e.target;const o=byId([...S.sel][0]);
+ if(el.dataset.noteSize&&kindOf(o)==='note'&&S.mode==='draw'&&!live?.readonly){
+  const key=el.dataset.noteSize;
+  if(Number.isFinite(el.valueAsNumber)){
+   const value=clamp(Math.round(el.valueAsNumber),+el.min,+el.max);
+   if(value!==o[key]){pushUndo();o[key]=value;changed(false)}
+  }
+  syncNoteSize(o);return;
+ }
  if(o?.ifs&&o.type!=='sansw'&&(el.dataset.bond!=null||el.dataset.ff==='n'||el.dataset.ff==='vlan')){commitBond(o,el);return}
  if(el.dataset.dm==='date'){D().disc.date=el.value;scheduleSave();return}
  if(el.dataset.dp&&o){pushUndo();o[el.dataset.dp]=el.value;changed();return}
@@ -5557,6 +5753,11 @@ insp.addEventListener('click',e=>{
  if(['addif','addwwn','addlacp','addsub','delif','bondvlan'].includes(a)&&!editingInterfaces(o))return;
  if(o?.type==='sansw'&&['addlacp','addsub','bondvlan'].includes(a))return;
  switch(a){
+  case 'noteAuto':
+   if(kindOf(o)==='note'&&S.mode==='draw'&&!live?.readonly&&(o.noteW!=null||o.noteH!=null)){
+    pushUndo();delete o.noteW;delete o.noteH;changed();
+   }
+   break;
   case 'sanInfo':showSanInfo(o,b.value,b.dataset.port);break;
   case 'sanImport':openSanImport();break;
   case 'hdsImport':openHdsImport();break;
@@ -5619,6 +5820,7 @@ insp.addEventListener('click',e=>{
   case 'resetrtsize':resetRoutesView(o,'size');break;
   case 'bondvlan':newBondVlan(b,o,o.ifs[+b.dataset.if]);break;
   case 'addlacp':addLacp(o);break;
+  case 'movestack':openStackMove(o);break;
   case 'movefc':openFCMove(o);break;
   case 'usewwn':{
    const a=nodeBy(o.a),peer=nodeBy(o.b);
@@ -6116,7 +6318,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.20" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.3.23" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -7011,14 +7213,15 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
   sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
  // links
  const {geos,rings,labels}=linkLayout(view);
- for(const G of geos){const {l}=G;const col=G.warn?P.bad:l.kind==='wireless'?P.wireless:l.kind==='vpn'?P.vpn:l.kind==='ha'?P.ha:l.kind==='stack'?P.stack:l.hdsAccess?P.fc:l.kind==='dash'?P.mute:P[G.style]||P.ink;
-  const w=l.kind==='ha'||l.kind==='stack'?4.5:l.kind==='wireless'?3:(l.kind==='vpn'||G.style)?2.7:2;
+ for(const G of geos){const {kind}=G;const col=G.warn?P.bad:kind==='dash'?P.mute:P[G.style||kind]||P.ink;
+  const w=kind==='ha'||kind==='stack'?4.5:kind==='wireless'?3:(kind==='vpn'||G.style)?2.7:2;
   const pts=cablePoints(G);
   for(let j=1;j<pts.length;j++){
   const [x1,y1]=pts[j-1],[x2,y2]=pts[j];
   const o={x:X(Math.min(x1,x2)),y:Y(Math.min(y1,y2)),w:L(Math.abs(x2-x1)),h:L(Math.abs(y2-y1)),line:{color:hx(col),width:LW(w)}};
-  if((x2-x1)*(y2-y1)<0)o.flipV=true;if(l.kind==='vpn'||l.kind==='dash')o.line.dashType=l.kind==='vpn'||l.hdsAccess?'dash':'sysDot';
-  if(l.kind==='wireless')o.line.dashType='sysDot';
+  if((x2-x1)*(y2-y1)<0)o.flipV=true;
+  if(kind==='vpn')o.line.dashType='dash';
+  if(kind==='dash'||kind==='wireless')o.line.dashType='sysDot';
   sl.addShape(ST.line,o)}}
  for(const {x,y,rx,ry,angle} of rings)sl.addShape(ST.ellipse,{
   x:X(x-rx),y:Y(y-ry),w:L(2*rx),h:L(2*ry),rotate:angle,
@@ -7068,8 +7271,10 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
   T(t,X(x),Y(y+1+k*16),L(w),L(16),{fontFace:MF,bold:true,fontSize:PT(11.5),fill:{color:'FFFFFF'}});
  });
  // notes
- for(const no of view.notes){const lines=wrapText(no.text||'',200,'13px '+F_UI).slice(0,14);const w=Math.max(80,Math.min(220,Math.max(...lines.map(l=>tw(l,'13px '+F_UI)))+24)),h=lines.length*18+18;
-  sl.addText(lines.join('\n'),{x:X(no.x),y:Y(no.y),w:L(w),h:L(h),fill:{color:hx(P.note)},fontFace:FF,fontSize:PT(13),color:hx(P.noteink),align:'left',valign:'top',margin:+(L(10)*72).toFixed(1)})}
+ for(const no of view.notes){
+  const {W,H,font,step,lines}=noteGeometry(no);
+  sl.addText(no.text?lines.join('\n'):'',{x:X(no.x),y:Y(no.y),w:L(W),h:L(H),fill:{color:hx(P.note)},fontFace:FF,fontSize:PT(font),lineSpacing:PT(step),wrap:false,color:hx(P.noteink),align:'left',valign:'top',margin:PT(9)});
+ }
  // handwriting
  for(const k of view.ink){const pts=unflat(k.pts);if(pts.length<2)continue;const Lp=[],Rp=[];const nn=pts.length;
   for(let i=0;i<nn;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(nn-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1];const ll=Math.hypot(dx,dy)||1;const w=Math.max(.6,k.w*(.3+.7*pts[i][2])/2);Lp.push([pts[i][0]-dy/ll*w,pts[i][1]+dx/ll*w]);Rp.push([pts[i][0]+dy/ll*w,pts[i][1]-dx/ll*w])}
@@ -7087,7 +7292,7 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
    T(String(p.num),X(x-12.5),Y(y-12.5),L(25),L(25),{shape:ST.ellipse,fill:{color:hx(col)},line:{color:'FFFFFF',width:1},color:'FFFFFF',bold:true,fontSize:PT(12)})}
  }
  // legend (slide coordinates)
- {const ks=S.legendOn===false?[]:legendKinds(view);if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:k==='grant'?P.fc:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn'||k==='grant')o.line.dashType='dash';if(k==='dash'||k==='wireless')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ {const ks=S.legendOn===false?[]:legendKinds(view);if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash'||k==='wireless')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
  });
  // detail slides
  const mdTag=l=>{const text=l.kind==='wireless'?LGN.wireless:mediaText(l,true);return text?'（'+text+'）':''};
@@ -8909,7 +9114,7 @@ function sanImport(selected,targets,connect,endpoints=new Map()){
   const bottom=Math.max(0,...existing.map(n=>{
    const ip=ifGeom(n,usedIfs(n.id)),rt=rtGeom(n);
    return n.y+Math.max(nodeBottom(n),ip?ip.y+ip.H:0,rt?rt.y+rt.H:0);
-  }),...D().zones.filter(z=>markVisible(z,activeLayer())).map(z=>placed(z).y+placed(z).h),...D().notes.filter(t=>markVisible(t,activeLayer())).map(t=>placed(t).y+80));
+  }),...D().zones.filter(z=>markVisible(z,activeLayer())).map(z=>placed(z).y+placed(z).h),...D().notes.filter(t=>markVisible(t,activeLayer())).map(t=>placed(t).y+noteGeometry(placed(t)).H));
   sanLayout(added,bottom?snap(bottom+130):0,fanout);
  }
  for(const g of groups)g.side=placed(g.sw).sanLeft?-1:1;
@@ -9245,10 +9450,10 @@ function hdsHostPreview(peers,standalone=false){
  if(!peers.length)return '<div class="hint">報表未提供主機端 WWPN。</div>';
  const fresh=peers.filter(t=>!t.n&&!t.blocked);
  const count=peers.filter(t=>!t.blocked).length;
- const enable=standalone?'<b>FC 對端</b>':`<label class="chk"><input id="hdsHosts" type="checkbox"${count?' checked':' disabled'}>畫出 FC 對端與授權虛線（${count} 個 WWPN）</label>`;
+ const enable=standalone?'<b>FC 對端</b>':`<label class="chk"><input id="hdsHosts" type="checkbox"${count?' checked':' disabled'}>畫出 FC 對端與授權線（${count} 個 WWPN）</label>`;
  return `<div class="hds-hosts">${enable}<div id="hdsHostRows"></div>
   ${fresh.length>1?`<label class="chk"><input type="checkbox" id="hdsCombine">將新增的 ${fresh.length} 個 WWPN 合併到同一台 Server</label>`:''}
-  <div class="hint">預設按 WWPN 分開畫，請依主機清冊確認台數與機型。虛線表示 Host Group 授權，不占用實體 FC 埠。${peers.some(t=>t.vendor)?'HPE 為 WWPN 廠商識別碼 14:02:EC 的登記者。':''}</div></div>`;
+  <div class="hint">預設按 WWPN 分開畫，請依主機清冊確認台數與機型。標示「FC 授權」的粉紅實線表示 Host Group 授權，不占用實體 FC 埠。${peers.some(t=>t.vendor)?'HPE 為 WWPN 廠商識別碼 14:02:EC 的登記者。':''}</div></div>`;
 }
 function updateHdsHostPreview(peers){
  const target=$('#hdsHostRows');
@@ -9293,10 +9498,10 @@ function hdsAccessPanel(l,host,array,routeField){
   return `<div class="card"><b>FC ${esc(t.port)} · ${esc(t.group)}</b><div class="san-id">${esc(port?.wwn||'')}</div>
    ${luns.map(v=>'<div>LUN '+esc(v.lun)+' → LDEV '+esc(v.id)+'</div>').join('')}</div>`;
  });
- return `<h2>FC 授權</h2><div class="hint">${esc(linkWarn(l)||'虛線表示授權關係，實體接線請核對 SAN Switch。')}</div>
+ return `<h2>FC 授權</h2><div class="hint">${esc(linkWarn(l)||'這條粉紅實線依主機授權繪製，實際接線請核對 SAN Switch。')}</div>
   <div class="card"><b>${esc(host.name)}</b><div class="san-id">${esc(l.hdsAccess)}</div></div>
   <h3>${esc(array.name)}</h3>${rows.join('')}${routeField}
-  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="hdsAccessInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除虛線</button></div>`;
+  <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="hdsAccessInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除授權線</button></div>`;
 }
 function storageBrand(h){
  return h.vendor==='ONTAP'?'NetApp ONTAP':h.vendor==='NetApp'?'NetApp E-Series':'HDS';
@@ -10428,13 +10633,13 @@ function naPreview(h,preview,go){
  ${target?.hds?.date>h.date?'<div class="hds-warn">這份報表較舊，將取代原快照。</div>':''}
  ${extras.length?'<div class="hds-warn">將合併 SAN 對端並保留接線 · '+esc(extras.map(n=>n.name).join('、'))+'</div>':''}
  <div class="hds-hosts">
- ${peers.length?choice('naHosts','畫出主機對端與 FC 授權虛線'):''}
+ ${peers.length?choice('naHosts','畫出主機對端與 FC 授權線'):''}
  ${candidates.length?choice('naAlias','依 Alias 將 '+candidates.length+' 個新 WWPN 分成 '+new Set(candidates.map(t=>t.aliasGroup)).size+' 台推定主機（請核對清冊）'):''}
  ${h.mirrors.length?choice('naMirror','依陣列 ID 畫出遠端非同步鏡像虛線'):''}
  ${naIssues(h).length?choice('naMark','在圖面標記報表當時的硬碟異常'):''}
  ${ports.some(t=>t.p.status==='Down')?choice('naHide','隱藏未接線的 Down 埠（仍可在報表查看）',false):''}
  ${[...ports,...peers].some(t=>t.connect&&!t.blocked)?choice('naConnect','連接 WWPN 唯一符合的空閒上線 F-Port'):''}
- <div class="hint">虛線不占用實體埠。保留既有接線及手動修改的管理 IP。取消繪製只會略過新增，已存在的有效關係仍會保留。</div></div>
+ <div class="hint">標示「FC 授權」的粉紅實線與鏡像虛線都不占用實體埠。保留既有接線及手動修改的管理 IP。取消繪製只會略過新增，已存在的有效關係仍會保留。</div></div>
  <div id="naHostRows"></div>
  <details><summary>FC 埠與 SAN 配對（${ports.filter(t=>t.connect).length} 個可接線）</summary>
  ${hdsTable(['FC 埠','WWPN','狀態','速率','SAN Switch','配對結果'],ports.map(t=>[t.p.id,t.p.wwn,t.p.status,t.p.speed,t.hit?t.hit.sw.name+' · '+t.hit.port.n:'',t.status]))}</details>

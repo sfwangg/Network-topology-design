@@ -811,6 +811,30 @@ test('無線短線兩端 wlan0 分開排列，手動位置優先',()=>{
   assert.deepEqual(geometry().pa,[a.x+40,a.y+20]);
 });
 
+test('FC 授權與實體 FC 共用線型和圖例，保留原始授權及灰色鏡像虛線',()=>{
+  const {l,geometry}=labelEditor();
+  l.media='fc';
+  const cable=geometry();
+  Object.assign(l,{kind:'dash',hdsAccess:'2100000000000001',ai:'',bi:'',label:'FC 授權'});
+  delete l.media;
+  const original={...l},grant=geometry();
+  assert.deepEqual([grant.kind,grant.style],[cable.kind,cable.style]);
+  assert.deepEqual([grant.kind,grant.style],['eth','fc']);
+  assert.deepEqual(l,original);
+  const legend=Function('linkMedia',[
+    'const S={};',
+    section('function legendKinds(', 'function renderLegend('),
+    'return legendSVG;'
+  ].join('\n'))(importer().linkMedia);
+  const view={links:[l,{kind:'eth',media:'fc'},{kind:'dash',naMirror:'Mirror'}]};
+  const {s}=legend(0,0,view);
+  assert.equal(s.match(/class="lk fc"/g).length,1);
+  assert.doesNotMatch(s,/grant|FC 授權/);
+  assert.match(s,/class="lk dash"/);
+  delete l.hdsAccess;
+  assert.equal(geometry().kind,'dash');
+});
+
 function labelEditor(){
   const {D,addNode,addLink,linkMedia}=importer();
   const a=addNode('sw',0,240,{name:'Aruba-A',model:''});
@@ -819,11 +843,12 @@ function labelEditor(){
   const S={mode:'draw',tool:'select'},live={};
   const tools=Function('S','live','visibleTopology','linkMedia',[
     section('function canDragPort(', 'function portLabelSVG('),
+    section('function mediaStyle(', 'function mediaText('),
     section('const CABLE_ROUTES=', 'function obstacles('),
     section('function linkLayout(', 'function cableEnds('),
     `const nodeBy=id=>visibleTopology().nodes.find(n=>n.id===id);
      const clamp=(v,l,h)=>Math.min(h,Math.max(v,l)),F_MONO='',tw=t=>t.length*6,
-       linkWarn=()=>'',mediaStyle=()=>'',midText=()=>'',nodeBottom=()=>60,
+       linkWarn=()=>'',midText=()=>'',nodeBottom=()=>60,
        obstacles=()=>[],bondOf=()=>null,bondRings=()=>[];
      return {canDragPort,portMoveItem,clearPortPosition,flipLink,showPortLabel,
        geometry:()=>linkLayout().geos[0]};`

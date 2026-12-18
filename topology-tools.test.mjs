@@ -146,3 +146,60 @@ test('確認機櫃移動時重新檢查背面占用和原始層位',()=>{
   assert.equal(f.device.rackUnit,'U27–U28');
   assert.deepEqual(f.history,[]);
 });
+
+function noteTools(){
+  const S={mode:'draw',tool:'select',sel:new Set(['t'])},live={readonly:false};
+  const section=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)+1));
+  const tools=Function('S','live',[
+    section('const esc=', 'let _u='),
+    'const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));',
+    section('function resizeGrips(', 'function nodeSVG('),
+    section('function wrapText(', 'const INKS='),
+    section('const layerViews=', 'const byId='),
+    "const F_UI='sans-serif',tw=(s,font)=>[...s].length*parseInt(font);",
+    'return {noteGeometry,noteSVG,placed};'
+  ].join('\n'))(S,live);
+  return {S,live,...tools};
+}
+
+test('便條依寬度換行，使用者提供的高度不足時顯示全文',()=>{
+  const {noteGeometry,noteSVG}=noteTools();
+  const n={id:'t',x:0,y:0,text:''};
+  assert.equal(noteGeometry(n).H,36);
+  assert.match(noteSVG(n,false),/空白便條/);
+  n.text='第一行\n\n第三行';
+  assert.deepEqual(noteGeometry(n).lines,['第一行','','第三行']);
+  Object.assign(n,{noteFont:20,noteW:104,noteH:120,text:'甲乙丙丁戊'});
+  assert.deepEqual(noteGeometry(n).lines,['甲乙丙丁','戊']);
+  assert.equal(noteGeometry(n).H,120);
+  n.text='長'.repeat(80);
+  const box=noteGeometry(n);
+  assert.equal(box.lines.length,20);
+  assert.equal(box.H,20*box.step+18);
+  assert.equal(noteSVG(n,false).match(/class="nt"/g).length,20);
+  assert.equal(noteGeometry({...n,noteW:224}).lines.length,8);
+});
+
+test('便條控制點僅在單選且可以編輯時顯示，匯出保留字級和尺寸',()=>{
+  const {S,live,noteSVG}=noteTools();
+  const n={id:'t',text:'<備註>',x:10,y:5,noteW:280,noteH:120,noteFont:24};
+  const selected=()=>noteSVG(n,true);
+  for(const suffix of ['width','height','size'])assert.ok(selected().includes('data-h="note-'+suffix+'"'));
+  for(const fragment of ['width="280" height="120"','font-size:24px','&lt;備註&gt;'])assert.ok(noteSVG(n,false).includes(fragment));
+  assert.doesNotMatch(noteSVG(n,false),/data-h=/);
+  S.sel.add('t2');assert.doesNotMatch(selected(),/data-h=/);
+  S.sel.delete('t2');S.mode='disc';assert.doesNotMatch(selected(),/data-h=/);
+  S.mode='draw';live.readonly=true;assert.doesNotMatch(selected(),/data-h=/);
+});
+
+test('便條各圖層獨立儲存尺寸，恢復自動寬高會保留字級',()=>{
+  const {placed,noteGeometry}=noteTools();
+  const n={id:'t',text:'備註',x:20,y:30,noteW:240,noteH:90};
+  const net=placed(n,'network');
+  net.noteW=360;net.noteH=150;net.noteFont=22;
+  const saved=placed(JSON.parse(JSON.stringify(n)),'network');
+  assert.equal(noteGeometry(saved).W,360);assert.equal(noteGeometry(saved).H,150);
+  assert.equal(noteGeometry(n).W,240);assert.equal(noteGeometry(n).font,13);
+  delete saved.noteW;delete saved.noteH;
+  assert.equal(noteGeometry(saved).W,80);assert.equal(noteGeometry(saved).font,22);
+});

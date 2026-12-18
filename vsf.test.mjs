@@ -15,6 +15,9 @@ function importer(){
     section('function ip2n(', 'function pushUndo('),
     section('function emptyInterface(', '// Keep the device snapshot'),
     section('function usedIfs(', 'function pairedLink('),
+    section('const FIBER_RE=', 'function mediaStyle('),
+    section('function clearPortPosition(', 'function flipLink('),
+    section('function stackMoveEnds(', 'function openStackMove('),
     section('const HAV=', '/* ---------- routes'),
     section('const cfgClean=', 'function renderCfg('),
     section('function cfgAdd(', "$('#cfgIn').addEventListener"),
@@ -23,7 +26,8 @@ function importer(){
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
-    return {cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+    return {stackMoveEnds,stackPortSuggestion,stackPortChoices,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
+      cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
       lldpAdd,lldpPlan,lldpImport,
@@ -213,4 +217,86 @@ test('LLDP resolves the stack hostname to the correct member by local and remote
   assert.equal(D().nodes.length,6);
   assert.equal(links.length,1);
   assert.deepEqual([links[0].a,links[0].b],[D().nodes[1].id,D().nodes[5].id]);
+});
+
+function stackedLink(){
+  const a=importer();
+  a.S.mode='draw';
+  a.cfgAdd(config('IT-6300M',[1,3,5]),'stack.txt');a.devs[0].vsfMode='stack';a.cfgImport();
+  const {nodes,groups}=a.D(),[from,target,third]=nodes;
+  const sw={id:'sw',name:'SW1',type:'sw',x:0,y:0,ifs:[{n:'Gi1/0/1',ip:'192.0.2.1/30'}],routes:[]};
+  nodes.push(sw);
+  const src=from.ifs.find(i=>i.n==='1/1/28'),dest=target.ifs.find(i=>i.n==='3/1/28');
+  Object.assign(src,{ip:'192.0.2.2/30',note:'keep me'});
+  Object.assign(dest,{vlan:'access 10',note:'target note'});
+  const link=a.addLink(sw.id,from.id,'eth',{ai:'Gi1/0/1',bi:src.n,label:'test'});
+  Object.assign(link,{speed:'10G',route:'arc1',aiX:5,aiY:9,biX:70,biY:20});
+  const choice={side:'b',from:from.id,group:groups[0].id,port:src.n,ip:src.ip,id:target.id,name:dest.n,moveIP:false};
+  return {...a,from,target,third,sw,link,src,dest,choice};
+}
+
+test('VSF 跨成員改接保留線路、另一端與設定，IP 可選擇留在原處或移動',()=>{
+  for(const moveIP of [false,true]){
+    const a=stackedLink(),{link,src,dest,choice,target}=a;
+    const ends=a.stackMoveEnds(link);
+    assert.deepEqual(ends.map(e=>e.side),['b']);
+    assert.equal(a.stackPortSuggestion(ends[0],target),'3/1/28');
+    assert.deepEqual(a.stackPortChoices(ends[0].group,target).map(p=>p.i.n),['3/1/1','3/1/28']);
+    const before=JSON.stringify(a.D()),undos=a.S.undo.length,old={...link};
+    assert.equal(a.applyStackMove(link,{...choice,moveIP}),'');
+    delete old.biX;delete old.biY;
+    assert.deepEqual(link,{...old,b:target.id,bi:dest.n});
+    assert.equal(src.ip,moveIP?'':choice.ip);assert.equal(dest.ip,moveIP?choice.ip:'');
+    assert.equal(src.note,'keep me');assert.equal(dest.note,'target note');assert.equal(dest.vlan,'access 10');
+    assert.equal(a.S.undo.length,undos+1);assert.equal(a.S.undo.at(-1),before);
+  }
+});
+
+test('堆疊改接拒絕保留埠、已占用埠、非同組成員、過期設定與唯讀操作',()=>{
+  const a=stackedLink(),{link,choice,sw,target,third,src}=a;
+  assert.deepEqual(a.stackMoveEnds(a.D().links.find(l=>l.kind==='stack')),[]);
+  const busy=a.addLink(target.id,third.id,'eth',{ai:'3/1/1',bi:'5/1/1'});
+  const fail=(fields,reason)=>{
+    const before=JSON.stringify(a.D()),undos=a.S.undo.length;
+    assert.match(a.applyStackMove(link,{...choice,...fields}),reason);
+    assert.equal(JSON.stringify(a.D()),before);assert.equal(a.S.undo.length,undos);
+  };
+  for(const name of ['3/1/25','3/1/26',busy.ai])fail({name},/占用|變更/);
+  fail({name:'3/1/25',create:true},/已存在/);
+  fail({name:'5/1/19',create:true},/成員 3/);
+  fail({id:sw.id},/同一堆疊/);
+  fail({id:choice.from},/同一堆疊/);
+  src.ip='192.0.2.42/24';fail({moveIP:true},/IP 已變更/);
+  src.ip=choice.ip;
+  a.readOnly(true);assert.deepEqual(a.stackMoveEnds(link),[]);fail({},/已變更/);
+  a.readOnly(false);a.S.mode='disc';assert.deepEqual(a.stackMoveEnds(link),[]);
+});
+
+test('改接時若目標已有 IP 先確認覆蓋，原埠共用時僅允許移動線路',()=>{
+  const a=stackedLink(),{link,choice,src,dest}=a;
+  dest.ip='198.51.100.2/24';choice.moveIP=true;
+  const before=JSON.stringify(a.D());
+  assert.match(a.applyStackMove(link,choice,msg=>{assert.ok(msg.includes(dest.ip)&&msg.includes(src.ip));return false}),/取消/);
+  assert.equal(JSON.stringify(a.D()),before);
+  const other=a.addLink(a.from.id,a.third.id,'eth',{ai:src.n,bi:'5/1/28'});
+  assert.match(a.applyStackMove(link,choice),/其他接線/);
+  other.ai='1/1/1';
+  assert.equal(a.applyStackMove(link,choice,()=>true),'');
+  assert.equal(src.ip,'');assert.equal(dest.ip,choice.ip);
+});
+
+test('一般堆疊與 VSF 分別在兩端，能從 A 端改接並建立新介面',()=>{
+  const a=stackedLink(),{sw,link}=a;
+  const target={id:'sw2',name:'SW2',type:'sw',x:0,y:0,ifs:[],routes:[]};
+  a.D().nodes.push(target);
+  const group=a.makeStack(sw,0,[target]);
+  const ends=a.stackMoveEnds(link);
+  assert.deepEqual(ends.map(e=>e.side),['a','b']);
+  assert.equal(a.stackPortSuggestion(ends[0],target),'Gi2/0/1');
+  const choice={side:'a',from:sw.id,group:group.id,port:link.ai,id:target.id,name:'Gi2/0/1',create:true,moveIP:true,ip:sw.ifs[0].ip};
+  assert.match(a.applyStackMove(link,{...choice,id:a.third.id}),/同一堆疊/);
+  assert.equal(a.applyStackMove(link,choice),'');
+  assert.equal(link.a,target.id);assert.equal(link.ai,'Gi2/0/1');assert.equal(link.b,a.from.id);
+  assert.equal(link.aiX,undefined);assert.equal(link.biX,70);
+  assert.equal(target.ifs[0].ip,choice.ip);assert.equal(sw.ifs[0].ip,'');
 });

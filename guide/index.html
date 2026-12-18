@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.20｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.20 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.3.23｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.3.23 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.20</span></h1>
+      <h1>使用說明 <span>v1.3.23</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -151,6 +151,8 @@
   </a>
   <figcaption><b>圖 4</b> 線旁的小字是兩端使用的介面名稱。 <span aria-hidden="true">↗</span></figcaption>
 </figure>
+      <h3>調整文字便條</h3>
+      <p>用「文字」工具點一下畫布即可新增便條。選取文字便條，拖曳右側或下方藍點可調整寬度或高度，拖曳右下角可同時調整兩者。也可在側欄輸入寬度、高度與字級。長文字會自動換行並撐高便條。按「恢復自動大小」可讓便條依內容調整寬高，保留目前字級。</p>
       <p><b>移動畫面時</b>，用滑鼠拖曳空白處平移，滾輪或右下角的 ＋／− 可縮放。iPad 可用雙指縮放。開啟上方手掌圖示「手指平移」後，用 Apple Pencil 拖曳設備或手寫。</p>
     </section>
     <section id="settings">
@@ -228,7 +230,7 @@
       <p>選取 FC 實體線路，在側欄下方按「移動編輯」。更換 A 端、B 端或兩端的設備，再選擇空閒介面。沒有空埠時可選「＋新增 WWN 介面」。按「套用移動」後，線路的速率、標籤、走線與 FC 備註也會保留。按「取消」可放棄修改，套用後也可以按「復原」。</p>
       <p>若要把 WWN 一起移走，請勾選「鎖定 A 端設備的 WWN」或「鎖定 B 端設備的 WWN」，也可同時勾選兩端。改接時只清空原介面的 WWN，保留埠名、Zone 和註記。新介面已有不同的 WWN 時，系統會列出新舊值，確認後才覆蓋。取消覆蓋會保留整條線的原設定。</p>
       <p>預設不勾選，原介面和新介面的 WWN 都會保留。原介面沒有 WWN 或有其他連線在使用時，該端無法勾選。</p>
-      <p>移動 HA 配對線路會解除配對，另一條線維持原接法。HDS 與 NetApp 的 FC 授權虛線不提供移動功能。</p>
+      <p>移動 HA 配對線路會解除配對，另一條線維持原接法。HDS 與 NetApp 的 FC 授權線不提供移動功能。</p>
       <h3>SAN Switch 與 Storage 的介面</h3>
       <p>點選 SAN Switch，開啟「編輯模式」。按「＋增加介面」會新增 <code>eth0</code>、<code>eth1</code> 等 IP 介面，可填寫 <code>192.0.2.10/24</code>。按「＋增加 WWN」會沿用 FC 埠的編號方式，例如預設 24 埠型號會新增 <code>fc1/25</code>。匯入的 FCIP 位址仍標示為 FCIP。</p>
       <p>手動新增 Storage 時，介面從 <code>Fc0</code>、<code>Fc1</code> 開始編號。連接 SAN Switch 和 Storage 時，線材可選「FC」並填寫「FC 備註」。使用 DAC、AOC 等線材時可選「其他」，再輸入名稱。也可在空白圖練習以下指令。</p>
@@ -617,6 +619,13 @@
           <figcaption><b>圖 24</b> 依序為 Active、Standby、Member。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       </div>
+      <h3>移動線路到另一台堆疊成員</h3>
+      <ol>
+        <li>在繪圖模式點選接到一般堆疊或 Aruba VSF 的網路線，在連線側欄按「移動線路」。若兩端都是堆疊，先選要移動的一端。</li>
+        <li>選擇同組的另一台設備和空閒介面。例如從成員 1 的 <code>1/1/11</code> 改接到成員 3 的 <code>3/1/11</code>。已占用的埠無法選取，VSF 互連埠不列入選單。若設定檔缺少目標埠，可選「＋新增介面…」。</li>
+        <li>預設只移動線路。勾選「一起移動原介面的 IP／Mask」，套用時會把 IP 與遮罩移到目標介面並清空原介面的 IP。若目標已有不同 IP，會先詢問是否覆蓋。原介面沒有 IP 或仍有其他連線使用時，只能移動線路。</li>
+        <li>按「套用移動」。另一端、線路標籤、速率和走線會保留，VLAN、註記與路由維持原設定。按 <kbd>Ctrl</kbd> + <kbd>Z</kbd> 可一次復原改接與 IP 變更。</li>
+      </ol>
       <h3>加入 Check Point Maestro 與管理伺服器</h3>
       <p>展開設備列的「防火牆」，選 Maestro MHO（Maestro Orchestrator）或 Check Point SMS（Security Management Server），再點畫布放置。MHO 有 140、170、175 三種型號。要畫雙機備援，可在 MHO 屬性按「建立 HA 第二台」。</p>
       <p>在空白圖面輸入下列指令，會建立兩台 MHO-170 和一台 SMS。兩台 MHO 之間會自動畫出 Sync 線，SMS 的連線可依實際架構補上。</p>
@@ -667,7 +676,7 @@
       <ol>
         <li>在「繪圖」選「匯入」→「匯入 NetApp E-Series」，或拖入 SANtricity 支援包 <code>.7z</code>（原廠非固態 Deflate 或 Copy，最多 128 MB）。若無法直接解壓，可選取 <code>storage-array-profile.txt</code>（最多 8 MB），另加選同一包的 <code>state-capture-data.txt</code>（最多 48 MB）取得 FC 登入快照。</li>
         <li>核對序號、管理位址、FC 埠與主機名稱。相同 Host 下的 <code>SRV01_port0</code> 和 <code>SRV01_port1</code> 預設會推定為同一台新主機。取消依 Alias 分組即可按 WWPN 分開建立。可隱藏未接線的 Down 埠、標記報表收集時的硬碟異常。</li>
-        <li>按「匯入到圖面」後，點粉紅虛線查看主機授權與 LUN。灰色鏡像虛線會連到以陣列 ID 識別的遠端設備。兩種虛線都不占用實體埠。只有 Brocade 上線 F-Port 的 WWPN 唯一符合且兩端空閒，才會新增實體接線。</li>
+        <li>按「匯入到圖面」後，點標示「FC 授權」的粉紅實線查看主機授權與 LUN。灰色鏡像虛線會連到以陣列 ID 識別的遠端設備。授權線與鏡像虛線都不占用實體埠。只有 Brocade 上線 F-Port 的 WWPN 唯一符合且兩端空閒，才會新增實體接線。</li>
         <li>雙擊 Storage 查看管理介面、登入紀錄、儲存池、鏡像配對及硬碟明細。在側欄按「更新報表」可重匯，Ctrl+Z 可復原整批操作。匯出或分享前請確認圖面中的位址、序號與儲存配置可供接收者查閱。</li>
       </ol>
       <h3 id="hds-import">匯入 HDS Storage</h3>
@@ -675,7 +684,7 @@
         <li>選擇「匯入」→「匯入 HDS Storage」，或將一份 Hitachi <code>CreateConfigurationReport</code> 拖到畫布。支援 <code>.tar</code>、<code>.tgz</code> 和 <code>.tar.gz</code>。瀏覽器會在本機解壓縮，原檔與解壓後大小各以 128 MB 為限。</li>
         <li>核對日期、設備序號、FC 埠與配對結果。未登錄 WWPN 的 Host Group 仍會保留有效的 LUN 映射，預覽會顯示筆數。若已匯入 Brocade，只有 WWPN 唯一符合且兩端均空閒的上線 F-Port 會新增連線。預覽會列出可合併的 SAN 自動對端。按「匯入到圖面」後可用 Ctrl+Z 復原。</li>
         <li>預設按主機端 WWPN 畫出 FC 對端，沿用唯一符合的設備。同一 WWPN 對應多個 HDS 埠時，只畫一個對端。若已確認多個新 WWPN 屬於同一台主機，請在匯入前勾選合併。已匯入的圖面可點選 HDS，再按「畫出 FC 對端」。</li>
-        <li>點主圖的粉紅虛線可查詢主機 WWPN、Host Group、HDS 埠和 LUN。這些虛線只表示授權，不占用實體 FC 埠。標示「推定」的名稱請與主機清冊核對。</li>
+        <li>點主圖標示「FC 授權」的粉紅實線可查詢主機 WWPN、Host Group、HDS 埠和 LUN。這些線只表示授權，不占用實體 FC 埠。標示「推定」的名稱請與主機清冊核對。</li>
         <li>雙擊 Storage 或按右側「展開儲存拓樸」。選擇磁碟區，從主機端 WWPN 追到 LUN、LDEV、儲存池及實體硬碟。主機群組表示存取授權，虛線表示實體路徑待確認。下方可展開介面、映射與硬碟明細。</li>
       </ol>
       <p>匯入後的 JSON 與共享圖面會保留報表快照，包括 IP、WWPN 和硬碟序號。分享前請先確認內容。</p>
@@ -835,7 +844,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.20 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.3.23 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
