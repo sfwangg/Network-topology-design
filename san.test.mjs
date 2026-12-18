@@ -44,7 +44,7 @@ function importer(){
     section('const FIBER_RE=', 'function mediaStyle('),
     section('function removeLink(', 'function canDelete('),
     section('const sanWWN=', 'const sanDialog='),
-    section('function inferType(', 'function freeSpot('),
+    section('const ALIAS=', 'function freeSpot('),
     section('const EP=', "$('#cmdGo').onclick"),
     `const S={doc:blank('SAN'),view:{x:0,y:0,k:1}},live=null,insp={},sanDialog={close(){}};
      const highlightImportedDevices=nodes=>{S.highlighted=nodes.map(n=>n.id)};
@@ -1248,7 +1248,7 @@ test('匯入時只為有 IP 的設備補一次 L2，保留自訂 TAG，略過 WW
 test('new device tags preserve custom tags without duplicates',()=>{
   const {addNode,insertNode}=importer();
   const defaults=[
-    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['router','Router'],['lb','LB'],['ap','AP'],['users','User'],['laptop','Mobile'],['mobile','Mobile'],
+    ['sw','L2'],['l3','L3'],['sansw','SAN-SW'],['storage','Storage'],['nas','Storage'],['server','Ser'],['vm','VM'],['router','Router'],['lb','LB'],['ap','AP'],['users','User'],['laptop','Mobile'],['mobile','Mobile'],
     ['cp','FW'],['pa','FW'],['fg','FW'],['fw','FW'],['mho','FW'],['sms','FW'],
     ['internet','Internet'],['wan','Internet'],['cloud','Internet']
   ];
@@ -1260,6 +1260,26 @@ test('new device tags preserve custom tags without duplicates',()=>{
     assert.deepEqual(insertNode({...n,tags:['Lab']}).tags,['Lab',tag]);
   }
   assert.equal(addNode('mgmt',0,0,{model:'',name:'mgmt'}).tags,undefined);
+});
+
+test('VM主機有獨立類型、VM 標籤與 eth0，支援快速連線、共享及保留移除標籤的選擇',()=>{
+  const {D,addDrawingNode,runCommand,nextIfName,normalize}=importer();
+  const vm=addDrawingNode('vm',0,0);
+  assert.deepEqual([vm.type,vm.name,vm.model,vm.tags],['vm','VM1','vm',['VM']]);
+  assert.deepEqual(vm.ifs,[{n:'eth0',ip:'',vlan:''}]);
+  assert.equal(nextIfName(vm),'eth1');
+  assert.ok(runCommand('VM2 - SW1; Web01:vm'));
+  const next=D().nodes.find(n=>n.name==='VM2');
+  assert.equal(next.type,'vm');
+  assert.deepEqual(next.tags,['VM']);
+  const link=D().links.find(l=>l.a===next.id);
+  assert.equal(link.ai,'eth0');
+  assert.equal(D().nodes.find(n=>n.name==='Web01').type,'vm');
+  validate(capture(D()));
+  vm.tags=['Lab'];
+  const doc=normalize(JSON.parse(JSON.stringify(D())));
+  const copy=doc.nodes.find(n=>n.id===vm.id);
+  assert.deepEqual([copy.type,copy.tags],['vm',['Lab']]);
 });
 
 test('Storage defaults start at Fc0 and new ports avoid duplicates after reordering',()=>{

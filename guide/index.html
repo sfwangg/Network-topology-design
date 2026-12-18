@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.3.29｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.3.29 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.0｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.0 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.3.29</span></h1>
+      <h1>使用說明 <span>v1.4.0</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -299,7 +299,7 @@
           <ol>
             <li>「防火牆」分類中的 Check Point、Palo Alto、FortiGate、其他防火牆、Maestro MHO 和 Check Point SMS 都會自動加上 <code>FW</code>。</li>
             <li>「外部」分類中的 Internet、MPLS/WAN 和雲端/VPC 都會自動加上 <code>Internet</code>。</li>
-            <li>新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 <code>L2</code>、<code>L3</code> 和 <code>SAN-SW</code>。新建 NAS 和 Storage 都會加上 <code>Storage</code>。Server 自動加上 <code>Ser</code>，Router 自動加上 <code>Router</code>，負載平衡自動加上 <code>LB</code>，Wi-Fi AP 自動加上 <code>AP</code>，使用者自動加上 <code>User</code>。「移動裝置」和「平板/手機」都會自動加上 <code>Mobile</code>。從 F-Port 匯入的 Server 和 Storage 也適用。可按「×」移除預設 TAG。</li>
+            <li>新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 <code>L2</code>、<code>L3</code> 和 <code>SAN-SW</code>。新建 NAS 和 Storage 都會加上 <code>Storage</code>。Server 自動加上 <code>Ser</code>，VM主機自動加上 <code>VM</code>，Router 自動加上 <code>Router</code>，負載平衡自動加上 <code>LB</code>，Wi-Fi AP 自動加上 <code>AP</code>，使用者自動加上 <code>User</code>。「移動裝置」和「平板/手機」都會自動加上 <code>Mobile</code>。從 F-Port 匯入的 Server 和 Storage 也適用。可按「×」移除預設 TAG。</li>
             <li>匯入設備設定、SAN 紀錄、儲存報表或 JSON 圖面時，介面有 IP 的設備會補上 <code>L2</code>。例如有管理 IP 的 Storage 會同時顯示 <code>Storage</code> 與 <code>L2</code>，原有自訂 TAG 也會保留。</li>
             <li>選 Core，在「新增 TAG」輸入「核心」，按 <kbd>Enter</kbd> 或「＋」。一台設備可加多個 TAG。</li>
             <li>展開「序號與位置」，填入位置「辦公室」、機櫃編號 <code>A-01</code>、機櫃層位 <code>U20</code>，擺放位置選「前」。</li>
@@ -650,7 +650,7 @@
     </section>
     <section id="import">
       <h2><span>11</span>匯入設備設定檔</h2>
-      <p>匯入後，藍框會標出各區的新增台數，每台新設備會亮起綠色光圈和加號，約 1 秒後淡出。若匯入後開啟儲存報表，關閉報表後才會顯示提示。更新既有設備時不會標記該設備。</p>
+      <p>匯入後，藍框會標出各區的新增台數，每台新設備會亮起綠色光圈和加號，提示持續 3 秒並在最後淡出。若匯入後開啟儲存報表，關閉報表後才會顯示提示。更新既有設備時不會標記該設備。</p>
       <p>拖入時會依檔案開頭提供格式建議，讀取後會顯示解析成功與失敗數量。遇到同名設備時，選「更新既有設備」核對介面、IP、VLAN 與路由差異，也可以新增同名設備或略過。若新設定缺少已接線的介面，工具會提示保留舊埠與接線，等你確認後再更新。</p>
       <p>有現成的設定檔時，可以先建立設備、介面和路由，再用下一節的鄰居表補上實體連線。以下用虛構的 Core-A 核心交換器練習，無須連接實體設備。</p>
       <p><b>拖曳 JSON 圖面。</b>在「繪圖」模式把一份匯出的 JSON 拖到畫布，核對檔名、節點數、編輯者與備註後按「確認匯入」。已有相同圖面時會另存副本。按「取消」或 Esc 可保留原圖。請將多份 JSON 或不同格式的檔案分批匯入。</p>
@@ -845,7 +845,7 @@
       <h3>畫布右鍵選單</h3>
       <p>在 L2 Switch 或 L3 Core 上按右鍵，選「建立堆疊」即可建立兩台堆疊。需要更多成員時，可再按右鍵選「增加堆疊成員」。防火牆和 Maestro MHO 可選「新增 HA 設備」。若要指定堆疊台數或 HA 模式，請先在該設備的屬性面板選好，再按右鍵。</p>
       <p>在設備上按右鍵選「複製」，再到空白處按右鍵選「貼上」。若已選取多台設備，在其中一台上按右鍵即可整批複製，貼上時會保留相對位置。右鍵選單和鍵盤快捷鍵可交替使用。</p>
-      <p>在設備列選「端點」，即可加入「一般PC」、「移動裝置」（筆電圖示）或「平板/手機」。「儲存」提供 NAS、Storage 和 SAN Switch。也可快速輸入 <code>PC1 - SW1 - NAS1</code> 或 <code>Laptop1 - AP1 - Mobile1</code> 一次建立設備與連線。</p>
+      <p>在設備列選「端點」，即可加入「VM主機」、「一般PC」、「移動裝置」（筆電圖示）或「平板/手機」。新增「VM主機」時會自動加上 <code>VM</code> 標籤，預設介面為 <code>eth0</code>。輸入 <code>VM1 - SW1</code> 可建立 VM 與交換器的連線。「儲存」提供 NAS、Storage 和 SAN Switch。也可快速輸入 <code>PC1 - SW1 - NAS1</code> 或 <code>Laptop1 - AP1 - Mobile1</code> 一次建立設備與連線。</p>
       <p>在「繪圖」畫布空白處按右鍵，從「網路、其他、外部、端點、儲存、防火牆」選擇要新增的設備。在物件上按右鍵還可選「刪除」。刪除群組會保留成員設備。按 Esc 收起選單，按 Ctrl+Z 復原操作。</p>
       <h3>線路右鍵選單</h3>
       <p>在連線或線路標籤上按右鍵，即可選取這條線並開啟選單。灰色項目表示這條線不適用該操作。</p>
@@ -866,7 +866,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.3.29 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.0 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

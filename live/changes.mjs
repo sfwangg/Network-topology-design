@@ -111,7 +111,7 @@ export function validate(d) {
   const groups = new Set(d.groups.map(g=>g.id));
   for (const n of d.nodes) {
     check(['cp','pa','fg','fw','mho','sms','router','l3','sw','lb','ap','internet','wan','cloud',
-      'server','users','mgmt','laptop','mobile','nas','storage','sansw'].includes(n.type));
+      'server','vm','users','mgmt','laptop','mobile','nas','storage','sansw'].includes(n.type));
     check(typeof n.name==='string' && Number.isFinite(n.x) && Number.isFinite(n.y) && (!n.group || groups.has(n.group)));
     check(Array.isArray(n.ifs) && Array.isArray(n.routes));
     check(!n.tags || Array.isArray(n.tags) && n.tags.every(x=>typeof x==='string'));

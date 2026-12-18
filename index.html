@@ -388,7 +388,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.3.29</title>
+<title>網路架構速繪 v1.4.0</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -500,12 +500,12 @@ button{font:inherit;color:inherit}
 @media(max-width:440px){.topo-pair{grid-template-columns:1fr}.align-grid button{font-size:13px}}
 #stage.import-ready::after{content:"放開檔案以預覽匯入";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:15;padding:14px 20px;border:2px dashed var(--accent);border-radius:12px;background:var(--card);color:var(--accent);font-weight:600;white-space:nowrap;box-shadow:0 6px 24px #0002}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
-#importHint .import-fx{animation:import-fade 1s linear both}
+#importHint .import-fx{animation:import-fade var(--import-duration) linear both}
 #importHint .import-frame,#importHint .import-wave{transform-box:fill-box;transform-origin:center}
 #importHint .import-frame{animation:import-focus .3s ease-out both}
-#importHint .import-wave{animation:import-wave 1s ease-out both}
+#importHint .import-wave{animation:import-wave var(--import-duration) ease-out both}
 #importHint text{font:700 14px system-ui;fill:white;text-anchor:middle;dominant-baseline:central}
-@keyframes import-fade{0%,100%{opacity:0}8%,65%{opacity:1}}
+@keyframes import-fade{0%,100%{opacity:0}3%,88%{opacity:1}}
 @keyframes import-focus{from{transform:scale(1.09)}to{transform:scale(1)}}
 @keyframes import-wave{from{opacity:.9}to{transform:scale(1.65);opacity:0}}
 @media(prefers-reduced-motion:reduce){
@@ -1263,7 +1263,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.3.29</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.0</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1352,7 +1352,7 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.3.29" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.3.29" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.0" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.0" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -1909,6 +1909,7 @@ const TYPES={
  wan:{label:'MPLS/WAN',color:'#2f7fd1',prefix:'MPLS'},
  cloud:{label:'雲端/VPC',color:'#4b8fd8',prefix:'Cloud'},
  server:{label:'Server',color:'#4b5565',prefix:'SRV'},
+ vm:{label:'VM主機',color:'#5b4bb7',prefix:'VM'},
  storage:{label:'Storage',color:'#08768c',prefix:'Storage'},
  nas:{label:'NAS',color:'#08768c',prefix:'NAS'},
  users:{label:'使用者',color:'#5f6b7c',prefix:'Users'},
@@ -1933,6 +1934,7 @@ const MODELS={
  l3:SWM, sw:SWM,
  sansw:[24,48].map(count=>({k:'san'+count,n:count+' 埠 FC',ifs:rng('fc1/',1,count)})),
  server:[{k:'srv',n:'伺服器',ifs:['eth0']}],
+ vm:[{k:'vm',n:'VM主機',ifs:['eth0']}],
  storage:[{k:'storage',n:'儲存設備',ifs:['Fc0','Fc1']}],
  nas:[{k:'nas',n:'網路附加儲存',ifs:['eth0','eth1']}],
  lb:[{k:'lb',n:'通用 LB',ifs:['mgmt','1.1','1.2','1.3','1.4']}],
@@ -1944,7 +1946,7 @@ const MODELS={
  ap:[{k:'ap',n:'AP',ifs:['eth0']}],
  internet:[],wan:[],cloud:[],users:[]
 };
-const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',sansw:'san24',server:'srv',storage:'storage',nas:'nas',lb:'lb',mgmt:'mgmt',laptop:'laptop',mobile:'mobile',ap:'ap',mho:'mho140',sms:'smart1'};
+const DEFMODEL={cp:'cpgaia',pa:'pagen',fg:'fggen',fw:'fwgen',router:'rt4',l3:'sw24',sw:'sw24',sansw:'san24',server:'srv',vm:'vm',storage:'storage',nas:'nas',lb:'lb',mgmt:'mgmt',laptop:'laptop',mobile:'mobile',ap:'ap',mho:'mho140',sms:'smart1'};
 let TPL=[]; // custom templates {k,type,n,ifs}
 function modelsOf(type){return [...(MODELS[type]||[]),...TPL.filter(t=>t.type===type)]}
 function modelBy(type,k){return modelsOf(type).find(m=>m.k===k)}
@@ -1966,6 +1968,7 @@ function glyph(type){
   case 'wan':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z" stroke-dasharray="4 3"/>`;break;
   case 'cloud':g=`<path d="M-14 10h27a8 8 0 0 0 1-16a11 11 0 0 0-21-3a9 9 0 0 0-7 19z"/><path d="M-5 4h10"/>`;break;
   case 'server':g=`<rect x="-12" y="-16" width="24" height="9" rx="2"/><rect x="-12" y="-4" width="24" height="9" rx="2"/><rect x="-12" y="8" width="24" height="9" rx="2"/><path d="M-7 -11.5h1M-7 .5h1M-7 12.5h1"/>`;break;
+  case 'vm':g=`<path d="M-17 8v-20q0-3 3-3H9q3 0 3 3"/><rect x="-11" y="-9" width="30" height="24" rx="3"/><text x="4" y="3" text-anchor="middle" dominant-baseline="central" style="fill:${c};font-size:13px;font-weight:800;stroke:none">VM</text>`;break;
   case 'storage':g=`<ellipse cx="0" cy="-11" rx="15" ry="5"/><path d="M-15 -11v22a15 5 0 0 0 30 0v-22M-15 -4a15 5 0 0 0 30 0M-15 3a15 5 0 0 0 30 0"/>`;break;
   case 'nas':g=`<rect x="-18" y="-7" width="36" height="24" rx="3"/><path d="M-9 -7v24M0 -7v24M9 -7v24M-14.5 11h2M-5.5 11h2M3.5 11h2M12.5 11h2"/><text x="0" y="-15" text-anchor="middle" dominant-baseline="central" style="fill:${c};font-size:11px;font-weight:800;stroke:none">NAS</text>`;break;
   case 'users':g=`<circle cx="0" cy="-7" r="6"/><path d="M-13 15a13 11 0 0 1 26 0"/>`;break;
@@ -2094,7 +2097,7 @@ function addNode(type,x,y,o={}){
 const firewallTypes=['cp','pa','fg','fw','mho','sms'];
 const externalTypes=['internet','wan','cloud'];
 const defaultDeviceTag={
- sw:'L2',l3:'L3',sansw:'SAN-SW',nas:'Storage',storage:'Storage',server:'Ser',router:'Router',lb:'LB',ap:'AP',users:'User',laptop:'Mobile',mobile:'Mobile',
+ sw:'L2',l3:'L3',sansw:'SAN-SW',nas:'Storage',storage:'Storage',server:'Ser',vm:'VM',router:'Router',lb:'LB',ap:'AP',users:'User',laptop:'Mobile',mobile:'Mobile',
  ...Object.fromEntries(firewallTypes.map(type=>[type,'FW'])),
  ...Object.fromEntries(externalTypes.map(type=>[type,'Internet']))
 };
@@ -3492,7 +3495,7 @@ function inkPath(pts,size){
 function applyView(){const v=S.view;cv.style.setProperty('--ip-grip-scale',clamp(1/v.k,.45,2));world.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);over.setAttribute('transform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#liveMotion').setAttribute('transform',world.getAttribute('transform'));$('#grid').setAttribute('patternTransform',`translate(${v.x} ${v.y}) scale(${v.k})`);$('#zPct').textContent=Math.round(v.k*100)+'%';if(importPulse)syncImportHint();updateMapWindow();live?.changedView()}
 
 /* ---------- palette ---------- */
-const PALETTE=[{k:'fw',h:'防火牆',ts:firewallTypes,fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:externalTypes,fold:true},{k:'end',h:'端點',ts:['server','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
+const PALETTE=[{k:'fw',h:'防火牆',ts:firewallTypes,fold:true},{k:'net',h:'網路',ts:['router','l3','sw','lb']},{k:'oth',h:'其他',ts:['ap'],fold:true},{k:'ext',h:'外部',ts:externalTypes,fold:true},{k:'end',h:'端點',ts:['server','vm','users','mgmt','laptop','mobile'],fold:true},{k:'store',h:'儲存',ts:['nas','storage','sansw'],fold:true}];
 let palCur={};try{palCur=JSON.parse(LS.get('nds:palcur')||'{}')}catch(e){}
 const piHTML=(t,extra='')=>`<div class="pi" data-type="${t}"${extra} title="點一下再點畫布放置，或直接拖曳"><svg viewBox="-31 -31 62 62">${glyph(t)}</svg><span>${TYPES[t].label}</span></div>`;
 function renderPal(){$('#pal').innerHTML=PALETTE.map(g=>{if(!g.fold)return `<div class="ph">${g.h}</div>`+g.ts.map(t=>piHTML(t)).join('');const cur=g.ts.includes(palCur[g.k])?palCur[g.k]:g.ts[0];
@@ -4049,6 +4052,7 @@ function importRegions(fresh,others){
  return regions;
 }
 // This layer follows the viewport but lives outside the saved/exported world.
+const IMPORT_HINT_MS=3000;
 let importPulse=null;
 function clearImportHint(){
  clearTimeout(importPulse?.timer);
@@ -4092,8 +4096,8 @@ function highlightImportedDevices(nodes){
     <path d="M-5 0H5M0 -5V5" stroke-width="2.5" stroke-linecap="round"/>
    </g>
   </g>`).join('');
-  $('#importHint').innerHTML=`<g class="import-fx">${frames}${markers}</g>`;
-  pulse.timer=setTimeout(clearImportHint,1000);
+  $('#importHint').innerHTML=`<g class="import-fx" style="--import-duration:${IMPORT_HINT_MS}ms">${frames}${markers}</g>`;
+  pulse.timer=setTimeout(clearImportHint,IMPORT_HINT_MS);
  }
  // A storage report can cover the topology long after the import completed.
  const start=()=>requestAnimationFrame(show);
@@ -4152,7 +4156,7 @@ function autoLayout(d=D()){
  const adj=new Map(units.map(u=>[u,new Set()]));
  for(const l of d.links){if(l.kind==='ha'||l.kind==='stack')continue;const a=unitOf.get(l.a),b=unitOf.get(l.b);if(a&&b&&a!==b){adj.get(a).add(b);adj.get(b).add(a)}}
  /* 3. 分層：外部（Internet/WAN/Cloud）在最上層，其餘依連線往下 */
- const RK={internet:0,wan:0,cloud:0,cp:1,pa:1,fg:1,fw:1,router:2,lb:3,l3:3,mho:3,sw:4,sansw:4,ap:5,server:5,storage:5,nas:5,users:5,mgmt:5,laptop:5,mobile:5,sms:5};const rank=u=>RK[u.ms[0].type]??4;
+ const RK={internet:0,wan:0,cloud:0,cp:1,pa:1,fg:1,fw:1,router:2,lb:3,l3:3,mho:3,sw:4,sansw:4,ap:5,server:5,vm:5,storage:5,nas:5,users:5,mgmt:5,laptop:5,mobile:5,sms:5};const rank=u=>RK[u.ms[0].type]??4;
  const layer=new Map();const layers=[];
  const bfs=roots=>{const q=[...roots];roots.forEach(r=>layer.set(r,0));while(q.length){const u=q.shift();const L=layer.get(u);(layers[L]=layers[L]||[]).push(u);for(const v of adj.get(u))if(!layer.has(v)){layer.set(v,L+1);q.push(v)}}};
  const rmin=Math.min(...units.map(rank));let roots=rmin<3?units.filter(u=>rank(u)===rmin&&adj.get(u).size):[];if(!roots.length)roots=units.filter(u=>rank(u)===0);if(!roots.length)roots=[[...units].sort((a,b)=>a.oy-b.oy||adj.get(b).size-adj.get(a).size)[0]];bfs(roots);
@@ -4930,7 +4934,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.3.29';
+const APP_VER='1.4.0';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -6506,7 +6510,7 @@ insp.addEventListener('click',e=>{
 function focusLast(sel){setTimeout(()=>{const els=$$(sel,insp);const el=els[els.length-1];if(el){el.focus();el.scrollIntoView({block:'center'})}},20)}
 
 /* ---------- command bar ---------- */
-const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^san(sw|switch)$/,'sansw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(user|users)$/,'users'],[/^(laptop|notebook)$/,'laptop'],[/^(mobile|tablet|phone)$/,'mobile'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(sms|smart1|smartcenter)$/,'sms'],[/^(pc|mgmt|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
+const ALIAS=[[/^(cp|checkpoint|chk|ckp)$/,'cp'],[/^(pa|palo|paloalto|pan)$/,'pa'],[/^(fg|fgt|forti|fortigate)$/,'fg'],[/^fw$/,'fw'],[/^(r|rt|router)$/,'router'],[/^(l3|core)$/,'l3'],[/^(sw|l2|switch)$/,'sw'],[/^san(sw|switch)$/,'sansw'],[/^(inet|internet|isp)$/,'internet'],[/^(cloud|aws|azure|gcp|vpc)$/,'cloud'],[/^(wan|mpls)$/,'wan'],[/^(srv|server|host|web|db)$/,'server'],[/^(vm|vm主機)$/,'vm'],[/^(user|users)$/,'users'],[/^(laptop|notebook)$/,'laptop'],[/^(mobile|tablet|phone)$/,'mobile'],[/^(ap|wifi|wlan)$/,'ap'],[/^(lb|f5|slb|adc)$/,'lb'],[/^(sms|smart1|smartcenter)$/,'sms'],[/^(pc|mgmt|mds|panorama|fmg|fortimanager|smc)$/,'mgmt'],[/^(mho|hmo|maestro)$/,'mho']];
 function resolveSpec(tok){
  const t=tok.toLowerCase().replace(/[-_\s]/g,'');
  for(const [re,ty] of ALIAS)if(re.test(t))return{type:ty,model:DEFMODEL[ty]||''};
@@ -6516,6 +6520,7 @@ function resolveSpec(tok){
  return null;
 }
 function inferType(name){const s=name.toLowerCase();
+ if(/^vm(?:主機)?(?:$|[-_\d])/.test(s))return 'vm';
  if(/^(laptop|notebook)(?:$|[-_\d])/.test(s))return 'laptop';
  if(/^(mobile|tablet|phone)(?:$|[-_\d])/.test(s))return 'mobile';
  if(/^pc(?:$|[-_\d])/.test(s))return 'mgmt';
@@ -7184,7 +7189,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.3.29" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.0" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }

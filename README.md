@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.3.29
+# 網路架構速繪 v1.4.0
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.3.29](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.0](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.3.29#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.0#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -137,7 +137,7 @@
 
 [![使用快速輸入建立 4 台設備和 3 條連線](guide/images/overview.png)](https://sfwangg.github.io/Network-topology-design/guide/#start)
 
-選「端點」可加入「一般PC」（桌機圖示）、「移動裝置」（筆電圖示）或「平板/手機」。快速輸入 `Laptop1 - AP1 - Mobile1` 可將筆電和平板或手機接到同一台 AP。
+選「端點」可加入「VM主機」、「一般PC」（桌機圖示）、「移動裝置」（筆電圖示）或「平板/手機」。「VM主機」預設使用 `eth0`，可快速輸入 `VM1 - SW1` 建立連線。快速輸入 `Laptop1 - AP1 - Mobile1` 可將筆電和平板或手機接到同一台 AP。
 
 選「儲存」→「NAS」可加入網路附加儲存設備，預設有 `eth0` 和 `eth1`。輸入 `PC1 - SW1 - NAS1` 可將一般PC 和 NAS 接到同一台交換器，或用 `Backup:nas` 自訂 NAS 名稱。
 
@@ -185,7 +185,7 @@
 
 若要匯入設定檔或鄰居表，把一個或多個同類檔案拖到畫布空白處，放開後選「匯入設備 Config」、「匯入 LLDP／CDP」、「匯入 SAN Switch」、「匯入 HDS Storage」、「匯入 NetApp E-Series」或「匯入 NetApp ONTAP」。同一批檔案會一起預覽，確認後才會更新圖面。若選擇「取消」或按 Esc，原圖會保留。
 
-匯入完成後，藍框會標示新增設備的範圍與台數，每台新設備都有綠色光圈和加號，約 1 秒後淡出。若匯入後開啟儲存報表，關閉報表後才會顯示提示。只更新既有設備時不會顯示提示。
+匯入完成後，藍框會標示新增設備的範圍與台數，每台新設備都有綠色光圈和加號，提示持續 3 秒並在最後淡出。若匯入後開啟儲存報表，關閉報表後才會顯示提示。只更新既有設備時不會顯示提示。
 
 工具會在本機讀取每個檔案開頭最多 16 KiB 的文字。若整批檔案適用同一種匯入方式，對應按鈕就會標示「建議選擇」，仍可自行改選。格式不同時請分批匯入。建議先匯入設備 Config，再匯入 LLDP／CDP，讓連線自動對應到既有設備和介面。
 
@@ -348,7 +348,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 「防火牆」分類中的 Check Point、Palo Alto、FortiGate、其他防火牆、Maestro MHO 和 Check Point SMS 都會自動加上 `FW`。「外部」分類中的 Internet、MPLS/WAN 和雲端/VPC 都會自動加上 `Internet`。
 
-新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 `L2`、`L3` 和 `SAN-SW`。新建 NAS 和 Storage 都會加上 `Storage`。Server 自動加上 `Ser`，Router 自動加上 `Router`，負載平衡自動加上 `LB`，Wi-Fi AP 自動加上 `AP`，使用者自動加上 `User`。「移動裝置」和「平板/手機」都會自動加上 `Mobile`。從 F-Port 匯入的 Server 和 Storage 也適用。可移除預設 TAG，開啟舊圖面時會保留原有標籤。在設備標題旁輸入自訂 TAG，按 Enter 或「＋」逐一加入，點「×」移除。標籤和機櫃資料都會隨圖面與 JSON 儲存。
+新建 L2 Switch、L3 Core 和 SAN Switch 時，會分別加上 `L2`、`L3` 和 `SAN-SW`。新建 NAS 和 Storage 都會加上 `Storage`。Server 自動加上 `Ser`，VM主機自動加上 `VM`，Router 自動加上 `Router`，負載平衡自動加上 `LB`，Wi-Fi AP 自動加上 `AP`，使用者自動加上 `User`。「移動裝置」和「平板/手機」都會自動加上 `Mobile`。從 F-Port 匯入的 Server 和 Storage 也適用。可移除預設 TAG，開啟舊圖面時會保留原有標籤。在設備標題旁輸入自訂 TAG，按 Enter 或「＋」逐一加入，點「×」移除。標籤和機櫃資料都會隨圖面與 JSON 儲存。
 
 匯入設備設定檔、SAN Switch 紀錄、儲存報表或 JSON 圖面時，介面已有 IP 的設備會補上 `L2`，例如有管理 IP 的儲存設備會同時保留 `Storage` 與 `L2`。重匯會保留自訂標籤，且不會重複加入 `L2`。只有 WWN 的設備不會因此加上 `L2`。
 
