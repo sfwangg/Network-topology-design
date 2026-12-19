@@ -12,6 +12,96 @@ const links=['ab','bc','cd','db','ba','ac'].map(([a,b],i)=>({id:'l'+i,a,b,ai:'et
 const d={nodes,links,groups:[{id:'ha',members:['a','b']}],disc:{pins:[{target:'a'},{target:'l2'},{target:'e'}]}};
 const group={id:'fold1',name:'機房',closed:true,members:['a','b']};
 
+function eraserFixture(){
+  const doc={ink:[],disc:{ink:[]}},S={mode:'draw',view:{k:1}},live={readonly:false},history=[];
+  const code=html.slice(html.indexOf('function pointNearSegment('),html.indexOf('function endPointer('));
+  const api=Function('doc','S','live','history',`
+    const D=()=>doc,activeLayer=()=>S.layer||'all',discVisible=()=>S.mode==='disc'||S.discShow!==false;
+    const markVisible=(m,layer)=>layer==='all'||m.drawingLayer===layer;
+    const pushUndo=()=>history.push(JSON.stringify(doc)),renderWorld=()=>{},scheduleSave=()=>{},updUndo=()=>{};
+    ${code}
+    return {eraseAt,eraserHits};
+  `)(doc,S,live,history);
+  return {...api,doc,S,live,history};
+}
+
+test('eraser hits sparse pen segments, crossing sweeps, dots and highlighter edges',()=>{
+  const {eraserHits}=eraserFixture();
+  const stroke={pts:[0,0,1,100,0,1,200,0,1],w:4},mid={x:50,y:0};
+  assert.ok(eraserHits(stroke,mid,mid,12));
+  assert.ok(eraserHits(stroke,{x:50,y:-60},{x:50,y:60},12));
+  assert.ok(!eraserHits(stroke,{x:-20,y:15},{x:220,y:15},12));
+  assert.ok(eraserHits({pts:[50,0,1]},mid,mid,12));
+  assert.ok(eraserHits({pts:[0,20,1,100,20,1],hl:1,w:18},mid,mid,12));
+});
+
+test('one eraser gesture at low zoom removes visible ink in one undo step',()=>{
+  const {eraseAt,doc,S,history}=eraserFixture();
+  S.view.k=0.25;S.layer='network';
+  doc.ink=[{drawingLayer:'network',pts:[0,40,1]},{drawingLayer:'storage',pts:[0,40,1]}];
+  doc.disc.ink=[{drawingLayer:'network',pts:[190,0,1]}];
+  const before=JSON.stringify(doc),gesture={w0:{x:0,y:0}};
+  eraseAt(gesture.w0,gesture);
+  eraseAt({x:300,y:0},gesture);
+  assert.deepEqual(history,[before]);
+  assert.deepEqual(doc.ink.map(s=>s.drawingLayer),['storage']);
+  assert.equal(doc.disc.ink.length,0);
+});
+
+test('eraser respects discussion lock, hidden annotations and read-only mode',()=>{
+  const {eraseAt,doc,S,live,history}=eraserFixture();
+  const w0={x:0,y:0},dot={pts:[0,0,1]};
+  doc.ink=[dot];doc.disc.ink=[dot];
+  live.readonly=true;eraseAt(w0,{w0});
+  assert.equal(history.length,0);
+  live.readonly=false;S.discShow=false;eraseAt(w0,{w0});
+  assert.equal(doc.ink.length,0);assert.equal(doc.disc.ink.length,1);
+  doc.ink=[dot];S.mode='disc';eraseAt(w0,{w0,layer:'disc'});
+  assert.equal(doc.ink.length,1);assert.equal(doc.disc.ink.length,0);
+});
+
+function clipboardFixture(){
+  const doc={nodes:nodes.slice(0,3).map(n=>({...n,group:'g',sn:'original',ifs:[{n:'p1',ip:'192.0.2.1',vlan:'20'}]})),
+    links:[{id:'one',a:'a',b:'b',ai:'p1',bi:'p2',label:'Trunk',media:'fiber',speed:'10G',route:'arc1',twin:'two'},
+      {id:'two',a:'b',b:'a',ai:'p3',bi:'p4',twin:'one'},
+      {id:'external',a:'a',b:'c'},{id:'hidden',a:'a',b:'b'}]};
+  const code=html.slice(html.indexOf('let copiedNodes=null;'),html.indexOf('function usedIfs('));
+  const api=Function('doc',`
+    const D=()=>doc,canvasView={nodes:doc.nodes,links:doc.links.slice(0,3)};
+    const S={sel:new Set(['a','b']),tool:'select',view:{x:200,y:200,k:1}},placed=n=>n,activeLayer=()=>'all',TYPES={};
+    const cv={getBoundingClientRect:()=>({width:1000,height:800})},snap=v=>Math.round(v/12)*12;
+    let seed=0,undos=0;
+    const uid=p=>p+(++seed),nextName=()=>'copy',pushUndo=()=>undos++,insertNode=n=>doc.nodes.push(n);
+    const toast=()=>{},arm=()=>{},changed=()=>{},document={addEventListener(){}};
+    ${code}
+    return {copy:target=>copyNodes(nodesForCopy(target)),paste:()=>pasteNodes(copiedNodes.snapshot),
+      undoCount:()=>undos,label:()=>copiedNodes.label};
+  `)(doc);
+  return {doc,...api};
+}
+test('整批貼上保留可見的雙向平行線與埠，每批副本只指向同批節點及連線',()=>{
+  const {doc,copy,paste,undoCount,label}=clipboardFixture();
+  copy();assert.equal(label(),'2 台設備 · 2 條線');
+  doc.links[0].label='changed';
+  paste();paste();assert.equal(undoCount(),2);
+  assert.equal(doc.nodes.length,7);assert.equal(doc.links.length,8);
+  assert.equal(new Set(doc.links.map(l=>l.id)).size,8);
+  for(const i of [0,2]){
+    const [a,b]=doc.nodes.slice(3+i),[l,r]=doc.links.slice(4+i);
+    assert.deepEqual([l.a,l.b,r.a,r.b],[a.id,b.id,b.id,a.id]);
+    assert.deepEqual([l.twin,r.twin],[r.id,l.id]);
+    assert.deepEqual([l.ai,l.bi,l.label,l.media,l.speed,l.route],['p1','p2','Trunk','fiber','10G','arc1']);
+    assert.deepEqual([a.sn,a.ifs[0].ip,a.ifs[0].vlan,a.group],['','','20',null]);
+  }
+});
+test('右鍵複製未選取的單台設備不帶線，未一起複製的 HA 配對不能指向原圖',()=>{
+  const {doc,copy,paste}=clipboardFixture();
+  doc.links[0].twin='external';
+  copy();paste();assert.equal(doc.links[4].twin,null);
+  doc.nodes[2].name='Edge';copy(doc.nodes[2]);paste();
+  assert.equal(doc.nodes.length,6);assert.equal(doc.links.length,6);
+});
+
 test('匯入提示依位置分區，遇到既有設備或大段空白時分開顯示台數',()=>{
   const regions=Function(html.slice(html.indexOf('function importRegions('),html.indexOf('let importPulse='))+'return importRegions')();
   const fresh=[{x:0,y:0},{x:380,y:0},{x:380,y:300}];
