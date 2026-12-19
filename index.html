@@ -388,7 +388,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.11</title>
+<title>網路架構速繪 v1.4.12</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1417,7 +1417,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.11</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.12</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1515,7 +1515,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.11" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.11" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.12" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3624,7 +3624,7 @@ function nodeSVG(n,s,used){
  const hv=!previewDoc&&S.hover===n.id;
  let h=`<g class="node${s?' sel':''}${n.issue?' issue':''}${hv?' hov':''}" data-k="node" data-id="${n.id}" transform="translate(${n.x} ${n.y})">`;
  if(s)h+=`<rect class="selring" x="-35" y="-35" width="70" height="70" rx="15"/>`;else if(hv)h+=`<rect class="selring2" x="-35" y="-35" width="70" height="70" rx="15"/>`;
- if(n.type==='storage'&&n.hds)h+='<title>雙擊展開儲存拓樸</title>';
+ if(n.type==='storage'&&n.hds)h+='<title>雙擊後選「展開儲存拓樸」</title>';
  h+=glyph(n.type);
  if(n.issue)h+=`<rect class="issue-ring" x="-31" y="-31" width="62" height="62" rx="13" stroke="${yellow?ISSUE_YELLOW:'var(--bad)'}"/>`;
  const named=S.showName!==false;
@@ -3826,7 +3826,32 @@ dropImport.addEventListener('close',()=>{
 /* ---------- pointer interaction ---------- */
 const toWorld=(cx,cy)=>{const r=cv.getBoundingClientRect();return{x:(cx-r.left-S.view.x)/S.view.k,y:(cy-r.top-S.view.y)/S.view.k}};
 const snap=v=>Math.round(v/12)*12;
-const touches=new Map();let act=null,pinch=null,lastTap={id:null,t:0};
+const touches=new Map();let act=null,pinch=null;
+const doubleTapMs=380;
+let lastTap=null,rackClickTimer=null;
+function resetTaps(){
+ lastTap=null;
+ clearTimeout(rackClickTimer);
+}
+function doubleTap(e,target){
+ const {clientX:x,clientY:y,pointerType:pt,timeStamp:t}=e,prev=lastTap;
+ resetTaps();
+ if(e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return false;
+ if(prev&&prev.doc===D()&&prev.mode===S.mode&&prev.target===target&&prev.pt===pt&&
+    t>=prev.t&&t-prev.t<=doubleTapMs&&Math.hypot(x-prev.x,y-prev.y)<=(pt==='touch'?24:8))return true;
+ lastTap={x,y,t,pt,target,doc:D(),mode:S.mode};
+ return false;
+}
+function canvasMenuTap(a,h){
+ return S.tool==='select'&&!S.armed&&!a.moved&&!a.shift&&!h?.endsWith('-scroll')&&
+  ['move','pan','tpan','tableScroll','boxResize'].includes(a.type);
+}
+document.addEventListener('pointerdown',e=>{
+ clearTimeout(rackClickTimer);
+ if(e.button!==0||!e.isPrimary||!e.target.closest('#cv,.rack-device,.rack-bay.empty'))resetTaps();
+},true);
+for(const type of ['keydown','pointercancel','visibilitychange','wheel'])document.addEventListener(type,resetTaps,true);
+window.addEventListener('blur',resetTaps);
 // Save the original hit before selection redraws the SVG or captures the pointer.
 let menuHold=null,heldMenu=false;
 function cancelMenuHold(){
@@ -3881,10 +3906,9 @@ cv.addEventListener('pointerdown',e=>{
   if(S.tool==='select'&&!S.armed){
    const {id,h}=hitInfo(e.target),pointer=e.pointerId;
    startMenuHold(e,(x,y)=>{
-    if(S.tool!=='select'||S.armed||pinch||touches.size!==1||act?.id!==pointer||act.moved||
-       !['move','pan','tpan','tableScroll'].includes(act.type)||h?.endsWith('-scroll'))return false;
+    if(pinch||touches.size!==1||act?.id!==pointer||!canvasMenuTap(act,h))return false;
     if(!showCanvasContext(x,y,id))return false;
-    act=null;lastTap={id:null,t:0};
+    act=null;resetTaps();
     return true;
    });
   }
@@ -3941,8 +3965,8 @@ function startAct(e){
   if(tool==='pen'||tool==='hl'){act={...base,type:'ink',layer:'disc',hl:tool==='hl',pts:[[w.x,w.y,pr(e)]]};drawInkPreview();return}
   if(tool==='erase'){act={...base,type:'erase',layer:'disc'};eraseAt(w);return}
   if(tool==='pin'&&hi.k!=='pin'){act={...base,type:'pin'};return}
-  if(hi.k==='pin'){const p=byId(hi.id);S.sel=new Set([p.id]);act={...base,type:'move',tapId:p.id,items:[{o:p,x:p.ox,y:p.oy,kx:'ox',ky:'oy'}]};renderWorld();renderInsp();return}
-  if(hi.k&&hi.k!=='ink'&&hi.k!=='dink'&&(hi.k!=='zone'||hi.h==='zmove')){if(hi.k==='group')S.sel=new Set(visibleMembers(byId(hi.id)));else{S.sel=new Set([hi.id]);const now=Date.now();if(lastTap.id===hi.id&&now-lastTap.t<380){const n=nodeBy(hi.id);if(n?.type==='storage'&&hdsValid(n.hds))showHdsInfo(n);else showPanel(true)}lastTap={id:hi.id,t:now}}renderWorld();renderInsp();act={...base,type:'pan',vx:S.view.x,vy:S.view.y,tapEmpty:false};return}
+  if(hi.k==='pin'){const p=byId(hi.id);S.sel=new Set([p.id]);act={...base,type:'move',items:[{o:p,x:p.ox,y:p.oy,kx:'ox',ky:'oy'}]};renderWorld();renderInsp();return}
+  if(hi.k&&hi.k!=='ink'&&hi.k!=='dink'&&(hi.k!=='zone'||hi.h==='zmove')){S.sel=new Set(hi.k==='group'?visibleMembers(byId(hi.id)):[hi.id]);renderWorld();renderInsp();act={...base,type:'pan',vx:S.view.x,vy:S.view.y,tapEmpty:false};return}
   act={...base,type:'pan',vx:S.view.x,vy:S.view.y,tapEmpty:true};return;
  }
  if(tool==='pen'){act={...base,type:'ink',pts:[[w.x,w.y,pr(e)]]};drawInkPreview();return}
@@ -3960,7 +3984,7 @@ function startAct(e){
   if(!box)return;
   S.sel=new Set([n.id]);
   const prefix=rt?'rt':'if';
-  if(hi.h.endsWith('table'))act={...base,type:'move',tapId:n.id,items:[{o:n,x:box.x,y:box.y,kx:prefix+'X',ky:prefix+'Y'}]};
+  if(hi.h.endsWith('table'))act={...base,type:'move',items:[{o:n,x:box.x,y:box.y,kx:prefix+'X',ky:prefix+'Y'}]};
   else act={...base,type:'boxResize',n,box,prefix};
   renderWorld();renderInsp();return;
  }
@@ -3974,7 +3998,7 @@ function startAct(e){
   const item=portMoveItem(byId(hi.id),hi.h.slice(-1));
   if(!item)return;
   S.sel=new Set([hi.id]);
-  act={...base,type:'move',tapId:hi.id,items:[item]};
+  act={...base,type:'move',items:[item]};
   renderWorld();renderInsp();return;
  }
  if(hi.h==='zresize'){const z=byId(hi.id);act={...base,type:'zresize',z,ow:z.w,oh:z.h};return}
@@ -3983,7 +4007,7 @@ function startAct(e){
   else if(e.shiftKey){S.sel.has(id)?S.sel.delete(id):S.sel.add(id)}
   else if(!S.sel.has(id))S.sel=new Set([id]);
   const items=[...S.sel].map(byId).filter(o=>o&&['node','note','zone'].includes(kindOf(o))&&!(S.lockNodes&&kindOf(o)==='node'));
-  act={...base,type:'move',tapId:hi.k==='group'?null:id,items:items.map(o=>({o,x:o.x,y:o.y}))};
+  act={...base,type:'move',items:items.map(o=>({o,x:o.x,y:o.y}))};
   renderWorld();renderInsp();return;
  }
  if(tool==='link'&&S.pendingLink&&!hi.k){S.pendingLink=null}
@@ -4155,13 +4179,19 @@ function endPointer(e){
  const a=act;act=null;cv.classList.remove('panning');over.innerHTML='';
  const cancelled=e.type==='pointercancel';
  const w=toWorld(e.clientX,e.clientY);
+ // Use the pointer-down hit: the first selection can replace the SVG elements.
+ const hi=a.hi||hitInfo(a.target);
+ if(!cancelled&&canvasMenuTap(a,hi.h)){
+  if(doubleTap(e,hi.id||null)){
+   if(!live?.readonly&&showCanvasContext(e.clientX,e.clientY,hi.id)){heldMenu=true;return}
+   if(hi.id&&['node','link','note','zone','pin'].includes(hi.k)){openEdit(hi.id);return}
+  }
+ }else resetTaps();
  switch(a.type){
   case 'tpan':if(!a.moved&&!cancelled){if(S.mode==='disc'&&S.tool==='pin'){addPinAt(toWorld(a.sx,a.sy),hitInfo(a.target))}else if(S.armed){pushUndo();const p=toWorld(a.sx,a.sy);const n=addDrawingNode(S.armed,snap(p.x),snap(p.y));S.sel=new Set([n.id]);S.armed=null;$$('.pi').forEach(x=>x.classList.remove('armed'));changed()}else tapSelect(a.target)}break;
   case 'pan':if(!a.moved&&!cancelled&&a.tapEmpty){if(S.tool==='link'&&S.pendingLink){S.pendingLink=null}S.sel.clear();renderWorld();renderInsp()}break;
   case 'place':if(!cancelled){pushUndo();const n=addDrawingNode(S.armed,snap(w.x),snap(w.y));S.sel=new Set([n.id]);arm(null);S.armed=null;$$('.pi').forEach(p=>p.classList.remove('armed'));changed()}break;
-  case 'move':if(a.moved){if(a.items.length)changed()}else if(!cancelled&&a.tapId){const now=Date.now();if(lastTap.id===a.tapId&&now-lastTap.t<380){openEdit(a.tapId)}lastTap={id:a.tapId,t:now};
-    if(S.tool==='link'){}}
-   break;
+  case 'move':if(a.moved&&a.items.length)changed();break;
   case 'link':{if(cancelled)break;if(a.to){pushUndo();const l=addLink(a.from,a.to,'eth',{layer:activeLayer()});if(l)S.sel=new Set([l.id]);changed()}else if(!a.moved){
     // tap-tap linking in link tool
     if(S.pendingLink&&S.pendingLink!==a.from){pushUndo();const l=addLink(S.pendingLink,a.from,'eth',{layer:activeLayer()});S.pendingLink=null;if(l)S.sel=new Set([l.id]);changed()}else{S.pendingLink=a.from;S.sel=new Set([a.from]);renderWorld();renderInsp();toast('再點另一台設備即可連線')}}else renderWorld();break}
@@ -4190,7 +4220,7 @@ function endPointer(e){
 cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!act&&S.hover)updateHover(null)});
 function tapSelect(target){const hi=hitInfo(target);if(S.armed){return}
- if(hi.k&&hi.k!=='ink'&&(hi.k!=='zone'||hi.h==='zmove')){if(hi.k==='group')S.sel=new Set(visibleMembers(byId(hi.id)));else{S.sel=new Set([hi.id]);const now=Date.now();if(lastTap.id===hi.id&&now-lastTap.t<380)openEdit(hi.id);lastTap={id:hi.id,t:now}}}
+ if(hi.k&&hi.k!=='ink'&&(hi.k!=='zone'||hi.h==='zmove'))S.sel=new Set(hi.k==='group'?visibleMembers(byId(hi.id)):[hi.id]);
  else S.sel.clear();renderWorld();renderInsp()}
 function zoomAt(cx,cy,k){live?.stopFollowing();const r=cv.getBoundingClientRect();k=clamp(k,.15,3);const wx=(cx-r.left-S.view.x)/S.view.k,wy=(cy-r.top-S.view.y)/S.view.k;S.view={x:cx-r.left-wx*k,y:cy-r.top-wy*k,k};applyView()}
 function zoomCenter(f){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,S.view.k*f)}
@@ -5330,6 +5360,18 @@ rackView.addEventListener('change',e=>{
 rackView.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(rackDrag&&(!b||b.hasAttribute('data-stop-move')||b.hasAttribute('data-rack-edit'))){cancelRackDrag();return}
+ const source=e.target.closest('.rack-device,.rack-bay.empty');
+ if(source&&e.detail&&!live?.readonly&&!rackDrag){
+  if(doubleTap(e,source)){showRackContext(source,e.clientX,e.clientY);return}
+  if(source.matches('.rack-device:not([data-kind])')){
+   // Let the second tap open the menu before a modal can intercept it.
+   const n=D().nodes[+source.dataset.rackEdit];
+   rackClickTimer=setTimeout(()=>{
+    if(S.mode==='rack'&&source.isConnected&&!rackDrag&&pop.hidden&&D().nodes[+source.dataset.rackEdit]===n)showRackPorts(n);
+   },doubleTapMs);
+   return;
+  }
+ }
  if(!b)return;
  const {rackKey:key,rackFull:full,rackEdit:edit,rackDraw:draw}=b.dataset;
  if(b.dataset.rackZoom!=null){zoomRack(+b.dataset.rackZoom);return}
@@ -5385,14 +5427,14 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.11';
+const APP_VER='1.4.12';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
   <h3>Apple Pencil 操作</h3>
   <button type="button" id="penModeB" data-a="penMode" role="switch" aria-checked="${S.penMode}" aria-describedby="penModeHint">手指平移<span aria-hidden="true"></span></button>
  </div>
- <div id="penModeHint" class="hint">開啟後，用單指平移、雙指縮放，用 Apple Pencil 手寫標註。關閉後也能用手指操作工具。使用「選取」時，單指長按約 0.6 秒可開啟右鍵選單。</div>`;
+ <div id="penModeHint" class="hint">開啟後，用單指平移、雙指縮放，用 Apple Pencil 手寫標註。關閉後也能用手指操作工具。使用「選取」時，連點兩下或單指長按約 0.6 秒可開啟右鍵選單。</div>`;
 }
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -6599,7 +6641,7 @@ function docPanel(){
  <div class="inkc">${INKS.map(c=>`<button data-a="inkc" data-c="${c}" style="background:${inkCol(c)}" aria-pressed="${S.inkColor===c}" aria-label="${INKN[c]}" title="${INKN[c]}"></button>`).join('')}</div>
  ${S.cmdOn!==false?`<h3>快速輸入語法</h3>${SYNTAX}`:''}
  ${pencilControls()}
- <div class="hint">用筆拖曳設備、從設備右側藍點拉線，或在空白處框選。連點兩下設備可編輯名稱。</div>
+ <div class="hint">用筆拖曳設備、從設備右側藍點拉線，或在空白處框選。連點兩下設備，再選「編輯名稱」。</div>
  <div id="syncState" class="hint" style="margin-top:14px">${esc(syncText())}</div>${CREDIT}`;
 }
 const SYNTAX=`<div class="syn">
@@ -7285,6 +7327,9 @@ function openCanvasMenu(x,y,target,onBackground){
  const icon=t=>`<svg viewBox="-31 -31 62 62" aria-hidden="true">${glyph(t)}</svg>`;
  const kind=kindOf(target);
  const isLink=kind==='link'&&S.mode==='draw';
+ const editLabel=kind==='node'&&target.type==='storage'&&hdsValid(target.hds)?'展開儲存拓樸':
+  ({node:'編輯名稱',link:'連線屬性',note:'編輯便條',zone:'編輯區域',pin:'編輯討論點'})[kind];
+ const editAction=editLabel?`<button class="mi link-action" data-open-edit>${menuActionIcon('edit')}${editLabel}</button>`:'';
  let inserting=false;
  if(isLink){
   S.sel=new Set([target.id]);renderWorld();renderInsp();
@@ -7303,7 +7348,7 @@ function openCanvasMenu(x,y,target,onBackground){
  function show(group){
   let html='';
   if(isLink&&!inserting){
-   html=`<button class="mi link-action ctx-delete" data-remove>${menuActionIcon('remove')}刪除<small class="ctx-next">${esc(label)}</small></button>
+   html=editAction+`<button class="mi link-action ctx-delete" data-remove>${menuActionIcon('remove')}刪除<small class="ctx-next">${esc(label)}</small></button>
     <div class="sep"></div>
     <button class="mi link-action" data-insert ${editableCable(target)?'':'disabled title="請選擇獨立線路"'}>${menuActionIcon('insert')}插入設備<span class="ctx-next" aria-hidden="true">›</span></button>
     ${canMoveFC(target)?`<button class="mi link-action" data-move-fc>${menuActionIcon('moveFC')}FC線路異動</button>`:
@@ -7318,6 +7363,7 @@ function openCanvasMenu(x,y,target,onBackground){
     html+=['sansw','storage','server'].map(t=>`<button class="mi" data-add="${t}">${icon(t)}${TYPES[t].label}</button>`).join('');
    }else html+=categories();
   }else{
+   html=editAction;
    const destinations=layerDestinations(target);
    for(const key of destinations){
     const svg=$(`#drawingLayers [data-layer="${key}"] svg`).outerHTML;
@@ -7349,7 +7395,9 @@ function openCanvasMenu(x,y,target,onBackground){
   const b=e.target.closest('button');if(!b||pop.hidden||D()!==doc)return;
   if(isLink&&(live?.readonly||S.mode!=='draw'||byId(target.id)!==target)){closePop();return}
   if(b.disabled)return;
-  if(isLink&&b.hasAttribute('data-insert')){
+  if(b.hasAttribute('data-open-edit')&&editLabel&&!live?.readonly&&byId(target.id)===target){
+   closePop();openEdit(target.id);
+  }else if(isLink&&b.hasAttribute('data-insert')){
    inserting=true;show();
   }else if(b.hasAttribute('data-root')){
    inserting=false;show();
@@ -7697,7 +7745,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.11" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.12" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -11270,7 +11318,7 @@ function showHdsInfo(n){
   ${ot&&h.disks.length?'<section class="ot-disks" id="otDisks" aria-label="實體硬碟與槽位"></section>':''}
   ${ot?otFcView(h):''}
   ${ot?otDetails(h):na?naDetails(h):hdsDetails(h)}
-  </div><footer><span class="hint">報表快照 · 雙擊 Storage 可再開啟</span><button class="btn" data-san-close>關閉</button></footer>`;
+  </div><footer><span class="hint">報表快照 · 雙擊 Storage 後選「展開儲存拓樸」可再開啟</span><button class="btn" data-san-close>關閉</button></footer>`;
  const select=$('#hdsVolume');
  const render=()=>{
   const v=volumes[select?.value||0];
@@ -12934,7 +12982,7 @@ function openHdsImport(files=[],netapp=false,ontap=false){
  <div class="acts"><button class="btn" id="hdsPick">${netapp?'選擇 NetApp 報表':'選擇 HDS 報表'}</button><input type="file" id="hdsFile" multiple accept="${ontap?'.7z,.xml,.txt':netapp?'.7z,.txt':'.tar,.tgz,.tar.gz,.txt'}" hidden>
  ${!netapp&&'webkitdirectory' in document.createElement('input')?'<button class="btn" id="husPick">選擇 HUS150 資料夾</button><input type="file" id="husFolder" webkitdirectory multiple hidden>':''}</div>
  <div id="hdsPreview" role="status"></div></div>
- <footer><span class="hint">匯入後雙擊 Storage 查看拓樸</span><button class="btn" data-san-close>取消</button><button class="btn pri" id="hdsGo" disabled>匯入到圖面</button></footer>`;
+ <footer><span class="hint">匯入後雙擊 Storage，再選「展開儲存拓樸」</span><button class="btn" data-san-close>取消</button><button class="btn pri" id="hdsGo" disabled>匯入到圖面</button></footer>`;
  const input=$('#hdsFile'),preview=$('#hdsPreview'),go=$('#hdsGo');
  let pending;
  sanDialog.addEventListener('close',()=>pending?.abort(),{once:true});

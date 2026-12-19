@@ -28,6 +28,43 @@ test('右鍵整理只包含選取的設備、內部連線及堆疊成員，保�
   assert.notDeepEqual(selectionOffset(single,origin,[origin]),{dx:48,dy:12});
 });
 
+function tapFixture(){
+  const S={mode:'draw',tool:'select'},doc={};
+  const start=html.indexOf('const doubleTapMs=');
+  const api=Function('D','S',html.slice(start,html.indexOf("document.addEventListener('pointerdown'",start))+
+    'return {doubleTap,canvasMenuTap,resetTaps}')(()=>doc,S);
+  const tap=(t,id=null,fields={})=>api.doubleTap({button:0,pointerType:'touch',timeStamp:t,clientX:100,clientY:90,...fields},id);
+  return {...api,S,tap};
+}
+
+test('同一目標快速連點才開啟選單，空白處也可連點，第三次點擊重新計算',()=>{
+  for(const id of [null,'node','link','note',{}]){
+    const {tap}=tapFixture();
+    assert.equal(tap(0,id),false);
+    assert.equal(tap(250,id,{clientX:111}),true);
+    assert.equal(tap(300,id),false);
+    assert.equal(tap(800,id),false);
+    assert.equal(tap(850,id,{clientX:170}),false);
+    assert.equal(tap(890,'another',{clientX:170}),false);
+  }
+});
+
+test('滑鼠與手指分開計算，拖曳、框選、捲軸和手寫不觸發選單',()=>{
+  const {tap,resetTaps,canvasMenuTap,S}=tapFixture();
+  const mouse={pointerType:'mouse'};
+  tap(10);
+  assert.equal(tap(60,null,mouse),false);
+  assert.equal(tap(140,null,mouse),true);
+  tap(200);resetTaps();
+  assert.equal(tap(250),false);
+  assert.ok(canvasMenuTap({type:'boxResize'},'note-height'));
+  assert.ok(!canvasMenuTap({type:'boxResize',moved:true},'note-height'));
+  assert.ok(!canvasMenuTap({type:'move',shift:true}));
+  assert.ok(!canvasMenuTap({type:'tableScroll'},'ip-scroll'));
+  S.tool='pen';
+  assert.ok(!canvasMenuTap({type:'tpan'}));
+});
+
 function holdFixture(){
   const listeners={},live={readonly:false},doc={},calls=[];
   const events={addEventListener:(type,fn)=>{listeners[type]=fn}};
