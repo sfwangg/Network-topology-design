@@ -416,7 +416,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.14</title>
+<title>網路架構速繪 v1.4.15</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -860,13 +860,69 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .cfgrow .meta{font-size:13px;color:var(--mute)}
 .cfgrow .channel{display:block;font-size:13px;margin-top:4px}
 .cfgrow.dup{opacity:.55}
-#cfgHops{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:8px 12px}
-#cfgHops:has(:checked){border-color:var(--accent);background:var(--hover)}
-#cfgHops .chk{min-height:36px;cursor:pointer;flex-wrap:wrap;font-weight:600;margin:0}
-#cfgHops .hint{margin:2px 0 4px 30px}
-#cfgHops summary{cursor:pointer;color:var(--accent);padding:4px 0}
-#cfgHopList{max-height:180px;overflow:auto}
-#cfgHopList>div{display:grid;grid-template-columns:minmax(12ch,1fr) 1.5fr auto;gap:10px;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.cfg-loaded{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 14px}
+.cfg-loaded #mTitle{margin:0 auto 0 0}
+.cfg-loaded #importProgress{order:1;grid-column:1/-1}
+.cfg-loaded #importProgress:empty{display:none}
+.cfg-loaded .cfg-help[open],.cfg-loaded:has(.cfg-help[open])>*{grid-column:1/-1}
+.cfg-loaded>.acts{margin:0}
+.cfg-preview{margin-top:14px}
+.cfg-heading,.cfg-title,.cfg-metrics,.cfg-foot,.cfg-flags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cfg-heading{justify-content:space-between;margin-bottom:8px}
+.cfg-heading h3{margin:0;font-size:16px;color:var(--ink)}
+#cfgSelected{font-size:13px;font-weight:600;color:var(--accent)}
+.cfg-preview .cfgrow{grid-template-columns:22px 46px minmax(0,1fr) auto;gap:12px;padding:14px;cursor:pointer;border-radius:12px}
+.cfg-preview .cfgrow input{margin:0}
+.cfg-preview .cfgrow:has([data-ci]:checked){border-color:var(--accent);opacity:1}
+.cfg-preview .cfgrow:has(+.cfg-vsf:not([hidden])){border-radius:12px 12px 0 0}
+.cfg-preview .cfgrow:not(:has([data-ci]:checked)){background:transparent}
+.cfg-device{width:46px;height:46px}
+.cfg-title b{font-size:16px;line-height:1.25}
+.cfg-file{display:block;margin-top:3px;font-size:13px;color:var(--mute)}
+.cfg-flags{margin-top:4px;color:var(--ha);font-size:13px;font-weight:600}
+.cfg-metrics{gap:0;justify-content:flex-end}
+.cfg-metrics>span{display:grid;text-align:center;padding:0 12px;font-size:12px;color:var(--mute)}
+.cfg-metrics>span+span{border-left:1px solid var(--line)}
+.cfg-metrics b{font-size:19px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums}
+.cfg-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px;margin:14px 0 8px}
+.cfg-option{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px}
+.cfg-option:has(input:checked){border-color:var(--accent)}
+.cfg-switch{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:38px}
+.cfg-switch svg{width:32px;height:32px;flex:none;color:var(--accent);background:var(--hover);padding:5px;border-radius:9px}
+.cfg-switch input{appearance:none;-webkit-appearance:none;margin:0 0 0 auto;width:42px;height:24px;border-radius:24px;background:var(--mute);padding:3px;cursor:pointer;flex:none}
+.cfg-switch input:before{content:"";display:block;width:18px;height:18px;background:var(--card);border-radius:50%}
+.cfg-switch input:checked{background:var(--accent)}
+.cfg-switch input:checked:before{background:var(--accent-ink);transform:translateX(18px)}
+.cfg-switch input:disabled{opacity:.4;cursor:default}
+.cfg-switch input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cfg-option .hint{margin-top:6px}
+.cfg-option strong{display:block;margin-top:6px;font-size:14px;color:var(--accent)}
+.cfg-option:has(input:disabled) strong,#cfgPairCount[data-empty]{color:var(--mute)}
+.cfg-help summary,#cfgHopPreview summary{cursor:pointer;color:var(--accent);font-weight:600;padding:7px 0;font-size:14px}
+#cfgHopPreview{padding:0 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);margin-bottom:10px}
+#cfgHopPreview summary{padding:10px 0}
+#cfgHopList{max-height:195px;overflow:auto;margin-bottom:8px}
+#cfgHopList table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;text-align:left;font-variant-numeric:tabular-nums}
+#cfgHopList th,#cfgHopList td{padding:7px 6px;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+#cfgHopList th{position:sticky;top:0;background:var(--chrome);color:var(--mute)}
+#cfgHopList tr>:first-child{width:39%}
+#cfgHopList tr>:last-child{width:68px;text-align:right}
+#cfgHopList small{display:block;color:var(--mute);font-size:12px}
+.cfg-foot{justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.cfg-foot button[data-m=go]{min-width:135px}
+@media(max-width:610px){
+ .cfg-loaded{grid-template-columns:1fr;gap:4px}
+ .cfg-preview .cfgrow{grid-template-columns:22px 36px 1fr;gap:8px;padding:12px}
+ .cfg-device{width:36px;height:36px}
+ .cfg-metrics{grid-column:2/-1;justify-content:flex-start}
+ .cfg-metrics>span{display:flex;align-items:baseline;gap:4px;padding:0 8px;font-size:13px}
+ .cfg-metrics>span:first-child{padding-left:0}
+ .cfg-metrics b{font-size:15px}
+ .cfg-title b{font-size:15px}
+ #cfgHopList tr>:first-child{width:46%}
+ #cfgHopList tr>:last-child{width:44px}
+ .cfg-foot button[data-m=go]{flex:1}
+}
 .cfg-vsf{margin:-7px 0 12px;border:1px solid var(--line);border-radius:0 0 10px 10px;background:var(--card);padding:12px 14px;overflow-wrap:anywhere}
 .cfgrow:has(+.cfg-vsf:not([hidden])){border-radius:10px 10px 0 0}
 .cfg-vsf .choices{display:flex;gap:6px 12px;flex-wrap:wrap;margin:8px 0}
@@ -1452,7 +1508,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.14</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.15</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1550,7 +1606,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.14" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.14" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.15" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -5462,7 +5518,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.14';
+const APP_VER='1.4.15';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -5953,6 +6009,9 @@ function linkSpeedField(l,isFC,auto='—'){
 function fcNoteField(l){
  return `<label class="f"><span>FC 備註</span><input class="in" data-f="fcNote" value="${esc(l.fcNote||'')}" placeholder="例如 Fabric A、跳線編號 A01"></label>`;
 }
+function linkNoteField(l){
+ return `<label class="f"><span>線路備註</span><textarea class="in" data-f="note" rows="${l.note?5:2}" placeholder="輸入線路備註…" style="min-height:0;line-height:1.55;resize:vertical">${esc(l.note||'')}</textarea></label>`;
+}
 function linkPanel(l){
  const a=nodeBy(l.a),b=nodeBy(l.b);const w=linkWarn(l);
  const view=l.hdsAccess&&hdsValid(b?.hds)?hdsAccessView(l,a,b):l;
@@ -5963,11 +6022,12 @@ function linkPanel(l){
  if(l.otMirror&&a?.hds?.vendor==='ONTAP')return '<h2>SnapMirror</h2><div class="hint">叢集複寫關係，不占用實體埠。</div>'+a.hds.mirrors.filter(m=>m.remote===l.otMirror).map(m=>otMirrorView(a.hds,m)).map(m=>'<div class="card">'+esc(m.source)+' → '+esc(m.dest)+'<div>'+esc([m.confirmed?'雙端 ID 相符':m.peer?'路徑相符':'單端紀錄',m.schedule,m.status].filter(Boolean).join(' · '))+'</div></div>').join('')+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
  if(l.naMirror&&a?.hds?.vendor==='NetApp')return '<h2>非同步鏡像</h2><div class="card">'+esc(a.name)+' ↔ '+esc(b.name)+'<div>'+esc(l.naMirror)+'</div><div class="hint">邏輯關係，不占用實體埠。</div></div>'+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">檢視鏡像報表</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
  if(l.nextHop){
-  const routes=(a.routes||[]).filter(r=>!r.disabled&&cfgHopIP(r.gw)===l.nextHop);
+  const routes=nextHopRoutes(l,a);
   const rows=routes.map(r=>`<div class="card"><b>${esc(r.dst)}</b> · ${esc(r.ifn||'未指定出口')}<div class="hint">${esc(r.note||'')}</div></div>`).join('');
   return `<h2>下一跳 · ${esc(l.nextHop)}</h2><div class="card">${esc(a.name)} → ${esc(b.name)}
    <div class="hint">依靜態路由推定的邏輯關係，不占用實體埠。</div></div>
-   ${routeField}<div class="acts"><button class="btn sm warn" data-a="del">移除虛線</button></div>
+   ${routeField}<div class="acts">${S.mode==='draw'&&!live?.readonly?'<button class="btn sm pri" data-a="convertHop">改成一般連結</button>':''}<button class="btn sm warn" data-a="del">移除虛線</button></div>
+   <div class="hint">轉換後，路由明細會存入線路備註，防火牆路由表保持不變。</div>
    <h3>目的網段與出口介面（${routes.length}）</h3>${rows||'<div class="hint">目前找不到相符的路由，請核對這條虛線。</div>'}`;
  }
  const grant=view!==l,autoMedia=linkMedia({...view,media:''}),isFC=linkMedia(view)==='fc';
@@ -6010,6 +6070,7 @@ function linkPanel(l){
  <div class="row2" style="margin-top:8px"><label class="f"><span>標籤</span><input class="in" data-f="label" data-focus value="${esc(l.label)}" placeholder="IPsec S2S"></label>
  ${kindField}</div>
  ${routeField}
+ ${linkNoteField(l)}
  <div class="acts" style="margin-top:12px"><button class="btn sm warn" data-a="del">刪除連線</button></div>`}
  const mediaField=view.kind==='eth'?linkSelect('線材','media',[
   ['','自動判斷（'+LGN[autoMedia]+'）'],['rj45','RJ45 銅線'],['fiber','光纖'],['fc','FC'],['other','其他']
@@ -6026,6 +6087,7 @@ function linkPanel(l){
  ${mediaField?`<div class="row2">${mediaField}${linkSpeedField(l,isFC,speedHint)}</div>`:''}
  ${view.kind==='eth'&&view.media==='other'?`<label class="f"><span>線材名稱</span><input class="in" data-f="mediaName" value="${esc(l.mediaName||'')}" placeholder="例如 DAC、AOC、Console、無線橋接"></label>`:''}
  ${isFC?fcNoteField(l):''}
+ ${!grant&&(!isFC||l.note)?linkNoteField(l):''}
  ${l.kind==='wireless'?'<div class="hint">綠色點線表示無線連線。可在標籤填入 SSID 或頻段。</div>':''}
  ${l.kind==='vpn'?`<div class="hint">VPN 會畫成青綠色虛線並加上鎖頭標籤，標籤可填 IPsec S2S、SSL VPN、Tunnel 名稱等。</div>`:''}
  ${pairedLink(l)?`<div class="hint">這條線與另一台 HA 設備的連線配對。刪除時可選擇只刪這條，或兩條一起刪。</div>`:''}
@@ -7072,6 +7134,14 @@ insp.addEventListener('click',e=>{
    if(!canDragPort()||kindOf(o)!=='link'||!hasPortPosition(o,b.value))return;
    pushUndo();clearPortPosition(o,b.value);changed();break;
   }
+  case 'convertHop':
+   if(convertNextHop(o)){
+    changed();
+    const field=$('[data-f="note"]',insp);
+    field?.scrollIntoView({block:'center'});
+    toast(o.ai&&o.bi?'已轉為一般連結，路由明細已存入線路備註':'已轉為一般連結，請確認未指定的介面');
+   }
+   break;
   case 'flip':pushUndo();flipLink(o);changed();break;
   case 'zcolor':pushUndo();o.color=b.dataset.c;changed();break;
  }
@@ -7179,6 +7249,32 @@ document.addEventListener('pointerdown',dismissMore);
 document.addEventListener('focusin',dismissMore);
 addEventListener('resize',()=>showMore(false));
 function openPop(anchor,html){closePop();pop.innerHTML=html;pop.hidden=false;const r=toolbarAnchor(anchor).getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
+function nextHopRoutes(l,source){
+ return (source.routes||[]).filter(r=>!r.disabled&&cfgHopIP(r.gw)===l.nextHop);
+}
+function convertNextHop(l){
+ if(!l?.nextHop||byId(l.id)!==l||S.mode!=='draw'||live?.readonly)return false;
+ const a=nodeBy(l.a),b=nodeBy(l.b);
+ if(!a||!b)return false;
+ const routes=nextHopRoutes(l,a),ports=new Set(routes.map(r=>r.ifn));
+ const available=(n,match)=>{
+  const choices=n.ifs.filter(match);
+  if(choices.length!==1)return '';
+  const i=choices[0];
+  if(i.wwn!=null||hasBond(i)||bondVlan(i.n)||usedIfs(n.id,l.id).has(i.n))return '';
+  return i.n;
+ };
+ const notes=[l.note,'下一跳 '+l.nextHop+' · '+routes.length+' 筆路由',
+  ...routes.map(r=>[r.dst,r.ifn||'未指定出口',r.note].filter(Boolean).join(' · '))];
+ if(!routes.length&&l.label)notes.push(l.label);
+ pushUndo();
+ l.ai=ports.size===1?available(a,i=>ports.has(i.n)):'';
+ l.bi=available(b,i=>cfgHopIP(i.ip)===l.nextHop);
+ l.kind='eth';l.label='';l.note=notes.filter(Boolean).join('\n');
+ l.convertedHop=l.nextHop;
+ delete l.nextHop;
+ return true;
+}
 function editableCable(l){
  return S.mode==='draw'&&!live?.readonly&&l&&byId(l.id)===l&&
   ['eth','wireless','dash'].includes(l.kind)&&!l.nextHop&&!l.hdsAccess&&!l.naMirror&&!l.otMirror&&!pairedLink(l);
@@ -7788,7 +7884,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.14" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.15" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -9941,15 +10037,25 @@ function updateCfgOptions(){
  }
  const {devs,blocked,html}=cfgPlan();
  $('#cfgReview').innerHTML=html;
+ $('#cfgSelected').textContent=`已選 ${checked.length} / ${cfgState.devs.length} 份設定`;
+ const candidates=devs.filter(d=>d.vendor!=='cisco'&&!d.vsf);
+ const pairs=candidates.filter(d=>d.pair!=null&&candidates.includes(cfgState.devs[d.pair])).length/2;
+ $('#cfgHA').hidden=!candidates.length;
+ $('#cfgPairCount').textContent=pairs?`找到 ${pairs} 組配對`:'未找到可配對的設備';
+ $('#cfgPairCount').toggleAttribute('data-empty',!pairs);
+ const rules={cp:'Check Point 的 VIP',pa:'Palo Alto 的 HA 群組與對端 IP',fg:'FortiGate 的 HA 群組名稱與 ID',aoscx:'Aruba CX 的 VSX system-mac'};
+ $('#cfgPairHint').textContent='比對 '+[...new Set(candidates.map(d=>rules[d.vendor]))].join('、')+'。';
  const hops=cfgHopPlan(devs);
  $('#cfgHops').hidden=!devs.some(d=>['cp','pa','fg'].includes(d.vendor));
  $('#cfgNextHops').disabled=!hops.length;
+ $('#cfgNextHops').checked=!!hops.length&&!!cfgState.nextHops;
  $('#cfgHopCount').textContent=hops.length?hops.length+' 個 IP · '+hops.reduce((sum,h)=>sum+h.count,0)+' 筆路由':'沒有可用的 IPv4 下一跳';
- $('#cfgHops details').hidden=!hops.length;
- $('#cfgHopList').innerHTML=hops.map(h=>{
-  const ports=cfgHopPorts([...h.sources.values()].flat());
-  return `<div><b>${h.ip}</b><span>${esc([h.name,ports].filter(Boolean).join(' · ')||'未指定出口')}</span><span>${h.count} 筆</span></div>`;
- }).join('');
+ $('#cfgHopPreview').hidden=!hops.length;
+ $('#cfgHopList').innerHTML=`<table><thead><tr><th>下一跳 IP</th><th>出口介面</th><th>路由</th></tr></thead>
+  <tbody>${hops.map(h=>{
+   const ports=cfgHopPorts([...h.sources.values()].flat());
+   return `<tr><td><b>${h.ip}</b>${h.name?'<small>'+esc(h.name)+'</small>':''}</td><td>${esc(ports||'未指定')}</td><td>${h.count} 筆</td></tr>`;
+  }).join('')}</tbody></table>`;
  const pending=devs.some(d=>d.vsf&&!d.vsfMode);
  go.disabled=!!cfgState.loading||!devs.length||pending||!!blocked;
  const summary=$('#cfgSummary');
@@ -9958,35 +10064,77 @@ function updateCfgOptions(){
  const count=devs.length+stacks.reduce((sum,d)=>sum+d.vsf.members.length-1,0);
  summary.textContent=blocked||(pending?'請為每份已勾選的 VSF 設定檔選擇匯入方式。':`將匯入 ${count} 台設備，含 ${stacks.length} 組 VSF 堆疊。`);
 }
+function cfgDeviceRow(d,i){
+ const vendor={pa:'Palo Alto',fg:'FortiGate',cp:'Check Point',aoscx:'Aruba CX',cisco:'Cisco IOS'}[d.vendor];
+ const pair=d.pair!=null?cfgState.devs[d.pair]:null;
+ const role=d.vsx?'VSX '+(d.vsx.role||''):d.ha?'HA '+(d.ha.name||d.ha.gid||''):d.vendor==='cp'?'ClusterXL':'';
+ const flags=[d.maestro?'Maestro':'',pair?role+' · 配對 '+pair.name:
+  d.vsx||d.ha?role+' · 本批未找到對端':'',d.dup?'名稱重複，預設略過':''].filter(Boolean);
+ const vips=Object.keys(d.vips).length;
+ return `<label class="cfgrow${d.dup?' dup':''}">
+  <input type="checkbox" data-ci="${i}"${d.on?' checked':''}>
+  <svg viewBox="-31 -31 62 62" class="cfg-device" aria-hidden="true">${glyph(d.ntype||d.vendor)}</svg>
+  <span><span class="cfg-title"><b>${esc(d.name)}</b><span class="pill">${vendor}</span></span>
+   <span class="cfg-file">${esc(d.file||'貼上的文字')}</span>
+   ${flags.length?`<span class="cfg-flags">${esc(flags.join(' · '))}</span>`:''}
+   ${d.vendor==='cisco'?d.ifs.filter(hasBond).map(b=>`<span class="channel"><b>${esc(b.n)} · ${bondType(b)}</b>　${esc(b.members.join(' + '))}</span>`).join(''):''}
+  </span>
+  <span class="cfg-metrics">
+   <span><b>${d.vsf?d.vsf.members.length:d.ifs.length}</b>${d.vsf?'VSF 成員':'介面'}</span>
+   <span><b>${d.routes.length}</b>路由</span>
+   ${vips?`<span><b>${vips}</b>VIP</span>`:''}
+  </span>
+ </label>${vsfChoice(d,i)}`;
+}
+function cfgSwitch(id,title,checked,path){
+ return `<label class="cfg-switch">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>
+  <b>${title}</b><input type="checkbox" role="switch" id="${id}"${checked?' checked':''}>
+ </label>`;
+}
 function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
  const sel=[...S.sel].map(byId).filter(o=>kindOf(o)==='node');
- box.innerHTML=`<h2 id="mTitle">匯入設備設定檔</h2>
+ box.innerHTML=`<div class="${st.devs.length?'cfg-loaded':''}"><h2 id="mTitle">匯入設備設定檔</h2>
  <div class="hint" role="status" id="importProgress" style="overflow-wrap:anywhere">${esc(st.progress||'')}</div>
- <div class="hint">可一次選多個檔案，自動判斷廠牌：
+ <details class="cfg-help hint" ${st.devs.length?'':'open'}><summary>支援的設定檔格式與說明</summary>
  <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">
  <li><b>Check Point</b>：Gaia clish 的 <code>show configuration</code>（PuTTY／MobaXterm log 也可以；含 <code>cphaprob -a if</code> 會讀 VIP 與 Sync；Maestro gclish 會合併成一個 Security Group）</li>
  <li><b>Palo Alto</b>：<code>running-config.xml</code>（介面、Zone、子介面、Tunnel、HA、虛擬路由器靜態路由）</li>
  <li><b>Aruba CX</b>：<code>show running-config</code>（介面、LAG、SVI 與 active-gateway、靜態路由；VSX 兩台自動成對，多成員 VSF 可選擇建立堆疊或匯入為單台）</li>
  <li><b>Cisco IOS／IOS XE</b>：<code>show running-config</code> 或文字備份（可無副檔名），支援 VLAN、trunk、Port-channel／LACP、SVI 與 IPv4 靜態路由。</li>
  <li><b>FortiGate</b>：設定備份 <code>.conf</code> 或 <code>show full-configuration</code>（介面、VLAN、Aggregate、Zone、IPsec 介面、HA heartbeat、靜態路由）</li>
- </ul>位址物件會換成實際 IP。只讀取繪圖所需的設備、介面、堆疊及路由資訊，不儲存密碼或金鑰。</div>
- <div class="acts" style="margin-top:10px"><button class="btn" data-m="file">選擇檔案（可多選）</button><button class="btn" data-m="clear">清除</button></div>
+ </ul>位址物件會換成實際 IP。只讀取繪圖所需的設備、介面、堆疊及路由資訊，不儲存密碼或金鑰。</details>
+ <div class="acts"><button class="btn" data-m="file">${st.devs.length?'加入檔案':'選擇檔案（可多選）'}</button><button class="btn" data-m="clear">清除</button></div>
+ ${st.devs.length?'<details class="cfg-help"><summary>貼上另一份設定</summary>':''}
  <textarea class="in mono" id="cfgText" placeholder="或直接把設定文字貼在這裡" style="min-height:110px;margin-top:8px"></textarea>
- <div class="acts"><button class="btn sm" data-m="parse">解析貼上的文字</button></div>
+ <div class="acts"><button class="btn sm" data-m="parse">解析貼上的文字</button></div>${st.devs.length?'</details>':''}</div>
  ${st.msgs.length?`<div class="hint" style="margin-top:8px;color:var(--bad)">${st.msgs.map(esc).join('<br>')}</div>`:''}
- ${st.devs.length?`<h3>找到 ${st.devs.length} ${st.devs.some(d=>d.vsf)?'份設備設定':'台設備'}</h3>${st.devs.map((d,i)=>`<label class="cfgrow${d.dup?' dup':''}"><input type="checkbox" data-ci="${i}"${d.on?' checked':''}><span><b>${esc(d.name)}</b>${d.maestro?' <span class="pill">Maestro</span>':''}${d.pair!=null?` <span class="pill" style="color:var(--ha)">與 ${esc(st.devs[d.pair].name)} 組 ${d.vendor==='cp'?'ClusterXL':d.vendor==='fg'?'FGCP HA':d.vendor==='aoscx'?'VSX':'HA'}</span>`:''}${d.vsx&&d.pair==null?` <span class="pill">VSX ${esc(d.vsx.role||'')}，對端不在這批檔案</span>`:''}${d.ha&&d.pair==null?` <span class="pill">HA ${esc(d.vendor==='fg'?(d.ha.name||d.ha.gid):d.ha.gid)}，對端不在這批檔案</span>`:''}<span class="meta" style="display:block">${d.vsf?d.vsf.members.length+' 台 VSF 成員':d.ifs.length+' 個介面'} · ${d.routes.length} 筆路由${Object.keys(d.vips).length?' · '+Object.keys(d.vips).length+' 個 VIP':''} · ${esc(d.file||'貼上')}${d.dup?' · 名稱重複，預設略過':''}</span>
-  ${d.vendor==='cisco'?d.ifs.filter(hasBond).map(b=>`<span class="channel"><b>${esc(b.n)} · ${bondType(b)}</b>　${esc(b.members.join(' + '))}</span>`).join(''):''}
-  </span><span class="pill">${{pa:'Palo Alto',fg:'FortiGate',cp:'Check Point',aoscx:'Aruba CX',cisco:'Cisco IOS'}[d.vendor]}</span></label>${vsfChoice(d,i)}`).join('')}
+ ${st.devs.length?`<div class="cfg-preview">
+  <div class="cfg-heading"><h3>匯入預覽</h3><span id="cfgSelected" role="status"></span></div>
+  ${st.devs.map(cfgDeviceRow).join('')}
   <div id="cfgNoteAction">${cpNoteAction()}</div>
-  ${st.devs.some(d=>d.vendor!=='cisco'&&!d.vsf)?`<label class="chk"><input type="checkbox" id="cfgPair"${st.pairOn!==false?' checked':''}>自動組成 HA（Check Point 比對 VIP；Palo Alto 比對 HA group 與 peer IP；FortiGate 比對 HA group 名稱與 ID；Aruba CX 比對 VSX system-mac）</label>`:''}
   ${sel.length===1&&sel[0].type!=='sansw'?`<label class="chk"><input type="checkbox" id="cfgInto">寫入目前選取的「${esc(sel[0].name)}」，不另外新增</label>`:''}
-  <div id="cfgHops" hidden>
-   <label class="chk"><input type="checkbox" id="cfgNextHops"${st.nextHops?' checked':''}><span>產生下一跳節點</span><span class="pill" id="cfgHopCount"></span></label>
-   <div class="hint">相同 IP 合併，優先沿用圖面上的設備。新節點標示「推定」，虛線表示路由關係，不占用實體埠。</div>
-   <details class="hint"><summary>查看下一跳 IP、出口介面與路由筆數</summary><div id="cfgHopList"></div></details>
+  <div id="cfgReview"></div>
+  <div class="cfg-options">
+   <div class="cfg-option" id="cfgHA">
+    ${cfgSwitch('cfgPair','自動組成 HA',st.pairOn!==false,'<rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M9 10h6M9 14h6M5 8h1M18 8h1"/>')}
+    <strong id="cfgPairCount"></strong>
+    <div class="hint" id="cfgPairHint"></div>
+   </div>
+   <div class="cfg-option" id="cfgHops">
+    ${cfgSwitch('cfgNextHops','產生下一跳節點',st.nextHops,'<rect x="2" y="9" width="6" height="6" rx="1"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M8 12h4V5h4M12 12v7h4"/>')}
+    <strong id="cfgHopCount"></strong>
+    <div class="hint">相同 IP 共用節點。虛線代表路由關係，不占用實體埠。</div>
+   </div>
   </div>
-  <div id="cfgReview"></div><div id="cfgSummary" role="status" class="hint" hidden></div>
-  <div class="acts" style="margin-top:10px"><button class="btn pri" data-m="go">匯入到圖面</button><button class="btn" data-m="close">取消</button></div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-m="close">關閉</button></div>`}`;
+  <details id="cfgHopPreview">
+   <summary>查看下一跳明細</summary>
+   <div class="hint">優先沿用圖面上唯一符合的設備，新節點標示「推定」。</div>
+   <div id="cfgHopList"></div>
+  </details>
+  <div id="cfgSummary" role="status" class="hint" hidden></div>
+  <div class="cfg-foot"><button class="btn" data-m="close">取消</button><button class="btn pri" data-m="go">匯入到圖面</button></div>
+ </div>`:`<div class="acts" style="margin-top:12px"><button class="btn" data-m="close">關閉</button></div>`}`;
  updateCfgOptions();
  const pending=st.devs.findIndex(d=>d.on&&d.vsf&&!d.vsfMode);
  if(pending>=0)$(`[data-ci="${pending}"]`,box).closest('.cfgrow').scrollIntoView({block:'start'});
@@ -10135,6 +10283,9 @@ function addCfgHops(hops,imported){
   for(const [d,routes] of hop.sources){
    const src=imported.get(d);
    if(src.id===target.id)continue;
+   // Re-import must not recreate a dashed link after the user converted it.
+   if(doc.links.some(l=>l.convertedHop===hop.ip&&
+    ((l.a===src.id&&l.b===target.id)||(l.b===src.id&&l.a===target.id))))continue;
    const prior=doc.links.find(l=>l.a===src.id&&l.b===target.id&&l.nextHop===hop.ip);
    const link=prior||addLink(src.id,target.id,'dash',{unassigned:true,noMirror:true});
    link.nextHop=hop.ip;

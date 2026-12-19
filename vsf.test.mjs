@@ -18,7 +18,7 @@ function importer(){
     section('function linkInterfaceLabel(', 'function linkSpeedField('),
     section('function nextName(', '// Keep the device snapshot'),
     section('function pairedLink(', 'function removeLink('),
-    section('function editableCable(', 'function openLinkLacp('),
+    section('function nextHopRoutes(', 'function openLinkLacp('),
     section('function usedIfs(', 'function pairedLink('),
     section('const FIBER_RE=', 'function mediaStyle('),
     section('function clearPortPosition(', 'function flipLink('),
@@ -33,7 +33,7 @@ function importer(){
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
     return {insertCableDevice,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
-      cfgAdd,cfgImport,cfgPlan,cfgState,cfgHopPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+      cfgAdd,cfgImport,cfgPlan,cfgState,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
       lldpAdd,lldpPlan,lldpImport,
@@ -86,6 +86,52 @@ test('firewall gateway expansion is optional and deduplicates routes on repeated
   assert.equal(l.kind,'dash');
   assert.ok(!l.ai&&!l.bi);
   assert.equal(l.label,'eth0 · 2 筆路由');
+});
+test('下一跳改成一般連結後保留走線與路由明細，再匯入不重建虛線',()=>{
+  const a=importer(),doc=a.D();
+  a.S.mode='draw';
+  a.cfgAdd(gaiaRoutes,'fw.txt');
+  a.cfgState.nextHops=true;
+  a.cfgImport();
+  const [fw]=doc.nodes,[l]=doc.links;
+  fw.routes[0].note='ISP <A>';
+  const original=JSON.stringify(fw.routes);
+  l.note='既有備註';l.route='curve';
+  const undo=a.S.undo.length,id=l.id;
+  assert.equal(a.convertNextHop(l),true);
+  assert.equal(a.S.undo.length,undo+1);
+  assert.equal(JSON.parse(a.S.undo.at(-1)).links[0].nextHop,'192.0.2.1');
+  assert.equal(a.editableCable(l),true);
+  assert.equal(l.nextHop,undefined);
+  assert.deepEqual([l.id,l.kind,l.ai,l.bi,l.label,l.route],[id,'eth','eth0','IP','','curve']);
+  assert.equal(l.note,'既有備註\n下一跳 192.0.2.1 · 2 筆路由\n0.0.0.0/0 · eth0 · ISP <A>\n198.51.100.0/24 · eth0');
+  assert.equal(JSON.stringify(fw.routes),original);
+  assert.equal(a.convertNextHop(l),false);
+  l.note+='\n已核對';
+  a.devs[0].action='update:'+fw.id;
+  a.cfgImport();
+  assert.equal(doc.links.length,1);
+  assert.match(doc.links[0].note,/已核對$/);
+});
+test('唯讀不能轉換下一跳，多個出口或已占用的介面留給使用者指定',()=>{
+  const a=importer(),doc=a.D();
+  a.S.mode='draw';
+  a.cfgAdd(gaiaRoutes,'fw.txt');
+  a.cfgState.nextHops=true;
+  a.cfgImport();
+  const [fw,gw]=doc.nodes,[l]=doc.links;
+  a.readOnly(true);
+  assert.equal(a.convertNextHop(l),false);
+  assert.equal(l.kind,'dash');
+  a.readOnly(false);
+  fw.ifs.push({n:'eth1',ip:''});
+  fw.routes[0].ifn='eth1';
+  a.addLink(fw.id,gw.id,'eth',{bi:'IP',unassigned:true});
+  assert.equal(a.convertNextHop(l),true);
+  assert.equal(l.ai,'');
+  assert.equal(l.bi,'');
+  assert.match(l.note,/eth1/);
+  assert.match(l.note,/eth0/);
 });
 test('selected firewalls share a gateway, reuse a unique existing address and skip ambiguous addresses',()=>{
   for(const existing of [0,1,2]){
