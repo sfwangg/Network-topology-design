@@ -388,7 +388,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.10</title>
+<title>網路架構速繪 v1.4.11</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1094,12 +1094,14 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 .rack-transfer>div:last-child{border-color:var(--accent)}
 .rack-transfer>div:last-child b{color:var(--accent)}
 .rack-confirm .acts{justify-content:flex-end}
-#app.rack :is(#viewB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
+#app.rack :is(#viewB,#settingsB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
 #app.rack #stage.measuring{display:block;position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app.rack #top .sp{display:block}
 /* Keep a single row of touch targets for the active mode and its history. */
 #toolRow,#actionGroup,#topActions{display:contents}
-#moreB,#panelB .lbl{display:none}
+#moreB,#panelB .lbl,#settingsB .lbl{display:none}
+#settingsB{justify-content:center}
+#settingsB[aria-expanded=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media (max-width:640px),(max-width:959px) and (max-height:540px){
  #top{padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px));gap:4px}
  #top .tb{justify-content:center}
@@ -1372,9 +1374,10 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
  .rack-pending{gap:7px;padding:10px}
 }
 /* Keep the same canvas and tool buttons in native and in-tab full screen. */
-#zoomCtl #screenB{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);font-size:14px;font-weight:650;padding:0 9px}
-#screenB svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#screenB[aria-pressed=false] .screen-exit,#screenB[aria-pressed=true] .screen-enter,#fullToolsB,#fullDone{display:none}
+#enterScreenB{justify-content:flex-start}
+#enterScreenB svg{color:var(--accent)}
+#enterScreenB svg,#screenB svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#screenB,#fullToolsB,#fullDone{display:none}
 #app.canvas-full{position:fixed;inset:0;height:100%;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);--dock-bottom:max(12px,env(safe-area-inset-bottom,0px))}
 #app.canvas-full #stage{grid-area:1/1/2/2}
 #app.canvas-full :is(#pal,#cmd,#legend,#penBadge),#app.canvas-full #top>:not(#toolRow,#fullToolsB){display:none!important}
@@ -1386,7 +1389,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 #app.canvas-full.tools-hidden :is(#toolRow,#drawingLayers){display:none}
 #app.canvas-full.tools-hidden #fullToolsB svg{transform:rotate(180deg)}
 #app.canvas-full #stage #zoomCtl{bottom:var(--dock-bottom);z-index:6}
-#app.canvas-full #screenB{background:var(--accent);color:var(--accent-ink)}
+#app.canvas-full #screenB{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:650;padding:0 9px;background:var(--accent);color:var(--accent-ink)}
 #app.canvas-full #drawingLayers{top:max(10px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px))}
 #app.canvas-full #insp{display:none}
 #app.canvas-full.full-edit #insp{display:block;position:fixed;z-index:10;top:0;bottom:0;right:0;height:auto;padding-top:calc(62px + env(safe-area-inset-top,0px));box-shadow:-8px 0 30px #0002}
@@ -1394,9 +1397,6 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 @media(min-width:744px) and (max-width:1099px){
  #app:not(.canvas-full):has(#insp:not(.closed)) #zoomCtl{right:392px;bottom:12px}
  #app:not(.canvas-full):has(#insp:not(.closed)) #legend{bottom:74px}
-}
-@media(max-width:790px){
- #app:not(.canvas-full):has(#insp:not(.closed)) #screenB span{display:none}
 }
 @media(max-width:759px){
  #app.canvas-full #top{max-width:calc(100vw - 24px)}
@@ -1407,7 +1407,6 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
  #app.canvas-full #toolRow .seg{flex:3 1 0}
  #app.canvas-full #toolRow #editTools{flex:1 1 0}
  #app.canvas-full:not(.tools-hidden) #top{width:min(440px,calc(100vw - 24px))}
- #app:not(.canvas-full) #screenB span{display:none}
 }
 @media(max-width:540px){
  #app:not(.canvas-full) #legend{bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px)}
@@ -1418,7 +1417,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.10</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.11</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1454,6 +1453,10 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
       <option value="system">跟隨系統</option><option value="on">開啟</option><option value="off">關閉</option>
     </select></label>
     <div class="sp"></div>
+    <button class="tb plain" id="settingsB" title="設定" aria-label="設定" aria-expanded="false" aria-controls="pop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.6 1.6.7 2.3-1.4 2.8 2.8-1.4 2.3.7 1.6L23 11v3l-2.4.5-.7 1.6 1.4 2.2-2.8 2.8-2.3-1.4-1.6.7L14 23h-4l-.6-2.6-1.6-.7-2.3 1.4-2.8-2.8 1.4-2.2-.7-1.6L1 14v-3l2.4-.4.7-1.6-1.4-2.3 2.8-2.8 2.3 1.4 1.6-.7Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+      <span class="lbl">設定</span>
+    </button>
     <button class="tb plain" id="fitB" title="全覽"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">全覽</span></button>
     <button class="tb plain" id="shareB" aria-label="共享" aria-haspopup="dialog" title="即時共享"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m0 11-6.8-4"/></svg><span class="lbl">共享</span></button>
     <button class="tb plain" id="exportB" title="匯出"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">匯出</span></button>
@@ -1497,9 +1500,9 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
       <svg id="miniMap" viewBox="0 0 200 128" tabindex="0" role="group" aria-label="小地圖，點選、拖曳或用方向鍵移動畫面" hidden><g id="mapGraph"></g><rect id="mapWindow" rx="2"/></svg>
       <button id="mapToggle" title="小地圖" aria-label="小地圖" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg></button>
       <button id="zOut" aria-label="縮小">−</button><button id="zPct" title="回到 100%">100%</button><button id="zIn" aria-label="放大">+</button>
-      <button id="screenB" aria-label="全螢幕" title="全螢幕" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="screen-enter" d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6"/><path class="screen-exit" d="M20 10h-6V4m0 6 6-6M4 14h6v6m0-6-6 6"/></svg>
-        <span class="screen-enter">全螢幕</span><span class="screen-exit">退出</span>
+      <button id="screenB" aria-label="退出全螢幕" title="退出全螢幕">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10h-6V4m0 6 6-6M4 14h6v6m0-6-6 6"/></svg>
+        <span>退出</span>
       </button>
     </div>
   </main>
@@ -1512,7 +1515,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.10" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.10" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.11" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.11" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3824,6 +3827,40 @@ dropImport.addEventListener('close',()=>{
 const toWorld=(cx,cy)=>{const r=cv.getBoundingClientRect();return{x:(cx-r.left-S.view.x)/S.view.k,y:(cy-r.top-S.view.y)/S.view.k}};
 const snap=v=>Math.round(v/12)*12;
 const touches=new Map();let act=null,pinch=null,lastTap={id:null,t:0};
+// Save the original hit before selection redraws the SVG or captures the pointer.
+let menuHold=null,heldMenu=false;
+function cancelMenuHold(){
+ if(menuHold)clearTimeout(menuHold.timer);
+ menuHold=null;
+}
+function startMenuHold(e,open){
+ if(e.pointerType!=='touch'||!e.isPrimary||e.button!==0||live?.readonly)return;
+ const {pointerId:id,clientX:x,clientY:y}=e,doc=D(),mode=S.mode;
+ menuHold={id,x,y,timer:setTimeout(()=>{
+  menuHold=null;
+  if(live?.readonly||D()!==doc||S.mode!==mode||$('dialog[open]')||!$('#modal').hidden)return;
+  heldMenu=open(x,y);
+ },600)};
+}
+document.addEventListener('pointerdown',()=>{cancelMenuHold();heldMenu=false},true);
+document.addEventListener('pointermove',e=>{
+ const h=menuHold;
+ if(h&&h.id===e.pointerId&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>6)cancelMenuHold();
+},true);
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ document.addEventListener(type,e=>{if(menuHold?.id===e.pointerId)cancelMenuHold()},true);
+}
+window.addEventListener('blur',cancelMenuHold);
+document.addEventListener('visibilitychange',cancelMenuHold);
+document.addEventListener('keydown',()=>{cancelMenuHold();heldMenu=false},true);
+// A touch release may synthesize a click on the rack button or on the new menu.
+document.addEventListener('click',e=>{
+ if(heldMenu&&e.detail){e.preventDefault();e.stopImmediatePropagation();heldMenu=false}
+},true);
+function touchContextMenu(e){
+ // Some browsers also emit a native contextmenu during the same touch.
+ return e.pointerType==='touch'||!!menuHold||heldMenu;
+}
 function hitInfo(el){if(!el||!el.closest)return{};const h=el.closest('[data-h]');const k=el.closest('[data-k]');return{h:h&&h.dataset.h,k:k&&k.dataset.k,id:k&&k.dataset.id}}
 function setPenMode(on,manual){
  S.penMode=on;if(manual)S.penManual=true;
@@ -3841,6 +3878,16 @@ cv.addEventListener('pointerdown',e=>{
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if((was.type==='move'||was.type==='boxResize')&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
   if(touches.size>2)return;
+  if(S.tool==='select'&&!S.armed){
+   const {id,h}=hitInfo(e.target),pointer=e.pointerId;
+   startMenuHold(e,(x,y)=>{
+    if(S.tool!=='select'||S.armed||pinch||touches.size!==1||act?.id!==pointer||act.moved||
+       !['move','pan','tpan','tableScroll'].includes(act.type)||h?.endsWith('-scroll'))return false;
+    if(!showCanvasContext(x,y,id))return false;
+    act=null;lastTap={id:null,t:0};
+    return true;
+   });
+  }
   if(S.penMode&&!live?.readonly&&S.tool!=='marquee'){act={type:'tpan',touch:true,id:e.pointerId,sx:e.clientX,sy:e.clientY,vx:S.view.x,vy:S.view.y,moved:false,target:e.target};return}
  }
  startAct(e);
@@ -4175,11 +4222,15 @@ $('#zIn').onclick=()=>zoomCenter(1.25);$('#zOut').onclick=()=>zoomCenter(0.8);$(
 $('#lgB').onclick=()=>{const b=$('#lgBody');b.hidden=!b.hidden;$('#lgB').setAttribute('aria-expanded',!b.hidden)};
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 cv.addEventListener('contextmenu',e=>{
- if(live?.readonly){e.preventDefault();return}
- e.preventDefault();closePop();
+ e.preventDefault();
+ if(live?.readonly||touchContextMenu(e))return;
+ closePop();
  if(act||S.mode==='rack')return;
- const {clientX:x,clientY:y}=e;
- let target=byId(hitInfo(e.target).id);
+ showCanvasContext(e.clientX,e.clientY,hitInfo(e.target).id);
+});
+function showCanvasContext(x,y,id){
+ let target=byId(id);
+ if(id&&!target)return false;
  const onBackground=!target;
  // Zone and cluster backgrounds normally let left-clicks pass through for panning.
  if(!target){
@@ -4189,8 +4240,10 @@ cv.addEventListener('contextmenu',e=>{
   });
   if(bg)target=byId(hitInfo(bg).id);
  }
- if(S.mode==='draw'||canDelete(target))openCanvasMenu(x,y,target,onBackground);
-});
+ if(S.mode!=='draw'&&!canDelete(target))return false;
+ openCanvasMenu(x,y,target,onBackground);
+ return true;
+}
 
 function openEdit(id){S.sel=new Set([id]);const n=nodeBy(id);if(n?.type==='storage'&&hdsValid(n.hds)){showHdsInfo(n);return}showPanel(true);renderWorld();renderInsp();setTimeout(()=>{const f=$('#insp [data-focus]');if(f){f.focus();f.select&&f.select()}},30)}
 
@@ -4350,14 +4403,12 @@ function centerFullCanvas(){
 }
 function setCanvasFull(on){
  if(canvasFull()===on)return;
- const app=$('#app'),b=$('#screenB');
+ const app=$('#app');
  closePop();closeFly();showMore(false);
  if(on)fullSize={w:cv.clientWidth,h:cv.clientHeight};
  app.classList.remove('full-edit');
  app.classList.toggle('canvas-full',on);
  setFullTools(true);
- b.setAttribute('aria-pressed',on);
- b.setAttribute('aria-label',b.title=on?'退出全螢幕':'全螢幕');
  layoutVars();centerFullCanvas();
  if(!on)fullSize=null;
 }
@@ -4395,7 +4446,7 @@ function syncCanvasFull(){
 }
 for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,syncCanvasFull);
 for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,screenFallback);
-$('#screenB').onclick=()=>canvasFull()?leaveCanvasFull():enterCanvasFull();
+$('#screenB').onclick=leaveCanvasFull;
 $('#fullToolsB').onclick=()=>setFullTools($('#app').classList.contains('tools-hidden'));
 $('#fullDone').onclick=()=>showPanel(false);
 
@@ -5052,6 +5103,14 @@ function scrollRackDrag(d){
 }
 rackView.addEventListener('pointerdown',e=>{
  const d=rackDrag,b=e.target.closest('.rack-moving');
+ if(!d&&e.pointerType==='touch'){
+  const source=e.target.closest('.rack-device,.rack-bay.empty');
+  if(source)startMenuHold(e,(x,y)=>{
+   if(rackDrag||!source.isConnected)return false;
+   showRackContext(source,x,y);
+   return true;
+  });
+ }
  if(!d||!b||e.button!==0||d.pointer!=null)return;
  e.preventDefault();
  d.pointer=e.pointerId;d.grip=rackDragUnit(d,e.clientY)-d.span.lo;
@@ -5200,14 +5259,17 @@ function removeRackExtra(n){
  toast('已移除 '+n.name+'，可按 Ctrl+Z 復原');
 }
 rackView.addEventListener('contextmenu',e=>{
- if(live?.readonly){e.preventDefault();return}
+ if(live?.readonly||touchContextMenu(e)){e.preventDefault();return}
  if(rackDrag){e.preventDefault();cancelRackDrag();return}
  const source=e.target.closest('.rack-device,.rack-bay.empty');
  if(!source||S.mode!=='rack')return;
  e.preventDefault();
- if(source.matches('.empty'))openEmptyBay(source,e.clientX,e.clientY);
- else openRackActions(source,e.clientX,e.clientY);
+ showRackContext(source,e.clientX,e.clientY);
 });
+function showRackContext(source,x,y){
+ if(source.matches('.empty'))openEmptyBay(source,x,y);
+ else openRackActions(source,x,y);
+}
 const menuActionIcons={
  insert:'M2 12h3m14 0h3M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2ZM9 12h6m-3-3v6',
  moveStack:'M2 4h12v6H2zM2 14h12v6H2zM5 7h1m-1 10h1M19.5 5v14M17 7.5 19.5 5 22 7.5M17 16.5l2.5 2.5 2.5-2.5',
@@ -5323,14 +5385,14 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.10';
+const APP_VER='1.4.11';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
   <h3>Apple Pencil 操作</h3>
   <button type="button" id="penModeB" data-a="penMode" role="switch" aria-checked="${S.penMode}" aria-describedby="penModeHint">手指平移<span aria-hidden="true"></span></button>
  </div>
- <div id="penModeHint" class="hint">開啟後，用單指平移、雙指縮放，用 Apple Pencil 手寫標註。關閉後也能用手指操作工具。</div>`;
+ <div id="penModeHint" class="hint">開啟後，用單指平移、雙指縮放，用 Apple Pencil 手寫標註。關閉後也能用手指操作工具。使用「選取」時，單指長按約 0.6 秒可開啟右鍵選單。</div>`;
 }
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -7031,7 +7093,7 @@ function dismissMore(e){
 document.addEventListener('pointerdown',dismissMore);
 document.addEventListener('focusin',dismissMore);
 addEventListener('resize',()=>showMore(false));
-function openPop(anchor,html){pop.innerHTML=html;pop.hidden=false;const r=toolbarAnchor(anchor).getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
+function openPop(anchor,html){closePop();pop.innerHTML=html;pop.hidden=false;const r=toolbarAnchor(anchor).getBoundingClientRect();const pw=pop.offsetWidth,ph=pop.offsetHeight;let x=Math.min(r.right-pw,innerWidth-pw-12);x=Math.max(12,x);let y=r.bottom+6;if(y+ph>innerHeight-12)y=Math.max(12,r.top-ph-6);pop.style.left=x+'px';pop.style.top=y+'px'}
 function editableCable(l){
  return S.mode==='draw'&&!live?.readonly&&l&&byId(l.id)===l&&
   ['eth','wireless','dash'].includes(l.kind)&&!l.hdsAccess&&!l.naMirror&&!l.otMirror&&!pairedLink(l);
@@ -7326,8 +7388,22 @@ function openCanvasMenu(x,y,target,onBackground){
  show();
 }
 
-function closePop(){pop.hidden=true}
-document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#filterB,#viewB'))closePop()});
+function closePop(){pop.hidden=true;$('#settingsB').setAttribute('aria-expanded',false)}
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#exportB,#projB,#cmdHelp,#filterB,#viewB,#settingsB'))closePop()});
+$('#settingsB').onclick=e=>{
+ const button=e.currentTarget;
+ if(!pop.hidden&&$('#enterScreenB')){closePop();return}
+ openPop(button,`<button class="mi" id="enterScreenB">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6"/></svg>全螢幕模式
+ </button>`);
+ button.setAttribute('aria-expanded',true);
+ const enter=$('#enterScreenB');
+ enter.onclick=enterCanvasFull;
+ enter.onkeydown=ev=>{
+  if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();closePop();toolbarAnchor(button).focus()}
+ };
+ enter.focus({preventScroll:true});
+};
 function clearPop(anchor){const d=D(),view=visibleTopology(),ink=view.ink.length,disc=view.disc;const nDraw=rackEntries(d).length+d.zones.length+d.notes.length+d.ink.length,nDisc=d.disc.pins.length+d.disc.ink.length;
  const item=(k,t,sub,dis)=>`<button class="mi" data-clr="${k}"${dis?' disabled style="opacity:.4"':''}><span>${t}</span><small>${sub}</small></button>`;
  openPop(anchor,`<div style="min-width:280px"><b style="display:block;padding:4px 10px 6px">快速清空</b>
@@ -7621,7 +7697,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.10" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.11" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }

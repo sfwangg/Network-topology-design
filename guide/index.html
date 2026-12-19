@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.10｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.10 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.11｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.11 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.10</span></h1>
+      <h1>使用說明 <span>v1.4.11</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -157,7 +157,7 @@
       <p>用「文字」工具點一下畫布即可新增便條。選取文字便條，拖曳右側或下方藍點可調整寬度或高度，拖曳右下角可同時調整兩者。也可在側欄輸入寬度、高度與字級。長文字會自動換行並撐高便條。按「恢復自動大小」可讓便條依內容調整寬高，保留目前字級。</p>
       <p><b>移動畫面時</b>，用滑鼠拖曳空白處平移，滾輪或右下角的 ＋／− 可縮放。使用 iPad 時，點一下畫布空白處，在右側欄「Apple Pencil 操作」旁開啟「手指平移」，即可用單指平移、雙指縮放，並用 Apple Pencil 拖曳設備或手寫。</p>
       <h3>全螢幕畫布</h3>
-      <p>在「繪圖」或「討論」模式點右下角 ＋ 旁的「全螢幕」雙箭頭，即可收起側欄並放大畫布。點浮動工具列的雙箭頭可收合或展開工具與圖層。點右下角「退出」即可返回。工具列的「全覽」則會調整縮放比例，讓整張圖都看得見。</p>
+      <p>在「繪圖」或「討論」模式點上方工具列的齒輪「設定」→「全螢幕模式」，即可收起側欄並放大畫布。點浮動工具列的雙箭頭可收合或展開工具與圖層。點右下角「退出」即可返回。窄螢幕請先點「更多工具」找到「設定」。工具列的「全覽」則會調整縮放比例，讓整張圖都看得見。</p>
       <p>瀏覽器若保留網址列，畫布會填滿目前分頁。使用 iPad 版 Chrome 時，可先匯出 JSON 備份，再點「分享」→「加入主畫面」，從主畫面圖示開啟。若沒看到原圖，請從「圖面」匯入備份。</p>
     </section>
     <section id="settings">
@@ -862,6 +862,7 @@
       <h3>想保留圖面，只清除討論標註？</h3>
       <p>先從「圖面」選「複製目前這張」保留副本。再選「圖面」→「清空畫布…」，核對清空範圍後再按一次確認。只想暫時收起討論內容時，在「繪圖」的「顯示」選單關閉「討論點與標註」即可。</p>
       <h3>畫布右鍵選單</h3>
+      <p>在 iPad 或其他觸控螢幕上，切換到「選取」，用一根手指長按設備、線路、便條或畫布空白處約 0.6 秒，就能開啟對應的右鍵選單。放開手指後再點選功能。全螢幕和「手指平移」模式下也適用。機櫃內可直接長按設備或整層空位。</p>
       <p>在 L2 Switch 或 L3 Core 上按右鍵，選「建立堆疊」即可建立兩台堆疊。需要更多成員時，可再按右鍵選「增加堆疊成員」。防火牆和 Maestro MHO 可選「新增 HA 設備」。若要指定堆疊台數或 HA 模式，請先在該設備的屬性面板選好，再按右鍵。</p>
       <p>在畫布空白處按右鍵選「設備框選」，按住滑鼠左鍵拖曳，放開後會選取框內的設備與文字便條，並回到一般選取。按 Esc 可取消。也可以按住 Shift 拖曳框選。</p>
       <p>在已選取的設備或便條上按右鍵選「複製」，再到空白處按右鍵選「貼上」。貼上時會保留相對位置、便條內容、尺寸和字級，並複製目前圖層中兩端都已選取的連線。連到框外設備的線會留在原圖。</p>
@@ -889,7 +890,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.10 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.11 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

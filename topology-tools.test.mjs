@@ -28,6 +28,57 @@ test('右鍵整理只包含選取的設備、內部連線及堆疊成員，保�
   assert.notDeepEqual(selectionOffset(single,origin,[origin]),{dx:48,dy:12});
 });
 
+function holdFixture(){
+  const listeners={},live={readonly:false},doc={},calls=[];
+  const events={addEventListener:(type,fn)=>{listeners[type]=fn}};
+  let timer=null;
+  const init=Function('document','window','live','D','$','S','setTimeout','clearTimeout',
+    html.slice(html.indexOf('let menuHold='),html.indexOf('function hitInfo('))+
+    'return {startMenuHold,touchContextMenu}');
+  const api=init(events,events,live,()=>doc,sel=>sel==='#modal'?{hidden:true}:null,{mode:'draw'},
+    (fn,delay)=>{assert.equal(delay,600);return timer=fn},()=>{timer=null});
+  const down=(options={})=>{
+    const e={pointerType:'touch',isPrimary:true,button:0,pointerId:1,clientX:50,clientY:80,...options};
+    listeners.pointerdown(e);
+    api.startMenuHold(e,(x,y)=>{calls.push([x,y]);return true});
+  };
+  return {down,live,calls,listeners,api,fire:()=>timer?.()};
+}
+
+test('單指長按容許輕微晃動，選單保留原座標，放手不觸發點擊',()=>{
+  const {down,listeners,fire,calls,api}=holdFixture();
+  down();
+  listeners.pointermove({pointerId:1,clientX:53,clientY:84});
+  assert.deepEqual(calls,[]);
+  fire();
+  assert.deepEqual(calls,[[50,80]]);
+  listeners.pointerup({pointerId:1});
+  assert.equal(api.touchContextMenu({}),true);
+  let blocked=0;
+  const click={detail:1,preventDefault(){},stopImmediatePropagation(){blocked++}};
+  listeners.click(click);
+  listeners.pointerdown({});
+  listeners.click(click);
+  assert.equal(blocked,1);
+  assert.equal(api.touchContextMenu({pointerType:'mouse'}),false);
+});
+
+test('短按、拖曳、多指、失焦、取消、改為唯讀都不開啟長按選單',()=>{
+  for(const type of ['pointerup','pointercancel','lostpointercapture','pointermove','blur','visibilitychange','keydown']){
+    const {down,listeners,fire,calls}=holdFixture();
+    down();
+    listeners[type]({pointerId:1,clientX:57,clientY:80});
+    fire();
+    assert.deepEqual(calls,[],type);
+  }
+  const {down,fire,live,calls}=holdFixture();
+  down();down({pointerId:2,isPrimary:false});fire();
+  down({pointerType:'mouse'});fire();
+  down({pointerType:'pen'});fire();
+  down();live.readonly=true;fire();
+  assert.deepEqual(calls,[]);
+});
+
 function eraserFixture(){
   const doc={ink:[],disc:{ink:[]}},S={mode:'draw',view:{k:1}},live={readonly:false},history=[];
   const code=html.slice(html.indexOf('function pointNearSegment('),html.indexOf('function endPointer('));

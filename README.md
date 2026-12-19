@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.10
+# 網路架構速繪 v1.4.11
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.10](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.11](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -8,7 +8,7 @@
 
 ### 全螢幕畫布
 
-在「繪圖」或「討論」模式，點畫布右下角 ＋ 旁的「全螢幕」雙箭頭。左右側欄會收起，繪圖工具改為浮動顯示。點工具旁的雙箭頭可收合或展開工具與圖層。點「退出」可返回原畫面。
+在「繪圖」或「討論」模式，點上方「全覽」左側的齒輪「設定」，再選「全螢幕模式」。左右側欄會收起，繪圖工具改為浮動顯示。點工具旁的雙箭頭可收合或展開工具與圖層。點右下角「退出」可返回原畫面。
 
 如果 iPad 版 Chrome 保留網址列，畫布仍會填滿分頁。想隱藏瀏覽器工具列，可先匯出 JSON 備份，再用 Chrome 的「分享」→「加入主畫面」，從主畫面圖示開啟網路速繪。
 
@@ -66,13 +66,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.10#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.11#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -340,6 +340,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 「繪圖」工具列由左至右依序為 `Q` 選取、`W` 連線、`E` 區域框、`R` 文字便條、`T` 手寫標註、`Y` 橡皮擦。在「討論」模式中，標註筆與橡皮擦仍使用 `P` 和 `E`。
 
 點一下畫布空白處，在右側欄「Apple Pencil 操作」旁切換「手指平移」。開啟後，單指可平移畫布，雙指可縮放，使用筆來手寫標註。繪圖與討論模式共用這個開關。
+
+使用「選取」時，單指長按設備、線路、便條或畫布空白處約 0.6 秒即可開啟右鍵選單。機櫃內可長按設備或整層空位。放開手指後再點選功能。拖曳或雙指縮放會取消長按。
 
 在「繪圖」模式按 `Y`，點一下或劃過手寫線條即可擦掉整筆，包含目前可見的討論筆跡與螢光筆。重新開啟 JSON 後也能擦除。按 `Ctrl+Z` 可一次復原同一趟擦掉的筆跡。
 
