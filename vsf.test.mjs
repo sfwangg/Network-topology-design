@@ -33,13 +33,79 @@ function importer(){
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
     return {insertCableDevice,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
-      cfgAdd,cfgImport,cfgPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+      cfgAdd,cfgImport,cfgPlan,cfgState,cfgHopPlan,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
       lldpAdd,lldpPlan,lldpImport,
       neighbors(rows){lldpState={rows};lldpImport()}};`
   ].join('\n'))();
 }
+
+const gaiaRoutes=`set hostname FW-A
+set interface eth0 ipv4-address 192.0.2.2 mask-length 24
+set static-route default nexthop gateway address 192.0.2.1 on
+set static-route 198.51.100.0/24 nexthop gateway address 192.0.2.1 on
+set static-route 203.0.113.0/24 nexthop blackhole
+set static-route 203.0.113.1/32 nexthop gateway address 192.0.2.8 off
+set static-route 203.0.113.2/32 nexthop gateway address 192.0.2.2 on`;
+const fortiRoutes=`config system global
+ set hostname FW-B
+end
+config system interface
+ edit "port1"
+ set ip 192.0.2.3 255.255.255.0
+ next
+end
+config router static
+ edit 1
+ set gateway 192.0.2.1
+ set device "port1"
+ next
+ edit 2
+ set gateway 192.0.2.4
+ set status disable
+ next
+end`;
+test('firewall gateway expansion is optional and deduplicates routes on repeated updates',()=>{
+  const a=importer(),doc=a.D();
+  a.cfgAdd(gaiaRoutes,'fw.txt');
+  a.cfgImport();
+  assert.equal(doc.nodes.length,1);
+  assert.equal(doc.links.length,0);
+  assert.equal(doc.nodes[0].routes.length,5);
+  a.devs[0].action='update:'+doc.nodes[0].id;
+  a.cfgState.nextHops=true;
+  a.cfgImport();
+  a.cfgImport();
+  assert.equal(doc.nodes.length,2);
+  assert.match(doc.nodes[1].name,/推定/);
+  assert.equal(doc.nodes[1].ifs[0].ip,'192.0.2.1');
+  assert.equal(doc.links.length,1);
+  const [l]=doc.links;
+  assert.equal(l.nextHop,'192.0.2.1');
+  assert.equal(l.kind,'dash');
+  assert.ok(!l.ai&&!l.bi);
+  assert.equal(l.label,'eth0 · 2 筆路由');
+});
+test('selected firewalls share a gateway, reuse a unique existing address and skip ambiguous addresses',()=>{
+  for(const existing of [0,1,2]){
+    const a=importer(),doc=a.D();
+    for(let i=0;i<existing;i++)doc.nodes.push({id:'r'+i,name:'Router'+i,type:'router',x:-1500,y:i*200,ifs:[{n:'eth1',ip:'192.0.2.1/24'}],routes:[]});
+    a.cfgAdd(gaiaRoutes,'fw.txt');
+    a.cfgAdd(fortiRoutes,'fw.conf');
+    assert.equal(a.devs.length,2);
+    a.devs[1].on=false;
+    assert.equal(a.cfgHopPlan(a.cfgPlan().devs)[0].count,2);
+    a.devs[1].on=true;
+    assert.deepEqual(a.cfgHopPlan(a.cfgPlan().devs).map(h=>[h.ip,h.count]),[['192.0.2.1',3]]);
+    a.cfgState.nextHops=true;
+    a.cfgImport();
+    assert.equal(doc.nodes.length,2+Math.max(1,existing));
+    assert.equal(doc.links.length,existing===2?0:2);
+    if(existing===1)assert.ok(doc.links.every(l=>l.b==='r0'));
+    if(!existing)assert.equal(doc.links[0].b,doc.links[1].b);
+  }
+});
 
 function config(host,ids=[1,2,3]){
   return `!Version ArubaOS-CX FL.10.13.1161

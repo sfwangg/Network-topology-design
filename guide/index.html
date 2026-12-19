@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.13｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.13 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.14｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.14 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.13</span></h1>
+      <h1>使用說明 <span>v1.4.14</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -747,6 +747,7 @@
         </figure>
       <h3>使用自己的設定檔</h3>
       <p>同一批設備可多選檔案。若要讓工具自動配對，請一次選取兩台成員的檔案，保留「自動組成 HA」勾選，並核對預覽中的配對名稱。</p>
+      <p>匯入 Check Point、Palo Alto 或 FortiGate 時，可展開清單核對下一跳 IP、出口介面與路由筆數。勾選「產生下一跳節點」後，相同 IP 會共用一個節點。點選虛線可查看目的網段與出口介面。虛線只表示路由關係，不占用實體埠。</p>
       <dl class="vendors">
         <dt>Check Point</dt><dd>Gaia clish 的 <code>show configuration</code> 文字。可讀取 Bond 成員並建立實體介面。未指定模式時預設標為 LACP，指定其他模式時標為 Bond。包含 <code>cphaprob -a if</code> 時可讀取 VIP 與 Sync，依 VIP 配對 ClusterXL。Maestro gclish 的多個成員段落會合併為一台 Security Group。</dd>
         <dt>Palo Alto</dt><dd><code>running-config.xml</code> 可讀取介面、Zone 與靜態路由。HA 配對會比對群組和對端 IP。</dd>
@@ -892,7 +893,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.13 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.14 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
