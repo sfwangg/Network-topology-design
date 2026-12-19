@@ -388,7 +388,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.9</title>
+<title>網路架構速繪 v1.4.10</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1322,7 +1322,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 .rack-u.destination{color:var(--accent);background:var(--hover);font-weight:700}
 @media(max-width:800px){.rack-moving .rack-units{display:none}.rack-preview{inset-inline:4px;padding:0 6px}}
 .rack-actions .ctx-title{overflow-wrap:anywhere}
-.rack-actions .mi:not([data-extra]) svg{width:19px;height:19px;stroke-width:1.8}
+.rack-actions .mi:not([data-extra]) svg,.canvas-menu .link-action svg{width:19px;height:19px;stroke-width:1.8}
 .rack-move{width:min(348px,calc(100vw - 56px));padding:2px}
 .rack-move-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rack-move-head b{overflow-wrap:anywhere}
@@ -1371,11 +1371,54 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
  .rack-title .tb{font-size:13px;padding-inline:6px}
  .rack-pending{gap:7px;padding:10px}
 }
+/* Keep the same canvas and tool buttons in native and in-tab full screen. */
+#zoomCtl #screenB{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);font-size:14px;font-weight:650;padding:0 9px}
+#screenB svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#screenB[aria-pressed=false] .screen-exit,#screenB[aria-pressed=true] .screen-enter,#fullToolsB,#fullDone{display:none}
+#app.canvas-full{position:fixed;inset:0;height:100%;height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);--dock-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+#app.canvas-full #stage{grid-area:1/1/2/2}
+#app.canvas-full :is(#pal,#cmd,#legend,#penBadge),#app.canvas-full #top>:not(#toolRow,#fullToolsB){display:none!important}
+#app.canvas-full #top{position:fixed;z-index:7;left:max(12px,env(safe-area-inset-left,0px));bottom:var(--dock-bottom);padding:0;gap:5px;border:0;background:transparent;flex-wrap:nowrap;overflow:visible}
+#app.canvas-full #top .lbl{display:none}
+#app.canvas-full #top .tb{justify-content:center;min-height:44px;padding:0 6px}
+#app.canvas-full #top .seg,#app.canvas-full #fullToolsB{box-shadow:0 2px 10px #0002}
+#app.canvas-full #fullToolsB{display:inline-flex;order:2}
+#app.canvas-full.tools-hidden :is(#toolRow,#drawingLayers){display:none}
+#app.canvas-full.tools-hidden #fullToolsB svg{transform:rotate(180deg)}
+#app.canvas-full #stage #zoomCtl{bottom:var(--dock-bottom);z-index:6}
+#app.canvas-full #screenB{background:var(--accent);color:var(--accent-ink)}
+#app.canvas-full #drawingLayers{top:max(10px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px))}
+#app.canvas-full #insp{display:none}
+#app.canvas-full.full-edit #insp{display:block;position:fixed;z-index:10;top:0;bottom:0;right:0;height:auto;padding-top:calc(62px + env(safe-area-inset-top,0px));box-shadow:-8px 0 30px #0002}
+#app.canvas-full.full-edit #fullDone{display:block;position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px))}
+@media(min-width:744px) and (max-width:1099px){
+ #app:not(.canvas-full):has(#insp:not(.closed)) #zoomCtl{right:392px;bottom:12px}
+ #app:not(.canvas-full):has(#insp:not(.closed)) #legend{bottom:74px}
+}
+@media(max-width:790px){
+ #app:not(.canvas-full):has(#insp:not(.closed)) #screenB span{display:none}
+}
+@media(max-width:759px){
+ #app.canvas-full #top{max-width:calc(100vw - 24px)}
+ #app.canvas-full:not(.tools-hidden) ~ #toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+ #app.canvas-full:not(.tools-hidden) #stage #zoomCtl{bottom:calc(var(--dock-bottom) + 60px)}
+ #app.canvas-full #toolRow{display:flex;gap:4px;order:1;flex:1 1 auto}
+ #app.canvas-full #toolRow .tb{min-width:0;flex:1 1 0;padding:0}
+ #app.canvas-full #toolRow .seg{flex:3 1 0}
+ #app.canvas-full #toolRow #editTools{flex:1 1 0}
+ #app.canvas-full:not(.tools-hidden) #top{width:min(440px,calc(100vw - 24px))}
+ #app:not(.canvas-full) #screenB span{display:none}
+}
+@media(max-width:540px){
+ #app:not(.canvas-full) #legend{bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px)}
+ #app.nocmd:not(.canvas-full) #legend{bottom:134px}
+ #app.canvas-full #zoomCtl #screenB{padding-inline:6px}
+}
 </style>
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.9</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.10</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1400,6 +1443,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
       <button class="tb" id="redoB" title="恢復 (Ctrl+Y / ⇧⌘Z)" aria-label="恢復"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg><span>恢復</span></button>
     </div>
     </div>
+    <button class="tb plain" id="fullToolsB" aria-expanded="true" aria-controls="toolRow drawingLayers" aria-label="收合工具" title="收合工具"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 6-6 6 6 6m7-12-6 6 6 6"/></svg></button>
     <div id="actionGroup">
     <button class="tb plain" id="moreB" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="topActions"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg></button>
     <div id="topActions" role="group" aria-label="圖面工具">
@@ -1452,17 +1496,23 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <div id="zoomCtl">
       <svg id="miniMap" viewBox="0 0 200 128" tabindex="0" role="group" aria-label="小地圖，點選、拖曳或用方向鍵移動畫面" hidden><g id="mapGraph"></g><rect id="mapWindow" rx="2"/></svg>
       <button id="mapToggle" title="小地圖" aria-label="小地圖" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg></button>
-      <button id="zOut" aria-label="縮小">−</button><button id="zPct" title="回到 100%">100%</button><button id="zIn" aria-label="放大">+</button></div>
+      <button id="zOut" aria-label="縮小">−</button><button id="zPct" title="回到 100%">100%</button><button id="zIn" aria-label="放大">+</button>
+      <button id="screenB" aria-label="全螢幕" title="全螢幕" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="screen-enter" d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6"/><path class="screen-exit" d="M20 10h-6V4m0 6 6-6M4 14h6v6m0-6-6 6"/></svg>
+        <span class="screen-enter">全螢幕</span><span class="screen-exit">退出</span>
+      </button>
+    </div>
   </main>
 
   <aside id="insp" aria-label="屬性"></aside>
+  <button class="btn pri" id="fullDone">完成</button>
   <section id="rackView" aria-label="機櫃配置" hidden></section>
 
   <footer id="cmd">
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.9" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.9" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.10" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.10" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4154,6 +4204,7 @@ function addPinAt(w,hi){pushUndo();let o={ox:Math.round(w.x),oy:Math.round(w.y)}
 function addPinFor(obj,text){const k=kindOf(obj);const used=visibleTopology().disc.pins.filter(p=>p.target===obj.id&&!p.noPos).length;
  return newPin({target:obj.id,ox:k==='node'?-44-used*8:22,oy:k==='node'?-58-used*28:-30-used*28,text:text||''})}
 function setMode(m){
+ if(m==='rack'&&canvasFull())leaveCanvasFull();
  clearRackDrag();
  const rack=m==='rack',selected=S.sel.size===1&&nodeBy([...S.sel][0]);
  if(rack&&selected)S.rackKey=rackKey(selected);
@@ -4273,8 +4324,80 @@ function arrangeCanvas(ids){
  pushUndo();autoLayout(view);changed();fit();
 }
 const narrow=()=>matchMedia('(max-width:1099px)').matches;
-function showPanel(on){if(!on&&ifEditTarget){ifEditTarget=null;renderInsp()}S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
+function showPanel(on){
+ if(!on&&ifEditTarget){ifEditTarget=null;renderInsp()}
+ if(canvasFull()){$('#app').classList.toggle('full-edit',on);return}
+ S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);
+ if(!narrow())LS.set('nds:panel',on?'1':'0')
+}
 $('#panelB').onclick=()=>showPanel(!S.panel);
+
+/* Full screen is a temporary view, independent of saved side panel and toolbar settings. */
+function canvasFull(){return $('#app').classList.contains('canvas-full')}
+function nativeScreen(){return document.fullscreenElement||document.webkitFullscreenElement}
+let ownsScreen=false,fullSize=null;
+function setFullTools(show){
+ const b=$('#fullToolsB');
+ $('#app').classList.toggle('tools-hidden',!show);
+ b.setAttribute('aria-expanded',show);
+ b.setAttribute('aria-label',b.title=show?'收合工具':'展開工具');
+}
+function centerFullCanvas(){
+ if(!fullSize)return;
+ const w=cv.clientWidth,h=cv.clientHeight;
+ S.view.x+=(w-fullSize.w)/2;S.view.y+=(h-fullSize.h)/2;
+ fullSize={w,h};applyView();
+}
+function setCanvasFull(on){
+ if(canvasFull()===on)return;
+ const app=$('#app'),b=$('#screenB');
+ closePop();closeFly();showMore(false);
+ if(on)fullSize={w:cv.clientWidth,h:cv.clientHeight};
+ app.classList.remove('full-edit');
+ app.classList.toggle('canvas-full',on);
+ setFullTools(true);
+ b.setAttribute('aria-pressed',on);
+ b.setAttribute('aria-label',b.title=on?'退出全螢幕':'全螢幕');
+ layoutVars();centerFullCanvas();
+ if(!on)fullSize=null;
+}
+function screenFallback(){
+ if(!canvasFull()||nativeScreen())return;
+ ownsScreen=false;
+ if(!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)
+  toast('畫布已填滿分頁。iPad 可從「分享」加入主畫面以隱藏網址列。');
+}
+function enterCanvasFull(){
+ if(S.mode==='rack'||canvasFull())return;
+ setCanvasFull(true);
+ if(nativeScreen())return;
+ // Some iPad browsers expose the API but decline the request. Keep the expanded canvas.
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!request||(document.fullscreenEnabled??document.webkitFullscreenEnabled)===false)return screenFallback();
+ ownsScreen=true;
+ try{
+  const pending=root.requestFullscreen?request.call(root,{navigationUI:'hide'}):request.call(root);
+  pending?.catch(screenFallback);
+ }catch{screenFallback()}
+}
+function leaveCanvasFull(){
+ const exit=document.exitFullscreen||document.webkitExitFullscreen;
+ const shouldExit=ownsScreen&&nativeScreen()===root;
+ ownsScreen=false;
+ setCanvasFull(false);
+ if(shouldExit&&exit){
+  try{exit.call(document)?.catch(()=>toast('請用瀏覽器的退出全螢幕按鈕'))}
+  catch{toast('請用瀏覽器的退出全螢幕按鈕')}
+ }
+}
+function syncCanvasFull(){
+ if(ownsScreen&&!nativeScreen()){ownsScreen=false;setCanvasFull(false)}
+}
+for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,syncCanvasFull);
+for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,screenFallback);
+$('#screenB').onclick=()=>canvasFull()?leaveCanvasFull():enterCanvasFull();
+$('#fullToolsB').onclick=()=>setFullTools($('#app').classList.contains('tools-hidden'));
+$('#fullDone').onclick=()=>showPanel(false);
 
 // Keep the whole diagram in view when HA tables appear on the opposite side.
 function refreshHaTables(redraw){
@@ -5085,15 +5208,20 @@ rackView.addEventListener('contextmenu',e=>{
  if(source.matches('.empty'))openEmptyBay(source,e.clientX,e.clientY);
  else openRackActions(source,e.clientX,e.clientY);
 });
-const rackActionIcons={
+const menuActionIcons={
+ insert:'M2 12h3m14 0h3M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2ZM9 12h6m-3-3v6',
+ moveStack:'M2 4h12v6H2zM2 14h12v6H2zM5 7h1m-1 10h1M19.5 5v14M17 7.5 19.5 5 22 7.5M17 16.5l2.5 2.5 2.5-2.5',
+ moveFC:'M3 7h18l-4-4m4 4-4 4M21 17H3l4-4m-4 4 4 4',
+ lacp:'M2 5h4v14H2zM18 5h4v14h-4zM6 9h12M6 15h12',
  move:'M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5',
  pick:'M3 3h18v5H3zM3 16h18v5H3zM3 12h10m4-2 3 2-3 2',
  edit:'M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 3a2.8 2.8 0 0 1 4 4L12 16l-5 1 1-5zM15 5l4 4',
  rename:'M3 6h18M3 12h9M3 18h5M18 11l3 3-7 7h-3v-3z',
  remove:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'
 };
-function rackActionIcon(action){
- return rackIcon({icon:rackActionIcons[action],color:action==='remove'?'currentColor':'var(--accent)'});
+function menuActionIcon(action){
+ const color=action==='remove'?'currentColor':action==='moveFC'?'var(--fc)':'var(--accent)';
+ return rackIcon({icon:menuActionIcons[action],color});
 }
 function openRackActions(source,clientX,clientY){
  const n=rackEntries()[+source.dataset.rackEdit],doc=D();
@@ -5104,10 +5232,10 @@ function openRackActions(source,clientX,clientY){
  const menu=document.createElement('div');
  menu.className='canvas-menu rack-actions';
  menu.innerHTML=`<div class="ctx-title">${esc(n.name)} · ${esc(n.rackUnit)}</div>
-  <button class="mi" data-move>${rackActionIcon('move')}移動<small class="ctx-next" aria-hidden="true">拖拉</small></button>
-  <button class="mi" data-pick>${rackActionIcon('pick')}選擇層位<span class="ctx-next" aria-hidden="true">›</span></button>
-  ${n.rackKind==='custom'?`<button class="mi" data-rename>${rackActionIcon('rename')}修改名稱與 U 數</button>`:''}
-  ${rackKind(n)?`<button class="mi ctx-delete" data-remove>${rackActionIcon('remove')}刪除</button>`:`<button class="mi" data-edit>${rackActionIcon('edit')}回繪圖編輯</button>`}`;
+  <button class="mi" data-move>${menuActionIcon('move')}移動<small class="ctx-next" aria-hidden="true">拖拉</small></button>
+  <button class="mi" data-pick>${menuActionIcon('pick')}選擇層位<span class="ctx-next" aria-hidden="true">›</span></button>
+  ${n.rackKind==='custom'?`<button class="mi" data-rename>${menuActionIcon('rename')}修改名稱與 U 數</button>`:''}
+  ${rackKind(n)?`<button class="mi ctx-delete" data-remove>${menuActionIcon('remove')}刪除</button>`:`<button class="mi" data-edit>${menuActionIcon('edit')}回繪圖編輯</button>`}`;
  pop.replaceChildren(menu);pop.hidden=false;positionPopAt(x,y);
  const cancel=()=>{closePop();source.focus({preventScroll:true})};
  menu.onkeydown=ev=>{if(ev.key==='Escape'){ev.preventDefault();cancel()}};
@@ -5195,7 +5323,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.9';
+const APP_VER='1.4.10';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -7113,12 +7241,12 @@ function openCanvasMenu(x,y,target,onBackground){
  function show(group){
   let html='';
   if(isLink&&!inserting){
-   html=`<button class="mi ctx-action ctx-delete" data-remove><span>刪除</span><small>${esc(label)}</small></button>
+   html=`<button class="mi link-action ctx-delete" data-remove>${menuActionIcon('remove')}刪除<small class="ctx-next">${esc(label)}</small></button>
     <div class="sep"></div>
-    <button class="mi" data-insert ${editableCable(target)?'':'disabled title="請選擇獨立線路"'}>插入設備<span class="ctx-next" aria-hidden="true">›</span></button>
-    ${canMoveFC(target)?'<button class="mi" data-move-fc>FC線路異動</button>':
-     stackMoveEnds(target).length?'<button class="mi" data-move-stack>更換接入堆疊</button>':''}
-    <button class="mi" data-lacp ${canLinkLacp(target)?'':'disabled title="請選擇尚未聚合且未共用實體埠的乙太網路線"'}>建立 LACP</button>`;
+    <button class="mi link-action" data-insert ${editableCable(target)?'':'disabled title="請選擇獨立線路"'}>${menuActionIcon('insert')}插入設備<span class="ctx-next" aria-hidden="true">›</span></button>
+    ${canMoveFC(target)?`<button class="mi link-action" data-move-fc>${menuActionIcon('moveFC')}FC線路異動</button>`:
+     stackMoveEnds(target).length?`<button class="mi link-action" data-move-stack>${menuActionIcon('moveStack')}更換接入堆疊</button>`:''}
+    <button class="mi link-action" data-lacp ${canLinkLacp(target)?'':'disabled title="請選擇尚未聚合且未共用實體埠的乙太網路線"'}>${menuActionIcon('lacp')}建立 LACP</button>`;
   }else if(group){
    html=`<button class="mi" data-back aria-label="返回新增設備">‹　${group.h}</button><div class="sep"></div>`;
    html+=group.ts.map(t=>`<button class="mi" data-add="${t}">${icon(t)}${TYPES[t].label}</button>`).join('');
@@ -7493,7 +7621,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.9" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.10" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -13041,6 +13169,11 @@ const toolShortcuts={
 };
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&canvasFull()&&pop.hidden&&!$('dialog[open]')&&$('#modal').hidden&&!editingText(e.target)&&!act&&S.tool!=='marquee'){
+  e.preventDefault();
+  if($('#app').classList.contains('full-edit'))showPanel(false);else leaveCanvasFull();
+  return;
+ }
  if(aux.open||$('#jsonPreview').open||dropImport.open||sanDialog.open||liveDialog.open||deleteLinkDialog.open||live?.readonly)return;
  if(live?.editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();live.saveEdit();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!editingText(e.target)&&!act&&!$('#rackPorts').open&&$('#modal').hidden){
@@ -13075,7 +13208,7 @@ document.addEventListener('keydown',e=>{
  if(mod&&!e.shiftKey&&!e.altKey&&!e.isComposing&&/^[cv]$/i.test(e.key)){nodeClipboard(e,e.key.toLowerCase());return}
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSel();return}
  if(e.key==='Escape'){tracePair=null;S.sel.clear();S.armed=null;S.pendingLink=null;$$('.pi').forEach(p=>p.classList.remove('armed'));closePop();renderWorld();renderInsp();return}
- if(e.key==='/'){e.preventDefault();if(S.cmdOn===false)setCmdShow(true);$('#cmdIn').focus();return}
+ if(e.key==='/'){e.preventDefault();if(canvasFull())leaveCanvasFull();if(S.cmdOn===false)setCmdShow(true);$('#cmdIn').focus();return}
  if(e.key==='+'||e.key==='='){zoomCenter(1.25);return}
  if(e.key==='-'||e.key==='_'){zoomCenter(0.8);return}
  if(e.key==='0'){zoomCenter(1/S.view.k);return}
@@ -13086,7 +13219,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 function layoutVars(){const r=$('#stage').getBoundingClientRect();root.style.setProperty('--stgr',Math.max(0,innerWidth-r.right)+'px');$('#app').classList.toggle('inspR',innerWidth-r.right>40);root.style.setProperty('--toph',r.top+'px');root.style.setProperty('--both',(innerHeight-r.bottom)+'px')}
-addEventListener('resize',()=>{layoutVars();applyView()});layoutVars();try{new ResizeObserver(()=>{layoutVars();updateMapWindow()}).observe($('#stage'))}catch(_){}
+addEventListener('resize',()=>{layoutVars();applyView()});layoutVars();try{new ResizeObserver(()=>{layoutVars();centerFullCanvas();updateMapWindow()}).observe($('#stage'))}catch(_){}
 
 /* ---------- sample ---------- */
 // Use the same offline data for startup, new copies and the JSON download.
