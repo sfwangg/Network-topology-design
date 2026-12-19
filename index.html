@@ -293,6 +293,18 @@
 #cableDragCanvas.stack-drag + #cableDragBar b{color:var(--accent)}
 #cableDragCanvas [data-stack-target]{cursor:pointer}
 #cableDragCanvas [data-stack-target]:hover{stroke-width:4;fill-opacity:.18}
+#cableDragCanvas [data-insert-node]{cursor:grab}
+#cableDragCanvas [data-insert-node]:hover{fill-opacity:.2;stroke-width:3}
+#cableDragCanvas [data-drag-end="mid"]{cursor:grab}
+#insertPath{display:grid;grid-template-columns:1fr 18px 1.1fr 18px 1fr;align-items:center;margin:14px 0}
+#insertPath .cable-node{flex-direction:column;align-self:stretch;gap:4px;text-align:center;padding:9px 4px;border-radius:10px}
+#insertPath .cable-node:nth-child(3){border-color:var(--accent)}
+#insertPath .cable-node b{font-size:14px}
+#insertPath .cable-node small{font-size:13px}
+#insertPath i{border-top:2px solid var(--accent)}
+#insertPath~.acts{justify-content:flex-end;gap:8px}
+#insertRetry{margin-right:auto}
+#insertError{color:var(--bad)}
 #cableDragBar{position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;width:max-content;max-width:calc(100% - 12px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px #0002;font-size:14px}
 #cableDragBar b{white-space:nowrap;color:var(--fc-text)}
 #cableDragStatus{overflow-wrap:anywhere;max-width:45vw}
@@ -416,7 +428,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.15</title>
+<title>網路架構速繪 v1.4.16</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -651,8 +663,9 @@ textarea.in{min-height:72px;resize:vertical}
  .bond-vlans .ifr:has([data-ff="n"]:focus){grid-template-columns:var(--grip) 96px 1fr 68px 1fr var(--remove)}
 }
 #insp:has([data-ff="n"][value^="Port-channel" i]){--if-name-width:106px}
-.ifh,.ifr{display:grid;grid-template-columns:var(--grip) minmax(var(--if-name-width,58px),1fr) 1.8fr 64px minmax(60px,1.15fr) var(--remove);gap:4px;align-items:center}
+.ifh,.ifr{display:grid;grid-template-columns:var(--grip) minmax(var(--if-name-width,58px),1fr) minmax(0,clamp(116px,32%,124px)) 64px minmax(54px,.6fr) var(--remove);gap:4px;align-items:center}
 .ifr .in{padding:7px 4px;text-overflow:ellipsis}
+.ifh:not(.wwn-head)+.ift>.ifr>:is([data-ff="n"],[data-ff="ip"]){padding-inline:3px}
 .wwn-head,.wwn-head+.ift>.ifr{grid-template-columns:var(--grip) 46px 178px 58px minmax(0,1fr) var(--remove)}
 .wwn-head>span:nth-child(4){font-size:11px}
 .ifr [data-ff="wwn"],.fcip-address .in{font-size:12px;min-width:0}
@@ -680,6 +693,7 @@ textarea.in{min-height:72px;resize:vertical}
 .ifr .x{width:24px;padding:0}
 .ifr .in:focus{text-overflow:clip}
 @media(min-width:360px){
+ .ifh:not(.wwn-head)+.ift>.ifr:has([data-ff="n"]:focus){grid-template-columns:var(--grip) minmax(110px,1.65fr) 1.25fr 50px .7fr var(--remove)}
  .ifr:has([data-ff="note"]:focus){grid-template-columns:var(--grip) 58px 1fr 50px 1.85fr var(--remove)}
  .ifr:has([data-ff="ip"]:focus){grid-template-columns:var(--grip) 58px 2.6fr 50px 1fr var(--remove)}
  .ifr:has([data-ff="zone"]:focus){grid-template-columns:var(--grip) 58px 1fr 1.8fr 1fr var(--remove)}
@@ -692,7 +706,8 @@ textarea.in{min-height:72px;resize:vertical}
 .x:hover{background:var(--hover);color:var(--bad)}
 .ifh{font-size:12px;color:var(--mute);padding:0 0 2px}
 @media(max-width:359px){
- .ifh,.ifr{grid-template-columns:var(--grip) minmax(var(--if-name-width,0px),1fr) 1.55fr 64px var(--remove)}
+ .ifh,.ifr{grid-template-columns:var(--grip) minmax(var(--if-name-width,0px),1fr) 1.14fr 64px var(--remove)}
+ .ifh:not(.wwn-head)+.ift>.ifr:has([data-ff="n"]:focus){grid-template-columns:var(--grip) 110px 1fr 50px var(--remove)}
  .ifh .if-note-head{display:none}
  .ifr [data-ff="note"]{grid-row:2;grid-column:2/5}
  .ifr.vip .in{grid-column:3/5}
@@ -1508,7 +1523,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.15</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.16</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1606,7 +1621,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.15" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.15" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.16" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.16" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -5518,7 +5533,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.15';
+const APP_VER='1.4.16';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -6308,7 +6323,7 @@ function openStackMove(l){
   drag.textContent='重新拖拉';
   port.focus();
  }
- function begin(){startCableDrag(l,drop,restore,ends)}
+ function begin(){startCableDrag(l,drop,restore,{stackEnds:ends})}
  drag.onclick=begin;
  begin();
 }
@@ -6393,28 +6408,60 @@ function fcMovePortOptions(select,n,ports,current){
 }
 // Keep the modal open above the real drawing. Handle sizes are in screen pixels
 // so the same targets work on a zoomed-out diagram and with touch input.
-function startCableDrag(l,onDrop,onBack,stackEnds){
+function startCableDrag(l,onDrop,onBack,{stackEnds,insert=false}={}){
  const sides=stackEnds?stackEnds.map(e=>e.side):['a','b'];
  const targets=stackEnds&&stackDragTargets(stackEnds);
  const one=stackEnds?.length===1;
- const help=!stackEnds?'拖曳 A 或 B 端到目標設備，拖曳空白處可平移。':
+ const help=insert?'拖曳綠框設備到線上，或將「插」拖到設備。也可直接點選綠框。':!stackEnds?'拖曳 A 或 B 端到目標設備，拖曳空白處可平移。':
   one?'拖曳「移」到同組設備，或直接點選綠框。':'將要改接的「移」拖到同一堆疊的綠框設備。';
  const path=$$('.link',world).find(g=>g.dataset.id===l.id)?.querySelector('.lk');
- if(!(stackEnds?stackMoveEnds(l).length:canMoveFC(l))||byId(l.id)!==l){aux.close();toast('找不到原連線，請重新選取。');return}
+ if(!(insert?editableCable(l):stackEnds?stackMoveEnds(l).length:canMoveFC(l))||byId(l.id)!==l){aux.close();toast('找不到原連線，請重新選取。');return}
  if(!path){onBack();return}
  const ends={a:path.getPointAtLength(0),b:path.getPointAtLength(path.getTotalLength())};
- aux.innerHTML=`<svg id="cableDragCanvas" class="${stackEnds?'stack-drag':''}" aria-label="${help}"></svg>
-  <div id="cableDragBar"><b id="auxTitle">${stackEnds?'更換接入堆疊':'FC 圖形拖拉'}</b><span id="cableDragStatus" role="status"></span>
+ const mid=insert&&path.getPointAtLength(path.getTotalLength()/2);
+ aux.innerHTML=`<svg id="cableDragCanvas" class="${stackEnds||insert?'stack-drag':''}" aria-label="${help}"></svg>
+  <div id="cableDragBar"><b id="auxTitle">${insert?'插入既有設備':stackEnds?'更換接入堆疊':'FC 圖形拖拉'}</b><span id="cableDragStatus" role="status"></span>
   <button class="btn sm cable-zoom" aria-label="縮小" data-zoom=".8">−</button>
   <button class="btn sm cable-zoom" aria-label="放大" data-zoom="1.25">＋</button>
-  <button class="btn sm" id="cableDragBack">改用表單</button><button class="btn sm" id="cableDragCancel">取消</button></div>`;
+  <button class="btn sm" id="cableDragBack"${insert?' hidden':''}>改用表單</button><button class="btn sm" id="cableDragCancel">取消</button></div>`;
+ if(!aux.open)aux.showModal();
  const svg=$('#cableDragCanvas'),status=$('#cableDragStatus');
  const other=s=>s==='a'?'b':'a';
  const valid=(side,n)=>n&&n.id!==l[other(side)]&&(!targets||targets[side].has(n.id));
  let drag=null;
+ function drawInsert(point,message){
+  const {x,y,k}=S.view,r=Math.max(19,32*k),center=point(mid);
+  const moving=drag?.side==='device',hit=drag?.target;
+  const color=hit?'var(--ok)':'var(--sel)';
+  // Match the actual cable, including parallel links and manually curved routes.
+  let html=`<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="${color}">
+   <path data-drop-path d="${path.getAttribute('d')}" stroke-width="${44/k}" stroke-opacity="0"/>
+   <path d="${path.getAttribute('d')}" stroke-width="${5/k}" stroke-opacity=".8"/></g>`;
+  for(const n of canvasView.nodes){
+   if(!insertCandidate(l,n))continue;
+   const p=point(n),hot=n.id===hit?.id||n.id===drag?.tap;
+   html+=`<rect data-insert-node="${esc(n.id)}" x="${p.x-r}" y="${p.y-r}" width="${r*2}" height="${r*2}" rx="10" stroke="var(--ok)" stroke-width="${hot?4:2}" stroke-dasharray="${hot?'none':'6 4'}" fill="var(--ok)" fill-opacity="${hot?0.23:0.06}"/>`;
+  }
+  const pos=drag?.cursor||center;
+  if(drag?.cursor){
+   const n=moving?nodeBy(drag.tap):hit;
+   message=hit?hit.name+' · 放開後選擇兩個介面':moving?'將 '+(n?.name||'設備')+' 拖到標示的線路上。':'請拖到綠框設備。';
+   html+=`<line x1="${center.x}" y1="${center.y}" x2="${pos.x}" y2="${pos.y}" stroke="${color}" stroke-width="3" stroke-dasharray="6 4"/>`;
+  }
+  const dragged=moving&&drag.cursor&&nodeBy(drag.tap);
+  if(dragged){
+   html+=`<g pointer-events="none" transform="translate(${pos.x} ${pos.y}) scale(.84)">
+    <rect x="-33" y="-33" width="66" height="66" rx="13" stroke="${color}" stroke-width="3" fill="var(--card)"/>${glyph(dragged.type)}</g>`;
+  }else html+=`<g data-drag-end="mid" transform="translate(${pos.x} ${pos.y})">
+   ${drag?.cursor?'':'<circle class="move-ring" r="23" pathLength="140"/>'}
+   <circle class="drag-handle" r="17"/><text>插</text></g>`;
+  svg.innerHTML=html;
+  if(status.textContent!==message)status.textContent=message;
+ }
  function draw(message=help){
   const {x,y,k}=S.view;
   const point=n=>({x:x+n.x*k,y:y+n.y*k});
+  if(insert)return drawInsert(point,message);
   const p={a:point(ends.a),b:point(ends.b)};
   let markup='';
   // Separate handles on short cables at low zoom.
@@ -6476,8 +6523,9 @@ function startCableDrag(l,onDrop,onBack,stackEnds){
   e.preventDefault();live?.stopFollowing();
   svg.setPointerCapture(e.pointerId);
   drag={id:e.pointerId,side:e.target.closest('[data-drag-end]')?.dataset.dragEnd,
-   tap:e.target.closest('[data-stack-target]')?.dataset.stackTarget,
+   tap:insert?e.target.dataset.insertNode:e.target.closest('[data-stack-target]')?.dataset.stackTarget,
    sx:e.clientX,sy:e.clientY,vx:S.view.x,vy:S.view.y};
+  if(insert&&drag.tap)drag.side='device';
  };
  svg.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
@@ -6489,8 +6537,14 @@ function startCableDrag(l,onDrop,onBack,stackEnds){
   }else{
    const r=svg.getBoundingClientRect();
    drag.cursor={x:e.clientX-r.left,y:e.clientY-r.top};
-   drag.target=drag.cursor.x>=0&&drag.cursor.x<=r.width&&drag.cursor.y>=0&&drag.cursor.y<=r.height?
-    cableDragTarget(canvasView.nodes,toWorld(e.clientX,e.clientY),S.view.k):null;
+   const inside=drag.cursor.x>=0&&drag.cursor.x<=r.width&&drag.cursor.y>=0&&drag.cursor.y<=r.height;
+   const pt=toWorld(e.clientX,e.clientY);
+   if(insert&&drag.side==='device'){
+    drag.target=inside&&svg.querySelector('[data-drop-path]').isPointInStroke(pt)?nodeBy(drag.tap):null;
+   }else{
+    drag.target=inside?cableDragTarget(canvasView.nodes,pt,S.view.k):null;
+    if(insert&&!insertCandidate(l,drag.target))drag.target=null;
+   }
   }
   draw();
  };
@@ -6499,6 +6553,11 @@ function startCableDrag(l,onDrop,onBack,stackEnds){
   svg.onpointermove(e);
   let {side,target,moved,tap}=drag;
   drag=null;
+  if(insert){
+   if(!moved&&tap)target=nodeBy(tap);
+   if(!side||!insertCandidate(l,target)){draw(side?'尚未插入，請將綠框設備拖到線上。':help);return}
+   stop();onDrop(target,mid,moved&&side==='device');return;
+  }
   if(one&&!moved&&tap){side=sides[0];target=nodeBy(tap)}
   else if(!side||!moved){draw();return}
   if(!valid(side,target)){
@@ -7286,21 +7345,52 @@ function canLinkLacp(l){
   return n&&n.type!=='sansw'&&(!lacpPhysical(n,port)||lacpPorts(n,l.id).some(i=>i.n===port));
  });
 }
+function insertCandidate(l,n){
+ return !!n&&n.id!==l.a&&n.id!==l.b&&(linkMedia(l)!=='fc'||['sansw','storage','server'].includes(n.type));
+}
+function insertPorts(l,n){
+ const fc=linkMedia(l)==='fc',blocked=new Set([...usedIfs(n.id)].map(normPort)),seen=new Set();
+ for(const i of n.ifs){
+  const key=normPort(i.n);
+  if(seen.has(key))blocked.add(key);
+  seen.add(key);
+  for(const member of bondPorts(i))blocked.add(normPort(member));
+ }
+ return orderedIfs(n).filter(i=>i.n&&(i.wwn!=null)===fc&&!blocked.has(normPort(i.n))&&
+  i.vsfLink==null&&!RESV.test(i.n)&&stackPortAllowed({},n,i.n)&&!/^lag\d+\s+成員/i.test(i.vlan||''));
+}
 // Retain the original link ID for discussion pins and the two original device ports.
-function insertCableDevice(l,type,pos){
+function insertCableDevice(l,type,pos,existing){
  if(!editableCable(l))return;
  const media=linkMedia(l),fc=media==='fc';
  if(fc&&!['sansw','storage','server'].includes(type))return;
  const a=nodeBy(l.a),b=nodeBy(l.b);
+ if(!a||!b)return;
+ let n;
+ if(existing){
+  n=nodeBy(existing.id);
+  if(!insertCandidate(l,n)||n.type!==type)return;
+  const free=new Set(insertPorts(l,n).map(i=>i.n));
+  const {left,right}=existing;
+  if((left&&left===right)||![left,right].every(p=>p===''||free.has(p)))return;
+ }
  pushUndo();
- const n=addDrawingNode(type,pos.x,pos.y);
- const port=peer=>layerPort(n,peer,fc?'storage':'network')||appendInterface(n,fc).n;
+ if(!existing)n=addDrawingNode(type,pos.x,pos.y);
+ else if(pos&&!S.lockNodes&&!groupOf(n)){n.x=pos.x;n.y=pos.y}
+ const port=(peer,side)=>{
+  if(!existing)return layerPort(n,peer,fc?'storage':'network')||appendInterface(n,fc).n;
+  if(existing[side])return existing[side];
+  const added=appendInterface(n,fc);
+  if(n.ifs.some(i=>i!==added&&normPort(i.n)===normPort(added.n)))
+   added.n=fc?nextWWNPort(n):nextNumberedPort(n,'eth');
+  return added.n;
+ };
  const tail=addLink(n.id,b.id,l.kind,{unassigned:true,noMirror:true});
  tail.bi=l.bi;
  for(const key of ['biX','biY','speed','mediaName','fcNote','ipLink'])if(l[key]!=null)tail[key]=l[key];
  if(media)tail.media=l.media=media;
  clearPortPosition(l,'b');
- l.b=n.id;l.bi=port(a);tail.ai=port(b);
+ l.b=n.id;l.bi=port(a,'left');tail.ai=port(b,'right');
  if(l.kind==='eth'&&!fc){
   if(needsWWN(a,n,'eth')||needsWWN(n,a,'eth'))l.ipLink=true;
   if(needsWWN(b,n,'eth')||needsWWN(n,b,'eth'))tail.ipLink=true;
@@ -7308,6 +7398,60 @@ function insertCableDevice(l,type,pos){
  S.sel=new Set([n.id]);
  changed();
  return n;
+}
+function openExistingInsert(l){
+ if(!editableCable(l))return;
+ if(!canvasView.nodes.some(n=>insertCandidate(l,n))){
+  toast(linkMedia(l)==='fc'?'圖面上沒有其他可插入的 FC 設備。':'圖面上沒有其他可插入的設備。');return;
+ }
+ const original=[l.a,l.ai,l.b,l.bi,l.kind,linkMedia(l)];
+ const current=n=>editableCable(l)&&canvasView.nodes.some(v=>v.id===n.id)&&nodeBy(n.id)===n&&
+  [l.a,l.ai,l.b,l.bi,l.kind,linkMedia(l)].every((v,i)=>v===original[i]);
+ const cancel=()=>{aux.close();toast('設備或線路已變更，請重新選取。')};
+ const begin=()=>startCableDrag(l,confirmInsert,cancel,{insert:true});
+ function confirmInsert(n,mid,moved){
+  if(!current(n))return cancel();
+  const a=nodeBy(l.a),b=nodeBy(l.b),ports=insertPorts(l,n),fc=linkMedia(l)==='fc';
+  const field=(peer,id,idx)=>`<label class="f"><span>接往 ${esc(peer.name)}</span>
+   <select class="sel" id="${id}">${ports.map(i=>opt(i.n,linkInterfaceLabel(n,i),ports[idx]?.n)).join('')}
+   ${opt('',fc?'＋新增 WWN 介面':'＋新增介面',ports[idx]?.n||'')}</select></label>`;
+  const movable=!S.lockNodes&&!groupOf(n);
+  showAux('插入既有設備',`<div id="insertPath"></div>
+   <h3>${esc(n.name)} 的接入介面</h3>
+   ${field(a,'insertLeft',0)}${field(b,'insertRight',1)}
+   <div id="insertError" class="hint" role="alert"></div>
+   ${movable?`<label class="chk"><input type="checkbox" id="insertMove"${moved?' checked':''}>將設備移到線路中間</label>`:
+    '<div class="hint">設備位置已鎖定或屬於群組，保留目前位置。</div>'}
+   <div class="hint">保留兩端原有的介面及 IP／WWN，其他接線不變。</div>
+   <div class="acts"><button class="btn sm" id="insertRetry">重新選擇</button><button class="btn sm" id="insertCancel">取消</button><button class="btn sm pri" id="insertApply">確認插入</button></div>`);
+  const left=$('#insertLeft'),right=$('#insertRight'),apply=$('#insertApply');
+  function preview(){
+   const conflict=left.value&&left.value===right.value;
+   apply.disabled=!!conflict;
+   $('#insertError').textContent=conflict?'兩端不能使用同一個介面，請重新選擇。':'';
+   $('#insertPath').innerHTML=cableDevice(a,l.ai||'未指定')+'<i></i>'+
+    cableDevice(n,(left.value||'新增')+' / '+(right.value||'新增'))+'<i></i>'+cableDevice(b,l.bi||'未指定');
+  }
+  left.onchange=right.onchange=preview;
+  preview();
+  $('#insertRetry').onclick=begin;
+  $('#insertCancel').onclick=()=>aux.close();
+  apply.onclick=()=>{
+   if(!current(n))return cancel();
+   let pos=null;
+   if($('#insertMove')?.checked){
+    pos={x:snap(mid.x),y:snap(mid.y)};
+    const {ox,oy}=nearbyOffset([pos],null,canvasView.nodes.filter(v=>v.id!==n.id));
+    pos.x+=ox;pos.y+=oy;
+   }
+   if(!insertCableDevice(l,n.type,pos,{id:n.id,left:left.value,right:right.value})){
+    $('#insertError').textContent='介面已變更或已占用，請重新選擇。';return;
+   }
+   aux.close();arm(null);if(S.tool!=='select')setTool('select');
+   toast('已插入 '+n.name+'，可按「復原」還原');
+  };
+ }
+ begin();
 }
 function lacpPhysical(n,name){
  const g=groupOf(n);
@@ -7501,6 +7645,7 @@ function openCanvasMenu(x,y,target,onBackground){
    if(linkMedia(target)==='fc'){
     html+=['sansw','storage','server'].map(t=>`<button class="mi" data-add="${t}">${icon(t)}${TYPES[t].label}</button>`).join('');
    }else html+=categories();
+   html+='<div class="sep"></div><button class="mi link-action" data-insert-existing>'+menuActionIcon('pick')+'既有設備<span class="ctx-next" aria-hidden="true">›</span></button>';
   }else{
    html=editAction;
    const destinations=layerDestinations(target);
@@ -7538,6 +7683,8 @@ function openCanvasMenu(x,y,target,onBackground){
    closePop();openEdit(target.id);
   }else if(isLink&&b.hasAttribute('data-insert')){
    inserting=true;show();
+  }else if(isLink&&b.hasAttribute('data-insert-existing')){
+   closePop();openExistingInsert(target);
   }else if(b.hasAttribute('data-root')){
    inserting=false;show();
   }else if(isLink&&b.hasAttribute('data-move-fc')){
@@ -7884,7 +8031,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.15" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.16" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }

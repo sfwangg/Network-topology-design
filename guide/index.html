@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.15｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.15 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.16｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.16 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.15</span></h1>
+      <h1>使用說明 <span>v1.4.16</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -876,7 +876,8 @@
       <p>在連線或線路標籤上按右鍵，即可選取這條線並開啟選單。灰色項目表示這條線不適用該操作。</p>
       <ul>
         <li><b>刪除</b>會移除線路，保留兩端設備。</li>
-        <li><b>插入設備</b>會開啟新增設備選單。選好類型後，原線會分成兩段，接回兩端原有的介面。</li>
+        <li><b>插入設備</b>可新增設備，也能選「既有設備」，把綠框設備拖到原線上，或將線上的「插」拖到設備。觸控時也可直接點選綠框。</li>
+        <li>在預覽中選擇兩個不同的可用介面，或新增介面。勾選「將設備移到線路中間」可一併調整位置，已鎖定或屬於群組的設備會保留原位。按「確認插入」後，原線會分成兩段，接回兩端原有的介面。</li>
         <li><b>FC線路異動</b>直接開啟圖形拖拉。拖曳 A 或 B 端即可改接，按「改用表單」可同時調整兩端。報表產生的 FC 授權線不提供改接。</li>
         <li><b>更換接入堆疊</b>將端點拖到同組的綠框設備，再選擇目標介面及是否一起移動 IP／Mask。</li>
         <li><b>建立 LACP</b>適用於乙太網路實體線路。兩端設備並排顯示。上方藍色實線是原線路，下方綠色虛線是即將新增的線路，點兩側選單可換埠。若已有可用的平行線，第二條線預設沿用並以藍色實線顯示。可從「第二條線」選單切換成「新增平行線路」。若原線接到 <code>lag1</code> 等邏輯介面，請先選擇實體埠。確認後，兩端各建立一個 LACP 群組，IP、VLAN 與註記留在原介面。</li>
@@ -894,7 +895,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.15 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.16 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

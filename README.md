@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.15
+# 網路架構速繪 v1.4.16
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.15](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.16](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -66,13 +66,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.15#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -328,7 +328,7 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 在線路或線路標籤上按右鍵，可使用以下操作。
 
 - **刪除**只針對點選的線路，HA 配對線會先詢問刪除範圍。
-- **插入設備**選擇設備類型後，自動將原線拆成兩段，保留兩端原本的介面與 IP。
+- **插入設備**可新增設備，或選「既有設備」把圖面上的綠框設備拖到線路上。也可將線路中間的「插」拖到設備，或直接點選綠框。選好兩個接入介面並確認後，原線拆成兩段，保留兩端原本的介面、IP 或 WWN。按一次「復原」即可還原。
 - **FC線路異動**直接啟動圖形拖拉，可改接 A 或 B 端並選擇是否遷移 WWN。要同時改接兩端，請按「改用表單」。
 - **更換接入堆疊**可拖曳端點到同組的另一台設備，再選擇介面和是否一起移動 IP／Mask。
 - **建立 LACP**會並排顯示兩端設備和群組名稱。上方藍色實線是選取的乙太網路線，下方綠色虛線可直接選擇兩端要新增接線的實體埠。若已有可沿用的平行線，第二條線預設沿用並以藍色實線顯示，也可切換成「新增平行線路」。兩端各建立一個 LACP 群組，原介面的 IP、VLAN 與註記會保留。

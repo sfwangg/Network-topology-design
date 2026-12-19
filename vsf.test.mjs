@@ -32,7 +32,7 @@ function importer(){
     const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
-    return {insertCableDevice,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
+    return {insertCableDevice,insertPorts,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,cfgState,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
@@ -367,6 +367,48 @@ test('右鍵插入設備保留原來兩端、IP、線材與標籤位置，只需
  assert.deepEqual([link.label,link.speed,tail.speed,link.media,tail.media],['test','10G','10G','rj45','rj45']);
  assert.deepEqual([link.aiX,link.biX,tail.biX,tail.biY,src.ip],[5,undefined,70,20,'192.0.2.2/30']);
  assert.equal(a.S.undo.at(-1),before);
+});
+
+test('插入既有交換器沿用兩個空閒埠，保留既有接線、備註和設備資料，且能一次復原',()=>{
+ const a=stackedLink(),{link}=a,doc=a.D();
+ const mid={id:'mid',type:'sw',name:'SW2',x:10,y:20,ifs:['Gi1','Gi2','Gi3','Gi4','mgmt'].map(n=>({n,ip:'',note:'keep'}))};
+ mid.ifs.push({n:'Port-channel1',members:['Gi4']});
+ doc.nodes.push(mid);
+ const old=a.addLink(mid.id,a.sw.id,'eth',{ai:'Gi1',unassigned:true});
+ link.note='下一跳 192.0.2.2';
+ const before=JSON.stringify(doc),ports=JSON.stringify(mid.ifs),oldWire=JSON.stringify(old),count=doc.nodes.length;
+ assert.deepEqual(a.insertPorts(link,mid).map(i=>i.n),['Gi2','Gi3']);
+ const pos={x:108,y:120},choice={id:mid.id,left:'Gi3',right:'Gi2'};
+ for(const invalid of [{id:a.sw.id},{left:'Gi1'},{left:'Gi2'},{left:'Gi4'},{right:'unknown'}]){
+  assert.equal(a.insertCableDevice(link,'sw',pos,{...choice,...invalid}),undefined);
+  assert.equal(JSON.stringify(doc),before);
+ }
+ a.readOnly(true);
+ assert.equal(a.insertCableDevice(link,'sw',pos,choice),undefined);
+ a.readOnly(false);
+ assert.equal(a.insertCableDevice(link,'sw',pos,choice).id,mid.id);
+ const tail=doc.links.at(-1);
+ assert.equal(doc.nodes.length,count);
+ assert.deepEqual([link.a,link.bi,link.b,tail.a,tail.ai,tail.bi,tail.b],[a.sw.id,'Gi3',mid.id,mid.id,'Gi2',a.src.n,a.from.id]);
+ assert.deepEqual([mid.x,mid.y,link.note,tail.speed,tail.biX],[108,120,'下一跳 192.0.2.2','10G',70]);
+ assert.equal(JSON.stringify(mid.ifs),ports);
+ assert.equal(JSON.stringify(old),oldWire);
+ assert.equal(a.S.undo.at(-1),before);
+});
+
+test('既有設備插入 FC 線只能選用 WWN 埠，鎖定位置時不移動設備',()=>{
+ const a=importer(),doc=a.D();
+ a.S.mode='draw';a.S.lockNodes=true;
+ for(const id of ['a','b','mid'])doc.nodes.push({id,type:'sansw',name:id,x:24,y:72,
+  ifs:[{n:'fc0',wwn:'10:00:00:00:00:00:00:01'},{n:'eth1',ip:'192.0.2.5'}]});
+ const l=a.addLink('a','b','eth',{ai:'fc0',bi:'fc0',noMirror:true});
+ Object.assign(l,{media:'fc',fcNote:'Fabric A',speed:'16G'});
+ const n=doc.nodes[2];
+ assert.deepEqual(a.insertPorts(l,n).map(i=>i.n),['fc0']);
+ assert.equal(a.insertCableDevice(l,'sansw',null,{id:n.id,left:'eth1',right:''}),undefined);
+ a.insertCableDevice(l,'sansw',{x:120,y:240},{id:n.id,left:'fc0',right:''});
+ assert.deepEqual([n.x,n.y,n.ifs.length,n.ifs[0].wwn,n.ifs[2].wwn],[24,72,3,'10:00:00:00:00:00:00:01','']);
+ assert.deepEqual([l.bi,doc.links[1].ai,doc.links[1].media,doc.links[1].fcNote],['fc0',n.ifs[2].n,'fc','Fabric A']);
 });
 
 test('LACP 圖依左右位置排列設備，反向接線的介面欄位與平行線選項仍對應正確',()=>{
