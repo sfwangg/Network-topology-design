@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.5
+# 網路架構速繪 v1.4.6
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.5](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.6](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.5#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.6#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -335,15 +335,15 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 
 刪除 HA 配對連線中的一條時，視窗會列出兩條線的設備名稱和介面。選「只刪這條」會保留另一條，之後可獨立編輯。選「兩條一起刪」會移除這一對連線，保留兩台設備和 Sync 線。按「取消」或 `Esc` 可保留原狀。
 
-### 複製與貼上設備
+### 框選、複製與貼上設備和文字便條
 
-在「繪圖」畫布空白處按右鍵選「設備框選」，按住滑鼠左鍵拖出矩形。放開後只選取框內的設備，並自動回到選取工具。按 Esc 可取消。原本的 `Shift` 加拖曳仍可一起框選設備與便條。
+在「繪圖」畫布空白處按右鍵選「設備框選」，按住滑鼠左鍵拖出矩形。放開後會選取框內的設備與文字便條，並自動回到選取工具。按 Esc 可取消。也可以按住 `Shift` 拖曳框選。
 
-在設備上按右鍵選「複製」，再到畫布空白處按右鍵選「貼上」。副本會放在點擊處或附近空位。若已選取多台設備，在其中一台上按右鍵即可整批複製，貼上時保留相對位置。
+在選取的任一台設備或文字便條上按右鍵選「複製」，再到畫布空白處按右鍵選「貼上」。副本會放在點擊處或附近空位，保留相對位置及便條的內容、尺寸與字級。
 
-在「繪圖」選取一台或多台設備，按 `Ctrl+C` 複製，再按 `Ctrl+V` 貼上。Mac 使用 `⌘C` 和 `⌘V`。可在同一瀏覽器分頁內重複貼上，每次貼上都可單獨復原。在輸入欄位中，快捷鍵仍用來複製貼上文字。
+選取設備或文字便條後，按 `Ctrl+C` 複製，再按 `Ctrl+V` 貼上。Mac 使用 `⌘C` 和 `⌘V`。可在同一瀏覽器分頁內重複貼上，每次貼上都可單獨復原。在輸入欄位中，快捷鍵仍用來複製貼上文字。
 
-兩端設備都選取時，會一起複製目前圖層可見的內部連線，保留介面、標籤、線材、速率和走線。若只選取一端，該線路留在原圖。複製時會提示設備和連線數量。
+兩端設備都選取時，會一起複製目前圖層可見的內部連線，保留介面、標籤、線材、速率和走線。若只選取一端，該線路留在原圖。複製時會提示設備、便條和連線數量。
 
 新設備會自動命名，保留型號、版本、介面、路由、TAG 和機櫃資料。序號與介面 IP 會清空，HA、堆疊等群組關係及原始儲存報表不會複製。請依實際安裝位置調整副本的機櫃層位。
 

@@ -62,23 +62,45 @@ test('eraser respects discussion lock, hidden annotations and read-only mode',()
 
 function clipboardFixture(){
   const doc={nodes:nodes.slice(0,3).map(n=>({...n,group:'g',sn:'original',ifs:[{n:'p1',ip:'192.0.2.1',vlan:'20'}]})),
+    notes:[{id:'t0',x:120,y:90,text:'核心交換器',noteW:180,noteH:60,noteFont:18}],
     links:[{id:'one',a:'a',b:'b',ai:'p1',bi:'p2',label:'Trunk',media:'fiber',speed:'10G',route:'arc1',twin:'two'},
       {id:'two',a:'b',b:'a',ai:'p3',bi:'p4',twin:'one'},
       {id:'external',a:'a',b:'c'},{id:'hidden',a:'a',b:'b'}]};
   const code=html.slice(html.indexOf('let copiedNodes=null;'),html.indexOf('function usedIfs('));
   const api=Function('doc',`
-    const D=()=>doc,canvasView={nodes:doc.nodes,links:doc.links.slice(0,3)};
-    const S={sel:new Set(['a','b']),tool:'select',view:{x:200,y:200,k:1}},placed=n=>n,activeLayer=()=>'all',TYPES={};
+    const D=()=>doc,canvasView={nodes:doc.nodes,notes:doc.notes,links:doc.links.slice(0,3)};
+    const S={sel:new Set(['a','b']),tool:'select',view:{x:200,y:200,k:1}},activeLayer=()=>'all',layerMark=()=>({}),TYPES={};
     const cv={getBoundingClientRect:()=>({width:1000,height:800})},snap=v=>Math.round(v/12)*12;
     let seed=0,undos=0;
     const uid=p=>p+(++seed),nextName=()=>'copy',pushUndo=()=>undos++,insertNode=n=>doc.nodes.push(n);
     const toast=()=>{},arm=()=>{},changed=()=>{},document={addEventListener(){}};
     ${code}
-    return {copy:target=>copyNodes(nodesForCopy(target)),paste:()=>pasteNodes(copiedNodes.snapshot),
+    return {S,copy:target=>copySelection(selectionForCopy(target)),paste:()=>pasteNodes(copiedNodes.snapshot),
       undoCount:()=>undos,label:()=>copiedNodes.label};
   `)(doc);
   return {doc,...api};
 }
+test('選取設備與文字便條後，右鍵複製保留便條樣式、內部連線與相對位置',()=>{
+  const {doc,S,copy,paste,label}=clipboardFixture();
+  S.sel.add('t0');
+  copy(doc.notes[0]);assert.equal(label(),'2 台設備 · 1 張便條 · 2 條線');
+  doc.notes[0].text='已修改';
+  paste();
+  const note=doc.notes[1],node=doc.nodes[3];
+  assert.equal(doc.links.length,6);
+  assert.deepEqual([note.text,note.noteW,note.noteH,note.noteFont],['核心交換器',180,60,18]);
+  assert.deepEqual([note.x-node.x,note.y-node.y],[120-doc.nodes[0].x,90-doc.nodes[0].y]);
+  assert.notEqual(note.id,'t0');
+  assert.deepEqual([...S.sel],[node.id,doc.nodes[4].id,note.id]);
+});
+test('單獨複製文字便條後可重複貼上，不會額外複製設備或連線',()=>{
+  const {doc,S,copy,paste,label}=clipboardFixture();
+  S.sel=new Set(['t0']);copy();assert.equal(label(),'1 張便條');
+  paste();paste();
+  assert.deepEqual([doc.nodes.length,doc.links.length,doc.notes.length],[3,4,3]);
+  assert.equal(new Set(doc.notes.map(n=>n.id)).size,3);
+  assert.equal(new Set(doc.notes.map(n=>[n.x,n.y].join(','))).size,3);
+});
 test('整批貼上保留可見的雙向平行線與埠，每批副本只指向同批節點及連線',()=>{
   const {doc,copy,paste,undoCount,label}=clipboardFixture();
   copy();assert.equal(label(),'2 台設備 · 2 條線');
