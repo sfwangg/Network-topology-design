@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.8
+# 網路架構速繪 v1.4.9
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.8](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.9](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.9#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -332,6 +332,8 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 在畫布物件上按右鍵選「刪除」，即可移除該物件。刪除設備會一起移除它的連線，刪除區域或群組則會保留設備。按 `Ctrl+Z` 可復原。「討論」模式只允許刪除討論點、討論筆跡和螢光筆標註。
 
 「繪圖」工具列由左至右依序為 `Q` 選取、`W` 連線、`E` 區域框、`R` 文字便條、`T` 手寫標註、`Y` 橡皮擦。在「討論」模式中，標註筆與橡皮擦仍使用 `P` 和 `E`。
+
+點一下畫布空白處，在右側欄「Apple Pencil 操作」旁切換「手指平移」。開啟後，單指可平移畫布，雙指可縮放，使用筆來手寫標註。繪圖與討論模式共用這個開關。
 
 在「繪圖」模式按 `Y`，點一下或劃過手寫線條即可擦掉整筆，包含目前可見的討論筆跡與螢光筆。重新開啟 JSON 後也能擦除。按 `Ctrl+Z` 可一次復原同一趟擦掉的筆跡。
 

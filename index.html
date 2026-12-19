@@ -383,12 +383,12 @@
 #shareDialog .live-buttons button{font-size:13px;padding:0 9px;min-height:36px}
 #app.live-read :is(#pal,#cmd,[data-tool]:not([data-tool=select])){opacity:.42}
 @media (min-width:1160px) and (max-width:1499px){#top :is(#fitB,#viewB) .lbl{display:none}#docName{width:128px}}
-@media (min-width:1600px) and (max-width:1700px){#top #penModeB .lbl,#top #themeB .lbl{display:none}}
+@media (min-width:1600px) and (max-width:1700px){#top #themeB .lbl{display:none}}
 @media (max-width:420px){#app.rack #topActions #themeB .lbl,#app.rack #topActions #filterB .lbl{display:none}#shareDialog{padding:15px}#liveQR svg{width:98px}}
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.8</title>
+<title>網路架構速繪 v1.4.9</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1056,12 +1056,21 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 .inkc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .inkc button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .inkc button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--chrome) inset}
+.pencil-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 8px;margin:10px 0 2px}
+.pencil-controls h3{margin:0}
+#penModeB{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 4px;border:0;border-radius:8px;background:transparent;cursor:pointer;touch-action:manipulation;font-size:14px;font-weight:600}
+#penModeB:hover{background:var(--hover)}
+#penModeB:focus-visible{outline:2px solid var(--accent)}
+#penModeB span{display:flex;align-items:center;width:42px;height:24px;padding:3px;border-radius:12px;background:var(--mute)}
+#penModeB span::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--chrome)}
+#penModeB[aria-checked=true] span{background:var(--accent);justify-content:flex-end}
+#penModeB[aria-checked=true] span::after{background:var(--accent-ink)}
 #guideLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:0 12px;text-decoration:none;color:var(--accent);border-color:currentColor}
 #guideLink svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
 #guideLink:hover{background:var(--hover)}
 #guideLink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:2000px){#top .tb{padding:0 6px;gap:4px}#docName{width:160px}}
-@media (max-width:1629px){.brand,#penModeB .lbl,#themeB .lbl{display:none}}
+@media (max-width:1629px){.brand,#themeB .lbl{display:none}}
 @media (max-width:1459px){.tb .lbl{display:none}}
 @media (min-width:1160px) and (max-width:1319px){#top{gap:4px}}
 @media (min-width:1260px){#exportB .lbl,#projB .lbl{display:inline}}
@@ -1085,7 +1094,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 .rack-transfer>div:last-child{border-color:var(--accent)}
 .rack-transfer>div:last-child b{color:var(--accent)}
 .rack-confirm .acts{justify-content:flex-end}
-#app.rack :is(#penModeB,#viewB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
+#app.rack :is(#viewB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
 #app.rack #stage.measuring{display:block;position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app.rack #top .sp{display:block}
 /* Keep a single row of touch targets for the active mode and its history. */
@@ -1366,7 +1375,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.8</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.9</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1394,7 +1403,6 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <div id="actionGroup">
     <button class="tb plain" id="moreB" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="topActions"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg></button>
     <div id="topActions" role="group" aria-label="圖面工具">
-    <button class="tb plain" id="penModeB" title="開啟後：Apple Pencil 負責畫與拖曳，手指只負責平移與縮放"><svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5"/><path d="M12 10V4a1.5 1.5 0 013 0v6"/><path d="M15 10V6a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2.5-4a1.5 1.5 0 012.5-1.6L9 14"/></svg><span class="lbl">手指平移</span></button>
     <button class="tb plain" id="filterB" title="設備篩選（TAG）" aria-label="設備篩選（TAG）" aria-controls="pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v2l-7 8v5l-4 2v-7L3 6z"/></svg><span class="lbl">設備篩選</span></button>
     <button class="tb plain" id="viewB" title="顯示 / 隱藏設備資訊、IP 表、連線與畫布設定"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">顯示</span></button>
     <button class="tb plain" id="themeB" title="切換淺色 / 深色 / 跟隨系統"><svg viewBox="0 0 24 24"></svg><span class="lbl">外觀</span></button>
@@ -1454,7 +1462,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.8" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.8" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.9" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.9" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3767,7 +3775,11 @@ const toWorld=(cx,cy)=>{const r=cv.getBoundingClientRect();return{x:(cx-r.left-S
 const snap=v=>Math.round(v/12)*12;
 const touches=new Map();let act=null,pinch=null,lastTap={id:null,t:0};
 function hitInfo(el){if(!el||!el.closest)return{};const h=el.closest('[data-h]');const k=el.closest('[data-k]');return{h:h&&h.dataset.h,k:k&&k.dataset.k,id:k&&k.dataset.id}}
-function setPenMode(on,manual){S.penMode=on;if(manual)S.penManual=true;$('#penModeB').setAttribute('aria-pressed',on);const b=$('#penBadge');b.hidden=!on;b.textContent=on?'Pencil 模式：筆畫圖・手指平移縮放':''}
+function setPenMode(on,manual){
+ S.penMode=on;if(manual)S.penManual=true;
+ $('#penModeB')?.setAttribute('aria-checked',on);
+ const b=$('#penBadge');b.hidden=!on;b.textContent=on?'Pencil 模式：筆畫圖・手指平移縮放':'';
+}
 cv.addEventListener('pointerdown',e=>{
  closePop();
  if(e.button===2)return;
@@ -4165,7 +4177,6 @@ function setTool(t){
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#undoB').onclick=()=>S.mode==='rack'?rackHistory(false):undo();
 $('#redoB').onclick=()=>S.mode==='rack'?rackHistory(true):redo();
-$('#penModeB').onclick=()=>{setPenMode(!S.penMode,true);toast(S.penMode?'手指只負責平移與縮放，Pencil 負責畫':'手指也可拖曳與畫線')};
 $('#fitB').onclick=()=>fit();
 function updateLayerPicker(view){
  if(S.mode==='rack')return;
@@ -5184,8 +5195,15 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.8';
+const APP_VER='1.4.9';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
+function pencilControls(){
+ return `<div class="pencil-controls">
+  <h3>Apple Pencil 操作</h3>
+  <button type="button" id="penModeB" data-a="penMode" role="switch" aria-checked="${S.penMode}" aria-describedby="penModeHint">手指平移<span aria-hidden="true"></span></button>
+ </div>
+ <div id="penModeHint" class="hint">開啟後，用單指平移、雙指縮放，用 Apple Pencil 手寫標註。關閉後也能用手指操作工具。</div>`;
+}
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
  <div class="row2"><label class="f"><span>日期</span><input class="in" type="date" data-dm="date" value="${esc(c.date)}"></label><label class="f"><span>主題</span><input class="in" data-dm="topic" value="${esc(c.topic)}" placeholder="例：分點 VPN 斷線檢討"></label></div>
@@ -5196,6 +5214,7 @@ function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].s
  <h3>結論 / 下一步</h3><textarea class="in" data-dm="summary" style="min-height:110px" placeholder="這次確認的事項、待辦與負責人…">${esc(c.summary)}</textarea>
  <h3>標註筆顏色</h3><div class="inkc">${INKS.map(k=>`<button data-a="inkc" data-c="${k}" style="background:${inkCol(k)}" aria-pressed="${S.inkColor===k}" aria-label="${INKN[k]}" title="${INKN[k]}"></button>`).join('')}</div>
  <h3>螢光筆顏色</h3><div class="inkc">${HLS.map(k=>`<button data-a="hlc" data-c="${k}" style="background:${hlColOf(k)}" aria-pressed="${(S.hlColor||'hl')===k}" aria-label="${HLN[k]}" title="${HLN[k]}"></button>`).join('')}</div>
+ ${pencilControls()}
  <div class="hint" style="margin-top:12px">討論模式會鎖定架構。左上角可切換圖層。在單一圖層新增的討論點與筆跡也會顯示在「全部」。</div>${CREDIT}`}
 function pinPanel(p){const [st,col]=PIN_ST[p.status]||PIN_ST.open;
  return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="pinno" style="background:${col};width:32px;height:32px;font-size:15px">${p.num}</span><h2 style="margin:0">討論點</h2></div>
@@ -6389,8 +6408,8 @@ function docPanel(){
  <h3>手寫筆顏色</h3>
  <div class="inkc">${INKS.map(c=>`<button data-a="inkc" data-c="${c}" style="background:${inkCol(c)}" aria-pressed="${S.inkColor===c}" aria-label="${INKN[c]}" title="${INKN[c]}"></button>`).join('')}</div>
  ${S.cmdOn!==false?`<h3>快速輸入語法</h3>${SYNTAX}`:''}
- <h3>Apple Pencil 操作</h3>
- <div class="hint">筆：點選、拖曳設備、從設備右側藍點拉線、在空白處框選；「手寫」工具可直接圈畫標註。<br>手指：單指平移、雙指縮放（開啟「手指平移」時）。<br>連點兩下設備：直接編輯名稱。</div>
+ ${pencilControls()}
+ <div class="hint">用筆拖曳設備、從設備右側藍點拉線，或在空白處框選。連點兩下設備可編輯名稱。</div>
  <div id="syncState" class="hint" style="margin-top:14px">${esc(syncText())}</div>${CREDIT}`;
 }
 const SYNTAX=`<div class="syn">
@@ -6727,6 +6746,7 @@ insp.addEventListener('click',e=>{
    }
    renderWorld();renderInsp();break
   }
+  case 'penMode':setPenMode(!S.penMode,true);toast(S.penMode?'已開啟手指平移，請用筆手寫標註':'已關閉手指平移，可用手指操作工具');break;
   case 'inkc':S.inkColor=b.dataset.c;LS.set('nds:ink',S.inkColor);setTool('pen');renderInsp();break;
   case 'hlc':S.hlColor=b.dataset.c;LS.set('nds:hl',S.hlColor);setTool('hl');renderInsp();break;
   case 'mkha':case 'mkstack':case 'stackadd':extendGroup(o,a);break;
@@ -7473,7 +7493,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.8" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.9" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
