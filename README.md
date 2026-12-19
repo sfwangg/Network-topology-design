@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.16
+# 網路架構速繪 v1.4.17
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.16](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.17](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -66,13 +66,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.16#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.17#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -454,5 +454,11 @@ Check Point Gaia 可匯入 `show lldp peers` 輸出。請保留第一行的設�
 直接打開 [index.html](index.html) 或透過 GitHub Pages 使用。圖面儲存在目前的瀏覽器。換裝置或清除網站資料前，請先選「匯出」→「JSON 檔」備份。離線閱讀可開啟 [guide/index.html](guide/index.html)，並保留整個 guide 資料夾。
 
 版本變更請參閱 [CHANGELOG.md](CHANGELOG.md)。
+
+## 開發與測試
+
+版面計算、復原紀錄及線路拖拉的原始碼分別放在 `src/layout.js`、`src/history.js` 和 `src/cable-drag.js`。修改這些檔案後，執行 `node scripts/sync-inline.mjs` 更新 `index.html` 內對應區段。其他程式碼仍可直接修改 `index.html`。使用者開啟網頁時不需要 Node.js 或額外下載這些模組。
+
+執行 `node scripts/sync-inline.mjs --check` 檢查單檔版是否同步，執行 `node --test *.test.mjs live/*.test.mjs` 驗證功能。
 
 Developed by S.F.Wang

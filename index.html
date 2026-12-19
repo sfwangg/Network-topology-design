@@ -428,7 +428,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.16</title>
+<title>網路架構速繪 v1.4.17</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1523,7 +1523,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.16</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.17</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1621,7 +1621,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.16" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.16" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.17" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.17" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2058,7 +2058,42 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const F_UI='-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei","Segoe UI",sans-serif';
 const F_MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 const mctx=document.createElement('canvas').getContext('2d');
-const tw=(t,f)=>{mctx.font=f;return mctx.measureText(String(t)).width};
+// <inline src/layout.js>
+// One synchronous read pass. Never carry geometry across edits or layer changes.
+function withLayoutFrame(build,view){
+ const previous=S.frame,doc=D();
+ const nodes=new Map(),links=new Map(),groups=new Map(),used=new Map();
+ for(const n of doc.nodes){nodes.set(n.id,n);used.set(n.id,new Set())}
+ for(const l of doc.links){
+  links.set(l.id,l);
+  if(l.ai)used.get(l.a)?.add(l.ai);
+  if(l.bi)used.get(l.b)?.add(l.bi);
+ }
+ for(const g of doc.groups)groups.set(g.id,g);
+ S.frame={nodes,links,groups,used,view,widths:new Map(),ip:new Map(),autoIP:new Map(),rt:new Map()};
+ try{return build()}finally{S.frame=previous}
+}
+
+function textWidth(ctx,text,font,cache){
+ text=String(text);
+ if(!cache){ctx.font=font;return ctx.measureText(text).width}
+ let widths=cache.get(font);
+ if(!widths)cache.set(font,widths=new Map());
+ if(!widths.has(text)){
+  ctx.font=font;
+  widths.set(text,ctx.measureText(text).width);
+ }
+ return widths.get(text);
+}
+
+// Only the exact same export view can share its SVG and slide geometry.
+function layoutFor(view){
+ const frame=S.frame;
+ if(!frame||frame.view!==view)return linkLayout(view);
+ return frame.layout??=linkLayout(view);
+}
+// </inline src/layout.js>
+const tw=(t,f)=>textWidth(mctx,t,f,S.frame?.widths);
 const FN_NAME='650 13px '+F_UI, FN_SM='11.5px '+F_UI, FN_MONO='11.5px '+F_MONO;
 
 /* ---------- theme ---------- */
@@ -2339,21 +2374,71 @@ function placed(item,layer=activeLayer()){
  cache.set(item,view);cache.set(view,view);
  return view;
 }
-const byId=id=>{const d=D();return placed(d.nodes.find(x=>x.id===id))||d.links.find(x=>x.id===id)||placed(d.zones.find(x=>x.id===id))||placed(d.notes.find(x=>x.id===id))||d.groups.find(x=>x.id===id)||d.ink.find(x=>x.id===id)||(d.disc&&(d.disc.pins.find(x=>x.id===id)||d.disc.ink.find(x=>x.id===id)))};
+const byId=id=>{
+ const d=D(),match=x=>x.id===id;
+ return nodeBy(id)||(S.frame?S.frame.links.get(id):d.links.find(match))||
+  placed(d.zones.find(match))||placed(d.notes.find(match))||groupById(id)||
+  d.ink.find(match)||(d.disc&&(d.disc.pins.find(match)||d.disc.ink.find(match)));
+};
 const kindOf=o=>!o?null:('num' in o)?'pin':('pts' in o)?(o.dl?'dink':'ink'):('members' in o)?'group':('a' in o&&'b' in o)?'link':('w' in o&&'h' in o)?'zone':('text' in o)?'note':'node';
 const nodeBy=id=>placed(S.frame?S.frame.nodes.get(id):D().nodes.find(n=>n.id===id));
-const groupOf=n=>n&&n.group?D().groups.find(g=>g.id===n.group):null;
+const groupById=id=>S.frame?S.frame.groups.get(id):D().groups.find(g=>g.id===id);
+const groupOf=n=>n?.group?groupById(n.group):null;
 const peerOf=n=>{const g=groupOf(n);if(!g)return null;return nodeBy(g.members.find(m=>m!==n.id))};
 
-function pushUndo(){if(live?.active)return;S.undo.push(JSON.stringify(S.doc));if(S.undo.length>120)S.undo.shift();S.redo=[];updUndo()}
+function pushUndo(){if(live?.active)return;historyPush(S.undo,JSON.stringify(S.doc));S.redo=[];updUndo()}
+// <inline src/history.js>
+// Only the newest entry must be complete. Each smaller entry describes how
+// to recover the previous JSON from its successor, so evicting the oldest is safe.
+function historyDelta(before,after){
+ if(before.length<256)return before;
+ let start=0,oldEnd=before.length,end=after.length;
+ // Compare long unchanged runs in native string operations, then find the
+ // exact edit boundary without ever advancing the two ends past one another.
+ const step=4096,limit=Math.min(oldEnd,end);
+ while(start+step<=limit&&before.slice(start,start+step)===after.slice(start,start+step))start+=step;
+ while(start<limit&&before.charCodeAt(start)===after.charCodeAt(start))start++;
+ while(oldEnd-start>=step&&end-start>=step&&before.slice(oldEnd-step,oldEnd)===after.slice(end-step,end)){
+  oldEnd-=step;end-=step;
+ }
+ while(oldEnd>start&&end>start&&before.charCodeAt(oldEnd-1)===after.charCodeAt(end-1)){
+  oldEnd--;end--;
+ }
+ const length=oldEnd-start;
+ // Avoid retaining the full source through a substring. UTF-16 also preserves
+ // a shared prefix/suffix ending midway through a surrogate pair.
+ if(length*2+128>=before.length)return before;
+ const units=new Uint16Array(length);
+ for(let i=0;i<length;i++)units[i]=before.charCodeAt(start+i);
+ return {start,end,units};
+}
+
+function historyPush(stack,raw){
+ const top=stack.length-1;
+ if(top>=0)stack[top]=historyDelta(stack[top],raw);
+ stack.push(raw);
+ if(stack.length>120)stack.shift();
+}
+
+function historyPop(stack){
+ const raw=stack.pop(),top=stack.length-1;
+ if(top>=0&&typeof stack[top]!=='string'){
+  const {start,end,units}=stack[top];
+  let text='';
+  for(let i=0;i<units.length;i+=8192)text+=String.fromCharCode(...units.subarray(i,i+8192));
+  stack[top]=raw.slice(0,start)+text+raw.slice(end);
+ }
+ return raw;
+}
+// </inline src/history.js>
 // Export timestamps record downloads, not editable diagram state.
 function restoreSnapshot(raw){
  const exportedAt=D().fileInfo?.exportedAt||0;
  S.doc=JSON.parse(raw);S.doc.fileInfo??=readFileInfo(S.doc);S.doc.fileInfo.exportedAt=exportedAt;
  $('#docName').value=D().name;
 }
-function undo(){if(live?.active)return live.history(false);if(!S.undo.length)return;S.redo.push(JSON.stringify(S.doc));restoreSnapshot(S.undo.pop());S.sel.clear();changed(true);refreshDisplayPop()}
-function redo(){if(live?.active)return live.history(true);if(!S.redo.length)return;S.undo.push(JSON.stringify(S.doc));restoreSnapshot(S.redo.pop());S.sel.clear();changed(true);refreshDisplayPop()}
+function undo(){if(live?.active)return live.history(false);if(!S.undo.length)return;historyPush(S.redo,JSON.stringify(S.doc));restoreSnapshot(historyPop(S.undo));S.sel.clear();changed(true);refreshDisplayPop()}
+function redo(){if(live?.active)return live.history(true);if(!S.redo.length)return;historyPush(S.undo,JSON.stringify(S.doc));restoreSnapshot(historyPop(S.redo));S.sel.clear();changed(true);refreshDisplayPop()}
 function updUndo(){if(live?.active){$('#undoB').disabled=!live.canUndo(false);$('#redoB').disabled=!live.canUndo(true);return}$('#undoB').disabled=!S.undo.length;$('#redoB').disabled=!S.redo.length}
 function changed(insp=true){scheduleSave();renderWorld();if(insp)renderInsp();updUndo()}
 
@@ -2997,12 +3082,8 @@ function renderTopology(exportView){
    if(hidden.has(S.pendingLink))S.pendingLink=null;
   }
  }
- // Cache only for this pass. Edits, exports and diagram switches cannot reuse stale geometry.
- const used=new Map(D().nodes.map(n=>[n.id,new Set()]));
- for(const l of D().links){if(l.ai)used.get(l.a)?.add(l.ai);if(l.bi)used.get(l.b)?.add(l.bi)}
- S.frame={nodes:new Map(D().nodes.map(n=>[n.id,n])),used,ip:new Map(),rt:new Map()};
- let markup;
- try{markup=topologyMarkup(d,S.sel,dragging)}finally{S.frame=null}
+ const build=()=>topologyMarkup(d,S.sel,dragging);
+ const markup=exportView&&S.frame?.view===exportView?build():withLayoutFrame(build);
  world.innerHTML=markup;
  if(hops)markPath(hops);
  else if(S.traceLinks&&S.sel.size===1&&interactive)traceNeighbors(d,[...S.sel][0]);
@@ -3012,7 +3093,7 @@ function renderTopology(exportView){
 }
 function topologyMarkup(d,sel,dragging){
  let h='';
- const used=new Map(d.nodes.map(n=>[n.id,usedIfs(n.id)]));
+ const used=S.frame.used;
  for(const z of d.zones){const c=ZC[z.color]||ZC.blue;const s=sel.has(z.id);const tw_=tw(z.name,'700 13px '+F_UI)+20;
   h+=`<g class="zone${s?' sel':''}" data-k="zone" data-id="${z.id}"><rect class="zb" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="16" fill="${rgba(c,.07)}" stroke="${rgba(c,.55)}" pointer-events="none"/>`+
   `<g data-h="zmove"><rect x="${z.x+10}" y="${z.y-13}" width="${tw_}" height="26" rx="13" fill="${c}"/><text class="zt" x="${z.x+20}" y="${z.y+1}" dominant-baseline="central" style="fill:#fff">${esc(z.name)}</text></g>`+
@@ -3025,7 +3106,7 @@ function topologyMarkup(d,sel,dragging){
   const vs=visibleVips(d,g);vs.forEach(([k,val],i)=>{h+=`<text class="hav halo" x="${x0+12}" y="${y0-26-(vs.length-1-i)*15}">VIP ${esc(k)}  ${esc(val)}</text>`})
   h+=`</g>`}
  // links
- let lh='',lab='';const {geos,rings,labels}=linkLayout(d);
+ let lh='',lab='';const {geos,rings,labels}=layoutFor(d);
  for(const G of geos){const {display:l=G.l,pa,pb,seg,mx,my,ml,warn}=G;
   const s=sel.has(l.id);
   const dpath=cablePath(G),style=G.style;
@@ -3243,9 +3324,16 @@ function linkGeoms(obs,d=visibleTopology()){
  obs=obs||obstacles(d);
  const vpnFrame=n=>{const g=n.group&&d.groups.find(g=>g.id===n.group);return g?groupFrame(g):null};
  const out=[];const portLabels=new Map();
- const pairs=new Map();for(const l of d.links){const k=[l.a,l.b].sort().join('|');if(!pairs.has(k))pairs.set(k,[]);pairs.get(k).push(l)}
- for(const raw of d.links){const a=nodeBy(raw.a),b=nodeBy(raw.b);if(!a||!b)continue;
-  const arr=pairs.get([raw.a,raw.b].sort().join('|'));const idx=arr.indexOf(raw),cnt=arr.length;
+ const pairs=new Map(),slots=[];
+ for(const {a,b} of d.links){
+  const key=[a,b].sort().join('|');
+  let pair=pairs.get(key);
+  if(!pair)pairs.set(key,pair={count:0});
+  slots.push({idx:pair.count++,pair});
+ }
+ for(const [i,raw] of d.links.entries()){
+  const a=nodeBy(raw.a),b=nodeBy(raw.b);if(!a||!b)continue;
+  const {idx,pair}=slots[i],cnt=pair.count;
   const l=raw.hdsAccess&&Array.isArray(b.hds?.hosts)&&Array.isArray(b.hds.ports)?hdsAccessView(raw,a,b):raw;
   const ga=l.kind==='vpn'?vpnFrame(a):null,gb=l.kind==='vpn'?vpnFrame(b):null;
   const ax=ga?ga.cx:a.x,ay=ga?ga.cy:a.y,bx=gb?gb.cx:b.x,by=gb?gb.cy:b.y;
@@ -3341,9 +3429,9 @@ function ipMetrics(i){
  return result;
 }
 function ifGeom(n,used,automatic=false){
- const cache=S.frame?.ip;
- if(!cache||automatic||S.frame.used.get(n.id)!==used)return measureIfTable(n,used,automatic);
- if(!cache.has(n))cache.set(n,measureIfTable(n,used,false));
+ const cache=automatic?S.frame?.autoIP:S.frame?.ip;
+ if(!cache||S.frame.used.get(n.id)!==used)return measureIfTable(n,used,automatic);
+ if(!cache.has(n))cache.set(n,measureIfTable(n,used,automatic));
  return cache.get(n);
 }
 function measureIfTable(n,used,automatic){
@@ -4007,7 +4095,16 @@ cv.addEventListener('pointerdown',e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(e.pointerType==='touch'){
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(touches.size===2){if(act&&act.touch){const was=act;act=null;over.innerHTML='';if((was.type==='move'||was.type==='boxResize')&&was.moved)changed();cv.classList.remove('panning')}startPinch();return}
+  if(touches.size===2){
+   if(act?.touch){
+    const was=act;act=null;over.innerHTML='';
+    if(was.frame)cancelAnimationFrame(was.frame);
+    if((was.type==='move'||was.type==='boxResize')&&was.moved)changed();
+    else if(was.type==='zresize'&&was.frame)renderWorld();
+    cv.classList.remove('panning');
+   }
+   startPinch();return
+  }
   if(touches.size>2)return;
   if(S.tool==='select'&&!S.armed){
    const {id,h}=hitInfo(e.target),pointer=e.pointerId;
@@ -4174,9 +4271,9 @@ function previewMove(a){
   }
  }
 }
-function scheduleMove(a){
+function schedulePreview(a,draw){
  if(a.frame)return;
- a.frame=requestAnimationFrame(()=>{a.frame=0;if(act===a)previewMove(a)});
+ a.frame=requestAnimationFrame(()=>{a.frame=0;if(act===a)draw(a)});
 }
 cv.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'&&touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -4195,7 +4292,7 @@ cv.addEventListener('pointermove',e=>{
     act.preview=prepareMove(act);
     // moving a zone takes the nodes inside it along
     const zs=act.items.filter(it=>kindOf(it.o)==='zone');for(const z of zs){for(const n of [...(S.lockNodes?[]:canvasView.nodes),...canvasView.notes]){if(n.x>z.o.x&&n.x<z.o.x+z.o.w&&n.y>z.o.y&&n.y<z.o.y+z.o.h&&!act.items.some(it=>it.o===n))act.items.push({o:n,x:n.x,y:n.y})}}}
-   {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}if(activeLayer()==='all')live?.preview(act.items);scheduleMove(act);break;
+   {const dx=w.x-act.w0.x,dy=w.y-act.w0.y;for(const it of act.items){if(it.kx){it.o[it.kx]=Math.round(it.x+dx);it.o[it.ky]=Math.round(it.y+dy);continue}it.o.x=Math.round(e.shiftKey?it.x+dx:snap(it.x+dx));it.o.y=Math.round(e.shiftKey?it.y+dy:snap(it.y+dy))}}if(activeLayer()==='all')live?.preview(act.items);schedulePreview(act,previewMove);break;
   case 'link':{const from=nodeBy(act.from);if(!from)break;const tgt=document.elementFromPoint(e.clientX,e.clientY);const hi=hitInfo(tgt);act.to=hi.k==='node'&&hi.id!==act.from?hi.id:null;const tn=act.to&&nodeBy(act.to);over.innerHTML=`<path class="pv" d="M${from.x} ${from.y}L${tn?tn.x:w.x} ${tn?tn.y:w.y}"/>`+(tn?`<rect class="selring" x="${tn.x-35}" y="${tn.y-35}" width="70" height="70" rx="15"/>`:'');break}
   case 'marquee':case 'zone':{if(!act.moved)break;const x=Math.min(w.x,act.w0.x),y=Math.min(w.y,act.w0.y);over.innerHTML=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(w.x-act.w0.x)}" height="${Math.abs(w.y-act.w0.y)}" rx="${act.type==='zone'?16:2}"/>`;break}
   case 'tableScroll':{
@@ -4209,7 +4306,7 @@ cv.addEventListener('pointermove',e=>{
    if(prefix==='note'){
     if(hi.h!=='note-height')n.noteW=clamp(Math.round(box.W+w.x-w0.x),box.minW,4096);
     if(hi.h!=='note-width')n.noteH=clamp(Math.round(box.H+w.y-w0.y),18+box.step,4096);
-    renderWorld();syncNoteSize(n);break;
+    schedulePreview(act,()=>{renderWorld();syncNoteSize(n)});break;
    }
    // Hold the left edge fixed when widening a centered or left-facing table.
    const vertical=hi.h.endsWith('-height');
@@ -4221,11 +4318,11 @@ cv.addEventListener('pointermove',e=>{
     n[prefix+'H']=Math.max(box.minH,Math.round(box.H+w.y-w0.y));
     tableOffsets[box.kind].set(n,Math.min(box.first,tableGeom(n,box.kind).max));
    }
-   renderWorld();break;
+   schedulePreview(act,renderWorld);break;
   }
-  case 'zresize':{if(!act.undoPushed){pushUndo();act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));renderWorld();break}
+  case 'zresize':{if(!act.undoPushed){pushUndo();act.undoPushed=true}act.z.w=Math.max(120,snap(act.ow+w.x-act.w0.x));act.z.h=Math.max(80,snap(act.oh+w.y-act.w0.y));schedulePreview(act,renderWorld);break}
   case 'laser':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs)laserAdd(ev);break}
-  case 'ink':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs){const p=toWorld(ev.clientX,ev.clientY);const l=act.pts[act.pts.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])*S.view.k>=1.5)act.pts.push([p.x,p.y,pr(ev)])}drawInkPreview();break}
+  case 'ink':{let evs=e.getCoalescedEvents?e.getCoalescedEvents():null;if(!evs||!evs.length)evs=[e];for(const ev of evs){const p=toWorld(ev.clientX,ev.clientY);const l=act.pts[act.pts.length-1];if(Math.hypot(p.x-l[0],p.y-l[1])*S.view.k>=1.5)act.pts.push([p.x,p.y,pr(ev)])}schedulePreview(act,drawInkPreview);break}
   case 'erase':eraseAt(w);break;
  }
 });
@@ -4282,7 +4379,8 @@ function eraseAt(w,a=act){
 function endPointer(e){
  if(e.pointerType==='touch'){touches.delete(e.pointerId);if(pinch&&touches.size<2){pinch=null;if(touches.size===1&&!act){const [id,t]=[...touches.entries()][0];act={type:'tpan',touch:true,id,sx:t.x,sy:t.y,vx:S.view.x,vy:S.view.y,moved:true}}}}
  if(!act||act.id!==e.pointerId)return;
- const a=act;act=null;cv.classList.remove('panning');over.innerHTML='';
+ const a=act;act=null;if(a.frame)cancelAnimationFrame(a.frame);
+ cv.classList.remove('panning');over.innerHTML='';
  const cancelled=e.type==='pointercancel';
  const w=toWorld(e.clientX,e.clientY);
  // Use the pointer-down hit: the first selection can replace the SVG elements.
@@ -4311,12 +4409,12 @@ function endPointer(e){
    if(a.oneShot)setTool('select');else{renderWorld();renderInsp()}
    break;
   }
-  case 'zone':{if(cancelled)break;let x=Math.min(w.x,a.w0.x),y=Math.min(w.y,a.w0.y),ww=Math.abs(w.x-a.w0.x),hh=Math.abs(w.y-a.w0.y);if(!a.moved||ww<40){ww=360;hh=240;x=a.w0.x-40;y=a.w0.y-40}pushUndo();const z={...layerMark(),id:uid('z'),name:'網段 '+(D().zones.length+1),x:snap(x),y:snap(y),w:Math.max(120,snap(ww)),h:Math.max(80,snap(hh)),color:'blue'};D().zones.push(z);S.sel=new Set([z.id]);setTool('select');changed();break}
+  case 'zone':{if(cancelled)break;let x=Math.min(w.x,a.w0.x),y=Math.min(w.y,a.w0.y),ww=Math.abs(w.x-a.w0.x),hh=Math.abs(w.y-a.w0.y);if(!a.moved||ww<40){ww=360;hh=240;x=a.w0.x-40;y=a.w0.y-40}pushUndo();const z={...layerMark(),id:uid('z'),name:'網段 '+(D().zones.length+1),x:snap(x),y:snap(y),w:Math.max(120,snap(ww)),h:Math.max(80,snap(hh)),color:'blue'};D().zones.push(z);S.sel=new Set([z.id]);setTool('select',false);changed();break}
   case 'tableScroll':
    if(!a.moved&&!cancelled&&!a.hi.h.endsWith('-scroll')){S.sel=new Set([a.n.id]);renderWorld();renderInsp()}
    break;
   case 'boxResize':case 'zresize':if(a.undoPushed){updUndo();changed()}break;
-  case 'text':{if(cancelled)break;pushUndo();const no={...layerMark(),id:uid('t'),x:snap(w.x),y:snap(w.y),text:''};D().notes.push(no);S.sel=new Set([no.id]);setTool('select');changed();openEdit(no.id);break}
+  case 'text':{if(cancelled)break;pushUndo();const no={...layerMark(),id:uid('t'),x:snap(w.x),y:snap(w.y),text:''};D().notes.push(no);S.sel=new Set([no.id]);setTool('select',false);changed();openEdit(no.id);break}
   case 'laser':laserLift();break;
   case 'ink':{if(cancelled||!a.pts.length)break;pushUndo();const flat=[];for(const p of a.pts)flat.push(+p[0].toFixed(1),+p[1].toFixed(1),+p[2].toFixed(2));if(a.layer==='disc')D().disc.ink.push({...layerMark(),id:uid('k'),dl:1,...(a.hl?{hl:1,c:S.hlColor||'hl',w:+hlSize().toFixed(2)}:{c:S.inkColor,w:+inkSize().toFixed(2)}),pts:flat});else D().ink.push({...layerMark(),id:uid('k'),c:S.inkColor,w:+inkSize().toFixed(2),pts:flat});changed(false);break}
   case 'pin':if(!cancelled)addPinAt(w,a.hi);break;
@@ -4406,13 +4504,13 @@ function setMode(m){
  if(!rack&&(S.fitOnExit||S.drawingLayer&&S.drawingLayer!=='all')){S.fitOnExit=false;requestAnimationFrame(fit)}
  requestAnimationFrame(()=>{layoutVars();applyView()})}
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode!==b.dataset.mode){setMode(b.dataset.mode);if(S.mode!=='rack'&&!live?.viewing)toast(S.mode==='disc'?'討論模式：架構已鎖定，可加討論點、標註、螢光筆與雷射筆':'繪圖模式：可編輯架構')}}));
-function setTool(t){
+function setTool(t,redraw=true){
  if(t==='erase'&&S.armed)arm(null);
  S.tool=t;S.pendingLink=null;
  $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
  cv.classList.toggle('marquee-mode',t==='marquee');
  cv.style.cursor=t==='laser'?'none':t==='pin'?'copy':t==='pen'||t==='hl'||t==='marquee'?'crosshair':t==='erase'?'cell':t==='text'?'text':'default';
- renderWorld();renderInsp();
+ if(redraw){renderWorld();renderInsp()}
 }
 $$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#undoB').onclick=()=>S.mode==='rack'?rackHistory(false):undo();
@@ -4677,6 +4775,9 @@ function highlightImportedDevices(nodes){
 }
 
 function fit(){if(S.mode==='rack'){S.fitOnExit=true;return}
+ return withLayoutFrame(fitDrawing)
+}
+function fitDrawing(){
  const d=canvasView?.[foldInfo]&&D().id===canvasView.id&&!previewDoc?canvasView:visibleTopology();const pts=[];
  for(const g of d[foldInfo]?.folded||[])pts.push([g.x-60,g.y-48],[g.x+60,g.y+48]);
  for(const n of d.nodes){pts.push([n.x-60,n.y-60],[n.x+60,n.y+nodeBottom(n)]);const ib=ifGeom(n,usedIfs(n.id)),rg=rtGeom(n);if(ib)pts.push([n.x+ib.x,n.y+ib.y],[n.x+ib.x+ib.W,n.y+ib.y+ib.H]);if(rg)pts.push([n.x+rg.x,n.y+rg.y],[n.x+rg.x+rg.W,n.y+rg.y+rg.H])}for(const z of d.zones)pts.push([z.x,z.y-20],[z.x+z.w,z.y+z.h]);for(const n of d.notes){const {W,H}=noteGeometry(n);pts.push([n.x,n.y],[n.x+W,n.y+H])}
@@ -5533,7 +5634,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.16';
+const APP_VER='1.4.17';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -6408,6 +6509,7 @@ function fcMovePortOptions(select,n,ports,current){
 }
 // Keep the modal open above the real drawing. Handle sizes are in screen pixels
 // so the same targets work on a zoomed-out diagram and with touch input.
+// <inline src/cable-drag.js>
 function startCableDrag(l,onDrop,onBack,{stackEnds,insert=false}={}){
  const sides=stackEnds?stackEnds.map(e=>e.side):['a','b'];
  const targets=stackEnds&&stackDragTargets(stackEnds);
@@ -6429,41 +6531,96 @@ function startCableDrag(l,onDrop,onBack,{stackEnds,insert=false}={}){
  const other=s=>s==='a'?'b':'a';
  const valid=(side,n)=>n&&n.id!==l[other(side)]&&(!targets||targets[side].has(n.id));
  let drag=null;
+ // Keep the cable, targets and handles mounted during a drag. Panning translates
+ // the target group. Only zoom or a change of eligible devices rebuilds its boxes.
+ const handles=insert?['mid']:sides;
+ svg.innerHTML=(insert?`<g data-cable fill="none">
+   <path data-drop-path stroke-opacity="0"/><path stroke-opacity=".8"/></g>`:'')+
+  `<g data-boxes></g>
+   <line data-guide stroke-width="3" stroke-dasharray="${insert?'6 4':'7 4'}" pointer-events="none"/>
+   <rect data-hit rx="10" stroke-width="3" fill-opacity=".15" pointer-events="none"/>
+   <g data-ghost pointer-events="none"></g>`+
+  handles.map(side=>`<g data-drag-end="${side}">
+   ${insert||stackEnds?'<circle class="move-ring" r="23" pathLength="140"/>':''}
+   <g><circle class="drag-handle" r="17"/><text>${insert?'插':stackEnds?'移':side.toUpperCase()}</text></g></g>`).join('');
+ const boxes=$('[data-boxes]',svg),guide=$('[data-guide]',svg),hitBox=$('[data-hit]',svg);
+ const ghost=$('[data-ghost]',svg),cable=$('[data-cable]',svg);
+ const grips=new Map($$('[data-drag-end]',svg).map(el=>[el.dataset.dragEnd,el]));
+ const dropPath=$('[data-drop-path]',svg);
+ if(cable)for(const el of cable.children)el.setAttribute('d',path.getAttribute('d'));
+ const show=(el,on)=>{el.style.display=on?'':'none'};
+ const move=(el,p,scale='')=>el.setAttribute('transform',`translate(${p.x} ${p.y})`+scale);
+ function handle(side,p){
+  const el=grips.get(side);
+  move(el,p);
+  if(stackEnds||insert)show(el.firstElementChild,insert?!drag?.cursor:!drag?.side);
+  if(stackEnds)el.lastElementChild.classList.toggle('move-badge',!drag?.side);
+ }
+ function line(from,to,color){
+  guide.setAttribute('x1',from.x);guide.setAttribute('y1',from.y);
+  guide.setAttribute('x2',to.x);guide.setAttribute('y2',to.y);
+  guide.setAttribute('stroke',color);
+ }
+ let lastZoom,lastSet,lastView,hot,ghostType;
+ const rects=new Map();
+ function highlight(id,on){
+  const el=rects.get(id);if(!el)return;
+  if(!insert){show(el,!on);return}
+  el.setAttribute('stroke-width',on?4:2);
+  el.setAttribute('stroke-dasharray',on?'none':'6 4');
+  el.setAttribute('fill-opacity',on?0.23:0.06);
+ }
+ function drawTargets(){
+  if(!targets&&!insert)return;
+  const {k}=S.view,allowed=targets?.[drag?.side||'all'];
+  move(boxes,S.view);
+  if(lastZoom!==k||lastSet!==allowed||lastView!==canvasView){
+   const r=Math.max(insert?19:18,32*k),ids=[];
+   let markup='';
+   for(const n of canvasView.nodes){
+    if(insert?!insertCandidate(l,n):!allowed.has(n.id))continue;
+    ids.push(n.id);
+    const attr=insert?'data-insert-node':one?'data-stack-target':'';
+    markup+=`<rect ${attr?attr+'="'+esc(n.id)+'"':''} x="${n.x*k-r}" y="${n.y*k-r}" width="${2*r}" height="${2*r}" rx="10" stroke="var(--ok)" stroke-width="${insert?2:2.5}" stroke-dasharray="6 4" fill="var(--ok)" fill-opacity=".06"/>`;
+   }
+   boxes.innerHTML=markup;rects.clear();
+   ids.forEach((id,i)=>rects.set(id,boxes.children[i]));
+   lastZoom=k;lastSet=allowed;lastView=canvasView;hot=null;
+  }
+  const next=drag?.target?.id||(insert&&drag?.tap);
+  if(next!==hot){highlight(hot,false);highlight(next,true);hot=next}
+ }
  function drawInsert(point,message){
-  const {x,y,k}=S.view,r=Math.max(19,32*k),center=point(mid);
-  const moving=drag?.side==='device',hit=drag?.target;
+  const {k}=S.view,center=point(mid),pos=drag?.cursor||center,hit=drag?.target;
   const color=hit?'var(--ok)':'var(--sel)';
-  // Match the actual cable, including parallel links and manually curved routes.
-  let html=`<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="${color}">
-   <path data-drop-path d="${path.getAttribute('d')}" stroke-width="${44/k}" stroke-opacity="0"/>
-   <path d="${path.getAttribute('d')}" stroke-width="${5/k}" stroke-opacity=".8"/></g>`;
-  for(const n of canvasView.nodes){
-   if(!insertCandidate(l,n))continue;
-   const p=point(n),hot=n.id===hit?.id||n.id===drag?.tap;
-   html+=`<rect data-insert-node="${esc(n.id)}" x="${p.x-r}" y="${p.y-r}" width="${r*2}" height="${r*2}" rx="10" stroke="var(--ok)" stroke-width="${hot?4:2}" stroke-dasharray="${hot?'none':'6 4'}" fill="var(--ok)" fill-opacity="${hot?0.23:0.06}"/>`;
-  }
-  const pos=drag?.cursor||center;
+  move(cable,S.view,` scale(${k})`);
+  cable.setAttribute('stroke',color);
+  dropPath.setAttribute('stroke-width',44/k);
+  cable.lastElementChild.setAttribute('stroke-width',5/k);
+  const moving=drag?.side==='device',dragged=moving&&drag.cursor&&nodeBy(drag.tap);
   if(drag?.cursor){
-   const n=moving?nodeBy(drag.tap):hit;
-   message=hit?hit.name+' · 放開後選擇兩個介面':moving?'將 '+(n?.name||'設備')+' 拖到標示的線路上。':'請拖到綠框設備。';
-   html+=`<line x1="${center.x}" y1="${center.y}" x2="${pos.x}" y2="${pos.y}" stroke="${color}" stroke-width="3" stroke-dasharray="6 4"/>`;
+   line(center,pos,color);
+   message=hit?hit.name+' · 放開後選擇兩個介面':moving?'將 '+(dragged?.name||'設備')+' 拖到標示的線路上。':'請拖到綠框設備。';
   }
-  const dragged=moving&&drag.cursor&&nodeBy(drag.tap);
+  show(ghost,dragged);show(grips.get('mid'),!dragged);
   if(dragged){
-   html+=`<g pointer-events="none" transform="translate(${pos.x} ${pos.y}) scale(.84)">
-    <rect x="-33" y="-33" width="66" height="66" rx="13" stroke="${color}" stroke-width="3" fill="var(--card)"/>${glyph(dragged.type)}</g>`;
-  }else html+=`<g data-drag-end="mid" transform="translate(${pos.x} ${pos.y})">
-   ${drag?.cursor?'':'<circle class="move-ring" r="23" pathLength="140"/>'}
-   <circle class="drag-handle" r="17"/><text>插</text></g>`;
-  svg.innerHTML=html;
+   if(ghostType!==dragged.type||!ghost.firstChild){
+    ghost.innerHTML=`<rect x="-33" y="-33" width="66" height="66" rx="13" stroke-width="3" fill="var(--card)"/>${glyph(dragged.type)}`;
+    ghostType=dragged.type;
+   }
+   ghost.firstElementChild.setAttribute('stroke',color);
+   move(ghost,pos,' scale(.84)');
+  }else handle('mid',pos);
   if(status.textContent!==message)status.textContent=message;
  }
  function draw(message=help){
   const {x,y,k}=S.view;
   const point=n=>({x:x+n.x*k,y:y+n.y*k});
+  drawTargets();
+  show(guide,drag?.cursor);
+  show(hitBox,!insert&&drag?.target);
   if(insert)return drawInsert(point,message);
   const p={a:point(ends.a),b:point(ends.b)};
-  let markup='';
   // Separate handles on short cables at low zoom.
   const dx=p.b.x-p.a.x,dy=p.b.y-p.a.y,len=Math.hypot(dx,dy);
   const spacing=stackEnds?52:42;
@@ -6471,33 +6628,21 @@ function startCableDrag(l,onDrop,onBack,{stackEnds,insert=false}={}){
    const offset=(spacing-len)/2,ux=len?dx/len:1,uy=len?dy/len:0;
    p.a.x-=offset*ux;p.a.y-=offset*uy;p.b.x+=offset*ux;p.b.y+=offset*uy;
   }
-  if(targets){
-   const allowed=targets[drag?.side||'all'],r=Math.max(18,32*k);
-   for(const n of canvasView.nodes){
-    if(!allowed.has(n.id)||n===drag?.target)continue;
-    const pos=point(n);
-    markup+=`<rect ${one?'data-stack-target="'+esc(n.id)+'"':''} x="${pos.x-r}" y="${pos.y-r}" width="${2*r}" height="${2*r}" rx="10" stroke="var(--ok)" stroke-width="2.5" stroke-dasharray="6 4" fill="var(--ok)" fill-opacity=".06"/>`;
-   }
-  }
   if(drag?.side&&drag.cursor){
-   const {side,cursor,target}=drag,base=p[other(side)];
+   const {side,cursor,target}=drag;
    const source=stackEnds?(nodeBy(l[side])?.name||'原設備'):side.toUpperCase()+' 端';
-   const end=p[side]=cursor;
-   markup+=`<line x1="${base.x}" y1="${base.y}" x2="${end.x}" y2="${end.y}" stroke="var(--handle,var(--fc))" stroke-width="3" stroke-dasharray="7 4"/>`;
+   p[side]=cursor;
+   line(p[other(side)],cursor,'var(--handle,var(--fc))');
    if(target){
     const invalid=!valid(side,target),center=point(target),r=stackEnds?Math.max(18,32*k):Math.max(21,35*k);
     const color=invalid?'var(--bad)':stackEnds?'var(--ok)':'var(--accent)';
-    markup+=`<rect x="${center.x-r}" y="${center.y-r}" width="${2*r}" height="${2*r}" rx="10" stroke="${color}" stroke-width="3" fill="${color}" fill-opacity=".15"/>`;
+    hitBox.setAttribute('x',center.x-r);hitBox.setAttribute('y',center.y-r);
+    hitBox.setAttribute('width',2*r);hitBox.setAttribute('height',2*r);
+    hitBox.setAttribute('stroke',color);hitBox.setAttribute('fill',color);
     message=invalid?(stackEnds?'只能改接到同一堆疊的其他成員。':'不能接到另一端的設備，請換一台。'):source+' → '+target.name+'　放開後選擇介面';
    }else message=stackEnds?'請將 '+source+' 的線路拖到綠框設備。':'正在移動 '+source+'，請拖到設備圖示上。';
   }
-  for(const side of sides){
-   const pos=p[side];
-   const handle=`<circle class="drag-handle" r="17"/><text>${stackEnds?'移':side.toUpperCase()}</text>`;
-   const badge=stackEnds&&!drag?.side?`<circle class="move-ring" r="23" pathLength="140"/><g class="move-badge">${handle}</g>`:handle;
-   markup+=`<g data-drag-end="${side}" transform="translate(${pos.x} ${pos.y})">${badge}</g>`;
-  }
-  svg.innerHTML=markup;
+  for(const side of sides)handle(side,p[side]);
   if(status.textContent!==message)status.textContent=message;
  }
  function align(){
@@ -6540,7 +6685,7 @@ function startCableDrag(l,onDrop,onBack,{stackEnds,insert=false}={}){
    const inside=drag.cursor.x>=0&&drag.cursor.x<=r.width&&drag.cursor.y>=0&&drag.cursor.y<=r.height;
    const pt=toWorld(e.clientX,e.clientY);
    if(insert&&drag.side==='device'){
-    drag.target=inside&&svg.querySelector('[data-drop-path]').isPointInStroke(pt)?nodeBy(drag.tap):null;
+    drag.target=inside&&dropPath.isPointInStroke(pt)?nodeBy(drag.tap):null;
    }else{
     drag.target=inside?cableDragTarget(canvasView.nodes,pt,S.view.k):null;
     if(insert&&!insertCandidate(l,drag.target))drag.target=null;
@@ -6570,6 +6715,7 @@ function startCableDrag(l,onDrop,onBack,{stackEnds,insert=false}={}){
  };
  align();
 }
+// </inline src/cable-drag.js>
 function fcEndView(from,port,source,target,choice){
  const changed=target.id!==from.id||choice.port!==port;
  const name=changed&&choice.port===null?nextWWNPort(target):choice.port;
@@ -6922,7 +7068,9 @@ insp.addEventListener('input',e=>{
   else o[f]=el.value;
   if(f==='location')showLocations(el,el.value);
   if(f==='text'&&kindOf(o)==='note')syncNoteSize(o);
-  renderWorld();scheduleSave();return}
+  // Plain device and cable notes are inspector-only. Interface notes and sticky notes stay live.
+  if(f!=='note'||!['node','link'].includes(kindOf(o))||S.mode==='rack')renderWorld();
+  scheduleSave();return}
  if(el.dataset.if!=null&&o){const i=o.ifs[+el.dataset.if];const ff=el.dataset.ff;const old=i.n;
   // Rename a Bond and its VLANs together only once the new name is complete.
   if(ff==='n'&&o.type==='cp'&&/^bond\d+$/i.test(el.defaultValue))return;
@@ -8031,7 +8179,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.16" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.17" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -9017,6 +9165,7 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
  const d=exportIssueView(exportDetails(doc,layers,nodeIds),issueColors);
  for(const layer of layers)withExportLayer(layer,()=>{
  const view=exportIssueView(exportNodeView(visibleTopology(doc,layer),nodeIds),issueColors);
+ return withLayoutFrame(()=>{
  const {bb}=captureTopology(false,view);
  const pad=24,bx0=bb.x-pad,by0=bb.y-pad,bw=bb.width+pad*2,bh=bb.height+pad*2;
  const sc=Math.min((SW-0.4)/bw,(SH-TOP-0.2)/bh);
@@ -9039,12 +9188,12 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
   const vs=visibleVips(d,g);vs.forEach(([k,val],i)=>{const t='VIP '+k+'  '+val;T(t,X(x0+10),Y(y0-40-(vs.length-1-i)*15),L(tw(t,FN_MONO)+20),L(15),{align:'left',color:hx(P.ha),fontFace:MF,fontSize:PT(11)})})
  }
  // table backgrounds under the links
- const used0=new Map(view.nodes.map(n=>[n.id,usedIfs(n.id)]));
+ const used=S.frame.used;
  const ifWidth=(ib,nl=Math.max(...ib.list.map(i=>i.n.length)))=>ib.sized?ib.W:Math.max(ib.W,(nl+2)*7+ib.iw+18);
- for(const n of view.nodes){for(const g of [ifGeom(n,used0.get(n.id)),rtGeom(n)]){if(!g)continue;const W=g.cw?ifWidth(g):g.W;
+ for(const n of view.nodes){for(const g of [ifGeom(n,used.get(n.id)),rtGeom(n)]){if(!g)continue;const W=g.cw?ifWidth(g):g.W;
   sl.addShape(ST.roundRect,{x:X(n.x+g.x),y:Y(n.y+g.y),w:L(W),h:L(g.H),rectRadius:L(8),fill:{color:'FFFFFF'},line:{color:hx(P.line),width:0.75}})}}
  // links
- const {geos,rings,labels}=linkLayout(view);
+ const {geos,rings,labels}=layoutFor(view);
  for(const G of geos){const {kind}=G;const col=G.warn?P.bad:kind==='dash'?P.mute:P[G.style||kind]||P.ink;
   const w=kind==='ha'||kind==='stack'?4.5:kind==='wireless'?3:(kind==='vpn'||G.style)?2.7:2;
   const pts=cablePoints(G);
@@ -9060,7 +9209,6 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
   fill:{type:'none'},line:{color:hx(BOND_COLOR),width:LW(2.4)}
  });
  // nodes
- const used=new Map(view.nodes.map(n=>[n.id,usedIfs(n.id)]));
  for(const n of view.nodes){const m=modelBy(n.type,n.model);
   if(icons[n.type])sl.addImage({data:icons[n.type],x:X(n.x-30),y:Y(n.y-30),w:L(60),h:L(60)});
   const yellow=issueColor(n)==='yellow',mark=hx(yellow?ISSUE_YELLOW:P.bad);
@@ -9127,6 +9275,7 @@ async function exportPPTX({layers,rack:includeRacks,issueColors,nodeIds}){
  }
  // legend (slide coordinates)
  {const ks=S.legendOn===false?[]:legendKinds(view);if(ks.length){const lx=0.3,ly=SH-0.25-ks.length*0.2-0.05;ks.forEach((k,i)=>{const yy=ly+i*0.2+0.1;const c=k==='dash'?P.mute:P[k]||P.ink;const o={x:lx,y:yy,w:0.45,h:0,line:{color:hx(c),width:k==='ha'||k==='stack'?3.5:k==='rj45'?1.5:2}};if(k==='vpn')o.line.dashType='dash';if(k==='dash'||k==='wireless')o.line.dashType='sysDot';if(k==='other')o.line.dashType='dashDot';sl.addShape(ST.line,o);sl.addText(LGN[k],{x:lx+0.55,y:yy-0.09,w:1.6,h:0.18,fontSize:9,fontFace:FF,color:hx(P.ink),margin:0,valign:'middle'})})}}
+ },view);
  });
  // detail slides
  const mdTag=l=>{const text=l.kind==='wireless'?LGN.wireless:mediaText(l,true);return text?'（'+text+'）':''};
@@ -10107,13 +10256,17 @@ function cfgCompatible(n,d){
 }
 // Resolve existing devices before creating any new nodes, including the members of a VSF group.
 function cfgPlan(){
- const entries=cfgState.devs.filter(d=>d.on),into=$('#cfgInto');
- const selected=entries.length===1&&entries[0].vsfMode!=='stack'&&into?.checked?[...S.sel].map(byId).find(n=>kindOf(n)==='node'):null;
+ const entries=[],into=$('#cfgInto');
+ cfgState.devs.forEach((d,idx)=>{if(d.on)entries.push({d,idx})});
+ const selected=entries.length===1&&entries[0].d.vsfMode!=='stack'&&into?.checked?[...S.sel].map(byId).find(n=>kindOf(n)==='node'):null;
  const updates=[],devs=[],taken=new Set();let blocked='',html='';
- for(const d of entries){
-  const stack=d.vsfMode==='stack',key=d.name.toLowerCase(),idx=cfgState.devs.indexOf(d);
-  const nodes=D().nodes.filter(n=>n.name.toLowerCase()===key);
-  const groups=D().groups.filter(g=>g.vsf&&g.name.toLowerCase()===key);
+ // Preserve all candidates in diagram order, even if their names differ only by case.
+ const matches=new Map();
+ for(const {d} of entries)matches.set(d.name.toLowerCase(),{nodes:[],groups:[]});
+ for(const n of D().nodes)matches.get(n.name.toLowerCase())?.nodes.push(n);
+ for(const g of D().groups)if(g.vsf)matches.get(g.name.toLowerCase())?.groups.push(g);
+ for(const {idx,d} of entries){
+  const stack=d.vsfMode==='stack',{nodes,groups}=matches.get(d.name.toLowerCase());
   const choices=stack?groups.filter(g=>g.vsf.ids?.join()===d.vsf.members.map(m=>m.id).join()&&g.members.length===d.vsf.members.length&&g.members.every(id=>nodeBy(id))):
    nodes.filter(n=>cfgCompatible(n,d));
   const collides=nodes.length||groups.length;
@@ -10400,6 +10553,18 @@ function addVSFStack(d,x,y,fill){
 }
 function addCfgHops(hops,imported){
  const owners=new Map(),added=[],doc=D();
+ const converted=new Set(),existing=new Map();
+ const key=(a,b,ip)=>JSON.stringify([a,b,ip]);
+ for(const l of doc.links){
+  if(l.convertedHop){
+   converted.add(key(l.a,l.b,l.convertedHop));
+   converted.add(key(l.b,l.a,l.convertedHop));
+  }
+  if(l.nextHop){
+   const id=key(l.a,l.b,l.nextHop);
+   if(!existing.has(id))existing.set(id,l);
+  }
+ }
  for(const n of doc.nodes)for(const i of n.ifs){
   const ip=cfgHopIP(i.ip);
   if(!ip)continue;
@@ -10412,7 +10577,7 @@ function addCfgHops(hops,imported){
  const anchor=sources.reduce((a,n)=>n.x<a.x?n:a);
  const rows=Math.min(10,pending.length),top=anchor.y-(rows-1)*82;
  let x=anchor.x-470,skipped=0;
- const occupied=doc.nodes.map(n=>nodeBy(n.id));
+ const occupied=doc.nodes.map(n=>placed(n));
  const width=Math.max(0,Math.ceil(pending.length/10)-1)*480;
  while(occupied.some(n=>n.x>x-width-420&&n.x<x+300&&n.y>top-220&&n.y<top+rows*164+140))x-=480;
  for(const hop of hops){
@@ -10431,10 +10596,10 @@ function addCfgHops(hops,imported){
    const src=imported.get(d);
    if(src.id===target.id)continue;
    // Re-import must not recreate a dashed link after the user converted it.
-   if(doc.links.some(l=>l.convertedHop===hop.ip&&
-    ((l.a===src.id&&l.b===target.id)||(l.b===src.id&&l.a===target.id))))continue;
-   const prior=doc.links.find(l=>l.a===src.id&&l.b===target.id&&l.nextHop===hop.ip);
-   const link=prior||addLink(src.id,target.id,'dash',{unassigned:true,noMirror:true});
+   const id=key(src.id,target.id,hop.ip);
+   if(converted.has(id))continue;
+   const link=existing.get(id)||addLink(src.id,target.id,'dash',{unassigned:true,noMirror:true});
+   existing.set(id,link);
    link.nextHop=hop.ip;
    link.label=[cfgHopPorts(routes),routes.length+' 筆路由'].filter(Boolean).join(' · ');
   }
@@ -13981,7 +14146,7 @@ function previewVersion(svg,data){
  let markup;
  try{
   previewDoc={...blank(),...data};
-  markup=topologyMarkup(previewDoc,new Set(),null);
+  markup=withLayoutFrame(()=>topologyMarkup(previewDoc,new Set(),null));
  }finally{previewDoc=null}
  svg.innerHTML=markup;
  const b=svg.getBBox();
@@ -14360,7 +14525,7 @@ cv.addEventListener('keydown',e=>{
 
 /* ---------- 小地圖：移動視角時只更新視窗框 ---------- */
 const miniMap=$('#miniMap'),mapToggle=$('#mapToggle');
-let mapMatrix=null,mapPointer=null;
+let mapMatrix=null,mapPointer=null,mapMarkup='';
 function drawMap(d,hops){
  if(miniMap.hasAttribute('hidden'))return;
  const points=d.nodes.concat(d[foldInfo]?.folded||[]);
@@ -14374,11 +14539,12 @@ function drawMap(d,hops){
   if(path.has(l.id))lit+=seg;else lines+=seg;
  }
  for(const {a,b} of d[foldInfo]?.bundles||[])lines+=line(a,b);
- $('#mapGraph').innerHTML=`<path fill="none" stroke="var(--mute)" opacity=".5" d="${lines}"/><path fill="none" stroke="currentColor" stroke-width="2" d="${lit}"/>`+points.map(n=>{
+ const markup=`<path fill="none" stroke="var(--mute)" opacity=".5" d="${lines}"/><path fill="none" stroke="currentColor" stroke-width="2" d="${lit}"/>`+points.map(n=>{
   const [x,y]=xy(n),active=path.has(n.id)||S.sel.has(n.id);
   return `<circle cx="${x}" cy="${y}" r="${active||n.count?3.5:2}" fill="${active||n.count?'currentColor':'var(--ink)'}"><title>${esc(n.name)}</title></circle>`;
  }).join('');
- updateMapWindow();
+ if(markup!==mapMarkup){$('#mapGraph').innerHTML=markup;mapMarkup=markup}
+ // applyView updates the viewport once after the scene is in place.
 }
 function mapInset(){
  return miniMap.hasAttribute('hidden')?0:Math.min(cv.clientHeight*.48,cv.getBoundingClientRect().bottom-miniMap.getBoundingClientRect().top+12);
@@ -14439,7 +14605,8 @@ setMode(['disc','rack'].includes(savedMode)?savedMode:'draw');
 const pp=LS.get('nds:panel');showPanel(narrow()?false:pp!=='0');
 updUndo();
 if(matchMedia('(pointer:coarse)').matches&&navigator.maxTouchPoints>1){/* iPad: wait for first pencil touch to switch mode */}
-requestAnimationFrame(()=>{renderWorld();renderInsp();fit()});
+// setMode already rendered the drawing. Rack dimensions depend on the panel width.
+requestAnimationFrame(()=>{if(S.mode==='rack'){renderWorld();renderInsp()}fit()});
 try{if(/^#(live|view)=/.test(location.hash)||sessionStorage.getItem('nds:live:1')||Object.keys(localStorage).some(k=>k.startsWith('nds:publish:')))openLive(true)}catch{}
 addEventListener('pagehide',()=>{live?.flush();clearTimeout(saveT);saveLocal()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){live?.flush();clearTimeout(saveT);saveLocal();cloudDirty=true;pushCloud()}});
