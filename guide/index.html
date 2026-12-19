@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.12｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.12 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.13｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.13 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.12</span></h1>
+      <h1>使用說明 <span>v1.4.13</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -163,6 +163,8 @@
     <section id="settings">
       <h2><span>03</span>設定 IP 與線材</h2>
       <p>用 FW1 接到 Core 的這條線練習。若看不到屬性，點右上角的分欄圖示，或在「選取」模式連點兩下設備或連線，再選「編輯名稱」或「連線屬性」。</p>
+      <p><b>平板輸入 IP / Mask</b>　用手指或觸控筆點選設備介面、連線兩端的 IP 欄位、叢集 VIP 或路由目的網段，會開啟四段式數字鍵盤。點選要修改的數字段，輸入三位數會自動跳到下一段。只有一、兩位數時點「下一段」，不用輸入小數點。</p>
+      <p>一般空白 IP 欄位預選 <code>/24</code>，空白 VIP 不預選遮罩。可直接選 <code>/24</code>、<code>/16</code>、<code>/30</code>、<code>/32</code>，或從「其他」選擇 <code>/0</code> 至 <code>/32</code> 或「不指定」。核對下方結果後點「套用」。要移除原值，點「清空」再「套用」。點「關閉」可取消，點「改用鍵盤」可回到原欄位輸入或貼上。</p>
       <div class="columns">
         <div>
           <h3>先選設備，填入 IP</h3>
@@ -890,7 +892,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.12 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.13 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

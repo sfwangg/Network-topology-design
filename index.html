@@ -144,6 +144,34 @@
 #deleteLinkDialog,#dropImport{width:min(440px,calc(100vw - 28px))}
 #auxDialog{width:min(540px,calc(100vw - 28px));max-width:none;max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px}
 #auxDialog::backdrop{background:#09111e75}
+#auxDialog:has(#ipPad){width:min(422px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:18px}
+#auxDialog:has(#ipPad) h2{margin:0}
+#ipPad{display:grid;gap:14px;margin-top:4px}
+#ipPad .ip-context{overflow-wrap:anywhere;color:var(--mute);font-size:14px}
+#ipPad .ip-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#ipPad .ip-row+.ip-row{margin-top:7px}
+#ipPad .ip-octets button,#ipPad .ip-prefix>*{flex:1 1 0;min-width:0;padding:0 3px}
+#ipPad .ip-octets button{font:600 23px ui-monospace,Consolas,monospace;min-height:54px}
+#ipPad .ip-octets i{font:bold 18px monospace}
+#ipPad .ip-prefix select{flex:1.65;min-height:46px;font-size:16px;text-align:center}
+#ipPad .ip-prefix button{min-height:46px;font-size:16px}
+#ipPad [aria-pressed=true],#ipPad select.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#ipPad .ip-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#ipPad .ip-keys button{min-height:50px;padding:0;font-size:22px;touch-action:manipulation}
+#ipPad .ip-keys .ip-alt{font-size:16px;color:var(--accent);background:var(--hover)}
+#ipPad .ip-result{font:600 17px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#ipPad .ip-error{color:var(--bad);font-size:14px;font-family:inherit}
+#ipPad .ip-footer{padding-top:12px;border-top:1px solid var(--line)}
+#ipPad .ip-footer button{padding-inline:10px}
+#ipPad button:disabled{opacity:.45;cursor:default}
+@media(max-height:640px),(max-width:380px){
+ #auxDialog:has(#ipPad){padding:12px}
+ #ipPad{gap:6px}
+ #ipPad .ip-footer{padding-top:6px}
+ #ipPad .ip-keys button{min-height:44px}
+ #ipPad .ip-row{gap:4px}
+ #ipPad .ip-prefix select{font-size:14px}
+}
 #auxDialog .acts{align-items:center}
 #auxDialog .fc-lock{min-height:30px;font-size:14px;cursor:pointer}
 #auxDialog .fc-lock:has(:disabled){color:var(--mute);cursor:default}
@@ -388,7 +416,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.12</title>
+<title>網路架構速繪 v1.4.13</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1417,7 +1445,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.12</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.13</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1515,7 +1543,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.12" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.12" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.13" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.13" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -5427,7 +5455,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.12';
+const APP_VER='1.4.13';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -7745,7 +7773,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.12" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.13" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -7834,6 +7862,115 @@ function showAux(title,body){
  if(!aux.open)aux.showModal();
 }
 aux.addEventListener('close',()=>{if(!aux.open)aux.replaceChildren()});
+
+/* Touch IPv4 editor. Keep drafts separate from the diagram until Apply. */
+function ipPadDraft(value,defaultPrefix=24){
+ const parsed=parseIP(value);
+ const parts=parsed&&!parsed.bad?n2ip(parsed.ip).split('.'):['','','',''];
+ return {parts,index:0,replace:true,prefix:parsed&&!parsed.bad?parsed.len:defaultPrefix,clear:false};
+}
+function ipPadKey(d,key){
+ if(key==='clear'){
+  d.parts.fill('');d.index=0;d.replace=true;d.clear=true;
+ }else if(key==='back'){
+  if(!d.parts[d.index]&&d.index)d.index--;
+  d.parts[d.index]=d.parts[d.index].slice(0,-1);d.replace=false;
+ }else if(key==='next'){
+  d.index=(d.index+1)%4;d.replace=true;
+ }else if(/^\d$/.test(key)){
+  const part=(d.replace?'':d.parts[d.index])+key;
+  if(part.length>3)return;
+  d.parts[d.index]=part;d.replace=false;d.clear=false;
+  if(part.length===3&&+part<=255&&d.index<3){d.index++;d.replace=true}
+ }
+}
+function ipPadResult(d){
+ if(d.clear)return '';
+ const p=parseIP(d.parts.join('.')+(d.prefix==null?'':'/'+d.prefix));
+ return p&&!p.bad?p.text:null;
+}
+function openIpPad(el){
+ const doc=D(),id=[...S.sel][0],obj=byId(id),original=el.value;
+ if(!obj||S.sel.size!==1||live?.readonly||aux.open||!insp.contains(el))return;
+ const {lip,if:ix,vip,rf}=el.dataset;
+ const node=lip?nodeBy(obj[lip]):obj;
+ const port=lip?obj[lip+'i']:vip!=null?'VIP · '+vip:rf?'目的網段':node.ifs?.[+ix]?.n;
+ const d=ipPadDraft(original,vip!=null?null:24),quick=[24,16,30,32];
+ showAux('IP / Mask',`<div id="ipPad">
+  <div class="ip-context">${esc([node?.name,port].filter(Boolean).join(' · '))}</div>
+  <div class="ip-row ip-octets" role="group" aria-label="IPv4 位址">
+   ${d.parts.map((_,i)=>`<button class="btn" data-part="${i}"></button>`).join('<i aria-hidden="true">.</i>')}
+  </div>
+  <div>
+   <div class="ip-row"><b>子網路遮罩</b><code id="ipMask"></code></div>
+   <div class="ip-row ip-prefix">
+    ${quick.map(n=>`<button class="btn" data-prefix="${n}">/${n}</button>`).join('')}
+    <select class="sel" aria-label="其他遮罩"><option value="other" disabled>其他</option><option value="">不指定</option>
+     ${Array.from({length:33},(_,n)=>`<option value="${n}">/${n}</option>`).join('')}
+    </select>
+   </div>
+  </div>
+  <div class="ip-keys">${['1','2','3','4','5','6','7','8','9','next','0','back'].map(k=>
+   `<button class="btn${k.length>1?' ip-alt':''}" data-key="${k}">${k==='next'?'下一段':k==='back'?'退格':k}</button>`).join('')}
+  </div>
+  <div class="ip-row"><button class="btn" data-key="clear">清空</button><button class="btn" id="ipManual">改用鍵盤</button></div>
+  <div class="ip-row ip-footer"><output class="ip-result" aria-live="polite"></output><button class="btn pri" id="ipApply">套用</button></div>
+ </div>`);
+ const pad=$('#ipPad'),select=$('select',pad),apply=$('#ipApply'),result=$('output',pad);
+ function refresh(){
+  $$('[data-part]',pad).forEach((b,i)=>{
+   b.textContent=d.parts[i]||'–';
+   b.setAttribute('aria-label',`第 ${i+1} 段，${d.parts[i]||'空白'}`);
+   b.setAttribute('aria-pressed',d.index===i);
+  });
+  for(const b of $$('[data-prefix]',pad))b.setAttribute('aria-pressed',+b.dataset.prefix===d.prefix);
+  select.value=quick.includes(d.prefix)?'other':String(d.prefix??'');
+  select.classList.toggle('active',!quick.includes(d.prefix));
+  $('#ipMask').textContent=d.prefix==null?'不指定':len2mask(d.prefix);
+  const text=ipPadResult(d),bad=d.parts.findIndex(v=>+v>255);
+  result.textContent=bad>=0?`第 ${bad+1} 段須為 0 至 255`:text===null?'請填寫完整的四段 IP':d.clear?'將清空 IP 與遮罩':text;
+  result.classList.toggle('ip-error',bad>=0);
+  apply.disabled=text===null||text===original;
+ }
+ select.onchange=()=>{d.prefix=select.value===''?null:+select.value;refresh()};
+ pad.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {part,prefix,key}=b.dataset;
+  if(part!=null){d.index=+part;d.replace=true}
+  else if(prefix!=null)d.prefix=+prefix;
+  else if(key)ipPadKey(d,key);
+  else return;
+  refresh();
+ };
+ $('#ipManual').onclick=()=>{aux.close();el.focus();el.select()};
+ apply.onclick=()=>{
+  const text=ipPadResult(d);
+  if(text===null||text===original)return;
+  if(live?.readonly||doc!==D()||S.sel.size!==1||!S.sel.has(id)||!insp.contains(el)||el.value!==original){
+   aux.close();toast('介面資料已變更，請重新選取欄位');return;
+  }
+  aux.close();
+  // Use the normal input handler for undo, HA synchronization and autosave.
+  typing=false;el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}));typing=false;
+  if(rf||(ix!=null&&groupOf(obj)?.vendor==='cp'))renderInsp();
+ };
+ refresh();
+}
+// Handle taps on release so scrolling the interface list never opens the pad.
+let ipTouch=null;
+insp.addEventListener('pointerdown',e=>{
+ const el=e.target;
+ ipTouch=null;
+ if(e.button!==0||!e.isPrimary||!['touch','pen'].includes(e.pointerType)||live?.readonly||
+    !el.matches('input[data-ff="ip"],input[data-lip],input[data-vip],input[data-rf="dst"]')||el.disabled||el.readOnly)return;
+ ipTouch=el;
+});
+insp.addEventListener('pointercancel',()=>{ipTouch=null});
+insp.addEventListener('mousedown',e=>{if(e.target===ipTouch)e.preventDefault()});
+insp.addEventListener('click',e=>{
+ if(e.target!==ipTouch)return;
+ e.preventDefault();ipTouch=null;openIpPad(e.target);
+});
 // Keep prior snapshots separate from the localStorage quota used by the working diagram.
 let historyDB,backupError=false;
 function openHistory(){

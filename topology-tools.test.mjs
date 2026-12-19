@@ -28,6 +28,38 @@ test('右鍵整理只包含選取的設備、內部連線及堆疊成員，保�
   assert.notDeepEqual(selectionOffset(single,origin,[origin]),{dx:48,dy:12});
 });
 
+function ipPadFixture(){
+  const address=html.slice(html.indexOf('function ip2n('),html.indexOf('const maskOf='));
+  const editor=html.slice(html.indexOf('function ipPadDraft('),html.indexOf('function openIpPad('));
+  return Function(address+editor+'return {draft:ipPadDraft,key:ipPadKey,result:ipPadResult}')();
+}
+
+test('平板 IP 分段輸入與退格，未完成或超過 255 不能套用',()=>{
+  const {draft,key,result}=ipPadFixture(),d=draft('');
+  assert.equal(result(d),null);
+  for(const k of ['1','9','2','1','6','8','1','next','2','5','6'])key(d,k);
+  assert.equal(d.index,3);
+  assert.equal(result(d),null);
+  key(d,'back');key(d,'4');
+  assert.equal(result(d),'192.168.1.254/24');
+  key(d,'clear');
+  assert.equal(result(d),'');
+  key(d,'1');
+  assert.equal(result(d),null);
+});
+
+test('平板 IP 編輯保留既有遮罩，支援完整遮罩、/0、/32 與不指定',()=>{
+  const {draft,key,result}=ipPadFixture();
+  const d=draft('10.10.10.1 255.255.255.252');
+  assert.equal(result(d),'10.10.10.1/30');
+  d.index=3;key(d,'2');
+  assert.equal(result(d),'10.10.10.2/30');
+  assert.equal(result(draft('0.0.0.0/0')),'0.0.0.0/0');
+  assert.equal(result(draft('10.0.0.1/32')),'10.0.0.1/32');
+  assert.equal(result(draft('10.0.0.1')),'10.0.0.1');
+  assert.equal(draft('',null).prefix,null);
+});
+
 function tapFixture(){
   const S={mode:'draw',tool:'select'},doc={};
   const start=html.indexOf('const doubleTapMs=');
