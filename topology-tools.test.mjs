@@ -12,6 +12,22 @@ const links=['ab','bc','cd','db','ba','ac'].map(([a,b],i)=>({id:'l'+i,a,b,ai:'et
 const d={nodes,links,groups:[{id:'ha',members:['a','b']}],disc:{pins:[{target:'a'},{target:'l2'},{target:'e'}]}};
 const group={id:'fold1',name:'機房',closed:true,members:['a','b']};
 
+test('右鍵整理只包含選取的設備、內部連線及堆疊成員，保留區域框與其他設備',()=>{
+  const {selectionLayout,selectionOffset}=Function('snap',
+    html.slice(html.indexOf('function selectionLayout('),html.indexOf('function arrangeCanvas('))+
+    'return {selectionLayout,selectionOffset}')(v=>Math.round(v/12)*12);
+  const view={nodes,links,groups:[{members:['a','b','c']},{members:['b','d']}],zones:[{id:'zone'}]};
+  const part=selectionLayout(view,new Set(['a','b']));
+  assert.deepEqual(part.nodes,nodes.slice(0,2));
+  assert.deepEqual(part.links.map(l=>l.id),['l0','l4']);
+  assert.deepEqual(part.groups,[{members:['a','b']}]);
+  assert.deepEqual(view.groups[0].members,['a','b','c']);
+  assert.deepEqual(part.zones,[]);
+  const single=[{x:0,y:0}],origin={x:50,y:16};
+  assert.deepEqual(selectionOffset(single,origin,[]),{dx:48,dy:12});
+  assert.notDeepEqual(selectionOffset(single,origin,[origin]),{dx:48,dy:12});
+});
+
 function eraserFixture(){
   const doc={ink:[],disc:{ink:[]}},S={mode:'draw',view:{k:1}},live={readonly:false},history=[];
   const code=html.slice(html.indexOf('function pointNearSegment('),html.indexOf('function endPointer('));

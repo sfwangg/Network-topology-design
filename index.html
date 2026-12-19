@@ -381,14 +381,14 @@
 #shareDialog .live-person.waiting{color:var(--accent)}
 #shareDialog .live-buttons{gap:5px}
 #shareDialog .live-buttons button{font-size:13px;padding:0 9px;min-height:36px}
-#app.live-read :is(#pal,#cmd,#layoutB,[data-tool]:not([data-tool=select])){opacity:.42}
-@media (min-width:1160px) and (max-width:1499px){#top :is(#layoutB,#fitB,#viewB) .lbl{display:none}#docName{width:128px}}
+#app.live-read :is(#pal,#cmd,[data-tool]:not([data-tool=select])){opacity:.42}
+@media (min-width:1160px) and (max-width:1499px){#top :is(#fitB,#viewB) .lbl{display:none}#docName{width:128px}}
 @media (min-width:1600px) and (max-width:1700px){#top #penModeB .lbl,#top #themeB .lbl{display:none}}
 @media (max-width:420px){#app.rack #topActions #themeB .lbl,#app.rack #topActions #filterB .lbl{display:none}#shareDialog{padding:15px}#liveQR svg{width:98px}}
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.7</title>
+<title>網路架構速繪 v1.4.8</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1085,7 +1085,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 .rack-transfer>div:last-child{border-color:var(--accent)}
 .rack-transfer>div:last-child b{color:var(--accent)}
 .rack-confirm .acts{justify-content:flex-end}
-#app.rack :is(#penModeB,#viewB,#layoutB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
+#app.rack :is(#penModeB,#viewB,#fitB,#panelB,#pal,#stage,#insp,#cmd){display:none}
 #app.rack #stage.measuring{display:block;position:fixed;inset:0;visibility:hidden;pointer-events:none}
 #app.rack #top .sp{display:block}
 /* Keep a single row of touch targets for the active mode and its history. */
@@ -1366,7 +1366,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.7</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.8</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1402,7 +1402,6 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
       <option value="system">跟隨系統</option><option value="on">開啟</option><option value="off">關閉</option>
     </select></label>
     <div class="sp"></div>
-    <button class="tb plain" id="layoutB" title="自動整理排版"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="lbl">整理</span></button>
     <button class="tb plain" id="fitB" title="全覽"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl">全覽</span></button>
     <button class="tb plain" id="shareB" aria-label="共享" aria-haspopup="dialog" title="即時共享"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m0 11-6.8-4"/></svg><span class="lbl">共享</span></button>
     <button class="tb plain" id="exportB" title="匯出"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">匯出</span></button>
@@ -1455,7 +1454,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.7" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.7" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.8" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.8" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4210,7 +4209,58 @@ const THEME_NM={auto:'跟隨系統',light:'淺色',dark:'深色'};
 function updThemeB(){const b=$('#themeB');b.querySelector('svg').innerHTML=THEME_IC[themePref];b.querySelector('.lbl').textContent=THEME_NM[themePref];b.title='外觀：'+THEME_NM[themePref]+'（點一下切換）'}
 $('#themeB').onclick=()=>{themePref={auto:'light',light:'dark',dark:'auto'}[themePref];LS.set('nds:theme',themePref);applyTheme();updThemeB();toast('外觀：'+THEME_NM[themePref])};
 updThemeB();
-$('#layoutB').onclick=()=>{if(S.lockNodes)return toast('設備位置已鎖定，請在「顯示 → 畫布與操作」解除鎖定');const view=canvasView?.[foldInfo]?canvasView:visibleTopology();if(!view.nodes.length)return toast('請先展開群組再整理排版');pushUndo();autoLayout(view);changed();fit()};
+function selectionLayout(view,ids){
+ const nodes=view.nodes.filter(n=>ids.has(n.id));
+ const links=view.links.filter(l=>ids.has(l.a)&&ids.has(l.b));
+ // autoLayout moves whole groups. Limit each group to its selected, visible members.
+ const groups=view.groups.map(g=>({...g,members:g.members.filter(id=>ids.has(id))})).filter(g=>g.members.length>1);
+ return {...view,nodes,links,groups,zones:[]};
+}
+function layoutCenter(nodes){
+ const mid=axis=>{
+  const values=nodes.map(n=>n[axis]);
+  return (Math.min(...values)+Math.max(...values))/2;
+ };
+ return {x:mid('x'),y:mid('y')};
+}
+function selectionOffset(nodes,origin,others){
+ const center=layoutCenter(nodes);
+ const dx=snap(origin.x-center.x),dy=snap(origin.y-center.y);
+ // Keep the selection near its original location without covering another device.
+ const free=(x,y)=>nodes.every(n=>!others.some(p=>Math.abs(n.x+x-p.x)<84&&Math.abs(n.y+y-p.y)<108));
+ if(free(dx,dy))return {dx,dy};
+ for(let step=1;step<=8;step++){
+  for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+   const ox=dx+x*step*96,oy=dy+y*step*120;
+   if(free(ox,oy))return {dx:ox,dy:oy};
+  }
+ }
+ return {dx,dy};
+}
+function arrangeCanvas(ids){
+ if(S.mode!=='draw'||live?.readonly)return;
+ if(S.lockNodes)return toast('設備位置已鎖定，請在「顯示 → 畫布與操作」解除鎖定');
+ const view=canvasView?.[foldInfo]?canvasView:visibleTopology();
+ if(!view.nodes.length)return toast(view[foldInfo]?'請先展開群組再整理排版':'目前圖層沒有可整理的設備');
+ if(ids){
+  const part=selectionLayout(view,ids);
+  if(!part.nodes.length)return;
+  const origin=layoutCenter(part.nodes),others=view.nodes.filter(n=>!ids.has(n.id));
+  if(part.nodes.length===1){
+   const n=part.nodes[0],{dx,dy}=selectionOffset([{x:0,y:0}],origin,others);
+   if(n.x===dx&&n.y===dy)return toast('這台設備已對齊格點');
+   live?.stopFollowing();pushUndo();
+   n.x=dx;n.y=dy;changed();return;
+  }
+  live?.stopFollowing();pushUndo();
+  autoLayout(part);
+  const {dx,dy}=selectionOffset(part.nodes,origin,others);
+  for(const n of part.nodes){n.x+=dx;n.y+=dy}
+  changed();return;
+ }
+ live?.stopFollowing();
+ pushUndo();autoLayout(view);changed();fit();
+}
 const narrow=()=>matchMedia('(max-width:1099px)').matches;
 function showPanel(on){if(!on&&ifEditTarget){ifEditTarget=null;renderInsp()}S.panel=on;$('#insp').classList.toggle('closed',!on);$('#panelB').setAttribute('aria-pressed',on);if(!narrow())LS.set('nds:panel',on?'1':'0')}
 $('#panelB').onclick=()=>showPanel(!S.panel);
@@ -5134,7 +5184,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.7';
+const APP_VER='1.4.8';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function discPanel(){const d=visibleTopology(),c=d.disc;const pins=[...c.pins].sort((a,b)=>a.num-b.num);
  return `<h2>討論紀錄</h2>
@@ -7030,6 +7080,7 @@ function openCanvasMenu(x,y,target,onBackground){
   S.sel=new Set([target.id]);renderWorld();renderInsp();
  }
  const sources=(kind==='node'||kind==='note')&&S.mode==='draw'?selectionForCopy(target):null;
+ const arrangeIds=kind==='node'&&sources?new Set(sources.nodes.map(n=>n.id)):null;
  const option=groupOption(target);
  const label=target&&({
   node:target.name,zone:target.name||'區域',group:'群組（保留設備）',
@@ -7071,6 +7122,10 @@ function openCanvasMenu(x,y,target,onBackground){
    if(option)html+=`<button class="mi ctx-action" data-extend="${option.key}"><span>${option.label}</span><small>${esc(option.detail)}</small></button>`;
    if(onBackground&&S.mode==='draw')html+=`<button class="mi ctx-action" data-paste${copiedNodes?'':' disabled'}><span>貼上</span><small>${copiedNodes?esc(copiedNodes.label):'先複製設備或便條'}</small></button>
     <button class="mi ctx-action" data-marquee><span>設備框選</span><small>免按 Shift</small></button>`;
+   if(S.mode==='draw'&&(onBackground||arrangeIds)){
+    const scope=arrangeIds?(arrangeIds.size===1?'這台設備':'選取的 '+arrangeIds.size+' 台'):'目前圖層';
+    html+=`<button class="mi ctx-action" data-arrange title="自動整理${scope}的排版"><span>整理</span><small>${S.lockNodes?'設備位置已鎖定':scope}</small></button>`;
+   }
    if(canDelete(target))html+=`<button class="mi ctx-action ctx-delete" data-remove><span>刪除</span><small>${esc(label)}</small></button>`;
    if(S.mode==='draw'){
     if(html)html+='<div class="sep"></div>';
@@ -7108,6 +7163,8 @@ function openCanvasMenu(x,y,target,onBackground){
    closePop();extendGroup(target,option.key);
   }else if(b.hasAttribute('data-marquee')&&onBackground&&S.mode==='draw'&&!live?.readonly){
    closePop();arm(null);tracePair=null;setTool('marquee');
+  }else if(b.hasAttribute('data-arrange')&&(onBackground||arrangeIds)){
+   closePop();arrangeCanvas(arrangeIds);
   }else if(b.hasAttribute('data-paste')&&onBackground&&copiedNodes&&S.mode==='draw'){
    closePop();pasteNodes(copiedNodes.snapshot,point);
   }else if(b.hasAttribute('data-remove')){
@@ -7416,7 +7473,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.7" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.8" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -13025,7 +13082,7 @@ function updateLive(){
  $('#projB').disabled=!!live?.active;
  $('#exportB').disabled=!!live?.viewing;
  $('#docName').readOnly=read;
- for(const el of $$('#pal,#cmd,#insp,#layoutB,[data-tool]:not([data-tool=select]),#fly'))el.inert=read;
+ for(const el of $$('#pal,#cmd,#insp,[data-tool]:not([data-tool=select]),#fly'))el.inert=read;
  if(read){
   if(deleteLinkDialog.open)deleteLinkDialog.close('cancel');
   if(sanDialog.open)sanDialog.close();
@@ -13185,7 +13242,7 @@ function roomMotion(by,name,points){
 async function openLive(boot=false){
  if(location.protocol==='file:'){toast('請從網路速繪網站開啟即時共享');return}
  try{
-  liveModule??=import('./live/client.mjs?v=1.3.4');
+  liveModule??=import('./live/client.mjs?v=1.4.8');
   const mod=await liveModule;
   live??=mod.createLive({$,esc,toast,doc:D,persist:saveLocal,dialog:liveDialog,update:updateLive,enter:roomEnter,exit:roomExit,refresh:roomRefresh,motion:roomMotion,
     previewVersion,beforeRestore,targetName:roomTargetName,locate:roomLocate,visibleDevices:()=>visibleTopology().nodes,

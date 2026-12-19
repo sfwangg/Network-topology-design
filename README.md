@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.7
+# 網路架構速繪 v1.4.8
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.7](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.8](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8) · [會議與唯讀分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -60,13 +60,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.7#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.8#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -88,7 +88,7 @@
 
 - **全部**　顯示整張圖，共用設備只計一次。
 - **網路層**　顯示有 IP 介面的設備、網路連線，以及尚未建立介面的節點。
-- **儲存層**　顯示有 WWN 介面的設備和儲存連線，也顯示 ONTAP 節點、叢集互連及 SnapMirror。若有大量單接 SAN Switch 的對端，可按「自動整理排版」將對端按埠序分列在外側。
+- **儲存層**　顯示有 WWN 介面的設備和儲存連線，也顯示 ONTAP 節點、叢集互連及 SnapMirror。若有大量單接 SAN Switch 的對端，可在畫布空白處按右鍵選「整理」，將對端按埠序分列在外側。
 
 介面尚未填入位址也會計入。舉例來說，有 mgmt 和 FC 埠的 SAN Switch 會同時出現在兩層。拖曳、對齊、調整介面表或自動排版只改目前圖層的位置，兩層共用名稱、序號、介面和接線。刪除共用設備會一併移除兩層的設備和接線。
 
@@ -336,6 +336,12 @@ Check Point 設定檔中的介面 `comments` 會填入「註記」。修正舊�
 在「繪圖」模式按 `Y`，點一下或劃過手寫線條即可擦掉整筆，包含目前可見的討論筆跡與螢光筆。重新開啟 JSON 後也能擦除。按 `Ctrl+Z` 可一次復原同一趟擦掉的筆跡。
 
 刪除 HA 配對連線中的一條時，視窗會列出兩條線的設備名稱和介面。選「只刪這條」會保留另一條，之後可獨立編輯。選「兩條一起刪」會移除這一對連線，保留兩台設備和 Sync 線。按「取消」或 `Esc` 可保留原狀。
+
+### 右鍵整理設備
+
+在「繪圖」模式選取多台設備，在其中一台按右鍵選「整理」，只會重排選取的設備。選單會標明台數。單獨整理一台設備時，會將它對齊格點並嘗試避開附近設備。
+
+在畫布空白處按右鍵選「整理」，會自動排列目前圖層的可見設備、調整區域框並切換到全覽。按 `Ctrl+Z` 可復原排版。
 
 ### 框選、複製與貼上設備和文字便條
 

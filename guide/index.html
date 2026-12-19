@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.7｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.7 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.8｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.8 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.7</span></h1>
+      <h1>使用說明 <span>v1.4.8</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -128,7 +128,7 @@
       <p>例如一台伺服器的 eth0 接網路交換器，FC0 接 SAN Switch。切換圖層，畫布就會改顯示對應的介面與線路。「全部」只會看到一台伺服器。兩層可分開拖曳、對齊、調整介面表與排版。名稱、序號和接線資料共用，刪除設備會從兩層一起移除。</p>
       <p>切換「繪圖」與「討論」會保留目前圖層。討論時架構維持鎖定。單層新增的討論點、標註筆跡與螢光筆會顯示在該層和「全部」。在「全部」附加到設備或連線的討論點會跟著對象顯示。清空討論標註只會移除當前可見的內容。</p>
       <p><b>在繪圖模式快速定位同一台設備</b>　在共用設備上按右鍵，選「定位到網路層」或「定位到儲存層」。在單一圖層只會看到另一層的按鈕。切換後，畫布會將這台設備置中並選取，保留兩層原有位置。若設備被「只顯示已連線設備」隱藏或收合在群組中，會暫時顯示，取消選取後恢復。</p>
-      <p>若設備太多，點「設備篩選」勾選「只顯示已連線設備」，即可隱藏在這一層沒有可見連線的設備。此選項可以分層設定。TAG 篩選仍套用到整張圖。儲存層有大量單接 SAN Switch 的設備時，可用「自動整理排版」依埠序排列對端。</p>
+      <p>若設備太多，點「設備篩選」勾選「只顯示已連線設備」，即可隱藏在這一層沒有可見連線的設備。此選項可以分層設定。TAG 篩選仍套用到整張圖。儲存層有大量單接 SAN Switch 的設備時，可在畫布空白處按右鍵選「整理」，依埠序排列對端。</p>
       <p>舊圖的區域、便條與手寫筆跡保留在「全部」。在單一圖層加的標註不會出現在另一層。匯出圖片、簡報或 Excel 時可以複選圖層。若要還原所有設備與各層排版，請匯出 JSON。</p>
       <h3>搜尋設備與追蹤連線</h3>
       <p>要找現有設備，點眼睛圖示左側的漏斗「設備篩選」→「搜尋設備」（Ctrl+F 或 ⌘F），輸入名稱、IP、WWN 或介面，再選「定位」。搜尋只列出目前圖層篩選後的設備與對應介面。</p>
@@ -607,7 +607,8 @@
       <ul>
         <li>選設備，往下捲並點開預設收合的「路由表」，按「＋新增路由」，依序填目的網段、下一跳和介面。也可以選「貼上 show route…」，貼上文字後按「解析加入」並核對結果。</li>
         <li>用「區域」拖出範圍，在側欄命名。用「文字」點空白處加便條。</li>
-        <li>「整理」會依設備類型和表格大小重排，並調整區域框。若想保留手動排列，按「全覽」即可縮放到看見所有設備、介面表和路由表。</li>
+        <li>在已選取的設備上按右鍵選「整理」，即可重排選取的設備。選單會標明台數。單獨整理一台設備時，會將它對齊格點並嘗試避開附近設備。</li>
+        <li>在畫布空白處按右鍵選「整理」，會重排目前圖層的可見設備並調整區域框。按 <kbd>Ctrl</kbd> + <kbd>Z</kbd> 可復原。若只想縮放到看見所有設備和表格，請按工具列的「全覽」。</li>
       </ul>
       <h3>用指令建立分點 VPN</h3>
       <p>另開空白圖，將下面兩段一起貼到快速輸入列並按「加入」。分號隔開兩個動作，<code>ha</code> 建立備援組，<code>~</code> 畫出 VPN 通道，<code>#</code> 後方是線上的標籤。</p>
@@ -885,7 +886,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.7 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.8 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

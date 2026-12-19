@@ -260,7 +260,7 @@ export function createPresence(ui,session,send,open,remember) {
   });
   canvas.addEventListener('pointerdown',stop,true);
   canvas.addEventListener('wheel',stop,{capture:true,passive:true});
-  for(const id of ['#zoomCtl','#fitB','#layoutB'])$(id).addEventListener('click',stop,true);
+  for(const id of ['#zoomCtl','#fitB'])$(id).addEventListener('click',stop,true);
   addEventListener('blur',cancelLaser);
   new ResizeObserver(()=>{
     if(!active())return;
