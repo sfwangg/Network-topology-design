@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.19｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.19 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.20｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.20 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.19</span></h1>
+      <h1>使用說明 <span>v1.4.20</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -751,11 +751,21 @@
       <p>Palo Alto 靜態路由若未指定出口，會用下一跳 IP（含 <code>/32</code> 位址物件）比對資料介面的網段，排除 MGT 與 HA 專用埠。選取虛線可在右側查看出口。舊圖面若有多個介面符合，請重新匯入 XML，核對虛擬路由器的介面設定。</p>
       <p>確認實際接線後，選取下一跳虛線，按「改成一般連結」。下一跳 IP、目的網段、出口介面與路由註記會存入可編輯的「線路備註」，防火牆的路由表會保留。若介面已占用或無法唯一判定，請在連線兩端手動指定。</p>
       <h3 id="ip-match">匯入設備與既有節點的 IP 相同時</h3>
+      <p>若 Cisco LOG 同時含 <code>show running-config</code> 和 CDP／LLDP 鄰居表，從「匯入設備 Config」或「匯入 LLDP／CDP」進入都會先顯示設備設定。只需要鄰居連線時，可按「只讀取鄰居表，略過設備設定」。</p>
       <p>例如先匯入防火牆，產生推定閘道 <code>192.0.2.1</code>，之後匯入交換器，發現 <code>Vlan1</code> 設為 <code>192.0.2.1/24</code>。匯入預覽會列出這兩台設備，讓你分開確認設備身分和接線。</p>
       <ol>
         <li><b>是否為同一台設備？</b> 核對名稱和介面。選「是，更新」可沿用原節點的位置和連線。若分屬不同設備，可另建一台，或略過這份設定。</li>
         <li><b>是否要建立實體連線？</b> 若尚未確認接線，選「否，保留虛線」。若已確認，選「是，將虛線改為實體連線」，再核對兩端的實體埠。建議值來自路由和介面描述，可自行改選。</li>
         <li>按「匯入到圖面」套用。轉成實體線後，路由明細會保留在線路備註。按一次「復原」即可還原這次匯入與接線。</li>
+      </ol>
+      <p>勾選「匯入設定後，接著核對鄰居連線」就能沿用同一份記錄。核對預覽後按「畫上連線」。這兩步可分別復原，在第二步按「取消」會保留已匯入的設備設定。</p>
+      <h3 id="merge-endpoints">多端點合併</h3>
+      <p>同一台設備已在圖上出現多次時，可直接合併。例如把「推定」閘道和後來匯入的交換器合成一台。</p>
+      <ol>
+        <li>按住 Shift 逐一點選，或在畫布空白處按右鍵選「設備框選」。選取兩台以上設備後，在其中一台按右鍵，或在屬性面板按「多端點合併」。</li>
+        <li>選擇保留的主設備。主設備會保留名稱、類型與位置。若其中一台屬於 HA、堆疊或有儲存報表，請保留該台。無法同時保留多份群組或報表時，工具會停止合併。</li>
+        <li>核對預覽。同名介面若設定或接線衝突，會另存為新介面。原本接在推定閘道的暫用 IP 埠可改接到主設備上的實體埠。端點間的內部連線會移除，相同兩端與埠的重複線路會整合。</li>
+        <li>按「確認合併」。合併會套用到所有圖層，並保留對外接線與討論點。按一次「復原」可還原合併前的圖面。</li>
       </ol>
       <h3>各廠牌支援的設定格式</h3>
       <dl class="vendors">
@@ -904,7 +914,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.19 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.20 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

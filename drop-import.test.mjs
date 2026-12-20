@@ -94,6 +94,15 @@ test('only a consistent batch highlights a choice and the user can override it',
   assert.deepEqual(opened,[['cfg',[cdp,lldp]]]);
 });
 
+test('Cisco 設定及鄰居表在同一份 LOG 時，先建議確認設備設定',async()=>{
+ const c=canvas();
+ const file=new File(['Core-B#show run\n',readFileSync(new URL('guide/cisco-core.txt',import.meta.url)),
+  '\nCore-B#show cdp neighbors\n',readFileSync(new URL('guide/cisco-cdp.txt',import.meta.url))],'mixed.log');
+ c.send('drop',[file]);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(c.recommended(),['cfg']);
+});
+
 test('拖放 NetApp 7z 或同批兩份報表，在確認選項後才傳入原始檔案',async()=>{
  const {send,close,opened,recommended}=canvas();
  const archive=[new File(['7z'],'array.7Z')];

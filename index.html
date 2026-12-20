@@ -428,7 +428,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.19</title>
+<title>網路架構速繪 v1.4.20</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -916,6 +916,19 @@ a.mi:hover,a.mi:focus-visible{text-decoration:underline}
 .cfg-answers label:has(:checked){border-color:var(--accent);background:var(--hover);color:var(--accent)}
 .cfg-answers input{margin:0;width:17px;height:17px;accent-color:var(--accent)}
 .cfg-wire-ports{margin:0 0 8px}
+#auxDialog:has(#mergeEndpoints){width:min(590px,calc(100vw - 24px))}
+#mergeEndpoints .acts{justify-content:flex-end}
+#mergeEndpoints .card>div,.merge-choices{max-height:26dvh;overflow:auto;overflow-wrap:anywhere}
+.merge-choices{display:grid;gap:6px}
+.merge-choices label{display:grid;grid-template-columns:auto 38px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.merge-choices label:has(:checked){background:var(--hover);border-color:var(--accent)}
+.merge-choices label:not(:has(:checked)) strong{visibility:hidden}
+.merge-choices input{margin:0;width:18px;height:18px;accent-color:var(--accent)}
+.merge-choices svg{width:38px;height:38px}
+.merge-choices small{display:block;color:var(--mute);margin-top:3px}
+.merge-choices strong,.merge-result b{color:var(--accent)}
+.merge-result{background:var(--hover);border-radius:10px;margin:12px 0;padding:12px;line-height:1.65;overflow-wrap:anywhere}
+#mergeReview select{min-width:0;width:100%}
 @media(max-width:520px){.cfg-match-row{font-size:13px;gap:5px;grid-template-columns:minmax(0,1fr) minmax(54px,auto) minmax(0,1fr)}.cfg-match-row code{font-size:11px;padding:2px}}
 .cfg-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px;margin:14px 0 8px}
 .cfg-option{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px}
@@ -1541,7 +1554,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.19</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.20</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1639,7 +1652,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.19" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.19" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.20" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.20" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -3967,8 +3980,10 @@ $('#dropChoices').innerHTML=importButtons(true);
 function suggestKind(text){
  if(/^Array Unit Type\s*:\s*HUS150\s*$/im.test(text))return 'hds';
  if(/^\s*(?:switchName:|Defined configuration:|Effective configuration:)|\b(?:supportshow|chassisshow|switchshow|cfgshow|ipaddrshow|fabricshow|portshow\s+ipif)\b/im.test(text))return 'san';
+ const vendor=cfgVendor(cfgClean(text));
+ if(vendor==='cisco')return 'cfg';
  if(/(?:show\s+(?:lldp|cdp)\s+|Device\s+ID\s+Local\s+Intrf|Local[- ]Port.*Port[- ]ID|Chassis\s+id\s*:)/i.test(text))return 'lldp';
- return cfgVendor(cfgClean(text))?'cfg':'';
+ return vendor?'cfg':'';
 }
 async function showSuggestion(files){
  const hint=$('#dropSuggestion');
@@ -5526,6 +5541,7 @@ function showRackContext(source,x,y){
  else openRackActions(source,x,y);
 }
 const menuActionIcons={
+ merge:'M3 4h3l8 8h7m-4-4 4 4-4 4M3 20h3l8-8',
  insert:'M2 12h3m14 0h3M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2ZM9 12h6m-3-3v6',
  moveStack:'M2 4h12v6H2zM2 14h12v6H2zM5 7h1m-1 10h1M19.5 5v14M17 7.5 19.5 5 22 7.5M17 16.5l2.5 2.5 2.5-2.5',
  moveFC:'M3 7h18l-4-4m4 4-4 4M21 17H3l4-4m-4 4 4 4',
@@ -5652,7 +5668,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.19';
+const APP_VER='1.4.20';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -6895,7 +6911,7 @@ function multiPanel(objs){const nodes=objs.filter(o=>kindOf(o)==='node');const c
  ${canStack?`<div class="card" style="border-color:var(--stack)"><b>這 ${nodes.length} 台組成堆疊</b><div class="acts"><button class="btn sm" data-a="pairstack">建立堆疊</button></div></div>`:''}
  ${canPair?`<div class="card ha"><b>這兩台組成 HA</b><div class="acts"><button class="btn sm" data-a="pairha">建立 ${HAV[nodes[0].type].term}</button></div></div>`:''}
  ${g?`<div class="card ha"><b>${groupTerm(g)}：${esc(g.name)}</b><div class="hint">點選其中一台即可編輯${g.vendor==='stack'?'堆疊':' HA '}設定與各自的介面。</div></div>`:''}
- <div class="acts">${nodes.length>=2?'<button class="btn sm" data-topo="align">對齊排列</button><button class="btn sm" data-topo="fold">設備群組</button>':''}${nodes.length===2?'<button class="btn sm" data-topo="path">追蹤路徑</button>':''}<button class="btn sm warn" data-a="del">全部刪除</button></div>`}
+ <div class="acts">${nodes.length>=2?'<button class="btn sm" data-topo="align">對齊排列</button><button class="btn sm" data-topo="fold">設備群組</button>':''}${nodes.length>=2&&S.mode==='draw'&&!live?.readonly?'<button class="btn sm" data-a="mergeEndpoints">多端點合併</button>':''}${nodes.length===2?'<button class="btn sm" data-topo="path">追蹤路徑</button>':''}<button class="btn sm warn" data-a="del">全部刪除</button></div>`}
 function validFileTime(t){return Number.isFinite(t)&&t>1&&t<=8640000000000000}
 function fileTime(t,empty){
  if(!validFileTime(t))return empty;
@@ -7313,6 +7329,7 @@ insp.addEventListener('click',e=>{
   case 'inkc':S.inkColor=b.dataset.c;LS.set('nds:ink',S.inkColor);setTool('pen');renderInsp();break;
   case 'hlc':S.hlColor=b.dataset.c;LS.set('nds:hl',S.hlColor);setTool('hl');renderInsp();break;
   case 'mkha':case 'mkstack':case 'stackadd':extendGroup(o,a);break;
+  case 'mergeEndpoints':openEndpointMerge(selectedDevices().map(n=>n.id));break;
   case 'pairstack':{const ns=[...S.sel].map(byId).filter(x=>kindOf(x)==='node').sort((a,b)=>a.y-b.y||a.x-b.x);pushUndo();const g=makeStack(ns[0],0,ns.slice(1));if(g)toast(`已建立 ${g.members.length} 台堆疊`);changed();break}
   case 'pairha':{const ns=[...S.sel].map(byId);pushUndo();makeHA(ns[0],null,ns[1]);changed();break}
   case 'unha':pushUndo();dissolve(groupOf(o));changed();break;
@@ -7827,6 +7844,7 @@ function openCanvasMenu(x,y,target,onBackground){
    }
    if(destinations.length)html+='<div class="sep"></div>';
    if(sources)html+=`<button class="mi ctx-action" data-copy><span>複製</span><small>${esc(copyLabel(sources))}</small></button>`;
+   if(arrangeIds?.size>=2&&!live?.readonly)html+=`<button class="mi link-action" data-merge-endpoints>${menuActionIcon('merge')}多端點合併</button>`;
    if(kind==='node'&&S.mode==='draw'&&hasIfSize(target))html+=`<button class="mi ctx-action" data-reset-size><span>重設 IP 表大小</span><small>${esc(label)}</small></button>`;
    if(kind==='node'&&S.mode==='draw'&&hasIfPosition(target))html+=`<button class="mi ctx-action" data-reset-ip><span>重設 IP 表位置</span><small>${esc(label)}</small></button>`;
    if(kind==='node'&&S.mode==='draw'&&hasRtSize(target))html+=`<button class="mi ctx-action" data-reset-rt="size"><span>重設路由表大小</span><small>${esc(label)}</small></button>`;
@@ -7869,6 +7887,8 @@ function openCanvasMenu(x,y,target,onBackground){
    switchDrawingLayer(b.dataset.locateLayer,target.id);
   }else if(b.hasAttribute('data-copy')&&sources&&S.mode==='draw'){
    closePop();copySelection(sources);
+  }else if(b.hasAttribute('data-merge-endpoints')&&arrangeIds){
+   closePop();openEndpointMerge([...arrangeIds]);
   }else if(b.hasAttribute('data-reset-size')&&kind==='node'){
    closePop();resetIfSize(target);
   }else if(b.hasAttribute('data-reset-ip')&&kind==='node'){
@@ -8203,7 +8223,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.19" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.20" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -10212,15 +10232,44 @@ function renderLldp(){
  }
 }
 function lldpAdd(text,file){const r=parseNeighbors(text);
- if(r.incomplete)lldpState.msgs.push(`${file||'貼上的文字'}：略過 ${r.incomplete} 筆缺少鄰居識別資訊或 PortID 的紀錄`);
- if(!r.rows.length&&!r.incomplete){lldpState.msgs.push(`${file||'貼上的文字'}：沒有讀到鄰居表`);return false}
  const st=lldpState;
+ if(r.rows.length&&cfgVendor(cfgClean(text))==='cisco'){
+  const mixed=st.mixed??={devs:[],msgs:[]};
+  if(cfgAdd(text,file,true,mixed,r))return true;
+ }
+ return appendNeighbors(st,r,file);
+}
+function appendNeighbors(st,r,file){
+ if(r.incomplete)st.msgs.push(`${file||'貼上的文字'}：略過 ${r.incomplete} 筆缺少鄰居識別資訊或 PortID 的紀錄`);
+ if(!r.rows.length&&!r.incomplete){st.msgs.push(`${file||'貼上的文字'}：沒有讀到鄰居表`);return false}
  if(r.rows.some(row=>!row.host)){
   const source=st.sources.length;
   st.sources.push({file:file||'貼上的文字 '+(source+1),host:source===0?st.host:''});
   for(const row of r.rows)if(!row.host)row.source=source;
  }
  st.rows.push(...r.rows);return !!r.rows.length;
+}
+function reviewNeighborFiles(){
+ const st=lldpState;
+ if(!st.mixed?.devs.length){renderLldp();return}
+ cfgState=st.mixed;delete st.mixed;
+ cfgState.previousNeighbors=st;cfgState.progress=st.progress;
+ cfgMode='cfg';matchCfgPairs();renderCfg();
+}
+function reviewMixedNeighbors(state,devs,imported){
+ const st=state.previousNeighbors||{rows:[],msgs:[],sources:[],targets:new Map(),host:''};
+ for(const d of devs){
+  if(!d.neighbors)continue;
+  const batch=d.neighbors;
+  const rows=batch.rows.map(r=>({...r,host:r.host||d.name}));
+  appendNeighbors(st,{...batch,rows},d.file);
+  const n=imported?.get(d);
+  if(n)st.targets.set(cleanNbName(d.name).toLowerCase(),n.id);
+ }
+ if(!st.rows.length)return;
+ lldpState=st;cfgMode='lldp';st.progress='請核對鄰居與連線。按「畫上連線」才會套用這一步。';
+ st.nbLay=false;
+ renderLldp();$('#modal').hidden=false;
 }
 function lldpImport(){if(lldpState.loading)return;const pl=lldpPlan();
  if(pl.blocked){refreshLldpPreview();toast('請先補齊本機名稱及同名設備的選擇');return}
@@ -10517,6 +10566,194 @@ function cfgApplyWire(w,n){
  if(ip){l.nextHop=ip;setHopCable(l,routes)}
 }
 // </inline src/import-matches.js>
+// <inline src/merge-endpoints.js>
+// Plan the entire edit against the real diagram (including hidden layers).
+// Rebuilding the plan never mutates interfaces, links or selection.
+function endpointMergePlan(doc,ids,keepId,picks=new Map()){
+ const byID=new Map(doc.nodes.map(n=>[n.id,n])),selected=new Set(ids);
+ const keep=byID.get(keepId),others=[...selected].filter(id=>id!==keepId).map(id=>byID.get(id));
+ const fail=blocked=>({blocked});
+ if(!keep||!selected.has(keepId)||!others.length||others.some(n=>!n))return fail('選取的設備已變更，請重新選取。');
+ const protectedNode=others.find(n=>n.group||n.hds||n.san);
+ if(protectedNode)return fail('「'+protectedNode.name+'」有群組或儲存報表，請保留這台設備。若有多台，請先分開處理，以免遺失群組或報表。');
+ const nodes=[keep,...others],moved=[],inside=[],duplicates=new Map(),outside=[];
+ const actualIPs=new Set(nodes.flatMap(n=>n.ifs.filter(i=>i.n!=='IP').map(cfgInterfaceIP)).filter(Boolean));
+ const placeholder=i=>i.n==='IP'&&actualIPs.has(cfgInterfaceIP(i));
+ const join=(a,b,sep='\n')=>[...new Set([a,b].filter(Boolean))].join(sep);
+ const next={...keep,ifs:keep.ifs.filter(i=>!placeholder(i)).map(i=>({...i})),routes:[]};
+ const tags=new Set(keep.tags||[]),warnings=[],maps=new Map(),changes=[];
+ const notes=[keep.note],seenRoutes=new Set();
+ for(const n of others){
+  const inferred=cfgInferredGateway(n);
+  for(const tag of n.tags||[])if(!inferred||tag!==defaultDeviceTag.router)tags.add(tag);
+  if(n.note&&!inferred)notes.push(n.name+' · '+n.note);
+  for(const key of ['sn','ver','model','location','rackId','rackUnit','rackSide']){
+   if(!n[key])continue;
+   if(!next[key]&&(key!=='model'||keep.type===n.type)&&(!key.startsWith('rack')||!keep.rackId))next[key]=n[key];
+   else if(next[key]!==n[key])notes.push(n.name+' · '+({sn:'序號',ver:'版本',model:'型號',location:'位置',rackId:'機櫃',rackUnit:'層位',rackSide:'面向'})[key]+' '+n[key]);
+  }
+ }
+ next.tags=[...tags];
+ const ports=new Map(next.ifs.map(i=>[normPort(i.n),i]));
+ const used=new Map();
+ for(const l of doc.links){
+  const a=selected.has(l.a),b=selected.has(l.b);
+  if(!a&&!b)continue;
+  if(a&&b){inside.push(l);continue}
+  const side=a?'a':'b',other=a?'b':'a',id=l[side],name=l[side+'i'];
+  const row={l,side,id,name,peer:byID.get(l[other]),port:l[other+'i']||''};
+  outside.push(row);
+  if(!name)continue;
+  if(!used.has(id))used.set(id,new Map());
+  const use=used.get(id),key=normPort(name);
+  if(!use.has(key))use.set(key,[]);
+  use.get(key).push(row);
+ }
+ const occupied=new Map(used.get(keepId));
+ const sameCable=(a,b)=>a.peer&&a.peer===b.peer&&a.port&&normPort(a.port)===normPort(b.port)&&
+  a.l.kind===b.l.kind&&a.l.media===b.l.media&&!a.l.twin&&!b.l.twin&&!a.l.nextHop&&!b.l.nextHop;
+ if(keep.ifs.some(placeholder))maps.set(keepId,new Map([['IP','']]));
+ for(const n of others){
+  const map=new Map();maps.set(n.id,map);
+  for(const original of n.ifs){
+   const i={...original},key=normPort(i.n),old=ports.get(key),lines=used.get(n.id)?.get(key)||[];
+   const busy=occupied.get(key)||[],ip=cfgInterfaceIP(i);
+   // A gateway's "IP" row records an address, not a physical switchport.
+   if(placeholder(i)){
+    map.set(i.n,'');
+    if(i.note)notes.push(n.name+' · '+i.note);
+    continue;
+   }
+   const clash=old&&(!!(old.wwn!=null)!==!!(i.wwn!=null)||
+    (old.ip&&i.ip&&old.ip!==i.ip&&(!ip||cfgInterfaceIP(old)!==ip))||
+    ['wwn','zone','vlan','bondMode'].some(k=>old[k]&&i[k]&&old[k]!==i[k])||
+    (old.members?.length&&i.members?.length&&old.members.join()!==i.members.join()));
+   const duplicate=lines.length===1&&busy.length===1&&sameCable(busy[0],lines[0]);
+   if(old&&(clash||(busy.length&&lines.length&&!duplicate))){
+    let suffix=2;
+    while(ports.has(normPort(i.n+'-'+suffix))||n.ifs.some(p=>normPort(p.n)===normPort(i.n+'-'+suffix)))suffix++;
+    i.n+='-'+suffix;
+    warnings.push(n.name+' · '+original.n+' → '+i.n+'（同名介面設定不同或已接線）');
+   }
+   let target=ports.get(normPort(i.n));
+   if(!target){target=i;next.ifs.push(i);ports.set(normPort(i.n),i)}
+   else{
+    for(const [k,v] of Object.entries(i))if((!target[k]||k==='members'&&!target.members.length)&&v)target[k]=v;
+    target.note=join(target.note,i.note,' · ');
+    if(ip&&i.ip.includes('/')&&!target.ip.includes('/'))target.ip=i.ip;
+    if(duplicate)duplicates.set(lines[0].l.id,busy[0].l.id);
+   }
+   map.set(original.n,target.n);
+   if(lines.length&&!duplicate)occupied.set(normPort(target.n),lines);
+  }
+  for(const i of n.ifs)if(i.members?.length){
+   const target=ports.get(normPort(map.get(i.n)));
+   if(target){
+    const members=i.members.map(name=>map.get(name)||name);
+    target.members=[...new Set([...(target.members===i.members?[]:target.members||[]),...members])];
+   }
+  }
+ }
+ for(const n of nodes)for(const r of n.routes||[]){
+  const route={...r},map=maps.get(n.id);
+  if(map?.has(r.ifn))route.ifn=map.get(r.ifn);
+  const key=JSON.stringify(Object.entries(route).sort(([a],[b])=>a.localeCompare(b)));
+  if(!seenRoutes.has(key)){next.routes.push(route);seenRoutes.add(key)}
+ }
+ for(const row of outside){
+  const {id,l,side,name}=row;
+  const port=maps.get(id)?.get(name)??name;
+  if((id===keepId&&port===name)||duplicates.has(l.id))continue;
+  if(name==='IP'&&!port){
+   const existing=outside.find(other=>other!==row&&other.name&&other.name!=='IP'&&sameCable(row,other));
+   if(existing){duplicates.set(l.id,duplicates.get(existing.l.id)||existing.l.id);continue}
+   const available=cfgCablePorts(next.ifs).filter(i=>!occupied.has(normPort(i.n)));
+   const suggested=cfgDescriptionPort(available,row.peer?.name,row.port);
+   const choice=picks.get(l.id)??suggested;
+   if(choice&&!available.some(i=>i.n===choice))return fail('指定的介面已占用，請重新選擇。');
+   changes.push({...row,available,choice});
+   moved.push({...l,[side]:keepId,[side+'i']:choice});
+   if(choice)occupied.set(normPort(choice),[row]);
+  }else moved.push({...l,[side]:keepId,[side+'i']:port});
+ }
+ const removed=new Set([...inside.map(l=>l.id),...duplicates.keys()]);
+ const replacements=new Map(moved.map(l=>[l.id,l]));
+ const links=doc.links.filter(l=>!removed.has(l.id)).map(l=>{
+  let result=replacements.get(l.id)||l;
+  if(removed.has(l.twin))result={...result,twin:null};
+  return result;
+ });
+ for(const l of doc.links)if(duplicates.has(l.id)){
+  const i=links.findIndex(t=>t.id===duplicates.get(l.id));
+  links[i]={...links[i],note:join(links[i].note,l.note),label:join(links[i].label,l.label,' · ')};
+ }
+ for(const l of inside)if(l.label||l.note)notes.push('原內部連線 · '+[l.label,l.note].filter(Boolean).join(' · '));
+ next.note=[...new Set(notes.filter(Boolean))].join('\n');
+ const pins=(doc.disc?.pins||[]).map(p=>selected.has(p.target)||removed.has(p.target)?
+  {...p,target:duplicates.get(p.target)||keepId}:p);
+ return {next,links,pins,others,moved,inside,duplicates,warnings,changes};
+}
+function applyEndpointMerge(doc,ids,keepId,picks){
+ if(S.mode!=='draw'||live?.readonly||doc!==D())return false;
+ const plan=endpointMergePlan(doc,ids,keepId,picks);
+ if(plan.blocked)return false;
+ pushUndo();
+ const remove=new Set(plan.others.map(n=>n.id));
+ doc.nodes=doc.nodes.filter(n=>!remove.has(n.id)).map(n=>n.id===keepId?plan.next:n);
+ doc.links=plan.links;
+ if(doc.disc)doc.disc.pins=plan.pins;
+ S.sel=new Set([keepId]);
+ changed();
+ return true;
+}
+function openEndpointMerge(ids){
+ const doc=D(),nodes=doc.nodes.filter(n=>ids.includes(n.id));
+ if(live?.readonly||S.mode!=='draw'||nodes.length<2||nodes.length!==ids.length)return;
+ const stamp=()=>JSON.stringify([doc.nodes.filter(n=>ids.includes(n.id)),doc.links.filter(l=>ids.includes(l.a)||ids.includes(l.b))]);
+ const before=stamp(),picks=new Map();
+ const best=nodes.find(n=>n.group||n.hds||n.san)||nodes.find(n=>!cfgInferredGateway(n))||nodes[0];
+ showAux('多端點合併',`<div id="mergeEndpoints">
+  <p class="hint">保留主設備的名稱、類型和位置，將其他端點的介面、路由、標籤、備註和對外連線移到主設備。</p>
+  <div class="merge-choices">${nodes.map((n,i)=>`<label>
+   <input type="radio" name="mergeKeep" value="${i}"${n===best?' checked':''}>
+   <svg viewBox="-31 -31 62 62" aria-hidden="true">${glyph(n.type)}</svg>
+   <span><b>${esc(n.name)}</b><small>${esc(n.ifs.find(p=>p.ip||p.wwn)?.ip||n.ifs.find(p=>p.wwn)?.wwn||TYPES[n.type]?.label||n.type)} · ${n.ifs.length} 個介面 · 位置 (${Math.round(n.x)}, ${Math.round(n.y)})</small></span>
+   <strong>保留</strong></label>`).join('')}</div>
+  <div id="mergeReview" aria-live="polite"></div>
+  <div class="acts"><button class="btn" id="mergeCancel">取消</button><button class="btn pri" id="mergeApply">確認合併</button></div>
+ </div>`);
+ const chosen=()=>nodes[+$('#mergeEndpoints input:checked').value];
+ const preview=$('#mergeReview'),apply=$('#mergeApply');
+ function render(){
+  const plan=endpointMergePlan(doc,ids,chosen().id,picks);
+  apply.disabled=!!plan.blocked;
+  if(plan.blocked){preview.innerHTML=`<p style="color:var(--bad)">${esc(plan.blocked)}</p>`;return}
+  const {next,moved,inside,duplicates,warnings,changes}=plan;
+  preview.innerHTML=`<div class="merge-result"><b>${ids.length} 台 → 1 台　${esc(next.name)}</b>
+   <div>${next.ifs.length} 個介面 · ${next.routes.length} 筆路由 · 轉接 ${moved.length} 條線</div></div>
+   ${inside.length||duplicates.size?`<p style="color:var(--bad)">合併將移除 ${inside.length} 條端點間的內部連線，並整合 ${duplicates.size} 條重複連線。</p>`:''}
+   ${changes.map(({l,peer,port,available,choice})=>`<label class="f">原推定端點的接線埠 · 對端 ${esc(peer?.name)} ${esc(port)}
+    <select class="in" data-merge-port="${esc(l.id)}">${opt('','未指定，稍後再選',choice)}${available.map(i=>opt(i.n,[i.n,i.note].filter(Boolean).join(' · '),choice)).join('')}</select></label>`).join('')}
+   ${warnings.length?`<details class="card" open><summary>另存為新介面（${warnings.length}）</summary><div class="hint">${warnings.map(esc).join('<br>')}</div></details>`:''}
+   ${moved.length?`<details class="card"><summary>轉接明細（${moved.length}）</summary><div class="hint">${moved.map(l=>esc(linkDescription(l))).join('<br>')}</div></details>`:''}
+   <p class="hint">合併會套用到所有圖層，可按一次「復原」還原。</p>`;
+ }
+ $('#mergeEndpoints').onchange=e=>{
+  if(e.target.name==='mergeKeep')picks.clear();
+  else if(e.target.dataset.mergePort)picks.set(e.target.dataset.mergePort,e.target.value);
+  render();
+ };
+ $('#mergeCancel').onclick=()=>aux.close();
+ apply.onclick=()=>{
+  const primary=chosen();
+  if(stamp()!==before||!applyEndpointMerge(doc,ids,primary.id,picks)){
+   aux.close();toast('設備或接線已變更，請重新選取後確認。');return;
+  }
+  aux.close();toast('已合併為 '+primary.name+'，可按「復原」還原');
+ };
+ render();
+}
+// </inline src/merge-endpoints.js>
 // Resolve existing devices before creating any new nodes, including the members of a VSF group.
 function cfgPlan(){
  const entries=[],into=$('#cfgInto');
@@ -10649,6 +10886,8 @@ function updateCfgOptions(){
  }
  const {devs,blocked,html}=cfgPlan();
  $('#cfgReview').innerHTML=html;
+ const neighborOnly=$('#modal [data-m="neighborsOnly"]');
+ if(neighborOnly)neighborOnly.disabled=cfgState.loading||!checked.some(d=>d.neighbors);
  $('#cfgSelected').textContent=`已選 ${checked.length} / ${cfgState.devs.length} 份設定`;
  const candidates=devs.filter(d=>d.vendor!=='cisco'&&!d.vsf);
  const pairs=candidates.filter(d=>d.pair!=null&&candidates.includes(cfgState.devs[d.pair])).length/2;
@@ -10726,6 +10965,12 @@ function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
   ${st.devs.map(cfgDeviceRow).join('')}
   <div id="cfgNoteAction">${cpNoteAction()}</div>
   ${sel.length===1&&sel[0].type!=='sansw'?`<label class="chk"><input type="checkbox" id="cfgInto">寫入目前選取的「${esc(sel[0].name)}」，不另外新增</label>`:''}
+  ${st.devs.some(d=>d.neighbors)?`<div class="card">
+   <b>同時找到設備設定和鄰居表</b>
+   <div class="hint">先確認相同 IP 的設備和接線。套用後可預覽 LLDP／CDP，無須再次選檔。</div>
+   <label class="chk"><input id="cfgReviewNeighbors" type="checkbox" checked>匯入設定後，接著核對鄰居連線</label>
+   <button class="btn sm" data-m="neighborsOnly">只讀取鄰居表，略過設備設定</button>
+  </div>`:''}
   <div id="cfgReview"></div>
   <div class="cfg-options">
    <div class="cfg-option" id="cfgHA">
@@ -10751,26 +10996,30 @@ function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
  const pending=st.devs.findIndex(d=>d.on&&d.vsf&&!d.vsfMode);
  if(pending>=0)$(`[data-ci="${pending}"]`,box).closest('.cfgrow').scrollIntoView({block:'start'});
 }
-function cfgAdd(text,file,batch=false){
- const before=cfgState.devs.length;
+function cfgAdd(text,file,batch=false,state=cfgState,neighbors=null){
+ const before=state.devs.length;
  const clean=cfgClean(text),v=cfgVendor(clean);
  const label=(file||'貼上的文字')+'：';
  const parsers={cp:parseCP,pa:parsePA,aoscx:parseAOSCX,fg:parseFG,cisco:parseCisco};
- if(!v)cfgState.msgs.push(label+'認不出是哪一家的設定');
+ if(!v)state.msgs.push(label+'認不出是哪一家的設定');
  else if(v==='pa'&&!/<config[\s>]/.test(text)){
-  cfgState.msgs.push(label+'Palo Alto 目前支援 XML 格式（Device → Setup → Operations → Export named configuration，或 show config running 的 XML）');
+  state.msgs.push(label+'Palo Alto 目前支援 XML 格式（Device → Setup → Operations → Export named configuration，或 show config running 的 XML）');
  }else{
   const devices=parsers[v](v==='cisco'||v==='aoscx'?clean:text,file);
-  if(devices.err)cfgState.msgs.push(label+devices.err);
-  else if(!devices.length)cfgState.msgs.push(label+(v==='pa'?'沒有找到設備':'沒有找到介面或路由'));
+  if(devices.err)state.msgs.push(label+devices.err);
+  else if(!devices.length)state.msgs.push(label+(v==='pa'?'沒有找到設備':'沒有找到介面或路由'));
   else for(const d of devices){
-   d.dup=cfgState.devs.some(x=>x.name.toLowerCase()===d.name.toLowerCase());
+   if(v==='cisco'){
+    const nb=neighbors||parseNeighbors(text);
+    if(nb.rows.length)d.neighbors=nb;
+   }
+   d.dup=state.devs.some(x=>x.name.toLowerCase()===d.name.toLowerCase());
    d.on=!d.dup;
-   cfgState.devs.push(d);
+   state.devs.push(d);
   }
  }
  if(!batch)matchCfgPairs();
- return cfgState.devs.length>before;
+ return state.devs.length>before;
 }
 function matchCfgPairs(){
  // pair by identical VIP set
@@ -10811,18 +11060,19 @@ async function loadCfgFiles(files){
  state.progress=await readImportFiles(files,add,state.msgs,isCurrent,progress);
  if(!isCurrent())return;
  state.loading=false;
- if(neighbors)renderLldp();else{matchCfgPairs();renderCfg()}
+ if(neighbors)reviewNeighborFiles();else{matchCfgPairs();renderCfg()}
 }
 $('#cfgIn').addEventListener('change',e=>{
  const files=[...e.target.files];e.target.value='';
  if(files.length)loadCfgFiles(files);
 });
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){closeCfg();return}const nb=e.target.closest('[data-n]');if(nb){const m=nb.dataset.n;if(m==='file')$('#cfgIn').click();else if(m==='clear'){openLldp()}else if(m==='parse'){const v=$('#nbText').value;if(v.trim()){lldpAdd(v,'');renderLldp()}}else if(m==='close')closeCfg();else if(m==='go')lldpImport();return}const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){closeCfg();return}const nb=e.target.closest('[data-n]');if(nb){const m=nb.dataset.n;if(m==='file')$('#cfgIn').click();else if(m==='clear'){openLldp()}else if(m==='parse'){const v=$('#nbText').value;if(v.trim()){lldpAdd(v,'');reviewNeighborFiles()}}else if(m==='close')closeCfg();else if(m==='go')lldpImport();return}const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
  if(m==='file')$('#cfgIn').click();
  else if(m==='clear'){cfgState={devs:[],msgs:[]};renderCfg()}
  else if(m==='parse'){const v=$('#cfgText').value;if(v.trim()){cfgAdd(v,'');renderCfg()}}
  else if(m==='close')closeCfg();
  else if(m==='fixnotes')fixCPNotes();
+ else if(m==='neighborsOnly')reviewMixedNeighbors(cfgState,cfgState.devs.filter(d=>d.on));
  else if(m==='go')cfgImport();
 });
 $('#modal').addEventListener('change',e=>{
@@ -10977,7 +11227,9 @@ function cfgImport(){
  showAddedDevices('network');
  const {added,skipped}=hops.length?addCfgHops(hops,imported):{added:[],skipped:0};
  for(const wire of wires)cfgApplyWire(wire,imported.get(wire.d));
+ const continueNeighbors=$('#cfgReviewNeighbors')?.checked;
  S.sel=new Set([...made,...added].map(n=>n.id));closeCfg();changed();if(made.length!==updates.length||added.length)fit();
+ if(continueNeighbors)reviewMixedNeighbors(cfgState,devs,imported);
  finishImport();toast(`已匯入 ${made.length} 台設備${stacks?'，建立 '+stacks+' 組 VSF 堆疊':''}${wires.length?'，建立 '+wires.length+' 條實體連線':''}${hops.length?'，新增 '+added.length+' 個下一跳節點':''}${skipped?'，略過 '+skipped+' 個有多台設備使用的 IP':''}`)}
 
 /* ---------- Brocade SAN: supportshow and individual commands ---------- */

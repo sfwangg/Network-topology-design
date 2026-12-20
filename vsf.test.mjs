@@ -30,12 +30,15 @@ function importer(){
     section('function addVSFStack(', '/* ---------- Brocade SAN'),
     `S.doc=blank('test');
     const highlightImportedDevices=nodes=>{S.highlighted=nodes.map(n=>n.id)};
-    const $=s=>s==='#modal'?{}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
+    const $=s=>s==='#modal'?{}:s==='#cfgReviewNeighbors'?{checked:S.reviewNB}:null,freeSpot=()=>({x:0,y:0}),toast=()=>{},fit=()=>{},
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
+    function renderCfg(){S.preview='cfg'}
+    function renderLldp(){S.preview='lldp'}
     return {insertCableDevice,insertPorts,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,cfgState,cfgChangeWire,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
-      paPortLookup,routeIssues,repairPaHopLabels,
+      paPortLookup,routeIssues,repairPaHopLabels,endpointMergePlan,applyEndpointMerge,reviewNeighborFiles,
+      get currentConfig(){return cfgState},
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
       lldpAdd,lldpPlan,lldpImport,
@@ -248,6 +251,71 @@ test('後匯入的防火牆勾選產生下一跳並同意接線，只會產生�
  chooseWire(a,'yes');a.cfgImport();
  assert.equal(doc.nodes.length,2);
  assert.deepEqual(doc.links.map(l=>[l.kind,l.convertedHop]),[['eth','192.0.2.1']]);
+});
+
+test('混合 LOG 從任一入口都先比對 IP，確認後才預覽鄰居，保留現有位置',()=>{
+ for(const from of ['config','neighbors']){
+  const {a,doc,gw}=gatewayImport();a.reset();a.S.reviewNB=true;
+  const input=laterSwitch+'\nCore-B#show cdp neighbors\n'+readFileSync(new URL('guide/cisco-cdp.txt',import.meta.url),'utf8');
+  if(from==='config')a.cfgAdd(input,'mixed.log');
+  else{a.startNeighbors();a.lldpAdd(input,'mixed.log');a.reviewNeighborFiles();assert.equal(a.S.preview,'cfg')}
+  const original=JSON.stringify(doc);
+  const d=a.currentConfig.devs[0];
+  assert.equal(d.neighbors.rows.length,2);assert.match(a.cfgPlan().blocked,/同一台/);
+  a.cfgImport();assert.equal(JSON.stringify(doc),original);
+  d.action='update:'+gw.id;chooseWire(a,'no');a.cfgImport();
+  assert.equal(gw.name,'Core-B');assert.equal(a.S.preview,'lldp');
+  assert.equal(doc.nodes.length,2);assert.equal(doc.links.length,1);
+  const plan=a.lldpPlan();assert.equal(plan.names.get('core-b').node.id,gw.id);
+  assert.equal(plan.links.length,2);
+  a.lldpImport();assert.equal(doc.nodes.length,3);assert.equal(doc.links.length,3);
+ }
+});
+test('合併推定端點到交換器，保留位置、路由、線路和討論點，允許改選接入埠',()=>{
+ const {a,doc,gw,l,d}=gatewayImport();
+ assert.ok(a.convertNextHop(l));
+ const sw={id:'core',name:d.name,type:d.ntype,ifs:d.ifs,routes:d.routes,tags:['L3'],x:12,y:34};
+ doc.nodes.push(sw);doc.disc.pins=[{target:gw.id,num:1}];
+ const ids=[sw.id,gw.id],before=JSON.stringify(doc),undo=a.S.undo.length;
+ const plan=a.endpointMergePlan(doc,ids,sw.id);
+ assert.equal(plan.changes[0].choice,'Gi1/0/11');
+ assert.equal(JSON.stringify(doc),before);
+ assert.equal(a.applyEndpointMerge(doc,ids,sw.id,new Map([[l.id,'Vlan1']])),false);
+ assert.equal(a.applyEndpointMerge(doc,ids,sw.id,new Map([[l.id,'Gi1/0/10']])),true);
+ const kept=doc.nodes.find(n=>n.id===sw.id);
+ assert.deepEqual([kept.name,kept.x,kept.y,kept.routes.length],['Core-B',12,34,1]);
+ assert.equal(kept.ifs.filter(i=>i.ip?.startsWith('192.0.2.1/')).length,1);
+ assert.ok(!kept.ifs.some(i=>i.n==='IP'));assert.ok(kept.tags.includes('site'));
+ assert.deepEqual(doc.links,[{...l,b:sw.id,bi:'Gi1/0/10'}]);assert.equal(doc.disc.pins[0].target,sw.id);
+ assert.equal(a.S.undo.length,undo+1);assert.equal(a.S.undo.at(-1),before);
+});
+test('三端點合併保留不同接線與同名介面的衝突資料，去除重複及內部連線',()=>{
+ const a=importer(),doc=a.D();a.S.mode='draw';
+ const ids=['a','b','c'];
+ doc.nodes=[...ids,'d','e'].map((id,j)=>({id,type:'sw',name:id,ifs:[{n:'Gi1',ip:j===2?'192.0.2.2/24':'192.0.2.1/24'}],routes:[{dst:'default',gw:'192.0.2.254',ifn:'Gi1'}],tags:[id],note:'note-'+id}));
+ const line=(id,x,y)=>({id,a:x,b:y,ai:'Gi1',bi:'Gi1',kind:'eth',note:id});
+ doc.links=[line('first','a','d'),line('dup','d','b'),line('same','b','c'),line('other','c','e')];
+ doc.disc.pins=[{target:'dup'},{target:'same'},{target:'other'}];
+ const p=a.endpointMergePlan(doc,ids,'a');
+ assert.equal(p.inside.length,1);assert.equal(p.duplicates.size,1);assert.equal(p.warnings.length,1);
+ assert.equal(a.applyEndpointMerge(doc,ids,'a'),true);
+ const n=doc.nodes[0];
+ assert.deepEqual(n.tags,ids);assert.match(n.note,/note-c/);
+ assert.deepEqual(n.ifs.map(i=>i.ip),['192.0.2.1/24','192.0.2.2/24']);
+ assert.deepEqual(n.routes.map(r=>r.ifn),['Gi1','Gi1-2']);
+ assert.deepEqual(doc.links.map(l=>[l.a,l.ai,l.b]),[['a','Gi1','d'],['a','Gi1-2','e']]);
+ assert.match(doc.links[0].note,/dup/);
+ assert.deepEqual(doc.disc.pins.map(p=>p.target),['first','a','other']);
+});
+test('過期、唯讀、討論模式與移除受保護設備不會套用合併',()=>{
+ const {a,doc,gw,fw}=gatewayImport(),ids=[gw.id,fw.id];
+ const before=JSON.stringify(doc);
+ a.readOnly(true);assert.equal(a.applyEndpointMerge(doc,ids,fw.id),false);a.readOnly(false);
+ a.S.mode='disc';assert.equal(a.applyEndpointMerge(doc,ids,fw.id),false);a.S.mode='draw';
+ assert.equal(a.applyEndpointMerge(doc,[fw.id,'missing'],fw.id),false);
+ assert.equal(a.applyEndpointMerge({...doc},ids,fw.id),false);
+ assert.equal(JSON.stringify(doc),before);
+ gw.group='g';assert.equal(a.applyEndpointMerge(doc,ids,fw.id),false);
 });
 
 const fortiRoutes=`config system global
