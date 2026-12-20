@@ -428,7 +428,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.20</title>
+<title>網路架構速繪 v1.4.21</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1554,7 +1554,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.20</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.21</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1652,7 +1652,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.20" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.20" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.21" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.21" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -5668,7 +5668,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.20';
+const APP_VER='1.4.21';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -8223,7 +8223,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.20" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.21" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -10338,11 +10338,12 @@ function cfgPort(ifs,name,vendor){
  if(vendor==='cisco')return matchCiscoPort(ifs,name);
  return ifs.find(i=>i.n.toLowerCase()===name.toLowerCase())?.n||'';
 }
-function cfgDiff(n,d){
+function cfgDiff(n,d,links){
  const rows=[],keep=[],remap=new Map(),old=new Map(n.ifs.map(i=>[i.n,i]));
+ const used=usedIfs(n.id),binding=cfgGatewayBinding(n,d,links,used);
  const describe=i=>[i.ip,i.wwn,i.vlan,i.zone,i.note,i.members?.join('+')].filter(Boolean).join(' · ')||'—';
- for(const name of usedIfs(n.id)){
-  const to=cfgPort(d.ifs,name,d.vendor);
+ for(const name of used){
+  const to=name==='IP'&&binding?.port||cfgPort(d.ifs,name,d.vendor);
   if(to)remap.set(name,to);
   else keep.push(old.get(name)||{n:name,ip:'',vlan:''});
  }
@@ -10357,7 +10358,7 @@ function cfgDiff(n,d){
  const before=routes(n.routes||[]),after=routes(d.routes);
  for(const r of before)if(!after.has(r))rows.push('移除路由 '+r);
  for(const r of after)if(!before.has(r))rows.push('新增路由 '+r);
- return {rows,keep,remap};
+ return {rows,keep,remap,binding};
 }
 // Accept different switch roles when importing a revised network configuration.
 function cfgCompatible(n,d){
@@ -10375,6 +10376,29 @@ function cfgInterfaceIP(i){
 function cfgInferredGateway(n){
  return n.type==='router'&&n.ifs.length===1&&n.ifs[0].n==='IP'&&
   (n.note||'').startsWith('依防火牆靜態路由推定的下一跳 ');
+}
+// Only reassign a wired gateway placeholder. A real port that disappeared
+// from the configuration still needs the normal keep-and-confirm review.
+function cfgGatewayBinding(n,d,links,used){
+ if(!used.has('IP')||cfgPort(d.ifs,'IP',d.vendor))return null;
+ const temp=n.ifs.find(i=>i.n==='IP');
+ if(!temp)return null;
+ let ip=cfgInterfaceIP(temp);
+ if(!cfgInferredGateway(n)){
+  // Older imports left an empty IP row. Require the converted lines to
+  // agree on a gateway that is still present on this device.
+  if(temp.ip||temp.wwn||temp.note||temp.vlan||temp.zone||hasBond(temp))return null;
+  const attached=links.filter(l=>(l.a===n.id&&l.ai==='IP')||(l.b===n.id&&l.bi==='IP'));
+  ip=cfgHopIP(attached[0]?.convertedHop);
+  if(!ip||attached.some(l=>cfgHopIP(l.convertedHop)!==ip)||!n.ifs.some(i=>cfgInterfaceIP(i)===ip))return null;
+ }
+ if(!ip)return null;
+ const matches=d.ifs.filter(i=>i.n&&cfgInterfaceIP(i)===ip);
+ if(!matches.length)return {ip,warning:'新設定找不到位址 '+ip+'。'};
+ if(matches.length>1)return {ip,warning:'多個介面使用 '+ip+'（'+matches.map(i=>i.n).join('、')+'），無法確認接線。'};
+ const port=matches[0].n;
+ if([...used].some(name=>cfgPort(d.ifs,name,d.vendor)===port))return {ip,warning:'介面「'+port+'」已有接線。'};
+ return {ip,port};
 }
 function cfgUpgradeGateway(n,d){
  n.type=d.ntype||d.vendor;
@@ -10480,10 +10504,10 @@ function cfgWirePeers({d,dest,same,ifs},index,taken){
  if(!dest&&!peers.size)for(const [n] of same)offer(n,'',false);
  return [...peers.values()];
 }
-function cfgCablePorts(ifs,id,vendor){
+function cfgCablePorts(ifs,id,vendor,remap){
  const used=id?usedIfs(id):new Set();
  const reserved=new Set(ifs.flatMap(bondPorts).map(normPort));
- for(const name of used)reserved.add(normPort(cfgPort(ifs,name,vendor)||name));
+ for(const name of used)reserved.add(normPort(remap?.get(name)||cfgPort(ifs,name,vendor)||name));
  return ifs.filter(i=>i.n&&i.wwn==null&&i.vsfLink==null&&!i.disabled&&!/停用|^lag\d+ 成員/i.test(i.vlan||'')&&
   !reserved.has(normPort(i.n))&&!hasBond(i)&&!bondVlan(i.n)&&
   !/^(?:vlan|vlanif|loopback|lo|tunnel|tun|port-channel|po|lag|ae|bond|irb|null|bvi)\d|^IP$|\.\d+$/i.test(i.n));
@@ -10530,7 +10554,7 @@ function cfgWirePlan(reviews,index,taken){
    const choice=d.wireChoices?.get(key)||{};
    const required=same.has(dest)&&incoming;
    const answer=choice.answer??(required?'':'no');
-   const local=cfgCablePorts(review.ifs,dest?.id,d.vendor),remote=cfgCablePorts(peer.ifs,peer.id);
+   const local=cfgCablePorts(review.ifs,dest?.id,d.vendor,review.remap),remote=cfgCablePorts(peer.ifs,peer.id);
    const suggestedRemote=cfgSuggestPort(remote,p.remotePorts,incoming?'':ip);
    const suggestedLocal=cfgSuggestPort(local,p.localPorts,incoming?ip:'')||cfgDescriptionPort(local,peer.name,suggestedRemote);
    const a=choice.local??suggestedLocal,b=choice.remote??suggestedRemote;
@@ -10797,21 +10821,25 @@ function cfgPlan(){
   devs.push(d);
   const dest=selected||match;
   const anchor=stack&&dest?.vsf?index.nodes.get(dest.members[0]):dest;
-  if(!collides||dest||d.action==='new')reviews.push({idx,d,dest:anchor,same,ifs});
+  const review={idx,d,dest:anchor,same,ifs};
+  if(!collides||dest||d.action==='new')reviews.push(review);
   if(!dest)continue;
   const startStack=stack&&!dest.vsf;
   const targets=stack&&!startStack?d.vsf.members.map((m,i)=>[index.nodes.get(dest.members[i]),{...d,ifs:m.ifs,routes:i?[]:d.routes}]):[[dest,{...d,ifs}]];
   for(const [n,data] of targets){
    if(taken.has(n.id))blocked='同一台設備只能更新一次，請略過重複的設定。';
    taken.add(n.id);
-   const diff=cfgDiff(n,data);
+   const diff=cfgDiff(n,data,index.links.get(n.id)||[]);
+   if(n===anchor)review.remap=diff.remap;
    const upgrade=same.has(n)&&cfgInferredGateway(n);
    if(upgrade)diff.keep=diff.keep.map(i=>i.n==='IP'?{...i,ip:''}:i);
    updates.push({n,data,d,upgrade,startStack,...diff});
    if(upgrade)html+='<div class="hint">將推定的下一跳更新為匯入設備，保留圖面位置與既有連線。</div>';
    else if(!stack&&!cfgCompatible(n,d))html+='<p style="color:var(--bad)">設備類型不同。寫入設定會更新名稱與介面，保留原設備類型。</p>';
+   const binding=diff.binding;
+   if(binding?.port)html+=`<div class="hint"><b>接線轉移　IP → ${esc(binding.port)}</b>（${esc(binding.ip)}）<br>將原有接線轉至同位址的介面，並移除暫用介面「IP」。</div>`;
    html+=`<details class="card"${same.size&&!diff.keep.length?'':' open'}><summary>更新 ${esc(n.name)} · 介面與路由差異 ${diff.rows.length} 項</summary>
-   ${diff.keep.length?`<p style="color:var(--bad)">新設定缺少已接線介面 ${esc(diff.keep.map(i=>i.n).join('、'))}，將保留原介面與接線，請核對。</p>`:''}
+   ${diff.keep.length?`<p style="color:var(--bad)">${esc(binding?.warning||'新設定無法對應部分已接線的介面。')}將保留介面「${esc(diff.keep.map(i=>i.n).join('」、「'))}」與原有接線，請核對。</p>`:''}
    <div class="hint" style="max-height:140px;overflow:auto;overflow-wrap:anywhere">${diff.rows.map(esc).join('<br>')||(diff.keep.length?'保留上述介面後，其他介面與路由不變。':'介面與路由沒有差異')}</div></details>`;
   }
  }
@@ -11177,7 +11205,7 @@ function cfgImport(){
  const {devs,updates,wires,blocked}=cfgPlan();
  if(blocked){updateCfgOptions();toast(blocked);return}
  if(updates.some(u=>!u.upgrade&&u.d.vsfMode!=='stack'&&!cfgCompatible(u.n,u.d))&&!confirm('設定與選取的設備類型不同，確定要寫入嗎？'))return;
- if(updates.some(u=>u.keep.length)&&!confirm('新設定缺少部分已接線介面，是否保留這些介面與接線並繼續更新？'))return;
+ if(updates.some(u=>u.keep.length)&&!confirm('部分已接線的介面無法自動對應，是否保留原介面與接線並繼續更新？'))return;
  if(!devs.length){toast('沒有勾選任何設備');return}
  if(devs.some(d=>d.vsf&&!d.vsfMode)){toast('請先選擇 VSF 匯入方式');return}
  const hops=cfgState.nextHops?cfgHopPlan(devs):[],imported=new Map();

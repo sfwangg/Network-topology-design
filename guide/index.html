@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.20｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.20 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.21｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.21 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.20</span></h1>
+      <h1>使用說明 <span>v1.4.21</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -758,6 +758,8 @@
         <li><b>是否要建立實體連線？</b> 若尚未確認接線，選「否，保留虛線」。若已確認，選「是，將虛線改為實體連線」，再核對兩端的實體埠。建議值來自路由和介面描述，可自行改選。</li>
         <li>按「匯入到圖面」套用。轉成實體線後，路由明細會保留在線路備註。按一次「復原」即可還原這次匯入與接線。</li>
       </ol>
+      <p>若已將虛線改成一般連結，且原線接在暫用介面「IP」，選「是，更新」後會看到「接線轉移　IP → Vlan1」。套用時會保留原線、走線與備註，並移除暫用介面。<code>Vlan1</code> 是 VLAN 的邏輯介面，實際接線埠仍需核對。</p>
+      <p>若舊版留下空白的「IP」介面，可重新匯入設定。工具會用原線記錄的下一跳核對設備位址。找不到唯一對應介面或該介面已接線時，會請你確認是否保留原介面與接線。</p>
       <p>勾選「匯入設定後，接著核對鄰居連線」就能沿用同一份記錄。核對預覽後按「畫上連線」。這兩步可分別復原，在第二步按「取消」會保留已匯入的設備設定。</p>
       <h3 id="merge-endpoints">多端點合併</h3>
       <p>同一台設備已在圖上出現多次時，可直接合併。例如把「推定」閘道和後來匯入的交換器合成一台。</p>
@@ -914,7 +916,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.20 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.21 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

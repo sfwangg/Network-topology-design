@@ -8,6 +8,29 @@ function cfgInferredGateway(n){
  return n.type==='router'&&n.ifs.length===1&&n.ifs[0].n==='IP'&&
   (n.note||'').startsWith('依防火牆靜態路由推定的下一跳 ');
 }
+// Only reassign a wired gateway placeholder. A real port that disappeared
+// from the configuration still needs the normal keep-and-confirm review.
+function cfgGatewayBinding(n,d,links,used){
+ if(!used.has('IP')||cfgPort(d.ifs,'IP',d.vendor))return null;
+ const temp=n.ifs.find(i=>i.n==='IP');
+ if(!temp)return null;
+ let ip=cfgInterfaceIP(temp);
+ if(!cfgInferredGateway(n)){
+  // Older imports left an empty IP row. Require the converted lines to
+  // agree on a gateway that is still present on this device.
+  if(temp.ip||temp.wwn||temp.note||temp.vlan||temp.zone||hasBond(temp))return null;
+  const attached=links.filter(l=>(l.a===n.id&&l.ai==='IP')||(l.b===n.id&&l.bi==='IP'));
+  ip=cfgHopIP(attached[0]?.convertedHop);
+  if(!ip||attached.some(l=>cfgHopIP(l.convertedHop)!==ip)||!n.ifs.some(i=>cfgInterfaceIP(i)===ip))return null;
+ }
+ if(!ip)return null;
+ const matches=d.ifs.filter(i=>i.n&&cfgInterfaceIP(i)===ip);
+ if(!matches.length)return {ip,warning:'新設定找不到位址 '+ip+'。'};
+ if(matches.length>1)return {ip,warning:'多個介面使用 '+ip+'（'+matches.map(i=>i.n).join('、')+'），無法確認接線。'};
+ const port=matches[0].n;
+ if([...used].some(name=>cfgPort(d.ifs,name,d.vendor)===port))return {ip,warning:'介面「'+port+'」已有接線。'};
+ return {ip,port};
+}
 function cfgUpgradeGateway(n,d){
  n.type=d.ntype||d.vendor;
  const tags=new Set(n.tags||[]);
@@ -112,10 +135,10 @@ function cfgWirePeers({d,dest,same,ifs},index,taken){
  if(!dest&&!peers.size)for(const [n] of same)offer(n,'',false);
  return [...peers.values()];
 }
-function cfgCablePorts(ifs,id,vendor){
+function cfgCablePorts(ifs,id,vendor,remap){
  const used=id?usedIfs(id):new Set();
  const reserved=new Set(ifs.flatMap(bondPorts).map(normPort));
- for(const name of used)reserved.add(normPort(cfgPort(ifs,name,vendor)||name));
+ for(const name of used)reserved.add(normPort(remap?.get(name)||cfgPort(ifs,name,vendor)||name));
  return ifs.filter(i=>i.n&&i.wwn==null&&i.vsfLink==null&&!i.disabled&&!/停用|^lag\d+ 成員/i.test(i.vlan||'')&&
   !reserved.has(normPort(i.n))&&!hasBond(i)&&!bondVlan(i.n)&&
   !/^(?:vlan|vlanif|loopback|lo|tunnel|tun|port-channel|po|lag|ae|bond|irb|null|bvi)\d|^IP$|\.\d+$/i.test(i.n));
@@ -162,7 +185,7 @@ function cfgWirePlan(reviews,index,taken){
    const choice=d.wireChoices?.get(key)||{};
    const required=same.has(dest)&&incoming;
    const answer=choice.answer??(required?'':'no');
-   const local=cfgCablePorts(review.ifs,dest?.id,d.vendor),remote=cfgCablePorts(peer.ifs,peer.id);
+   const local=cfgCablePorts(review.ifs,dest?.id,d.vendor,review.remap),remote=cfgCablePorts(peer.ifs,peer.id);
    const suggestedRemote=cfgSuggestPort(remote,p.remotePorts,incoming?'':ip);
    const suggestedLocal=cfgSuggestPort(local,p.localPorts,incoming?ip:'')||cfgDescriptionPort(local,peer.name,suggestedRemote);
    const a=choice.local??suggestedLocal,b=choice.remote??suggestedRemote;

@@ -219,16 +219,65 @@ test('未產生下一跳節點也會提示，雙向路由只新增一條經同�
  chooseWire(a,'yes');a.cfgImport();
  assert.deepEqual(doc.links.map(l=>[l.kind,l.ai,l.bi]),[['eth','ethernet1/1','Gi1/0/11']]);
 });
-test('已轉實體的下一跳保留原線，同一個 IP 不重複留在暫用介面',()=>{
+test('更新推定下一跳時，已轉實體的原線依唯一 IP 改接 Vlan1，免除缺少介面的確認',()=>{
  const {a,doc,gw,l,d}=gatewayImport();
  assert.ok(a.convertNextHop(l));assert.equal(l.bi,'IP');
- const before=JSON.stringify(l);
+ const before=JSON.stringify(doc),expected={...l,bi:'Vlan1'};
  d.action='update:'+gw.id;
- assert.doesNotMatch(a.cfgPlan().html,/是否要建立實體連線/);
- a.S.accept=true;a.cfgImport();
- assert.equal(doc.links.length,1);assert.equal(JSON.stringify(l),before);
+ const plan=a.cfgPlan();
+ assert.doesNotMatch(plan.html,/是否要建立實體連線|請核對|缺少已接線/);
+ assert.match(plan.html,/IP → Vlan1/);
+ assert.equal(plan.updates[0].keep.length,0);
+ assert.equal(JSON.stringify(doc),before);
+ a.cfgImport();
+ assert.equal(a.S.undo.at(-1),before);
+ assert.deepEqual(doc.links,[expected]);
  assert.deepEqual(gw.ifs.filter(i=>i.ip?.split('/')[0]==='192.0.2.1').map(i=>i.n),['Vlan1']);
- assert.ok(gw.ifs.some(i=>i.n==='IP'&&!i.ip));
+ assert.ok(!gw.ifs.some(i=>i.n==='IP'));
+ a.cfgImport();assert.deepEqual(doc.links,[expected]);
+});
+test('舊版留下的空白 IP 介面依原線下一跳修復，支援對調兩端',()=>{
+ const {a,doc,gw,l,d}=gatewayImport();
+ assert.ok(a.convertNextHop(l));
+ [l.a,l.b,l.ai,l.bi]=[l.b,l.a,l.bi,l.ai];
+ Object.assign(gw,{name:d.name,type:d.ntype,note:'',ifs:[...d.ifs,{n:'IP',ip:'',vlan:''}]});
+ d.action='update:'+gw.id;
+ const expected={...l,ai:'Vlan1'};
+ assert.match(a.cfgPlan().html,/IP → Vlan1/);
+ a.cfgImport();assert.deepEqual(doc.links,[expected]);
+ assert.ok(!gw.ifs.some(i=>i.n==='IP'));
+});
+test('同 IP 有多個候選、舊線無依據、目標已接線或 IP 不符時，保留原介面並要求確認',()=>{
+ for(const reason of ['duplicate','unknown','busy','missing']){
+  const {a,doc,gw,l,d}=gatewayImport();
+  assert.ok(a.convertNextHop(l));
+  if(reason==='duplicate')d.ifs.push({n:'Vlan99',ip:'192.0.2.1/32'});
+  else{
+   Object.assign(gw,{name:d.name,type:d.ntype,note:'',ifs:[...d.ifs,{n:'IP',ip:''}]});
+   if(reason==='unknown')delete l.convertedHop;
+   if(reason==='busy')doc.links.push({...l,id:'busy',bi:'Vlan1'});
+   if(reason==='missing')d.ifs=d.ifs.filter(i=>i.n!=='Vlan1');
+  }
+  d.action='update:'+gw.id;
+  const before=JSON.stringify(doc),plan=a.cfgPlan();
+  assert.match(plan.html,/將保留介面「IP」/);
+  assert.doesNotMatch(plan.html,/IP → Vlan1/);
+  assert.deepEqual(plan.updates[0].keep.map(i=>i.n),['IP']);
+  a.cfgImport();assert.equal(JSON.stringify(doc),before);
+  a.S.accept=true;a.cfgImport();assert.equal(l.bi,'IP');
+  assert.ok(gw.ifs.some(i=>i.n==='IP'));
+ }
+});
+test('原線改接實體介面時，同批新增的接線不可重複使用該埠',()=>{
+ const {a,doc,gw,l,d,fw}=gatewayImport();
+ assert.ok(a.convertNextHop(l));
+ doc.nodes.push({...fw,id:'other',name:'Other',ifs:[{n:'ethernet1/1',ip:'192.0.2.3/24'}]});
+ d.ifs.find(i=>i.n==='Vlan1').n='Gi1/0/9';
+ d.action='update:'+gw.id;
+ chooseWire(a,'yes');
+ assert.doesNotMatch(a.cfgPlan().html,/option value="Gi1\/0\/9"/);
+ chooseWire(a,'Gi1/0/9',0,'local');
+ assert.match(a.cfgPlan().blocked,/占用/);
 });
 test('VSF 堆疊可沿用推定節點為首台，網路層只問一次接線',()=>{
  const {a,doc,gw,l}=gatewayImport();a.reset();a.S.drawingLayer='network';
