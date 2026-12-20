@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.18｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.18 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.19｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.19 圖文教學。從第一張拓撲圖到機櫃、共享會議、唯讀連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.18</span></h1>
+      <h1>使用說明 <span>v1.4.19</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或分享唯讀連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -750,6 +750,14 @@
       <p>匯入 Check Point、Palo Alto 或 FortiGate 時，可展開清單核對下一跳 IP、出口介面與路由筆數。勾選「產生下一跳節點」後，相同 IP 會共用一個節點。點選虛線可查看目的網段與出口介面。虛線只表示路由關係，不占用實體埠。</p>
       <p>Palo Alto 靜態路由若未指定出口，會用下一跳 IP（含 <code>/32</code> 位址物件）比對資料介面的網段，排除 MGT 與 HA 專用埠。選取虛線可在右側查看出口。舊圖面若有多個介面符合，請重新匯入 XML，核對虛擬路由器的介面設定。</p>
       <p>確認實際接線後，選取下一跳虛線，按「改成一般連結」。下一跳 IP、目的網段、出口介面與路由註記會存入可編輯的「線路備註」，防火牆的路由表會保留。若介面已占用或無法唯一判定，請在連線兩端手動指定。</p>
+      <h3 id="ip-match">匯入設備與既有節點的 IP 相同時</h3>
+      <p>例如先匯入防火牆，產生推定閘道 <code>192.0.2.1</code>，之後匯入交換器，發現 <code>Vlan1</code> 設為 <code>192.0.2.1/24</code>。匯入預覽會列出這兩台設備，讓你分開確認設備身分和接線。</p>
+      <ol>
+        <li><b>是否為同一台設備？</b> 核對名稱和介面。選「是，更新」可沿用原節點的位置和連線。若分屬不同設備，可另建一台，或略過這份設定。</li>
+        <li><b>是否要建立實體連線？</b> 若尚未確認接線，選「否，保留虛線」。若已確認，選「是，將虛線改為實體連線」，再核對兩端的實體埠。建議值來自路由和介面描述，可自行改選。</li>
+        <li>按「匯入到圖面」套用。轉成實體線後，路由明細會保留在線路備註。按一次「復原」即可還原這次匯入與接線。</li>
+      </ol>
+      <h3>各廠牌支援的設定格式</h3>
       <dl class="vendors">
         <dt>Check Point</dt><dd>Gaia clish 的 <code>show configuration</code> 文字。可讀取 Bond 成員並建立實體介面。未指定模式時預設標為 LACP，指定其他模式時標為 Bond。包含 <code>cphaprob -a if</code> 時可讀取 VIP 與 Sync，依 VIP 配對 ClusterXL。Maestro gclish 的多個成員段落會合併為一台 Security Group。</dd>
         <dt>Palo Alto</dt><dd><code>running-config.xml</code> 可讀取介面、Zone 與靜態路由。HA 配對會比對群組和對端 IP。</dd>
@@ -896,7 +904,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.18 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.19 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

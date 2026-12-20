@@ -34,7 +34,7 @@ function importer(){
       pushUndo=()=>S.undo.push(JSON.stringify(S.doc)),changed=()=>{},ifGeom=()=>null,rtGeom=()=>null;
     const confirm=()=>!!S.accept;
     return {insertCableDevice,insertPorts,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
-      cfgAdd,cfgImport,cfgPlan,cfgState,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+      cfgAdd,cfgImport,cfgPlan,cfgState,cfgChangeWire,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       paPortLookup,routeIssues,repairPaHopLabels,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
@@ -110,6 +110,146 @@ set static-route 198.51.100.0/24 nexthop gateway address 192.0.2.1 on
 set static-route 203.0.113.0/24 nexthop blackhole
 set static-route 203.0.113.1/32 nexthop gateway address 192.0.2.8 off
 set static-route 203.0.113.2/32 nexthop gateway address 192.0.2.2 on`;
+const laterSwitch=`hostname Core-B
+interface GigabitEthernet1/0/10
+ description EDGE(MGT)
+ switchport mode access
+!
+interface GigabitEthernet1/0/11
+ description EDGE(1)
+ switchport mode access
+!
+interface GigabitEthernet1/0/12
+ description EDGE(8)
+ shutdown
+!
+interface Vlan1
+ ip address 192.0.2.1 255.255.255.0
+!
+interface Vlan20
+ ip address 198.51.100.1 255.255.255.0
+!
+ip route 0.0.0.0 0.0.0.0 192.0.2.2
+end`;
+function gatewayImport(){
+ const a=importer(),doc=a.D();
+ a.S.mode='draw';
+ a.cfgAdd(gaiaRoutes,'edge.txt');a.cfgState.nextHops=true;a.cfgImport();
+ const [fw,gw]=doc.nodes,[l]=doc.links;
+ fw.name='EDGE';fw.type='pa';fw.ifs=[{n:'MGT',ip:'192.0.2.30/24'},{n:'ethernet1/1',ip:'192.0.2.2/24'}];
+ for(const r of fw.routes)if(r.gw==='192.0.2.1'){r.gw+='/32';r.ifn='ethernet1/1'}
+ gw.tags.push('site');l.route='curve';l.note='原有備註';
+ a.reset();a.cfgState.nextHops=false;a.cfgAdd(laterSwitch,'core.log');
+ return {a,doc,fw,gw,l,d:a.devs[0]};
+}
+function chooseWire(a,answer,idx=0,field='answer',row=0){
+ const pattern=new RegExp('data-cfg-wire="'+idx+'" data-key="([^"]+)" data-field="'+field+'"','g');
+ const keys=[...new Set([...a.cfgPlan().html.matchAll(pattern)].map(m=>m[1]))];
+ assert.ok(keys[row]);
+ a.cfgChangeWire({dataset:{cfgWire:String(idx),key:keys[row].replaceAll('&quot;','"'),field},value:answer});
+}
+test('後匯入設備須先確認同 IP 身分，再確認是否將推定下一跳改為實體線',()=>{
+ const {a,doc,fw,gw,l,d}=gatewayImport(),before=JSON.stringify(doc),history=a.S.undo.length;
+ const first=a.cfgPlan();
+ assert.match(first.html,/Vlan1/);assert.match(first.html,/192\.0\.2\.1/);assert.match(first.blocked,/同一台/);
+ a.cfgImport();assert.equal(JSON.stringify(doc),before);
+ d.action='update:'+gw.id;
+ assert.match(a.cfgPlan().blocked,/實體連線/);
+ a.cfgImport();assert.equal(JSON.stringify(doc),before);
+ chooseWire(a,'yes');
+ const plan=a.cfgPlan();
+ assert.equal(plan.blocked,'');assert.equal(plan.wires.length,1);
+ assert.deepEqual([plan.wires[0].local,plan.wires[0].remote],['Gi1/0/11','ethernet1/1']);
+ assert.doesNotMatch(plan.html,/option value="(?:Vlan1|Gi1\/0\/12)"/);
+ assert.equal(JSON.stringify(doc),before);
+ a.cfgImport();
+ assert.equal(a.S.undo.length,history+1);assert.equal(a.S.undo.at(-1),before);
+ assert.deepEqual([doc.nodes.length,doc.links.length,gw.name,gw.type],[2,1,'Core-B','l3']);
+ assert.deepEqual(new Set(gw.tags),new Set(['site','L3','L2']));
+ assert.deepEqual([l.a,l.ai,l.b,l.bi,l.route,l.kind,l.convertedHop],[fw.id,'ethernet1/1',gw.id,'Gi1/0/11','curve','eth','192.0.2.1']);
+ assert.match(l.note,/原有備註\n下一跳 192\.0\.2\.1 · 2 筆路由/);assert.match(l.note,/198\.51\.100\.0\/24/);
+ assert.equal(l.nextHop,undefined);
+ assert.equal(a.cfgPlan().wires.length,0);a.cfgImport();
+ assert.deepEqual([doc.nodes.length,doc.links.length],[2,1]);
+});
+test('拒絕接線保留虛線，另建或略過不會改動原設備',()=>{
+ for(const action of ['update','new','skip']){
+  const {a,doc,gw,l,d}=gatewayImport(),prev=JSON.stringify(gw),link=JSON.stringify(l);
+  d.action=action==='update'?'update:'+gw.id:action;
+  if(action==='update')chooseWire(a,'no');
+  assert.equal(a.cfgPlan().blocked,'');
+  a.cfgImport();
+  assert.equal(JSON.stringify(l),link);assert.equal(doc.links.length,1);
+  if(action!=='update')assert.equal(JSON.stringify(gw),prev);
+  else assert.equal(gw.name,'Core-B');
+  assert.equal(doc.nodes.length,action==='new'?3:2);
+ }
+});
+test('多台同 IP 逐一列出，只有同網段、無效位址或 link-local 不視為同一設備',()=>{
+ const {a,doc,gw,d}=gatewayImport();
+ const other={...gw,id:'duplicate',name:'<other>',ifs:[{n:'eth1',ip:'192.0.2.1/32'}]};
+ doc.nodes.push(other);
+ const plan=a.cfgPlan();
+ assert.match(plan.html,/&lt;other&gt;/);assert.match(plan.html,/update:duplicate/);assert.ok(plan.blocked);
+ d.action='update:duplicate';assert.equal(a.cfgPlan().updates[0].n,other);
+ d.action='';d.ifs=[{n:'test',ip:'192.0.2.5/24'},{n:'a',ip:'169.254.1.1/16'},{n:'b',ip:'0.0.0.0'}];
+ other.ifs.push(...d.ifs.slice(1));
+ assert.doesNotMatch(a.cfgPlan().html,/相同 IP/);
+});
+test('實體埠可改選，同批重用或被其他線路占用時不得套用',()=>{
+ const {a,doc,fw,gw,d}=gatewayImport();
+ d.action='update:'+gw.id;chooseWire(a,'yes');chooseWire(a,'Gi1/0/10',0,'local');
+ assert.equal(a.cfgPlan().wires[0].local,'Gi1/0/10');
+ a.cfgAdd(laterSwitch.replace('Core-B','Core-C').replace('192.0.2.1 ','192.0.2.9 ').replace('198.51.100.1 ','198.51.100.9 '),'c.txt');
+ chooseWire(a,'yes',1);
+ assert.match(a.cfgPlan().blocked,/重複接線/);
+ a.devs[1].on=false;
+ const other={...gw,id:'busy',name:'busy',ifs:[]};doc.nodes.push(other);
+ a.addLink(fw.id,other.id,'eth',{ai:'ethernet1/1',unassigned:true});
+ chooseWire(a,'ethernet1/1',0,'remote');
+ assert.match(a.cfgPlan().blocked,/占用/);
+ const before=JSON.stringify(doc);a.cfgImport();assert.equal(JSON.stringify(doc),before);
+});
+test('未產生下一跳節點也會提示，雙向路由只新增一條經同意的線',()=>{
+ const {a,doc,gw}=gatewayImport();doc.nodes.splice(doc.nodes.indexOf(gw),1);doc.links.length=0;
+ assert.equal(a.cfgPlan().wires.length,0);
+ chooseWire(a,'yes');a.cfgImport();
+ assert.deepEqual(doc.links.map(l=>[l.kind,l.ai,l.bi]),[['eth','ethernet1/1','Gi1/0/11']]);
+});
+test('已轉實體的下一跳保留原線，同一個 IP 不重複留在暫用介面',()=>{
+ const {a,doc,gw,l,d}=gatewayImport();
+ assert.ok(a.convertNextHop(l));assert.equal(l.bi,'IP');
+ const before=JSON.stringify(l);
+ d.action='update:'+gw.id;
+ assert.doesNotMatch(a.cfgPlan().html,/是否要建立實體連線/);
+ a.S.accept=true;a.cfgImport();
+ assert.equal(doc.links.length,1);assert.equal(JSON.stringify(l),before);
+ assert.deepEqual(gw.ifs.filter(i=>i.ip?.split('/')[0]==='192.0.2.1').map(i=>i.n),['Vlan1']);
+ assert.ok(gw.ifs.some(i=>i.n==='IP'&&!i.ip));
+});
+test('VSF 堆疊可沿用推定節點為首台，網路層只問一次接線',()=>{
+ const {a,doc,gw,l}=gatewayImport();a.reset();a.S.drawingLayer='network';
+ const text=config('VSF-Core').replace('198.51.100.1/24','192.0.2.1/24');
+ a.cfgAdd(text,'stack.txt');
+ const d=a.devs[0];d.vsfMode='stack';d.action='update:'+gw.id;
+ assert.equal((a.cfgPlan().html.match(/是否要建立實體連線/g)||[]).length,1);
+ chooseWire(a,'yes');chooseWire(a,'1/1/28',0,'local');a.cfgImport();
+ const g=doc.groups[0];
+ assert.equal(g.members[0],gw.id);assert.equal(doc.nodes.length,4);
+ assert.deepEqual([l.kind,l.b,l.bi],['eth',gw.id,'1/1/28']);
+ d.action='update:'+g.id;
+ assert.equal(a.cfgPlan().updates.length,3);
+ a.cfgImport();assert.equal(doc.nodes.length,4);assert.equal(doc.links.length,3);
+});
+test('後匯入的防火牆勾選產生下一跳並同意接線，只會產生一條實體線',()=>{
+ const a=importer(),doc=a.D();
+ a.cfgAdd(laterSwitch,'core.txt');a.cfgImport();a.reset();
+ a.cfgAdd(gaiaRoutes,'fw.txt');a.cfgState.nextHops=true;
+ chooseWire(a,'yes');a.cfgImport();
+ assert.equal(doc.nodes.length,2);
+ assert.deepEqual(doc.links.map(l=>[l.kind,l.convertedHop]),[['eth','192.0.2.1']]);
+});
+
 const fortiRoutes=`config system global
  set hostname FW-B
 end

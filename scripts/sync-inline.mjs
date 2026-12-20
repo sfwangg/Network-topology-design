@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 
 const page = new URL('../index.html', import.meta.url);
-const modules = ['layout', 'history', 'cable-drag'];
+const modules = ['layout', 'history', 'cable-drag', 'import-matches'];
 
 export function assemble(html) {
   const newline = html.includes('\r\n') ? '\r\n' : '\n';
