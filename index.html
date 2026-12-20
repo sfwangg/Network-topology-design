@@ -428,7 +428,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.17</title>
+<title>網路架構速繪 v1.4.18</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1523,7 +1523,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.17</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.18</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1621,7 +1621,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.17" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.17" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.18" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.18" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2995,7 +2995,7 @@ function parseRouteLine(line,n){
  return{dst,gw,ifn,note:''};
 }
 function routeIssues(n){const out=[];const nets=n.ifs.map(i=>parseIP(i.ip)).filter(p=>p&&!p.bad&&p.len!=null);
- for(const r of n.routes||[]){if(!r.gw||r.gw==='connected')continue;const g=ip2n(r.gw);if(g===null){out.push({r,msg:'下一跳格式錯誤'});continue}if(nets.length&&!nets.some(p=>inNet(g,p)))out.push({r,msg:'下一跳不在任何介面網段內'})}
+ for(const r of n.routes||[]){if(!r.gw||r.gw==='connected')continue;const g=n.type==='pa'?paGateway(r.gw):ip2n(r.gw);if(g===null){out.push({r,msg:'下一跳格式錯誤'});continue}if(nets.length&&!nets.some(p=>inNet(g,p)))out.push({r,msg:'下一跳不在任何介面網段內'})}
  return out}
 
 /* ---------- checks ---------- */
@@ -5634,7 +5634,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.17';
+const APP_VER='1.4.18';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -6138,9 +6138,10 @@ function linkPanel(l){
  if(l.otMirror&&a?.hds?.vendor==='ONTAP')return '<h2>SnapMirror</h2><div class="hint">叢集複寫關係，不占用實體埠。</div>'+a.hds.mirrors.filter(m=>m.remote===l.otMirror).map(m=>otMirrorView(a.hds,m)).map(m=>'<div class="card">'+esc(m.source)+' → '+esc(m.dest)+'<div>'+esc([m.confirmed?'雙端 ID 相符':m.peer?'路徑相符':'單端紀錄',m.schedule,m.status].filter(Boolean).join(' · '))+'</div></div>').join('')+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">展開儲存拓樸</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
  if(l.naMirror&&a?.hds?.vendor==='NetApp')return '<h2>非同步鏡像</h2><div class="card">'+esc(a.name)+' ↔ '+esc(b.name)+'<div>'+esc(l.naMirror)+'</div><div class="hint">邏輯關係，不占用實體埠。</div></div>'+routeField+'<div class="acts"><button class="btn sm" data-a="naMirrorInfo">檢視鏡像報表</button><button class="btn sm warn" data-a="del">移除虛線</button></div>';
  if(l.nextHop){
-  const routes=nextHopRoutes(l,a);
+  const routes=nextHopRoutes(l,a),ports=cfgHopPorts(routes);
   const rows=routes.map(r=>`<div class="card"><b>${esc(r.dst)}</b> · ${esc(r.ifn||'未指定出口')}<div class="hint">${esc(r.note||'')}</div></div>`).join('');
   return `<h2>下一跳 · ${esc(l.nextHop)}</h2><div class="card">${esc(a.name)} → ${esc(b.name)}
+   ${ports?`<div>出口介面 · <b>${esc(ports)}</b></div>`:''}
    <div class="hint">依靜態路由推定的邏輯關係，不占用實體埠。</div></div>
    ${routeField}<div class="acts">${S.mode==='draw'&&!live?.readonly?'<button class="btn sm pri" data-a="convertHop">改成一般連結</button>':''}<button class="btn sm warn" data-a="del">移除虛線</button></div>
    <div class="hint">轉換後，路由明細會存入線路備註，防火牆路由表保持不變。</div>
@@ -7480,6 +7481,7 @@ function convertNextHop(l){
  l.kind='eth';l.label='';l.note=notes.filter(Boolean).join('\n');
  l.convertedHop=l.nextHop;
  delete l.nextHop;
+ delete l.paEgressChecked;
  return true;
 }
 function editableCable(l){
@@ -8179,7 +8181,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.17" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.18" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -8468,7 +8470,9 @@ function normalize(d){d.fileInfo=readFileInfo(d);normalizeRackExtras(d);d.nodes=
  if(['server','storage'].includes(n.type))for(const i of n.ifs){
   if(i.wwn==null&&!i.ip&&/^fc\d+$/i.test(i.n))i.wwn='';
  }
- if(n.type==='sansw')normalizeSan(n,d.nodes);else hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];normalizeSanServerPorts(d);cleanTagFilter(d);return d}
+ if(n.type==='sansw')normalizeSan(n,d.nodes);else hydrateBonds(n);n.routes=n.routes||[];if(n.type==='hmo'){n.type='mho';if(n.model==='hmo')n.model='mho140'}});d.groups.forEach(g=>{g.vips=g.vips||{}});d.disc=d.disc||{};for(const k of ['topic','date','people','summary'])d.disc[k]=d.disc[k]||'';d.disc.pins=d.disc.pins||[];d.disc.ink=d.disc.ink||[];
+ repairPaHopLabels(d);
+ normalizeSanServerPorts(d);cleanTagFilter(d);return d}
 function saveTpl(){LS.set('nds:tpl',JSON.stringify(TPL));if(cloud)cloud.db.doc(cloud.col+'/_tpl').set({data:JSON.stringify(TPL)}).catch(()=>{})}
 function allDocs(){const m=new Map();for(const x of idx())m.set(x.id,{...x,local:true});return [...m.values()].sort((a,b)=>b.updated-a.updated)}
 function openById(id){const raw=LS.get('nds:doc:'+id);const c=cloudList.find(x=>x.id===id);let d=null;try{const l=raw&&JSON.parse(raw);const cd=c&&JSON.parse(c.data);d=l&&cd?(cd.updated>l.updated?cd:l):(l||cd)}catch(e){}if(d){loadDoc(d);saveLocal()}}
@@ -9647,6 +9651,37 @@ function parseCP(text,file){
  if(maestro&&devs.length===1){devs[0].maestro=true;devs[0].name=(devs[0].host||devs[0].name).replace(/-?%m$/,'')||devs[0].name;devs[0].note='Maestro Security Group'}
  return devs;
 }
+// A PA address object may resolve to an IPv4 host with a /32 suffix.
+// Preserve the original gateway text for the route table and exports.
+function paGateway(value){
+ const p=parseIP(value);
+ return p&&!p.bad&&(p.len==null||p.len===32)?p.ip:null;
+}
+function paPortLookup(ifs,{requireUnique=false}={}){
+ const nets=[];
+ for(const i of ifs){
+  if(!i.n||/^(?:MGT|mgmt|management|ha[12](?:-b|-backup)?|loopback(?:\.\d+)?)$/i.test(i.n))continue;
+  const p=parseIP(i.ip);
+  if(p&&!p.bad&&p.len>0)nets.push({n:i.n,p});
+ }
+ return (gw,members)=>{
+  const ip=paGateway(gw);
+  if(ip==null)return '';
+  let best=0,port='';
+  for(const {n,p} of nets){
+   if(members?.size&&!members.has(n))continue;
+   if(ip===p.ip)return '';
+   if(!inNet(ip,p))continue;
+   // Older drawings did not store virtual-router membership.
+   if(requireUnique&&best&&port!==n)return '';
+   if(p.len<best)continue;
+   // Equally specific networks on different interfaces cannot identify a unique port.
+   if(p.len>best){best=p.len;port=n}
+   else if(port!==n)port='';
+  }
+  return port;
+ };
+}
 function parsePA(text,file){
  const doc=new DOMParser().parseFromString(text.replace(/^[\s\S]*?(?=<config[\s>])/,''),'text/xml');
  if(doc.querySelector('parsererror')||!doc.documentElement||doc.documentElement.tagName!=='config')return {err:'XML 格式不完整，請匯出完整的 running-config.xml'};
@@ -9668,8 +9703,9 @@ function parsePA(text,file){
   const zone=new Map();
   for(const z of P(dev,'vsys/entry/zone/entry'))for(const net of [...((one(z,'network')||{children:[]}).children)])for(const m of K(net,'member'))zone.set(m.textContent.trim(),z.getAttribute('name'));
   const vw=new Map();for(const w of P(dev,'network/virtual-wire/entry')){const n=w.getAttribute('name');for(const k of ['interface1','interface2'])if(T(w,k))vw.set(T(w,k),n)}
-  const ifs=[];let tapN=0;
+  const ifs=[],routeIfs=[];let tapN=0;
   const add=(n,ipEls,o={})=>{const ips=ipEls.map(e=>res(e.getAttribute('name'))).filter(Boolean);const z=zone.get(n)||'';
+   for(const ip of ips)routeIfs.push({n,ip});
    const parts=[o.tag?'VLAN '+o.tag:'',o.role||'',z,o.members?o.members.join('+'):'',ips.length>1?'+'+(ips.length-1)+' IP':''].filter(Boolean);
    if(!parts.length&&o.cm)parts.push(o.cm);ifs.push({n,ip:ips[0]||'',vlan:parts.join(' · ')})};
   const units=(el,cm)=>{for(const u of P(el,'layer3/units/entry').concat(P(el,'layer2/units/entry')))add(u.getAttribute('name'),P(u,'ip/entry'),{tag:T(u,'tag'),cm:T(u,'comment')||cm})};
@@ -9689,12 +9725,16 @@ function parsePA(text,file){
   if(ha&&T(ha,'enabled')==='yes'){const ipm=k=>{const ip=T(ha,'interface/'+k+'/ip-address'),m=T(ha,'interface/'+k+'/netmask');return ip?ip+(m&&mask2len(m)!=null?'/'+mask2len(m):''):''};
    const hl=[['ha1','HA1'],['ha1-backup','HA1-B'],['ha2','HA2'],['ha2-backup','HA2-B']].map(([k,n])=>({n,ip:ipm(k),vlan:n.replace('-B',' 備援')})).filter(i=>i.ip);ifs.push(...hl);
    haInfo={gid:T(ha,'group/group-id'),ip:T(ha,'interface/ha1/ip-address'),peer:T(ha,'group/peer-ip'),prio:+(T(ha,'group/election-option/device-priority')||100),mode:one(ha,'group/mode/active-active')?'aa':'ap'}}
-  const nets=ifs.map(i=>({n:i.n,p:parseIP(i.ip)})).filter(x=>x.p&&!x.p.bad&&x.p.len!=null);
-  const routes=[];const vrs=[...P(dev,'network/virtual-router/entry').map(v=>({n:v.getAttribute('name'),rs:P(v,'routing-table/ip/static-route/entry')})),...P(dev,'network/logical-router/entry').flatMap(l=>P(l,'vrf/entry').map(v=>({n:l.getAttribute('name')+'/'+v.getAttribute('name'),rs:P(v,'routing-table/ip/static-route/entry')})))].filter(v=>v.rs.length);
+  const lookup=paPortLookup(routeIfs);
+  const router=(v,prefix='')=>({n:prefix+v.getAttribute('name'),rs:P(v,'routing-table/ip/static-route/entry'),
+   members:new Set(P(v,'interface/member').map(m=>m.textContent.trim()).filter(Boolean))});
+  const routes=[];const vrs=[...P(dev,'network/virtual-router/entry').map(v=>router(v)),
+   ...P(dev,'network/logical-router/entry').flatMap(l=>P(l,'vrf/entry').map(v=>router(v,l.getAttribute('name')+'/')))].filter(v=>v.rs.length);
   for(const v of vrs)for(const r of v.rs){const nh=one(r,'nexthop');let gw='';if(nh){gw=res(T(nh,'ip-address'))||(one(nh,'discard')?'discard':'')||(T(nh,'next-vr')?'next-vr '+T(nh,'next-vr'):'')||(T(nh,'next-lr')?'next-lr '+T(nh,'next-lr'):'')||res(T(nh,'fqdn'))}
    const rt={dst:res(T(r,'destination')),gw,ifn:T(r,'interface'),note:[vrs.length>1?v.n:'',/^Route \d+$/.test(r.getAttribute('name')||'')?'':r.getAttribute('name')].filter(Boolean).join(' · ')};
    if(T(r,'disabled')==='yes'||one(r,'route-table/no-install'))rt.disabled=true;
-   if(!rt.ifn&&gw){const g=ip2n(gw);const hit=g!=null&&nets.find(x=>inNet(g,x.p));if(hit)rt.ifn=hit.n}if(rt.dst)routes.push(rt)}
+   if(!rt.ifn&&gw)rt.ifn=lookup(gw,v.members);
+   if(rt.dst)routes.push(rt)}
   const note=['PAN-OS '+ver,haInfo?`HA group ${haInfo.gid} · ${haInfo.mode==='aa'?'Active/Active':'Active/Passive'} · priority ${haInfo.prio} · peer ${haInfo.peer}`:'',tapN?`另有 ${tapN} 個 TAP 介面`:''].filter(Boolean).join('\n');
   out.push({vendor:'pa',name:host||'PA-FW',host,ifs,routes,vips:{},ha:haInfo,note,file,hopNames,ver:ver?'PAN-OS '+ver:''})}
  return out}
@@ -10325,6 +10365,36 @@ function cfgHopPlan(devs){
 function cfgHopPorts(routes){
  return [...new Set(routes.map(r=>r.ifn).filter(Boolean))].join('、');
 }
+function cfgHopLabel(routes){
+ return [cfgHopPorts(routes),routes.length+' 筆路由'].filter(Boolean).join(' · ');
+}
+// Recover only the two signatures of the old PA importer on generated dashed
+// links. Do not reinterpret new VR-scoped results, edited labels or physical cables.
+function repairPaHopLabels(doc){
+ const legacy=doc.links.filter(l=>l.kind==='dash'&&l.nextHop&&!l.paEgressChecked);
+ if(!legacy.length)return;
+ const sources=new Map(doc.nodes.filter(n=>n.type==='pa').map(n=>[n.id,n]));
+ const lookups=new Map();
+ for(const l of legacy){
+  const n=sources.get(l.a);
+  if(!n)continue;
+  const routes=nextHopRoutes(l,n);
+  if(!routes.length||l.label!==cfgHopLabel(routes))continue;
+  if(!lookups.has(n))lookups.set(n,paPortLookup(n.ifs,{requireUnique:true}));
+  const lookup=lookups.get(n);
+  const mgt=n.ifs.find(i=>i.n==='MGT');
+  for(const r of routes){
+   const missing=!r.ifn&&parseIP(r.gw)?.len===32;
+   const g=ip2n(r.gw);
+   const oldMgmt=r.ifn==='MGT'&&g!=null&&mgt&&inNet(g,parseIP(mgt.ip));
+   if(!missing&&!oldMgmt)continue;
+   const port=lookup(r.gw);
+   if(port)r.ifn=port;
+  }
+  l.label=cfgHopLabel(routes);
+  l.paEgressChecked=true;
+ }
+}
 function updateCfgOptions(){
  const go=$('#modal [data-m="go"]');
  if(!go)return;
@@ -10601,7 +10671,8 @@ function addCfgHops(hops,imported){
    const link=existing.get(id)||addLink(src.id,target.id,'dash',{unassigned:true,noMirror:true});
    existing.set(id,link);
    link.nextHop=hop.ip;
-   link.label=[cfgHopPorts(routes),routes.length+' 筆路由'].filter(Boolean).join(' · ');
+   link.label=cfgHopLabel(routes);
+   if(d.vendor==='pa')link.paEgressChecked=true;
   }
  }
  return {added,skipped};

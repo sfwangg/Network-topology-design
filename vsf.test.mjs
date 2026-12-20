@@ -24,6 +24,7 @@ function importer(){
     section('function clearPortPosition(', 'function flipLink('),
     section('function stackMoveEnds(', 'function openStackMove('),
     section('const HAV=', '/* ---------- routes'),
+    section('function routeIssues(', '/* ---------- checks'),
     section('const cfgClean=', 'function renderCfg('),
     section('function cfgAdd(', "$('#cfgIn').addEventListener"),
     section('function addVSFStack(', '/* ---------- Brocade SAN'),
@@ -34,12 +35,73 @@ function importer(){
     const confirm=()=>!!S.accept;
     return {insertCableDevice,insertPorts,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,cfgState,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
+      paPortLookup,routeIssues,repairPaHopLabels,
       reset(){cfgState.devs.length=0;S.sel.clear()},
       startNeighbors(){return lldpState={rows:[],sources:[],msgs:[],targets:new Map(),host:''}},
       lldpAdd,lldpPlan,lldpImport,
       neighbors(rows){lldpState={rows};lldpImport()}};`
   ].join('\n'))();
 }
+
+const paPorts=[
+  {n:'MGT',ip:'192.168.0.30/24'},
+  {n:'HA1',ip:'192.168.0.245/28'},
+  {n:'ethernet1/1',ip:'192.168.0.253/24'}
+];
+test('PA 同網段的 MGT 與 HA 不參與出口推算，純 IP 和 /32 結果一致',()=>{
+  const {paPortLookup,routeIssues}=importer(),lookup=paPortLookup(paPorts);
+  assert.equal(lookup('192.168.0.254/32'),'ethernet1/1');
+  assert.equal(lookup('192.168.0.252'),'ethernet1/1');
+  assert.equal(lookup('192.168.0.254/24'),'');
+  assert.equal(lookup('192.168.0.999/32'),'');
+  assert.equal(lookup('192.168.0.253'),'');
+  assert.equal(paPortLookup(paPorts.slice(0,2))('192.168.0.254/32'),'');
+  const routes=['192.168.0.254/32','192.168.0.252','192.168.1.1/32','192.168.1.999/32'].map(gw=>({gw}));
+  const issues=routeIssues({type:'pa',ifs:paPorts,routes});
+  assert.deepEqual(issues.map(i=>i.msg),['下一跳不在任何介面網段內','下一跳格式錯誤']);
+  assert.equal(routeIssues({type:'cp',ifs:paPorts,routes:[routes[0]]}).length,1);
+});
+
+test('PA 依虛擬路由器與最長前綴推算，遇到同等候選介面不猜測',()=>{
+  const {paPortLookup}=importer(),gw='192.168.0.254/32';
+  const subnet=[...paPorts,{n:'ethernet1/2.10',ip:'192.168.0.241/28'}];
+  assert.equal(paPortLookup(subnet)(gw),'ethernet1/2.10');
+  assert.equal(paPortLookup(subnet,{requireUnique:true})(gw),'');
+  assert.equal(paPortLookup(subnet.slice().reverse(),{requireUnique:true})(gw),'');
+  assert.equal(paPortLookup(subnet)(gw,new Set(['ethernet1/1'])),'ethernet1/1');
+  assert.equal(paPortLookup(subnet)(gw,new Set(['ethernet1/3'])),'');
+  assert.equal(paPortLookup([...subnet,{n:'ae1',ip:'192.168.0.242/28'}])(gw),'');
+});
+
+test('舊 PA 圖面補回 /32 與誤選管理埠的出口，保持虛線、路由及手動編輯',()=>{
+  const a=importer(),doc=a.D();
+  a.S.mode='draw';
+  const fw={id:'pa',type:'pa',name:'PA-415',ifs:paPorts,routes:[]};
+  doc.nodes.push(fw);
+  const add=(ip,count,port='',label='')=>{
+    for(let i=0;i<count;i++)fw.routes.push({dst:'10.0.'+i+'.0/24',gw:ip,ifn:port});
+    const l={id:'l'+ip,kind:'dash',a:'pa',b:'gw',nextHop:ip.split('/')[0],
+      label:label||[port,count+' 筆路由'].filter(Boolean).join(' · ')};
+    doc.links.push(l);return l;
+  };
+  const main=add('192.168.0.254/32',4),other=add('192.168.0.252',6,'MGT');
+  const edited=add('192.168.0.251/32',1,'','我的標籤');
+  const explicit=add('192.168.0.250/32',1,'ethernet1/9');
+  const scoped=add('192.168.0.249/32',1);scoped.paEgressChecked=true;
+  a.repairPaHopLabels(doc);
+  assert.equal(main.label,'ethernet1/1 · 4 筆路由');
+  assert.equal(other.label,'ethernet1/1 · 6 筆路由');
+  assert.ok(fw.routes.slice(0,10).every(r=>r.ifn==='ethernet1/1'));
+  assert.equal(fw.routes[0].gw,'192.168.0.254/32');
+  assert.ok(!main.ai&&!main.bi&&main.kind==='dash');
+  assert.equal(edited.label,'我的標籤');
+  assert.equal(explicit.label,'ethernet1/9 · 1 筆路由');
+  assert.equal(scoped.label,'1 筆路由');
+  const saved=JSON.stringify(doc);a.repairPaHopLabels(doc);assert.equal(JSON.stringify(doc),saved);
+  doc.nodes.push({id:'gw',type:'router',ifs:[{n:'IP',ip:main.nextHop}]});
+  assert.equal(a.convertNextHop(main),true);
+  assert.equal(main.ai,'ethernet1/1');assert.match(main.note,/ethernet1\/1/);
+});
 
 const gaiaRoutes=`set hostname FW-A
 set interface eth0 ipv4-address 192.0.2.2 mask-length 24
