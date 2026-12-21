@@ -1,4 +1,4 @@
-import {createLinks} from './links.mjs?v=1.2.33';
+import {createLinks} from './links.mjs?v=1.4.22';
 import {createPresence} from './presence.mjs?v=1.4.8';
 import {createVersions} from './versions.mjs?v=1.2.4';
 import {apply, capture, changes, install, inverse, validate} from './changes.mjs';
@@ -8,6 +8,7 @@ const sessionKey = 'nds:live:1';
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
 const roles = {host:'主持人',edit:'可編輯',view:'僅檢視',pending:'等待核准'};
 const errors = {
+  forbidden:'權限不足，請從建立連結的裝置管理分享。',
   password:'主持人密碼不正確，請重新輸入。',
   full:'會議人數已滿，請聯絡主持人。',code:'會議碼或邀請連結不正確，請再試一次。',
   expired:'共享已結束或邀請已過期。',removed:'主持人已移除你的存取權。',replaced:'此分頁的連線已由另一分頁接手。',
@@ -33,7 +34,7 @@ export function createLive(ui) {
   function modeTabs(share){
     return '<div class="live-modes" role="group" aria-label="共享模式">'+
       '<button type="button" data-live="meeting" aria-pressed="'+!share+'">會議模式<small>共同編輯 · 最長 2 小時</small></button>'+
-      '<button type="button" data-live="sharing" aria-pressed="'+share+'">分享模式<small>預設唯讀 · 最長 7 天</small></button></div>';
+      '<button type="button" data-live="sharing" aria-pressed="'+share+'">分享模式<small>端對端加密 · 預設唯讀</small></button></div>';
   }
   const links=createLinks({...ui,modeTabs},{endpoint,random,frame,errors,status,open});
   const canWrite = ()=>s?.ready && ['host','edit'].includes(s.role);
@@ -423,8 +424,8 @@ export function createLive(ui) {
   }
   function lock(ids){if(canWrite()&&ids.length)send({type:'lock',ids});}
   function boot(){
-    const view=/^#view=([a-f0-9-]{36})\.([a-f0-9]{48})$/.exec(location.hash);
-    if(view)return links.watch(view[1],view[2]);
+    const view=/^#view=([a-f0-9-]{36})\.([a-f0-9]{48})(?:\.([a-f0-9]{48}))?$/.exec(location.hash);
+    if(view){historyReplace();return links.watch(view[1],view[2],view[3])}
     links.resume();
     const match=/^#live=([a-f0-9-]{36})\.([a-f0-9]{48})$/.exec(location.hash);
     if(match){

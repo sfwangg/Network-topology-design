@@ -4,6 +4,23 @@ const site = 'https://sfwangg.github.io';
 const uuid = () => crypto.randomUUID();
 const wireBytes=value=>new TextEncoder().encode(JSON.stringify(value)).byteLength;
 const secret = s => typeof s==='string' && /^[0-9a-f]{48}$/.test(s);
+const utf8=new TextEncoder();
+async function verifier(role,value){
+  const buf=await crypto.subtle.digest('SHA-256',utf8.encode('nds-v2:'+role+':'+value));
+  return Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function equalSecret(a,b){
+  if(typeof a!=='string'||typeof b!=='string'||!a||!b)return false;
+  // Workers supports timingSafeEqual. The Node test runtime lacks this extension.
+  if(!crypto.subtle.timingSafeEqual)return a===b;
+  const padded=s=>{const buf=new Uint8Array(516);utf8.encodeInto(s,buf);new DataView(buf.buffer).setUint32(512,s.length);return buf};
+  return a.length<=128&&b.length<=128&&crypto.subtle.timingSafeEqual(padded(a),padded(b));
+}
+// 512 KiB JSON, 12-byte nonce and 16-byte authentication tag in base64.
+function sealed(value){
+  return typeof value==='string'&&value.length>=40&&value.length<=699088&&value.length%4===0&&
+    !/[^A-Za-z0-9+/=]/.test(value)&&!value.slice(0,-2).includes('=')&&atob(value).length<=524316;
+}
 const send = (ws,m) => { try { ws.send(JSON.stringify(m)); } catch {} };
 function stop(ws,reason) {
   send(ws,{type:'closed',reason});
@@ -56,6 +73,8 @@ export class DiagramRoom {
     this.sql.exec('CREATE TABLE IF NOT EXISTS versions (id INTEGER PRIMARY KEY AUTOINCREMENT, rev INTEGER, kind TEXT, title TEXT, at INTEGER, editor TEXT, nodes INTEGER, links INTEGER, body TEXT)');
     const row=this.sql.exec('SELECT body FROM session WHERE id=1').toArray()[0];
     this.room=row ? JSON.parse(row.body) : null;
+    const stats=this.sql.exec('SELECT body FROM session WHERE id=2').toArray()[0];
+    this.stats=stats?JSON.parse(stats.body):{views:0,lastView:0,denied:0,lastDenied:0,reset:0,failures:0};
     this.locks=new Map();
   }
   save(room=this.room) {
@@ -124,7 +143,7 @@ export class DiagramRoom {
     else if(!action && (!this.room || Date.now()>=this.room.until)) stop(ws,'expired');
     else if(action) {
       await this.ctx.storage.setAlarm(Date.now()+60000);
-      send(ws,{type:'created',id});
+      send(ws,{type:'created',id,secure:true});
     }
     return new Response(null,{status:101,webSocket:client});
   }
@@ -164,7 +183,7 @@ export class DiagramRoom {
        typeof m.name!=='string' || !m.name.trim() || m.name.length>30 ||
        typeof m.pin!=='string' || !/^\d{6}$/.test(m.pin)) return stop(ws,'invalid');
     if(a.create && !this.room) {
-      if(!this.meetingPassword || m.password!==this.meetingPassword)return stop(ws,'password');
+      if(!equalSecret(this.meetingPassword,m.password))return stop(ws,'password');
       // Cap requests from older clients that still offer four hours.
       const minutes=Number.isFinite(m.minutes)?Math.min(m.minutes,120):60;
       const until=Date.now()+([30,60,120].includes(minutes)?minutes:60)*60000;
@@ -193,94 +212,123 @@ export class DiagramRoom {
     else this.sync(ws,u);
     this.members();
   }
-  // A viewing ticket alone cannot write or end a share. Only admitted viewers
-  // can confirm termination, with a separate edit proof when configured.
   watchers(except){
     return this.ctx.getWebSockets().filter(s=>s!==except&&s.readyState===1&&s.deserializeAttachment()?.watching);
+  }
+  // Store aggregate counts and times only, with the same lifetime as the room.
+  access(accepted){
+    const now=Date.now(),stats=this.stats;
+    if(accepted){stats.views++;stats.lastView=now}
+    else{
+      stats.denied++;stats.lastDenied=now;
+      if(now>=stats.reset){stats.reset=now+60000;stats.failures=0}
+      stats.failures++;
+    }
+    this.sql.exec('INSERT OR REPLACE INTO session VALUES (2,?)',JSON.stringify(stats));
+    this.notifyManagers();
   }
   linkStats(type){
     const r=this.room;
     return {type,until:r.until,online:this.watchers().length,rev:r.rev||0,
-      bytes:r.bytes||0,updated:r.updated||0,locked:!!r.proof,delta:true,
-      editable:!!r.editProof,edited:!!r.edited};
+      bytes:r.bytes||0,updated:r.updated||0,locked:!!r.proof,secure:!!r.secure,
+      editable:!!(r.secure&&r.editProof),edited:!!r.edited};
+  }
+  managerStats(type){
+    const {views,lastView,denied,lastDenied}=this.stats;
+    return {...this.linkStats(type),access:{views,lastView,denied,lastDenied}};
   }
   notifyManagers(except){
     if(!this.room?.shared)return;
-    const stats=this.linkStats('linkStatus');
+    const stats=this.managerStats('linkStatus');
     if(except?.deserializeAttachment()?.watching)stats.online=this.watchers(except).length;
     for(const s of this.ctx.getWebSockets())if(s!==except&&s.deserializeAttachment()?.publisher)send(s,stats);
   }
-  sharedLink(ws,a,m) {
-    const r=this.room,now=Date.now();
-    if(!r && a.create && ['publish','publishLocked','publishEditable'].includes(m.type) && now-a.time<=20000) {
-      if(m.type==='publishLocked'&&!secret(m.proof))return stop(ws,'invalid');
-      const editable=m.type==='publishEditable';
-      if(editable&&(!secret(m.editProof)||[m.ticket,m.key,m.proof].includes(m.editProof)||
-         (m.proof!=null&&!secret(m.proof))))return stop(ws,'invalid');
-      if(!secret(m.key)||!secret(m.ticket)||m.key===m.ticket)return stop(ws,'invalid');
-      const days=[1,3,7].includes(m.days)?m.days:7;
-      const until=now+days*86400000;
-      const next={shared:true,until,key:m.key,ticket:m.ticket,data:validate(m.data),
-        proof:m.type==='publish'?null:m.proof||null,editProof:editable?m.editProof:null,rev:0,updated:now,bytes:wireBytes(m.data)};
+  async sharedLink(ws,m) {
+    // Never accept old clients' unprotected creation messages. Authorize the
+    // host before the app sends any drawing, then accept one sealed snapshot.
+    const before=ws.deserializeAttachment();
+    if(!this.room&&before.create&&m.type==='authorizeShare'){
+      if(Date.now()-before.time>20000||!this.meetingPassword||typeof m.password!=='string'||
+          !equalSecret(this.meetingPassword,m.password))return stop(ws,'password');
+      ws.serializeAttachment({...before,canPublish:true});
+      return send(ws,{type:'authorized'});
+    }
+    const creating=!this.room&&before.create&&before.canPublish&&m.type==='publishSecure';
+    if(!this.room&&!creating)return stop(ws,'invalid');
+    if(creating){
+      const creds=[m.key,m.ticket,m.proof];
+      if(m.editProof!=null)creds.push(m.editProof);
+      if(!creds.every(secret)||new Set(creds).size!==creds.length||
+          ![30,60,240,1440,4320,10080].includes(m.minutes)||!sealed(m.data))return stop(ws,'invalid');
+    }
+    // Distinct server-side verifiers. Never persist the browser's bearer
+    // credentials for new links. Re-read socket state after asynchronous work.
+    if(creating||this.room?.secure){
+      const auth=['key','ticket','proof','editProof'];
+      await Promise.all(auth.map(async k=>{
+        if(m[k]!=null)m[k]=secret(m[k])?await verifier(k==='proof'&&m.type==='unlockEdit'?'editProof':k,m[k]):'';
+      }));
+    }
+    const a=ws.deserializeAttachment(),r=this.room,now=Date.now();
+    if(ws.readyState!==1)return;
+    if(creating&&!r&&a.canPublish&&now-a.time<=45000){
+      const until=now+m.minutes*60000;
+      const next={shared:true,secure:true,until,key:m.key,ticket:m.ticket,data:m.data,
+        proof:m.proof,editProof:m.editProof||null,rev:0,updated:now,bytes:wireBytes(m.data)};
       this.save(next);this.room=next;
       this.ctx.waitUntil(this.ctx.storage.setAlarm(until));
       ws.serializeAttachment({publisher:true});
-      return send(ws,this.linkStats('published'));
+      return send(ws,this.managerStats('published'));
     }
-    if(!r?.shared)return stop(ws,'expired');
-    const snapshot=()=>send(ws,{type:'snapshot',until:r.until,data:r.data,rev:r.rev||0,editable:!!r.editProof});
-    // Direct termination does not grant edit privileges. Both paths share
-    // the same failed-attempt counter for the edit password.
-    const ending=m.type==='revokeView'&&m.confirm===true;
-    if(a.watching&&ending&&!r.editProof)return this.finish();
-    if(a.watching&&r.editProof&&(m.type==='unlockEdit'||ending)){
-      if(!secret(m.proof)||m.proof!==r.editProof){
-        a.editAttempts=(a.editAttempts||0)+1;
-        if(a.editAttempts>=3)return stop(ws,'rate');
-        ws.serializeAttachment(a);
-        return send(ws,{type:ending?'revokeDenied':'editDenied'});
-      }
-      if(ending)return this.finish();
-      ws.serializeAttachment({...a,editor:true,editAttempts:0});
-      return send(ws,{type:'editGranted'});
+    if(!r?.shared||now>=r.until)return stop(ws,'expired');
+    const snapshot=()=>send(ws,{type:'snapshot',until:r.until,data:r.data,rev:r.rev||0,
+      secure:!!r.secure,editable:!!(r.secure&&r.editProof)});
+    if(m.type==='manage'&&!a.watching&&equalSecret(r.key,m.key)){
+      ws.serializeAttachment({publisher:true});
+      return send(ws,this.managerStats('managed'));
+    }
+    if(m.type==='revoke'||m.type==='revokeView'){
+      if(a.publisher&&m.type==='revoke')return this.finish();
+      return stop(ws,'forbidden');
     }
     if(a.watching&&m.type==='resync')return snapshot();
-    if(m.type==='watch' && m.ticket===r.ticket && !a.publisher&&!a.watching){
-      if(r.proof&&(!secret(m.proof)||m.proof!==r.proof)){
-        if(m.proof!=null){
-          a.attempts=(a.attempts||0)+1;
-          if(a.attempts>=3)return stop(ws,'rate');
-          ws.serializeAttachment(a);
+    if(m.type==='watch'||m.type==='unlockEdit'){
+      if(this.stats.failures>=15&&now<this.stats.reset)return stop(ws,'rate');
+      if(m.type==='watch'&&!a.publisher&&!a.watching&&equalSecret(r.ticket,m.ticket)){
+        if(r.secure&&!m.secure)return stop(ws,'invalid');
+        if(!r.proof||equalSecret(r.proof,m.proof)){
+          if(this.watchers().length>=24)return stop(ws,'full');
+          ws.serializeAttachment({watching:true});
+          this.access(true);return snapshot();
         }
-        return send(ws,{type:'unlock',wrong:m.proof!=null});
-      }
-      if(this.watchers().length>=24)return stop(ws,'full');
-      ws.serializeAttachment({watching:true,delta:m.delta===true});
-      snapshot();this.notifyManagers();return;
+        if(m.proof==null)return send(ws,{type:'unlock',wrong:false});
+      }else if(m.type==='unlockEdit'&&r.secure&&r.editProof&&a.watching){
+        if(equalSecret(r.editProof,m.proof)){
+          ws.serializeAttachment({...a,editor:true,attempts:0});
+          return send(ws,{type:'editGranted'});
+        }
+      }else return stop(ws,'expired');
+      this.access(false);
+      a.attempts=(a.attempts||0)+1;
+      if(a.attempts>=3)return stop(ws,'rate');
+      ws.serializeAttachment(a);
+      return send(ws,m.type==='watch'?{type:'unlock',wrong:true}:{type:'editDenied'});
     }
-    if(m.type==='manage' && m.key===r.key && !a.watching) {
-      ws.serializeAttachment({publisher:true});
-      return send(ws,this.linkStats('managed'));
-    }
+    // Legacy shares remain readable until their original deadline. No new
+    // plaintext snapshots, edits or deltas may be uploaded.
     const editing=!!(r.editProof&&a.watching&&a.editor);
-    if(!a.publisher&&!editing)return stop(ws,'expired');
-    if(m.type==='revoke')return this.finish();
-    if(!['replace','delta'].includes(m.type))return stop(ws,'invalid');
-    const delta=m.type==='delta',rev=r.rev||0;
-    if(editing&&m.base!==rev)return send(ws,{type:'editConflict',data:r.data,rev});
-    // A publisher must explicitly acknowledge the exact edited revision before replacing it.
-    if(a.publisher&&r.edited&&m.overwrite!==rev)return send(ws,this.linkStats('protected'));
-    if(delta&&m.base!==rev)return send(ws,this.linkStats('needSnapshot'));
-    const data=delta?apply(r.data,m.ops):validate(m.data);
-    const next={...r,data,rev:rev+1,edited:editing,updated:now,bytes:(r.bytes||0)+wireBytes(delta?m.ops:data)};
+    if(!r.secure||(!a.publisher&&!editing))return stop(ws,'forbidden');
+    if(m.type!=='replace'||!sealed(m.data))return stop(ws,'invalid');
+    const rev=r.rev||0;
+    if(editing&&m.base!==rev)return send(ws,{type:'editConflict',secure:true,data:r.data,rev});
+    if(a.publisher&&r.edited&&m.overwrite!==rev)return send(ws,this.managerStats('protected'));
+    if(m.base!==rev)return send(ws,this.managerStats('needSnapshot'));
+    const next={...r,data:m.data,rev:rev+1,edited:editing,updated:now,bytes:(r.bytes||0)+wireBytes(m.data)};
     this.save(next);this.room=next;
-    for(const peer of this.watchers(ws)){
-      if(delta&&peer.deserializeAttachment().delta)
-        send(peer,{type:'delta',rev:next.rev,ops:m.ops});
-      else send(peer,{type:'snapshot',until:r.until,data,rev:next.rev,editable:!!r.editProof});
-    }
-    send(ws,this.linkStats('published'));
-    this.notifyManagers(ws);
+    for(const peer of this.watchers(ws))
+      send(peer,{type:'snapshot',secure:true,until:r.until,data:m.data,rev:next.rev,editable:!!r.editProof});
+    send(ws,a.publisher?this.managerStats('published'):this.linkStats('published'));
+    this.notifyManagers(a.publisher?ws:null);
   }
   webSocketMessage(ws,raw) {
     const r=this.room,a=ws.deserializeAttachment();
@@ -294,7 +342,8 @@ export class DiagramRoom {
     let u;
     try {
       const m=JSON.parse(raw);
-      if(r?.shared||m.type==='publish'||m.type==='publishLocked'||m.type==='publishEditable')return this.sharedLink(ws,a,m);
+      if(r?.shared||(!r&&m.type!=='hello'))
+        return this.sharedLink(ws,m).catch(()=>stop(ws,'invalid'));
       if(!a.uid && m.type==='hello') return this.hello(ws,a,m);
       u=r?.users.find(p=>p.id===a.uid && p.conn===a.conn);
       if(!u) return stop(ws,'expired');

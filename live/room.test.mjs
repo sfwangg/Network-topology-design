@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {apply,capture,changes,clone,inverse,validate} from './changes.mjs';
 import worker,{DiagramRoom} from './worker.mjs';
-import {viewProof,linkUpdate} from './links.mjs';
+import {viewerKey,encryptBoard,decryptBoard} from './protection.mjs';
 
 const sample=()=>JSON.parse(readFileSync(new URL('../guide/hq-branch.json',import.meta.url)));
 const rename=(data,name)=>changes(data,{...data,info:{...data.info,name}});
@@ -73,6 +73,8 @@ function harness(password='test-only'){
     return socket;
   }
   return {client,connect,disconnect(socket){socket.close();room.webSocketClose(socket,1000,'bye');},reload(){room=new DiagramRoom(ctx,env);},expire(){room.room.until=1;return room.alarm();},alarmAt:()=>alarm,
+    saved:()=>db.prepare('SELECT body FROM session WHERE id=1').get()?.body,
+    seed(data){room.room=data;room.save()},
     fire(due=false){if(due)room.room.due=Date.now()-1;return room.alarm();},
     failWrite(){fail=true;},empty:()=>!alarm&&!db.prepare("SELECT name FROM sqlite_master WHERE name IN ('session','versions')").get()};
 }
@@ -93,214 +95,155 @@ test('only the meeting creator needs the configured password, missing configurat
   assert.equal(h.client(false,'a').last('sync').role,'host');
 });
 
-const key='a'.repeat(48),ticket='b'.repeat(48);
-test('locked links require the separate credential before snapshots or updates, even after eviction',async()=>{
-  const h=harness(),owner=h.connect(true),data=capture(sample());
-  const proof=await viewProof('test-only',ticket);
-  assert.notEqual(proof,await viewProof('test-only',key));
-  owner.post({type:'publishLocked',key,ticket,proof,data});
-  assert.equal(owner.last('published').locked,true);
-  const guest=h.connect();
-  guest.post({type:'watch',ticket});
-  assert.equal(guest.last('unlock').wrong,false);
-  guest.post({type:'watch',ticket,proof:key});
-  assert.equal(guest.last('unlock').wrong,true);
-  owner.post({type:'replace',data});
-  assert.equal(guest.last('snapshot'),undefined);
-  assert.equal(owner.last('published').online,0);
-  h.reload();
-  guest.post({type:'watch',ticket,proof});
-  assert.deepEqual(guest.last('snapshot').data,data);
-  assert.equal(owner.last('linkStatus').online,1);
-  assert.ok(!JSON.stringify(guest.events).includes(proof));
-  h.disconnect(guest);
-  assert.equal(owner.last('linkStatus').online,0);
-  const denied=h.connect();
-  for(let i=0;i<3;i++)denied.post({type:'watch',ticket,proof:'bad'});
-  assert.equal(denied.last('closed').reason,'rate');
-  assert.ok(!denied.last('snapshot'));
-  const invalid=harness().connect(true);
-  invalid.post({type:'publishLocked',key,ticket,data});
-  assert.equal(invalid.last('closed').reason,'invalid');
-});
-test('share deltas persist, old viewers receive snapshots, stale revisions never overwrite data',()=>{
-  const h=harness(),owner=publish(h),modern=h.connect(),legacy=h.connect();
-  modern.post({type:'watch',ticket,delta:true});legacy.post({type:'watch',ticket});
-  const {data,rev}=modern.last('snapshot'),next=clone(data);
-  next.info.name='核心交換器';
-  const update=linkUpdate(data,rev,next);
-  assert.equal(update.type,'delta');
-  assert.equal(linkUpdate(data,rev,data),null);
-  const reordered=clone(next);reordered.nodes.reverse();
-  assert.equal(linkUpdate(data,rev,reordered).type,'replace');
-  owner.post(update);
-  assert.deepEqual(apply(data,modern.last('delta').ops),next);
-  assert.deepEqual(legacy.last('snapshot').data,next);
-  assert.equal(owner.last('published').online,2);
-  const bytes=o=>Buffer.byteLength(JSON.stringify(o));
-  assert.equal(owner.last('published').bytes,bytes(data)+bytes(update.ops));
-  assert.equal(owner.last('published').rev,1);
-  h.reload();
-  owner.post(update);
-  assert.equal(owner.last('needSnapshot').rev,1);
-  modern.post({type:'resync'});
-  assert.deepEqual(modern.last('snapshot').data,next);
-  const admin=h.connect();admin.post({type:'manage',key});
-  assert.equal(admin.last('managed').rev,1);
-  assert.ok(admin.last('managed').updated);
-  assert.equal(admin.last('managed').bytes,owner.last('published').bytes);
-  modern.post({...update,base:1});
-  assert.equal(modern.last('closed').reason,'expired');
-});
-test('the edit password is separate and only authorizes the verified viewing socket',async()=>{
-  const h=harness(),owner=h.connect(true),data=capture(sample());
-  const proof=await viewProof('view-test',ticket),editProof=await viewProof('edit-test',ticket,'edit');
-  assert.notEqual(editProof,await viewProof('edit-test',ticket));
-  owner.post({type:'publishEditable',key,ticket,proof,editProof,data});
-  assert.equal(owner.last('published').editable,true);
-  assert.equal(owner.last('published').locked,true);
-  const editor=h.connect(),other=h.connect(),denied=h.connect();
-  editor.post({type:'watch',ticket,proof:editProof});
-  assert.equal(editor.last('snapshot'),undefined);
-  for(const ws of [editor,other,denied])ws.post({type:'watch',ticket,proof,delta:true});
-  assert.equal(editor.last('snapshot').editable,true);
-  editor.post({type:'unlockEdit',proof});
-  assert.ok(editor.last('editDenied'));
-  editor.post({type:'unlockEdit',proof:editProof});
-  assert.ok(editor.last('editGranted'));
-  assert.ok(!JSON.stringify(editor.events).includes(editProof));
-  for(let n=0;n<3;n++)denied.post({type:'unlockEdit',proof});
-  assert.equal(denied.last('closed').reason,'rate');
-  other.post({type:'revoke'});
-  assert.equal(other.last('closed').reason,'expired');
-  assert.equal(h.empty(),false);
-  h.reload();
-  const fresh=h.connect();
-  fresh.post({type:'watch',ticket,proof});
-  fresh.post({type:'replace',base:0,data});
-  assert.equal(fresh.last('published'),undefined);
-  const guest=h.connect();guest.post({type:'watch',ticket,proof});
-  await editor.post({type:'revoke'});
-  assert.equal(h.empty(),true);
-  for(const ws of [guest,editor,owner])assert.equal(ws.last('closed').reason,'expired');
-});
-
-test('an edited share survives stale editor writes and automatic publisher sync',()=>{
-  const h=harness(),owner=h.connect(true),data=capture(sample()),editProof='c'.repeat(48);
-  owner.post({type:'publishEditable',key,ticket,editProof,data});
-  const first=h.connect(),second=h.connect(),reader=h.connect();
-  for(const ws of [first,second,reader])ws.post({type:'watch',ticket,delta:true});
-  for(const ws of [first,second])ws.post({type:'unlockEdit',proof:editProof});
-  first.post({type:'delta',base:0,ops:rename(data,'新版本')});
-  assert.equal(first.last('published').rev,1);
-  assert.equal(first.last('delta'),undefined);
-  assert.equal(reader.last('delta').rev,1);
-  assert.equal(owner.last('linkStatus').edited,true);
-  second.post({type:'replace',base:0,data});
-  assert.equal(second.last('editConflict').data.info.name,'新版本');
-  h.reload();
-  owner.post({type:'replace',data});
-  assert.equal(owner.last('protected').rev,1);
-  second.post({type:'replace',base:1,data});
-  assert.equal(second.last('published').rev,2);
-  owner.post({type:'replace',overwrite:1,data});
-  assert.equal(owner.last('protected').rev,2);
-  owner.post({type:'replace',overwrite:2,data});
-  assert.equal(owner.last('published').edited,false);
-  assert.equal(reader.last('snapshot').rev,3);
-  const invalid=harness().connect(true);
-  invalid.post({type:'publishEditable',ticket,key,editProof:ticket,data});
-  assert.equal(invalid.last('closed').reason,'invalid');
-  const readonly=harness();publish(readonly);
-  const v=readonly.connect();v.post({type:'watch',ticket});
-  v.post({type:'unlockEdit',proof:editProof});
-  assert.equal(v.last('editGranted'),undefined);
-});
-function publish(h,days=7){
+const key='a'.repeat(48),ticket='b'.repeat(48),proof='d'.repeat(48),editProof='e'.repeat(48);
+const content=await viewerKey('example-passphrase','c'.repeat(48));
+const data=capture(sample()),packet=await encryptBoard(content,'demo',0,data);
+const publishMessage={type:'publishSecure',minutes:60,key,ticket,proof,editProof,data:packet};
+const watch={type:'watch',ticket,proof,secure:true};
+const authorize={type:'authorizeShare',password:'test-only'};
+async function publish(h,options={}){
   const owner=h.connect(true);
-  owner.post({type:'publish',key,ticket,days,data:capture(sample())});
+  await owner.post(authorize);
+  assert.ok(owner.last('authorized'));
+  await owner.post({...publishMessage,...options});
   return owner;
 }
-test('published links have an absolute lifetime even across updates and eviction',async()=>{
-  for(const [days,expected] of [[1,1],[3,3],[7,7],[8,7],[999,7],[null,7]]){
-    const h=harness(),start=Date.now(),owner=publish(h,days);
-    const {until}=owner.last('published');
-    assert.ok(until>=start+expected*86400000 && until<=Date.now()+expected*86400000);
-    assert.equal(h.alarmAt(),until);
-    h.disconnect(owner);h.reload();
-    const viewer=h.connect();viewer.post({type:'watch',ticket});
+async function join(h,edit=false){
+  const peer=h.connect();
+  await peer.post(watch);
+  assert.ok(peer.last('snapshot'));
+  if(edit){
+    await peer.post({type:'unlockEdit',proof:editProof});
+    assert.ok(peer.last('editGranted'));
+  }
+  return peer;
+}
+test('only a verified host can create a sealed share and plaintext always fails closed',async()=>{
+  for(const password of ['',null,'wrong']){
+    const h=harness(),socket=h.connect(true);
+    await socket.post({...authorize,password});
+    assert.equal(socket.last('closed').reason,'password');
+    assert.equal(h.saved(),undefined);
+  }
+  const missing=harness('').connect(true);await missing.post(authorize);
+  assert.equal(missing.last('closed').reason,'password');
+  for(const type of ['publish','publishLocked','publishEditable','publishSecure']){
+    const h=harness(),s=h.connect(true);
+    await s.post({...publishMessage,type});
+    assert.equal(s.last('closed').reason,'invalid');
+    assert.equal(h.saved(),undefined);
+  }
+  for(const invalid of [{data},{data:'not encrypted'},{data:'x'.repeat(700000)},{minutes:0},{minutes:10081},{proof:null},{ticket:key},{editProof:proof}]){
+    const h=harness(),s=await publish(h,invalid);
+    assert.equal(s.last('closed').reason,'invalid');assert.equal(h.saved(),undefined);
+  }
+});
+test('Worker persists ciphertext and separate credential verifiers, never the board or bearer credentials',async()=>{
+  const h=harness(),owner=await publish(h);
+  assert.ok(owner.last('published').secure);
+  const stored=h.saved();
+  for(const s of [key,ticket,proof,editProof,'test-only',data.info.name])assert.ok(!stored.includes(s));
+  h.reload();
+  const s=h.connect();
+  await s.post({...watch,proof:undefined});assert.equal(s.last('unlock').wrong,false);
+  await s.post({...watch,proof:editProof});assert.equal(s.last('unlock').wrong,true);
+  assert.ok(!s.last('snapshot'));
+  await s.post(watch);
+  assert.deepEqual(await decryptBoard(content,'demo',0,s.last('snapshot').data),data);
+  assert.ok(!JSON.stringify(s.events).includes(key));
+  assert.ok(!s.last('snapshot').access);
+  const stats=owner.last('linkStatus');
+  assert.equal(stats.online,1);assert.equal(stats.access.views,1);assert.equal(stats.access.denied,1);
+  assert.ok(stats.access.lastDenied&&stats.access.lastView);
+  h.disconnect(s);assert.equal(owner.last('linkStatus').online,0);
+  const wrong=h.connect();await wrong.post({type:'manage',key:ticket});
+  assert.ok(!wrong.last('managed'));
+  const manager=h.connect();await manager.post({type:'manage',key});
+  assert.equal(manager.last('managed').access.views,1);
+  const bad=h.connect();await bad.post({...watch,secure:false});
+  assert.ok(!bad.last('snapshot'));
+});
+test('failed admission and edit attempts are bounded across connections and evictions',async()=>{
+  const h=harness(),owner=await publish(h);
+  const viewer=await join(h);
+  for(let i=0;i<3;i++)await viewer.post({type:'unlockEdit',proof});
+  assert.equal(viewer.last('closed').reason,'rate');
+  for(let n=0;n<4;n++){
+    const s=h.connect();
+    for(let i=0;i<3;i++)await s.post({...watch,proof:key});
+    assert.equal(s.last('closed').reason,'rate');assert.ok(!s.last('snapshot'));
+  }
+  h.reload();
+  const denied=h.connect();await denied.post(watch);assert.equal(denied.last('closed').reason,'rate');
+  await owner.post({type:'revoke'});assert.ok(h.empty());
+});
+test('viewers and editors cannot terminate. Owners can revoke immediately even after reconnect',async()=>{
+  for(const editable of [false,true]){
+    const h=harness(),owner=await publish(h,{editProof:editable?editProof:null});
+    for(const m of [{type:'revoke'},{type:'revokeView',confirm:true,proof:editProof},{type:'manage',key:ticket},
+      {type:'hello',key,ticket},publishMessage,{type:'delta',base:0,ops:[]}]){
+      const peer=await join(h,editable);
+      await peer.post(m);assert.ok(peer.last('closed'));assert.ok(!peer.last('sync'));
+      assert.equal(h.empty(),false);
+    }
+    const viewer=await join(h);await viewer.post({type:'replace',data:packet.slice(0,100),base:0});
+    assert.equal(viewer.last('closed').reason,'forbidden');
+    if(!editable){
+      const readonly=await join(h);await readonly.post({type:'unlockEdit',proof:editProof});
+      assert.ok(!readonly.last('editGranted'));
+    }
+    const peer=await join(h);
+    h.disconnect(owner);h.reload();const manager=h.connect();await manager.post({type:'manage',key});
+    await manager.post({type:'revoke'});
+    assert.equal(peer.last('closed').reason,'expired');assert.ok(h.empty());
+  }
+});
+test('encrypted updates enforce revision, edit conflicts, overwrite consent and reject plaintext',async()=>{
+  const h=harness(),owner=await publish(h),reader=await join(h),first=await join(h,true),second=await join(h,true);
+  const next=clone(data);next.info.name='核心交換器';
+  const edit={type:'replace',base:0,data:await encryptBoard(content,'demo',1,next)};
+  await first.post(edit);
+  assert.equal(first.last('published').rev,1);
+  assert.equal(reader.last('snapshot').rev,1);
+  assert.deepEqual(await decryptBoard(content,'demo',1,reader.last('snapshot').data),next);
+  assert.equal(owner.last('linkStatus').edited,true);
+  assert.equal(owner.last('linkStatus').online,3);
+  assert.equal(owner.last('linkStatus').bytes,Buffer.byteLength(JSON.stringify(packet))+Buffer.byteLength(JSON.stringify(edit.data)));
+  await second.post(edit);assert.equal(second.last('editConflict').data,edit.data);
+  h.reload();await owner.post(edit);assert.equal(owner.last('protected').rev,1);
+  const fresh={...edit,base:1,data:await encryptBoard(content,'demo',2,data)};
+  await owner.post({...fresh,overwrite:0});assert.equal(owner.last('protected').rev,1);
+  await owner.post({...fresh,overwrite:1});assert.equal(owner.last('published').rev,2);
+  assert.equal(owner.last('published').edited,false);
+  await owner.post(fresh);assert.equal(owner.last('needSnapshot').rev,2);
+  await reader.post({type:'resync'});assert.equal(reader.last('snapshot').data,fresh.data);
+  await first.post({type:'replace',base:2,data});assert.equal(first.last('closed').reason,'invalid');
+  assert.equal(JSON.parse(h.saved()).rev,2);
+});
+test('share deadlines are absolute, including short sessions and storage reload',async()=>{
+  for(const minutes of [30,60,240,1440,4320,10080]){
+    const h=harness(),start=Date.now(),owner=await publish(h,{minutes}),until=owner.last('published').until;
+    assert.ok(until>=start+minutes*60000&&until<=Date.now()+minutes*60000);
+    h.reload();const viewer=await join(h);
     assert.equal(viewer.last('snapshot').until,until);
-    assert.ok(!JSON.stringify(viewer.events).includes(key));
-    const manager=h.connect();manager.post({type:'manage',key});
-    assert.equal(manager.last('managed').until,until);
-    const data=capture(sample());data.info.name='revised';
-    manager.post({type:'replace',data,until:until+1000});
+    await owner.post({type:'replace',base:0,data:await encryptBoard(content,'demo',1,data),until:until+9999});
     assert.equal(h.alarmAt(),until);
-    assert.equal(viewer.last('snapshot').data.info.name,'revised');
-    assert.equal(viewer.last('snapshot').until,until);
-    await h.expire();
-    assert.equal(viewer.last('closed').reason,'expired');
+    await h.expire();assert.ok(h.empty());assert.ok(viewer.last('closed'));
+  }
+});
+test('legacy shares retain their old read lock and owner revocation, without accepting plaintext changes',async()=>{
+  for(const locked of [true,false]){
+    const h=harness();
+    h.seed({shared:true,until:Date.now()+60000,data,rev:1,key,ticket,proof:locked?proof:null,editProof});
+    const reader=h.connect();await reader.post({type:'watch',ticket});
+    if(locked){assert.ok(!reader.last('snapshot'));await reader.post(watch)}
+    assert.deepEqual(reader.last('snapshot').data,data);assert.equal(reader.last('snapshot').editable,false);
+    await reader.post({type:'revokeView',confirm:true});assert.equal(reader.last('closed').reason,'forbidden');
+    const manager=h.connect();await manager.post({type:'manage',key});await manager.post({type:'replace',data});
+    assert.equal(manager.last('closed').reason,'forbidden');
+    const other=h.connect();await other.post({type:'manage',key});await other.post({type:'revoke'});
     assert.ok(h.empty());
   }
-});
-test('only an admitted viewer can explicitly end a share without an edit password',async()=>{
-  for(const locked of [false,true]){
-    const h=harness(),owner=h.connect(true),data=capture(sample()),proof='d'.repeat(48);
-    owner.post({type:locked?'publishLocked':'publish',key,ticket,proof,data});
-    const end={type:'revokeView',confirm:true};
-    const stranger=h.connect();
-    if(locked)stranger.post({type:'watch',ticket});
-    await stranger.post(end);
-    assert.equal(h.empty(),false);
-    const unconfirmed=h.connect();
-    unconfirmed.post({type:'watch',ticket,proof});
-    await unconfirmed.post({type:'revokeView',confirm:false});
-    assert.equal(h.empty(),false);
-    const a=h.connect(),b=h.connect();
-    for(const ws of [a,b])ws.post({type:'watch',ticket,proof});
-    h.reload();
-    await a.post(end);
-    assert.ok(h.empty());
-    for(const ws of [owner,a,b])assert.equal(ws.last('closed').reason,'expired');
-  }
-});
-test('direct viewer termination checks edit password without granting edit access',async()=>{
-  const h=harness(),owner=h.connect(true),data=capture(sample()),editProof='c'.repeat(48);
-  owner.post({type:'publishEditable',key,ticket,editProof,data});
-  const viewer=h.connect(),other=h.connect();
-  for(const ws of [viewer,other])ws.post({type:'watch',ticket});
-  const end={type:'revokeView',confirm:true};
-  await viewer.post({...end,proof:ticket});
-  assert.ok(viewer.last('revokeDenied'));
-  assert.equal(h.empty(),false);
-  other.post({type:'unlockEdit',proof:ticket});
-  other.post(end);
-  other.post(end);
-  assert.equal(other.last('closed').reason,'rate');
-  assert.equal(h.empty(),false);
-  await viewer.post({...end,proof:editProof});
-  assert.equal(viewer.last('editGranted'),undefined);
-  assert.equal(owner.last('closed').reason,'expired');
-  assert.ok(h.empty());
-});
-test('viewers cannot modify, use publisher commands or join as meeting participants, owner can revoke immediately',async()=>{
-  const h=harness(),owner=publish(h);
-  const viewer=h.connect();viewer.post({type:'watch',ticket});
-  const data=capture(sample());data.info.name='forged';
-  for(const m of [{type:'replace',data},{type:'edit'},{type:'revoke'},{type:'manage',key:ticket},
-    {type:'hello',ticket,key,password:'test-only'},{type:'publish',key,ticket,data}]){
-    const attacker=h.connect();attacker.post({type:'watch',ticket});attacker.post(m);
-    assert.ok(attacker.last('closed'));
-    assert.ok(!attacker.last('sync'));
-  }
-  const stranger=h.connect();stranger.post({type:'watch',ticket:key});
-  assert.ok(!stranger.last('snapshot'));
-  assert.notEqual(viewer.last('snapshot').data.info.name,'forged');
-  await owner.post({type:'revoke'});
-  assert.equal(viewer.last('closed').reason,'expired');
-  assert.ok(h.empty());
-  const again=h.connect();again.post({type:'watch',ticket});
-  assert.equal(again.last('closed').reason,'expired');
 });
 
 test('room expiry is capped at two hours, including legacy requests',()=>{
