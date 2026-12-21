@@ -518,6 +518,29 @@ test('IP and route display controls live in the menu and retain HA and port choi
   assert.deepEqual(selected(),['all','primary']);
 });
 
+test('多 TAG 設備只要有一個 TAG 未勾選就隱藏設備與連線，重新勾選後還原',()=>{
+  const {D,visibleTopology,addNode,addLink}=importer();
+  const a=addNode('sw',0,0),b=addNode('sw',200,0),c=addNode('sw',400,0);
+  a.tags=['台北總部','L2','HA'];b.tags=['L2'];c.tags=[];
+  const line=addLink(a.id,b.id,'eth',{layer:'network'});
+  for(const layer of ['all','network']){
+    const view=()=>visibleTopology(D(),layer);
+    const ids=()=>view().nodes.map(n=>n.id);
+    for(const tag of ['台北總部','HA']){
+      D().hiddenTags=[tag];
+      assert.deepEqual(ids(),[b.id,c.id]);
+      assert.equal(view().links.length,0);
+    }
+    D().hiddenTags=['L2'];
+    assert.deepEqual(ids(),[c.id]);
+    D().hiddenTags=[''];
+    assert.deepEqual(ids(),[a.id,b.id]);
+    assert.deepEqual(view().links.map(l=>l.id),[line.id]);
+    delete D().hiddenTags;
+    assert.deepEqual(ids(),[a.id,b.id,c.id]);
+  }
+});
+
 test('同一台設備依介面出現在兩層，雙端共用也能分別追蹤 IP 與 WWN 連線',()=>{
   const {S,D,visibleTopology,addNode,addLink,shownIfs,clearHiddenSelection}=importer();
   const host=addNode('server',0,0),disk=addNode('storage',400,0);

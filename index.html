@@ -434,7 +434,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.22</title>
+<title>網路架構速繪 v1.4.23</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1560,7 +1560,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.22</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.23</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1658,7 +1658,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.22" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.22" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.23" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.23" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -4556,7 +4556,7 @@ function updateLayerPicker(view){
  const layer=activeLayer(),d=D(),off=hiddenTags(d);
  const counts={all:0,network:0,storage:0};
  for(const n of d.nodes){
-  if(off.size&&!tagKeys(n).some(t=>!off.has(t)))continue;
+  if(!passesTagFilter(n,off))continue;
   counts.all++;
   if(inLayer(n,'network'))counts.network++;
   if(inLayer(n,'storage'))counts.storage++;
@@ -5670,7 +5670,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.22';
+const APP_VER='1.4.23';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -5732,13 +5732,16 @@ function tagCounts(d){
 function hiddenTags(d){
  return new Set(Array.isArray(d.hiddenTags)?d.hiddenTags.filter(t=>typeof t==='string'):[]);
 }
+function passesTagFilter(n,off){
+ return !off.size||tagKeys(n).every(tag=>!off.has(tag));
+}
 // Keep the full document for editing, rack inventory, and detail exports.
 function visibleTopology(d=D(),layer=activeLayer()){
  const split=layer!=='all';
  if(!split&&!d.hiddenTags?.length)return d;
  const off=hiddenTags(d),excluded=new Set(),ports=new Map();
  let nodes=d.nodes.filter(n=>{
-  if(inLayer(n,layer)&&tagKeys(n).some(tag=>!off.has(tag))){
+  if(inLayer(n,layer)&&passesTagFilter(n,off)){
    if(split)ports.set(n.id,new Map(n.ifs.map(i=>[i.n,i.wwn!=null])));
    return true;
   }
@@ -7980,7 +7983,7 @@ function tagOptions(d){
    <input type="checkbox" data-v="tag" value="${esc(tag)}"${off.has(tag)?'':' checked'}>
    <span>${tag?esc(tag):'未加 TAG'}</span><small>${count} 台</small>
   </label>`).join('')}</div>
-  ${d.nodes.some(n=>deviceTags(n).length>1)?'<div class="hint">有多個 TAG 的設備，勾選其中一個就會顯示。</div>':''}
+  ${d.nodes.some(n=>deviceTags(n).length>1)?'<div class="hint">只要有一個 TAG 未勾選，就會隱藏該設備和相關連線。</div>':''}
  </section>`;
 }
 function applyTagOptions(){
@@ -8225,7 +8228,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.22" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.23" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
