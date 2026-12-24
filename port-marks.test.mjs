@@ -24,12 +24,27 @@ function fixture(vendor='vlt'){
   section('function normPort(', 'const isMac='),
   section('const FIBER_RE=', 'function canDragPort('),
   section('function legendKinds(', 'function renderLegend('),
-  section('const markPalette=', 'function canColorPorts('),
-  'const S={},nodeBy=id=>view.nodes.find(n=>n.id===id),isWWNPort=()=>false,tw=t=>t.length*10,FN_NAME="";',
-  'return {dualLinkCases,markTargets,markMatches,markDraft,planPortMarks,applyPortMarks,midText,portMarkOf,legendSVG};'
+  section('const HAV=', 'function roleOf('),
+  section('const markPalette=', 'function openPortMarks('),
+  'const S={mode:"draw"},live={},kindOf=o=>o.kind?"link":"node",visibleTopology=()=>view;',
+  'const nodeBy=id=>view.nodes.find(n=>n.id===id),isWWNPort=()=>false,tw=t=>t.length*10,FN_NAME="";',
+  'return {dualLinkCases,markTargets,markMatches,markDraft,planPortMarks,applyPortMarks,midText,portMarkOf,legendSVG,markButton,live};'
  ].join('\n'))(view);
  return {view,...api};
 }
+
+test('主機與實體線的配色按鈕旁顯示對端群組，群組成員不重複顯示名稱',()=>{
+ const {view,markButton,live}=fixture();
+ view.groups[0].name='Domain 1 <Lab>';
+ for(const obj of [view.nodes[2],view.links[1]]){
+  const card=markButton(obj,true);
+  assert.match(card,/對端群組名稱.*Dell VLT · Domain 1 &lt;Lab&gt;.*介面群組配色/);
+  assert.doesNotMatch(card,/data-g="name"/);
+ }
+ assert.doesNotMatch(markButton(view.nodes[0]),/port-mark-peer/);
+ live.readonly=true;
+ assert.equal(markButton(view.nodes[2],true),'');
+});
 
 test('新群組使用藍色與青綠色，既有橘色標示保留原值',()=>{
  const a=fixture(),c=a.dualLinkCases(a.view)[0];
@@ -116,8 +131,11 @@ test('同側重複埠號不推定，排除 FC、虛線、堆疊及不安全的�
 test('手動畫兩台獨立交換器也可標示，超過兩台時不自動選對端',()=>{
  const a=fixture(),{view}=a;
  view.groups=[];for(const n of view.nodes)delete n.group;
+ view.nodes[0].name='Leaf-1';view.nodes[1].name='Leaf-2';
+ assert.match(a.markButton(view.nodes[2],true),/對端設備.*Leaf-1 \/ Leaf-2.*介面群組配色/);
  assert.equal(a.dualLinkCases(view).length,2);
  view.nodes.push({id:'third',type:'l3'});
  view.links.push({...view.links[1],a:'third',id:'extra'});
+ assert.equal(a.markButton(view.nodes[2],true),'');
  assert.deepEqual(a.dualLinkCases(view).map(c=>c.host.id),['h2']);
 });

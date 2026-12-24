@@ -91,11 +91,19 @@ function applyPortMarks(changes){
   else delete link.portMark;
  }
 }
-function canColorPorts(o){
- return S.mode==='draw'&&!live?.readonly&&['node','link'].includes(kindOf(o))&&markTargets(dualLinkCases(visibleTopology()),o).length>0;
+function colorTargets(o){
+ return S.mode==='draw'&&!live?.readonly&&['node','link'].includes(kindOf(o))?markTargets(dualLinkCases(visibleTopology()),o):[];
 }
-function markButton(o){
- if(canColorPorts(o))return '<div class="acts port-mark-action"><button class="btn sm" data-a="portMarks"><i></i>介面群組配色</button></div>';
+function canColorPorts(o){return colorTargets(o).length>0}
+function markButton(o,showPeers=false){
+ const targets=colorTargets(o);
+ if(targets.length){
+  const button='<div class="acts port-mark-action"><button class="btn sm" data-a="portMarks"><i></i>介面群組配色</button></div>';
+  if(!showPeers)return button;
+  const title=targets.every(c=>c.g)?'對端群組名稱':'對端設備';
+  const names=new Set(targets.map(({g,peers})=>g?groupTerm(g)+' · '+g.name:peers.map(p=>p.name).join(' / ')));
+  return `<div class="card group-name-row port-mark-peer"><div class="f"><span>${title}</span><b>${[...names].map(esc).join('<br>')}</b></div>${button}</div>`;
+ }
  if(o?.portMark&&S.mode==='draw'&&!live?.readonly)return '<div class="acts"><button class="btn sm" data-a="clearMark">清除此線配色</button></div>';
  return '';
 }
