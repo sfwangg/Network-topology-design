@@ -924,6 +924,96 @@ test('LACP 沿用反向平行線並允許改接 lag 邏輯介面，保留舊的 
  assert.deepEqual(from.ifs.find(i=>i.n==='Port-channel1').members,['1/1/28','1/1/12']);
 });
 
+function stackLacpDemo(){
+ const a=importer();
+ a.S.mode='draw';
+ Object.assign(a.D(),JSON.parse(readFileSync(new URL('guide/stack-lacp-demo.json',import.meta.url),'utf8')));
+ const [server,one,two,three]=a.D().nodes,[first,second]=a.D().links;
+ return {...a,server,one,two,three,first,second};
+}
+
+test('跨堆疊 LACP 沿用反向線，從任一條開始都只聚合各成員本機的埠',()=>{
+ for(const reverse of [false,true]){
+  const a=stackLacpDemo(),{server,one,two,three}=a;
+  const [l,other]=reverse?[a.second,a.first]:[a.first,a.second];
+  three.ifs.push({n:'Po1.120'});
+  const before=JSON.stringify(a.D()),oldLinks=structuredClone(a.D().links);
+  const peers=a.lacpPeers(l);
+  assert.deepEqual(peers,[other]);
+  const form=a.lacpForm(l,reverse?[two,server]:[server,one],peers);
+  assert.match(form,/SW1 堆疊/);
+  assert.match(form,/Port-channel2/);
+  assert.match(form,reverse?/沿用　eth0 ↔ SW1-1 · Gi1\/0\/1/:/沿用　eth1 ↔ SW1-2 · Gi2\/0\/1/);
+  assert.equal(a.applyLinkLacp(l,[l.ai,l.bi],[],other),'');
+  assert.deepEqual(a.D().links,oldLinks);
+  assert.deepEqual(server.ifs.at(-1).members.sort(),['eth0','eth1']);
+  assert.equal(server.ifs.at(-1).n,'bond1');
+  for(const [i,m] of [one,two].entries()){
+   const ch=m.ifs.at(-1);
+   assert.equal(ch.n,'Port-channel2');assert.equal(ch.bondMode,'lacp');
+   assert.deepEqual(ch.members,['Gi'+(i+1)+'/0/1']);
+   assert.equal(m.ifs.length,5);
+  }
+  assert.equal(three.ifs.length,5);
+  assert.deepEqual(a.S.undo,[before]);
+  assert.ok(a.applyLinkLacp(l,[l.ai,l.bi],[],other));
+ }
+});
+
+test('跨堆疊 LACP 可接第三台或同名埠，保留線材、走線與原本第二條線',()=>{
+ const a=stackLacpDemo(),{server,one,three,first,second}=a;
+ Object.assign(first,{speed:'10G',media:'fiber',route:'arc1'});
+ three.ifs.push({n:'Gi1/0/1',ip:'192.0.2.1/24'});
+ const old=structuredClone(second);
+ assert.equal(a.applyLinkLacp(first,[first.ai,first.bi],['eth2','Gi1/0/1'],null,[server.id,three.id]),'');
+ const extra=a.D().links.at(-1);
+ assert.deepEqual([extra.a,extra.b,extra.ai,extra.bi,extra.speed,extra.media,extra.route],
+  [server.id,three.id,'eth2','Gi1/0/1','10G','fiber','arc1']);
+ assert.deepEqual(one.ifs.at(-1).members,['Gi1/0/1']);
+ assert.deepEqual(three.ifs.at(-1).members,['Gi1/0/1']);
+ assert.equal(three.ifs.at(-2).ip,'192.0.2.1/24');
+ assert.deepEqual(second,old);
+ assert.equal(a.addStackMember(a.D().groups[0]).ifs.some(i=>i.n==='Port-channel1'),false);
+});
+
+test('兩端各自為堆疊及 VSF，可在兩側分別指定成員或沿用反向線',()=>{
+ for(const reuse of [false,true]){
+  const a=stackedLink(),{sw,from,target,link,dest}=a;
+  const next=a.makeStack(sw,2),left=a.D().nodes.find(n=>n.id===next.members[1]);
+  const other=reuse?a.addLink(target.id,left.id,'eth',{ai:dest.n,bi:'Gi2/0/1'}):null;
+  if(reuse)assert.deepEqual(a.lacpPeers(link),[other]);
+  const form=a.lacpForm(link,[sw,from],a.lacpPeers(link));
+  assert.match(form,/id="lacpMember0"/);assert.match(form,/id="lacpMember1"/);
+  assert.equal(a.applyLinkLacp(link,[link.ai,link.bi],['Gi2/0/1',dest.n],other,[left.id,target.id]),'');
+  for(const [n,port] of [[sw,link.ai],[from,link.bi],[left,'Gi2/0/1'],[target,dest.n]]){
+   assert.deepEqual(n.ifs.find(i=>i.n==='Port-channel1').members,[port]);
+  }
+  assert.equal(dest.note,'target note');
+ }
+});
+
+test('跨堆疊 LACP 排除不同組、組內互連、速率不符、占用及失效的第二條線',()=>{
+ const a=stackLacpDemo(),{server,one,two,three,first,second}=a;
+ const external={id:'external',type:'sw',name:'other',ifs:[],routes:[]};
+ a.D().nodes.push(external);a.makeStack(external,2);
+ const outside=a.addLink(server.id,external.id,'eth',{ai:'eth3',bi:'Gi1/0/1'});
+ const internal=a.addLink(one.id,two.id,'eth',{ai:'Gi1/0/2',bi:'Gi2/0/2'});
+ first.speed='10G';second.speed='1G';
+ assert.deepEqual(a.lacpPeers(first),[]);
+ const fail=(l,ports,peer,ids)=>{
+  const before=JSON.stringify(a.D());
+  assert.ok(a.applyLinkLacp(l,[l.ai,l.bi],ports,peer,ids));
+  assert.equal(JSON.stringify(a.D()),before);
+ };
+ fail(first,[],second);fail(first,[],outside);fail(internal,['Gi1/0/3','Gi2/0/3']);
+ fail(first,['eth2','Gi1/0/2'],null,[server.id,external.id]);
+ fail(first,['eth2','Gi2/0/1'],null,[server.id,two.id]);
+ three.ifs.push({n:'Po9',members:['Gi3/0/1']});
+ fail(first,['eth2','Gi3/0/1'],null,[server.id,three.id]);
+ second.speed='10G';assert.deepEqual(a.lacpPeers(first),[second]);
+ two.group=null;fail(first,[],second);
+});
+
 test('唯讀、討論、堆疊互連和報表授權不允許拆線或建立 LACP',()=>{
  const a=stackedLink(),{link}=a;
  const blocked=l=>{

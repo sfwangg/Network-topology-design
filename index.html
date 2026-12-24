@@ -275,7 +275,7 @@
 .lacp-choice{display:flex;align-items:center;gap:12px;font-weight:600;margin-bottom:14px}
 .lacp-choice select{flex:1;text-overflow:ellipsis}
 #lacpMap{--wire:var(--accent);--pad:14px;--span:30%;margin:12px 0 16px}
-.lacp-row{display:grid;grid-template-columns:1fr var(--span) 1fr}
+.lacp-row{display:grid;grid-template-columns:minmax(0,1fr) var(--span) minmax(0,1fr)}
 .cable-node,.lacp-port{padding:var(--pad);background:color-mix(in srgb,var(--accent) 5%,var(--card));border:1px solid var(--line);overflow-wrap:anywhere}
 .cable-node{display:flex;align-items:center;gap:10px;border-radius:14px 14px 0 0}
 .cable-node svg{width:46px;flex:none}
@@ -297,6 +297,10 @@
 .lacp-port .sel{border-color:var(--wire);cursor:pointer;font-weight:600}
 .lacp-port input[readonly]{background:var(--card);font-weight:600}
 .lacp-port .sel+.in{margin-top:6px}
+.lacp-member{display:flex;align-items:center;height:34px;margin-bottom:6px}
+.lacp-member b{font-size:14px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.lacp-member .sel{height:34px;padding-block:3px;font-size:14px}
+#lacpMap.has-stack .lacp-wire{margin-top:calc(var(--pad) + 40px)}
 .lacp-wire{position:relative;align-self:start;margin:var(--pad) calc(-1 * var(--pad));height:42px;display:flex;align-items:center;justify-content:center;color:var(--wire)}
 .lacp-wire::before,.lacp-wire::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
 .lacp-wire span{white-space:nowrap;font-weight:650;font-size:14px}
@@ -474,7 +478,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.28</title>
+<title>網路架構速繪 v1.4.29</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1601,7 +1605,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.28</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.29</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1699,7 +1703,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.28" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.28" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.29" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.29" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2718,9 +2722,14 @@ function ensureIf(n,name){if(!name)return null;let f=n.ifs.find(i=>i.n.toLowerCa
 const isPortChannel=name=>/^(?:Port-channel|Po)\d+$/i.test(name);
 const isBond=name=>/^a\d+[a-z]$/.test(name)||/^bond(?:[-_]?\d+)?$/i.test(String(name).trim())||isPortChannel(name);
 const logicalPort=name=>isBond(name)||/^(?:bond\d+\.|(?:Port-channel|Po)\d+\.|(?:Vlan|Loopback|Tunnel)\d+$)/i.test(name);
+function lacpMembers(n){
+ const g=groupOf(n);
+ if(g?.vendor!=='stack'||!g.members.includes(n.id))return [n];
+ return g.members.map(nodeBy).filter(m=>m&&m.group===g.id&&stackable(m.type));
+}
 function nextLacpName(n){
  const prefix=stackable(n.type)||n.type==='router'?'Port-channel':'bond';
- const used=new Set(n.ifs.map(i=>normPort(i.n.split('.')[0])));
+ const used=new Set(lacpMembers(n).flatMap(m=>m.ifs.map(i=>normPort(i.n.split('.')[0]))));
  let id=1;
  while(used.has(normPort(prefix+id)))id++;
  return prefix+id;
@@ -3040,7 +3049,7 @@ function stackStep(n){
 function addStackMember(g){
  const ms=g.members.map(nodeBy).filter(Boolean),base=ms[0],last=ms[ms.length-1];
  const k=g.vsf?Math.max(...g.vsf.ids)+1:ms.length+1;
- const ports=g.vsf?base.ifs.filter(i=>vsfPortMember(i.n)!=null):base.ifs;
+ const ports=base.ifs.filter(i=>g.vsf?vsfPortMember(i.n)!=null:!isPortChannel(i.n));
  const ifs=ports.map(i=>{
   const name=g.vsf?i.n.replace(/^\d+\//,k+'/'):stackIfName(i.n,k);
   return {n:name,ip:'',vlan:''};
@@ -3713,15 +3722,24 @@ const snLine=n=>[S.showSerial!==false&&n.sn?'S/N '+n.sn:'',!S.hideDeviceVersion&
 const deviceCaptionY=n=>30+(S.showName!==false?16:0)+(S.showModel!==false&&modelBy(n.type,n.model)?16:0)+(snLine(n)?16:0);
 const showGroup=g=>g.vendor==='stack'||S.showHaFrame!==false;
 const displayRole=n=>S.showHaRole===false&&groupOf(n)?.vendor!=='stack'?null:roleOf(n);
-// A bundle belongs to a local interface, even when its cables go to different stack members.
+// Keep the rings local to each chassis. A stack can have one leg per chassis.
 function bondRings(geos){
- const groups=new Map();
+ const groups=new Map(),stackChannels=new Map();
  for(const g of geos){
   if(g.l.kind!=='eth'||g.seg<1)continue;
   for(const side of ['a','b']){
    const n=nodeBy(g.l[side]),port=g.l[side+'i'],bond=bondOf(n,port);
    if(!bond)continue;
-   if(!groups.has(bond))groups.set(bond,{n,ports:new Set(),legs:[]});
+   if(!groups.has(bond)){
+    const stack=groupOf(n);
+    let members;
+    if(stack?.vendor==='stack'&&isPortChannel(bond.n)&&bondType(bond)==='LACP'){
+     const key=stack.id+':'+normPort(bond.n);
+     if(!stackChannels.has(key))stackChannels.set(key,new Set());
+     members=stackChannels.get(key);members.add(n.id);
+    }
+    groups.set(bond,{n,ports:new Set(),legs:[],members});
+   }
    const {ports,legs}=groups.get(bond),a=side==='a';
    ports.add(port);
    legs.push({g,a,x:(a?g.x1:g.x2)-n.x,y:(a?g.y1:g.y2)-n.y,
@@ -3729,8 +3747,8 @@ function bondRings(geos){
   }
  }
  const rings=[];
- for(const [bond,{n,ports,legs}] of groups){
-  if(ports.size<2)continue;
+ for(const [bond,{n,ports,legs,members}] of groups){
+  if(ports.size<2&&!(members?.size>1))continue;
   // Intersect the actual cables with a line just outside their common device edge.
   const sides=[[1,0],[-1,0],[0,-1],[0,1]].map(([u,v])=>({
    u,v,score:Math.min(...legs.map(p=>p.dx*u+p.dy*v))
@@ -5979,7 +5997,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.28';
+const APP_VER='1.4.29';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -7848,6 +7866,8 @@ function editableCable(l){
 }
 function canLinkLacp(l){
  if(!editableCable(l)||l.kind!=='eth'||linkMedia(l)==='fc')return false;
+ const a=nodeBy(l.a),b=nodeBy(l.b);
+ if(!a||!b||a.id===b.id||a.group&&a.group===b.group&&groupOf(a)?.vendor==='stack')return false;
  return ['a','b'].every(side=>{
   const n=nodeBy(l[side]),port=l[side+'i'];
   return n&&n.type!=='sansw'&&(!lacpPhysical(n,port)||lacpPorts(n,l.id).some(i=>i.n===port));
@@ -7976,28 +7996,40 @@ function lacpPorts(n,except){
  return orderedIfs(n).filter(i=>i.wwn==null&&i.vsfLink==null&&lacpPhysical(n,i.n)&&
   !/^lag\d+\s+成員/i.test(i.vlan||'')&&counts.get(normPort(i.n))===1&&!used.has(normPort(i.n)));
 }
+// Orient the second cable by its logical endpoints, not its drawing direction.
+function lacpEnds(l){
+ return [l.a,l.b].map(id=>new Set(lacpMembers(nodeBy(id)).map(n=>n.id)));
+}
+function lacpPeerEnds(l,t,ends=lacpEnds(l)){
+ const [a,b]=ends;
+ if(a.has(t.a)&&b.has(t.b))return [{id:t.a,port:t.ai},{id:t.b,port:t.bi}];
+ if(a.has(t.b)&&b.has(t.a))return [{id:t.b,port:t.bi},{id:t.a,port:t.ai}];
+}
 function lacpPeers(l){
- return D().links.filter(t=>t!==l&&
-  ((t.a===l.a&&t.b===l.b)||(t.a===l.b&&t.b===l.a))&&
+ const ends=lacpEnds(l);
+ return D().links.filter(t=>t!==l&&lacpPeerEnds(l,t,ends)&&
   !(l.speed&&t.speed&&l.speed!==t.speed)&&canLinkLacp(t)&&
   lacpPhysical(nodeBy(t.a),t.ai)&&lacpPhysical(nodeBy(t.b),t.bi));
 }
-function lacpPeerPorts(l,t){return t.a===l.a?[t.ai,t.bi]:[t.bi,t.ai]}
-function applyLinkLacp(l,first,second,peer){
+function applyLinkLacp(l,first,second,peer,targets=[l.a,l.b]){
  if(!canLinkLacp(l)||peer&&!lacpPeers(l).includes(peer))return '線路已變更，請重新選取。';
- const nodes=[nodeBy(l.a),nodeBy(l.b)];
- if(peer)second=lacpPeerPorts(l,peer);
+ const nodes=[nodeBy(l.a),nodeBy(l.b)],ends=lacpEnds(l);
+ if(peer){
+  const aligned=lacpPeerEnds(l,peer,ends);
+  targets=aligned.map(e=>e.id);second=aligned.map(e=>e.port);
+ }
+ if(!ends.every((ids,k)=>ids.has(targets[k]))||targets[0]===targets[1])return '請選擇原設備或同一堆疊內的成員。';
+ const next=targets.map(nodeBy);
  for(const [k,n] of nodes.entries()){
   const current=k?l.bi:l.ai;
   if(current&&lacpPhysical(n,current)&&first[k]!==current)return '原線路的實體介面已變更。';
-  const names=[first[k],second[k]];
-  if(normPort(names[0])===normPort(names[1]))return n.name+' 的兩條線需使用不同介面。';
-  for(const [j,name] of names.entries()){
-   const existing=n.ifs.some(i=>normPort(i.n)===normPort(name));
-   const ok=existing?lacpPorts(n,j?peer?.id:l.id).some(i=>i.n===name):
-    memberList(name)?.[0]===name&&lacpPhysical(n,name)&&
-    ![...usedIfs(n.id),...n.ifs.flatMap(bondPorts)].some(p=>normPort(p)===normPort(name));
-   if(!ok)return n.name+' 的 '+(name||'介面')+' 無法使用，請確認是空閒實體埠，且未加入其他聚合。';
+  if(n.id===next[k].id&&normPort(first[k])===normPort(second[k]))return n.name+' 的兩條線需使用不同介面。';
+  for(const [device,name,except] of [[n,first[k],l.id],[next[k],second[k],peer?.id]]){
+   const existing=device.ifs.some(i=>normPort(i.n)===normPort(name));
+   const ok=existing?lacpPorts(device,except).some(i=>i.n===name):
+    name&&memberList(name)?.[0]===name&&lacpPhysical(device,name)&&
+    ![...usedIfs(device.id),...device.ifs.flatMap(bondPorts)].some(p=>normPort(p)===normPort(name));
+   if(!ok)return device.name+' 的 '+(name||'介面')+' 無法使用，請確認是空閒實體埠，且未加入其他聚合。';
   }
  }
  pushUndo();
@@ -8005,41 +8037,60 @@ function applyLinkLacp(l,first,second,peer){
   const side=k?'b':'a';
   if(l[side+'i']!==first[k])clearPortPosition(l,side);
   l[side+'i']=first[k];
-  const group=ensureIf(n,nextLacpName(n));
-  group.bondMode='lacp';
-  setBondPorts(n,group,[first[k],second[k]]);
+  // Reserve one number across the stack, with only local ports on each chassis.
+  const name=nextLacpName(n);
+  const add=(member,ports)=>{
+   const group=ensureIf(member,name);
+   group.bondMode='lacp';
+   setBondPorts(member,group,ports);
+  };
+  if(n.id===next[k].id)add(n,[first[k],second[k]]);
+  else{add(n,[first[k]]);add(next[k],[second[k]])}
  }
  if(!peer){
-  const other=addLink(l.a,l.b,'eth',{ai:second[0],bi:second[1],noMirror:true});
+  const other=addLink(targets[0],targets[1],'eth',{ai:second[0],bi:second[1],noMirror:true});
   for(const key of ['media','mediaName','speed','ipLink','route'])if(l[key]!=null)other[key]=l[key];
  }
  S.sel=new Set([l.id]);
  changed();
  return '';
 }
+function lacpPortOptions(n,except,skipFirst=false){
+ const ports=lacpPorts(n,except),selected=ports[skipFirst?1:0]?.n||'';
+ return ports.map(i=>opt(i.n,linkInterfaceLabel(n,i),selected)).join('')+opt('','＋新增介面…',selected);
+}
 function lacpForm(l,nodes,peers){
  const initial=[l.ai,l.bi];
  // Keep the cable's A/B keys even when its B end is on the left of the drawing.
  const order=nodes[0].x>nodes[1].x?[1,0]:[0,1];
- const device=n=>cableDevice(n,nextLacpName(n));
+ const members=nodes.map(lacpMembers),stacked=members.some(ms=>ms.length>1);
+ const device=n=>cableDevice(groupOf(n)?.vendor==='stack'?{...n,name:groupOf(n).name+' 堆疊'}:n,nextLacpName(n));
  const pick=(k,j)=>{
   const n=nodes[k],cur=initial[k],id='lacp'+j+k,label=esc(n.name)+' 第'+(j?'二':'一')+'條線的介面';
   if(!j&&lacpPhysical(n,cur))return `<input class="in" readonly id="${id}" aria-label="${label}" value="${esc(cur)}" title="${esc(cur)}">`;
-  const ports=lacpPorts(n,j?null:l.id);
-  const selected=ports[j&&!lacpPhysical(n,cur)?1:0]?.n||'';
-  return `<div><select class="sel" id="${id}" aria-label="${label}">${ports.map(i=>opt(i.n,linkInterfaceLabel(n,i),selected)).join('')}${opt('','＋新增介面…',selected)}</select>
-   <input class="in" id="${id}New" aria-label="${label}名稱" placeholder="新介面名稱" autocomplete="off" ${selected?'hidden':''}></div>
+  return `<div><select class="sel" id="${id}" aria-label="${label}">${lacpPortOptions(n,j?null:l.id,j&&!lacpPhysical(n,cur))}</select>
+   <input class="in" id="${id}New" aria-label="${label}名稱" placeholder="新介面名稱" autocomplete="off" hidden></div>
    ${j?`<input class="in" readonly id="lacpUsed${k}" aria-label="${label}" hidden>`:''}`;
  };
- const port=(k,j)=>`<div class="lacp-port">${pick(k,j)}</div>`;
+ const member=(k,j)=>{
+  if(!stacked)return '';
+  const ms=members[k],n=nodes[k];
+  if(ms.length===1)return '<div class="lacp-member"></div>';
+  const name=esc(n.name);
+  return `<div class="lacp-member">${j?`<b id="lacpFixed${k}" hidden></b><select class="sel" id="lacpMember${k}" aria-label="${esc(groupOf(n).name)} 第二條線的堆疊成員">${ms.map(m=>opt(m.id,m.name,n.id)).join('')}</select>`:`<b title="${name}">${name}</b>`}</div>`;
+ };
+ const port=(k,j)=>`<div class="lacp-port">${member(k,j)}${pick(k,j)}</div>`;
  const row=j=>`<div class="lacp-row" ${j?'id="lacpSecond"':''}>
   ${port(order[0],j)}<div class="lacp-wire"><i></i><span>${j?'新增線路':'原線路'}</span><i></i></div>${port(order[1],j)}</div>`;
- const peerLabel=t=>{const ports=lacpPeerPorts(l,t);return '沿用　'+order.map(k=>ports[k]).join(' ↔ ')};
+ const peerLabel=t=>{
+  const ends=lacpPeerEnds(l,t);
+  return '沿用　'+order.map(k=>(ends[k].id===nodes[k].id?'':nodeBy(ends[k].id).name+' · ')+ends[k].port).join(' ↔ ');
+ };
  const logical=initial.some((name,k)=>name&&!lacpPhysical(nodes[k],name));
- return `<p class="lacp-intro">將 2 條實體線路聚合為 1 條邏輯連線。</p>
+ return `<p class="lacp-intro">將 2 條實體線路聚合為 1 條邏輯連線。${stacked?'第二條線可接同一堆疊的其他成員。':''}</p>
   <label class="lacp-choice" ${peers.length?'':'hidden'}>第二條線<select class="sel" id="lacpPeer">
    ${peers.map(t=>opt(t.id,peerLabel(t),peers[0].id)).join('')}${opt('','新增平行線路',peers.length?null:'')}</select></label>
-  <div id="lacpMap">
+  <div id="lacpMap"${stacked?' class="has-stack"':''}>
    <div class="lacp-row">${device(nodes[order[0]])}
     <svg class="lacp-bundle" viewBox="0 0 110 40" aria-hidden="true">
      <g stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M3 11h8l10 9-10 9H3M21 20h7M107 11h-8l-10 9 10 9h8M89 20h-7"/></g>
@@ -8054,9 +8105,14 @@ function lacpForm(l,nodes,peers){
 }
 function openLinkLacp(l){
  if(!canLinkLacp(l))return;
- const nodes=[nodeBy(l.a),nodeBy(l.b)],peers=lacpPeers(l),starts=[l.a,l.b,l.ai,l.bi];
+ const nodes=[nodeBy(l.a),nodeBy(l.b)],peers=lacpPeers(l);
+ const signature=t=>JSON.stringify([t.a,t.b,t.ai,t.bi,t.speed]);
+ const starts=new Map([l,...peers].map(t=>[t,signature(t)]));
+ const names=nodes.map(nextLacpName);
  showAux('建立 LACP',lacpForm(l,nodes,peers));
  const peer=$('#lacpPeer'),error=$('#lacpError'),second=$('#lacpSecond');
+ const members=nodes.map((n,k)=>$('#lacpMember'+k));
+ const targetIds=()=>nodes.map((n,k)=>members[k]?.value??n.id);
  const read=j=>nodes.map((_,k)=>{
   const id='#lacp'+j+k,input=$(id),extra=$(id+'New');
   if(extra){
@@ -8065,15 +8121,27 @@ function openLinkLacp(l){
   }
   return input.value||extra?.value.trim()||'';
  });
- function refresh(){
-  const other=peers.find(t=>t.id===peer.value),ports=other&&lacpPeerPorts(l,other);
+ function refresh(event){
+  const other=peers.find(t=>t.id===peer.value),ends=other&&lacpPeerEnds(l,other);
   second.classList.toggle('new',!other);
   $('.lacp-wire span',second).textContent=other?'沿用線路':'新增線路';
   for(const k of [0,1]){
-   const fixed=$('#lacpUsed'+k);
+   const fixed=$('#lacpUsed'+k),input=$('#lacp1'+k),select=members[k];
    fixed.hidden=!other;
-   fixed.value=fixed.title=ports?.[k]||'';
-   $('#lacp1'+k).parentElement.hidden=!!other;
+   fixed.value=fixed.title=ends?.[k].port||'';
+   input.parentElement.hidden=!!other;
+   if(!select)continue;
+   const badge=$('#lacpFixed'+k),member=nodeBy(ends?.[k].id??select.value);
+   select.hidden=!!other;
+   badge.hidden=!other;
+   badge.textContent=badge.title=member?.name||'';
+   if(member&&event?.target===select){
+    input.innerHTML=lacpPortOptions(member,null,member.id===nodes[k].id&&!lacpPhysical(member,k?l.bi:l.ai));
+    $('#lacp1'+k+'New').value='';
+   }
+   const label=(member?.name||'')+' 第二條線的介面';
+   for(const el of [fixed,input])el.setAttribute('aria-label',label);
+   $('#lacp1'+k+'New').setAttribute('aria-label',label+'名稱');
   }
   read(0);read(1);error.textContent='';
  }
@@ -8082,10 +8150,11 @@ function openLinkLacp(l){
  $('#lacpCancel').onclick=()=>aux.close();
  $('#lacpApply').onclick=()=>{
   const other=peers.find(t=>t.id===peer.value);
-  if([l.a,l.b,l.ai,l.bi].some((v,k)=>v!==starts[k])||peer.value&&!other){
-   error.textContent='線路已變更，請重新選取。';return;
+  if(!canLinkLacp(l)||signature(l)!==starts.get(l)||peer.value&&(!other||signature(other)!==starts.get(other))||
+     nodes.some((n,k)=>nextLacpName(n)!==names[k])){
+   error.textContent='線路或聚合設定已變更，請重新選取。';return;
   }
-  const message=applyLinkLacp(l,read(0),read(1),other);
+  const message=applyLinkLacp(l,read(0),read(1),other,targetIds());
   if(message){error.textContent=message;return}
   aux.close();toast('已在兩端建立 LACP');
  };
@@ -8545,7 +8614,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.28" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.29" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }

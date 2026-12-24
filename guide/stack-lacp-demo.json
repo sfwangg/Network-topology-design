@@ -1,0 +1,212 @@
+{
+ "v": 2,
+ "id": "stacklacpdemo",
+ "name": "跨堆疊成員 LACP 練習",
+ "nodes": [
+  {
+   "id": "server1",
+   "name": "SRV1",
+   "type": "server",
+   "x": -222,
+   "y": -90,
+   "group": null,
+   "ifs": [
+    {
+     "n": "eth0",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "eth3",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "model": "",
+   "tags": [
+    "Ser"
+   ]
+  },
+  {
+   "id": "sw1",
+   "name": "SW1-1",
+   "type": "sw",
+   "x": 222,
+   "y": -180,
+   "group": "stack1",
+   "ifs": [
+    {
+     "n": "Gi1/0/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi1/0/4",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "model": "",
+   "tags": [
+    "L2"
+   ]
+  },
+  {
+   "id": "sw2",
+   "name": "SW1-2",
+   "type": "sw",
+   "x": 222,
+   "y": 0,
+   "group": "stack1",
+   "ifs": [
+    {
+     "n": "Gi2/0/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi2/0/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi2/0/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi2/0/4",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "model": "",
+   "tags": [
+    "L2"
+   ]
+  },
+  {
+   "id": "sw3",
+   "name": "SW1-3",
+   "type": "sw",
+   "x": 222,
+   "y": 180,
+   "group": "stack1",
+   "ifs": [
+    {
+     "n": "Gi3/0/1",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi3/0/2",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi3/0/3",
+     "ip": "",
+     "vlan": ""
+    },
+    {
+     "n": "Gi3/0/4",
+     "ip": "",
+     "vlan": ""
+    }
+   ],
+   "routes": [],
+   "model": "",
+   "tags": [
+    "L2"
+   ]
+  }
+ ],
+ "links": [
+  {
+   "id": "wire1",
+   "a": "server1",
+   "b": "sw1",
+   "ai": "eth0",
+   "bi": "Gi1/0/1",
+   "kind": "eth",
+   "label": ""
+  },
+  {
+   "id": "wire2",
+   "a": "sw2",
+   "b": "server1",
+   "ai": "Gi2/0/1",
+   "bi": "eth1",
+   "kind": "eth",
+   "label": ""
+  },
+  {
+   "id": "stackwire1",
+   "a": "sw1",
+   "b": "sw2",
+   "kind": "stack",
+   "ai": "",
+   "bi": "",
+   "label": ""
+  },
+  {
+   "id": "stackwire2",
+   "a": "sw2",
+   "b": "sw3",
+   "kind": "stack",
+   "ai": "",
+   "bi": "",
+   "label": ""
+  }
+ ],
+ "groups": [
+  {
+   "id": "stack1",
+   "name": "SW1",
+   "vendor": "stack",
+   "mode": "stack",
+   "members": [
+    "sw1",
+    "sw2",
+    "sw3"
+   ],
+   "swap": false,
+   "mirror": false,
+   "sync": false,
+   "vips": {}
+  }
+ ],
+ "zones": [],
+ "notes": [],
+ "ink": [],
+ "disc": {
+  "topic": "",
+  "date": "",
+  "pins": [],
+  "ink": []
+ },
+ "ifMode": "none"
+}
