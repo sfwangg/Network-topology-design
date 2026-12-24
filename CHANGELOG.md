@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.4.24（2026-12-24）
+
+- 「匯入設備 Config」支援 Dell SmartFabric OS10 的 `show tech-support` 與 `show running-configuration`。同批診斷檔可配對 VLT，接著從 LLDP 核對主機、互連埠與速率。
+- 「匯入 LLDP／CDP」可單獨讀取 OS10 鄰居表和明細，合併同一條線的雙向紀錄。
+
 ## v1.4.23（2026-12-22）
 
 - 設備只要有一個 TAG 未勾選，就會隱藏該設備和相關連線。重新勾選該設備的所有 TAG 後即可恢復顯示。圖層台數與篩選提示已同步更新。

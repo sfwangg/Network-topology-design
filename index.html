@@ -434,7 +434,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.23</title>
+<title>網路架構速繪 v1.4.24</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1560,7 +1560,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.23</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.24</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1658,7 +1658,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.23" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.23" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.24" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.24" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -2945,6 +2945,7 @@ const HAV={
  fg:{term:'FGCP',modes:[['ap','Active-Passive'],['aa','Active-Active']],roles:{ap:['Primary','Secondary'],aa:['Primary','Secondary']},link:'Heartbeat'},
  stack:{term:'Switch Stack',modes:[['stack','堆疊']],roles:{stack:['Active','Standby']},link:'Stack'},
  mho:{term:'Maestro 雙 MHO',modes:[['ha','雙 Orchestrator 備援']],roles:{ha:['MHO 1','MHO 2']},link:'Sync'},
+ vlt:{term:'Dell VLT',modes:[['vlt','雙機']],roles:{vlt:['Primary','Secondary']},link:'VLTi'},
  vsx:{term:'Aruba VSX',modes:[['vsx','VSX']],roles:{vsx:['Primary','Secondary']},link:'ISL'},
  fw:{term:'HA',modes:[['ap','Active/Standby'],['aa','Active/Active']],roles:{ap:['Active','Standby'],aa:['Active','Active']},link:'HA'}
 };
@@ -3931,7 +3932,7 @@ renderPal();
 const fly=$('#fly');let flyG=null;
 function importButtons(details=false){
  return [
-  ['cfg','匯入設備 Config','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS 設定檔',IMP_ICON.cfg],
+  ['cfg','匯入設備 Config','Check Point／Palo Alto／FortiGate／Aruba CX／Cisco IOS／Dell OS10 設定檔',IMP_ICON.cfg],
   ['lldp','匯入 LLDP／CDP','讀取鄰居表，自動畫出實體連線',IMP_ICON.lldp],
   ['san','匯入 SAN Switch','Brocade supportshow、switchshow、cfgshow、管理 IP 與機箱序號',glyph('sansw')],
   ['hds','匯入 HDS Storage','Hitachi 報表（.tar、.tgz、.tar.gz）或 HUS150 文字報表（.txt）',glyph('storage')],
@@ -3983,7 +3984,8 @@ function suggestKind(text){
  if(/^Array Unit Type\s*:\s*HUS150\s*$/im.test(text))return 'hds';
  if(/^\s*(?:switchName:|Defined configuration:|Effective configuration:)|\b(?:supportshow|chassisshow|switchshow|cfgshow|ipaddrshow|fabricshow|portshow\s+ipif)\b/im.test(text))return 'san';
  const vendor=cfgVendor(cfgClean(text));
- if(vendor==='cisco')return 'cfg';
+ if(vendor==='cisco'||vendor==='os10')return 'cfg';
+ if(isOS10Neighbors(text))return 'lldp';
  if(/(?:show\s+(?:lldp|cdp)\s+|Device\s+ID\s+Local\s+Intrf|Local[- ]Port.*Port[- ]ID|Chassis\s+id\s*:)/i.test(text))return 'lldp';
  return vendor?'cfg':'';
 }
@@ -5670,7 +5672,7 @@ function renderInsp(){
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.23';
+const APP_VER='1.4.24';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -8228,7 +8230,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.23" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.24" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
@@ -9632,6 +9634,7 @@ async function exportXLSX(scope){
 /* ---------- device config import ---------- */
 const cfgClean=t=>String(t).replace(/\r/g,'').replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/\x1b\][^\x07]*\x07/g,'').replace(/-- ?More ?--\s*/g,'');
 function cfgVendor(t){
+ if(isOS10Config(t))return 'os10';
  if(/^!Version ArubaOS-CX/m.test(t)||/^vsf member\s+\d+\s*$/m.test(t))return 'aoscx';
  if(/^\s*set\s+interface\s+\S+\s+(?:ipv4-address|comments)\s+/im.test(t)||/^\s*add\s+(?:bonding\s+group\s+\d+|interface\s+bond\d+\s+vlan\s+\d+)\b/im.test(t)||/# Configuration of /.test(t)||/^\s*set static-route /m.test(t))return 'cp';
  if(/set deviceconfig system hostname|<deviceconfig>|set network interface ethernet/.test(t))return 'pa';
@@ -9957,7 +9960,9 @@ function ciscoVlan(port){
  if(port.shut)labels.push('停用');
  return labels.join(' · ');
 }
-function parseCisco(text,file){
+function parseCisco(text,file){return parseSwitchConfig(text,file)}
+// IOS and OS10 share the switchport, channel-group and description syntax.
+function parseSwitchConfig(text,file,os10=false){
  const ports=new Map(),routes=[],models=new Set();
  let cur=null,host='',version='',gateway='',hasSwitchport=false;
  const port=name=>{
@@ -9970,7 +9975,7 @@ function parseCisco(text,file){
   if(/^end$/i.test(line))break;
   let m;
   if((m=line.match(/^interface\s+(.+)$/i))){
-   const name=ciscoPortName(m[1]);
+   const name=os10?os10Port(m[1]):ciscoPortName(m[1]);
    cur=name?port(name):null;
    continue;
   }
@@ -9980,15 +9985,16 @@ function parseCisco(text,file){
   else if((m=line.match(/^switch\s+\d+\s+provision\s+([\w-]+)$/i)))models.add(m[1].toUpperCase());
   else if((m=line.match(/^ip default-gateway\s+(\S+)$/i))&&ip2n(m[1])!=null)gateway=m[1];
   else if(/^ip route\s/i.test(line)){
-   const route=ciscoRoute(line);
+   const route=os10?os10Route(line):ciscoRoute(line);
    if(route)routes.push(route);
   }else if(cur){
    if(/^switchport\b/i.test(line))hasSwitchport=true;
    if((m=line.match(/^description\s+(.+)/i)))cur.note=m[1];
-   else if((m=line.match(/^ip address\s+(\S+)\s+(\S+)/i))&&!cur.ip){
-    const ip=parseIP(m[1]+' '+m[2]);
+   else if((m=line.match(os10?/^ip address\s+([\d.]+\/\d+)$/i:/^ip address\s+(\S+)\s+(\S+)/i))&&!cur.ip){
+    const ip=parseIP(os10?m[1]:m[1]+' '+m[2]);
     if(ip&&!ip.bad)cur.ip=ip.text;
-   }else if((m=line.match(/^switchport mode (access|trunk)$/i)))cur.mode=m[1].toLowerCase();
+   }else if(os10&&(m=line.match(/^vlt-port-channel\s+(\d+)$/i)))cur.vltChannel=m[1];
+   else if((m=line.match(/^switchport mode (access|trunk)$/i)))cur.mode=m[1].toLowerCase();
    else if((m=line.match(/^switchport access vlan (\d+)$/i)))cur.access=m[1];
    else if((m=line.match(/^switchport voice vlan (\d+)$/i)))cur.voice=m[1];
    else if((m=line.match(/^switchport trunk native vlan (\d+)$/i)))cur.native=m[1];
@@ -10015,7 +10021,9 @@ function parseCisco(text,file){
  }
  const ifs=[];
  for(const p of ports.values()){
+  if(os10&&p.mode==='trunk')p.native=p.native||p.access;
   const row={n:p.n,ip:p.ip,vlan:ciscoVlan(p),note:p.note};
+  if(p.vltChannel)row.vlan=[row.vlan,'VLT '+p.vltChannel].filter(Boolean).join(' · ');
   if(p.members){row.members=p.members;row.bondMode=p.bondMode}
   ifs.push(row);
  }
@@ -10028,6 +10036,7 @@ function parseCisco(text,file){
  for(const r of routes){
   if(!r.ifn&&r.gw)r.ifn=networks.find(x=>inNet(ip2n(r.gw),x.p))?.n||'';
  }
+ if(os10)return [{host,ifs,routes,vips:{},file}];
  const svis=ifs.filter(i=>i.n.startsWith('Vlan'));
  const isSwitch=hasSwitchport||svis.length||models.size;
  let ntype='sw';
@@ -10038,11 +10047,158 @@ function parseCisco(text,file){
  return [{vendor:'cisco',ntype,name,host,ifs,routes,vips:{},note,file,ver:version?'Cisco IOS '+version:''}];
 }
 
+// <inline src/os10.js>
+// Dell SmartFabric OS10. A tech-support dump contains both running and
+// startup configurations, plus copies of version fields from remote peers.
+function isOS10Config(t){
+ // The drag preview only reads the first 16 KiB, before the configuration.
+ if(/^Dell SmartFabric OS10\b/im.test(t)&&/\bshow tech-support\b/i.test(t))return true;
+ return /^(?:! *Version 10\.|vlt-domain \d+|interface mgmt\d+\/\d+\/\d+|interface breakout \d+\/\d+\/\d+ map |(?:[ \t]*-{5,}|[\w.-]+#)\s*show running-configuration\b)/im.test(t)&&
+  /^interface (?:ethernet|mgmt|port-channel|vlan)\s*\d/im.test(t);
+}
+function isOS10Neighbors(t){
+ return /Loc PortID\s+Rem Host Name\s+Rem Port Id\s+Rem Chassis Id/i.test(t)||
+  (/^Remote Chassis ID:/im.test(t)&&/^Local Port ID:/im.test(t));
+}
+function os10Sections(t){
+ const sections=new Map();
+ const headings=[...t.matchAll(/^[ \t]*-{5,}[ \t]+(show [^\n]+?)[ \t]+-{5,}[ \t]*$/gim)];
+ for(const [i,m] of headings.entries()){
+  sections.set(m[1].toLowerCase(),t.slice(m.index+m[0].length,headings[i+1]?.index));
+ }
+ return sections;
+}
+function os10Port(name){
+ const m=normPort(name).match(/^(eth|mgmt|management|po|vlan|loopback)(\d+(?:\/\d+)*(?::\d+)?(?:\.\d+)?)$/);
+ return m?({eth:'Eth',mgmt:'mgmt',management:'mgmt',po:'Port-channel',vlan:'Vlan',loopback:'Loopback'}[m[1]]+m[2]):'';
+}
+function os10Route(line){
+ const m=line.match(/^ip route\s+([\d.]+\/\d+)\s+([\d.]+)(?:\s|$)/i);
+ if(!m||ip2n(m[2])==null)return null;
+ const dst=parseIP(m[1]);
+ return dst&&!dst.bad?{dst:dst.text,gw:m[2],ifn:'',note:''}:null;
+}
+function os10Status(sections){
+ const ports=new Map();
+ let port='';
+ for(const line of (sections.get('show interface')||'').split('\n')){
+  const m=line.match(/^(\S+ \d[\d/:.]*) is (.+?), line protocol is (\w+)/i);
+  if(m){
+   port=os10Port(m[1]);
+   if(port)ports.set(port,{state:m[3].toLowerCase()});
+  }
+  const speed=line.match(/^LineSpeed ([\d.]+[GM])\b/i);
+  if(port&&speed&&ports.get(port).state==='up')ports.get(port).speed=speed[1];
+ }
+ for(const line of (sections.get('show interface status')||'').split('\n')){
+  const m=line.match(/^\s*(Eth\s*\d[\d/:.]*).*?\s+(up|down)\s+([\d.]+[GM]?)\s+/i);
+  if(m)ports.set(os10Port(m[1]),{state:m[2].toLowerCase(),speed:m[3]==='0'?'':m[3]});
+ }
+ for(const p of ports.values())if(p.speed==='1000M')p.speed='1G';
+ return ports;
+}
+function os10Vlt(config,sections){
+ const status=sections.get('show vlt all')||'';
+ const domain=config.match(/^vlt-domain +(\d+)/im)?.[1];
+ if(!domain||status.match(/^Domain ID\s*:\s*(\d+)/im)?.[1]!==domain)return null;
+ const role=status.match(/^Role\s*:\s*(primary|secondary)\b/im)?.[1].toLowerCase();
+ const local=status.match(/^Local System MAC address\s*:\s*([\da-f:]+)/im)?.[1].toLowerCase();
+ const peer=status.match(/^\s*\d+\s+([\da-f:]{17})\s+(?:up|down)\b/im)?.[1].toLowerCase();
+ if(!role||!isMac(local)||!isMac(peer)||local===peer)return null;
+ return {domain,role,local,peer};
+}
+function os10DiscoveryPorts(config,ifs){
+ const members=new Set();
+ for(const m of config.matchAll(/^\s*discovery-interface\s+(.+)$/gim)){
+  for(const part of m[1].split(',')){
+   const range=part.trim().match(/^(?:ethernet\s*)?(\d+\/\d+\/)(\d+)(?:-(?:ethernet)?(?:(\d+\/\d+\/))?(\d+))?$/i);
+   if(!range||(range[3]&&range[3]!==range[1]))continue;
+   const prefix='Eth'+range[1];
+   for(const {n} of ifs){
+    const id=n.startsWith(prefix)?Number(n.slice(prefix.length)):NaN;
+    if(id>=+range[2]&&id<=+(range[4]||range[2]))members.add(n);
+   }
+  }
+ }
+ return members;
+}
+function parseOS10(t,file,neighbors){
+ const sections=os10Sections(t);
+ const config=sections.size?sections.get('show running-configuration'):t;
+ if(!config)return {err:'Dell OS10 診斷檔缺少 show running-configuration，請提供執行中的設定。'};
+ const [d]=parseSwitchConfig(config,file,true);
+ if(!d)return [];
+ const version=sections.get('show version')||'';
+ const model=version.match(/^System Type:\s*([\w.-]+)/im)?.[1];
+ const ver=version.match(/^OS Version:\s*([\w.-]+)/im)?.[1]||config.match(/^! *Version +([\w.-]+)/im)?.[1];
+ const vlt=os10Vlt(config,sections),members=os10DiscoveryPorts(config,d.ifs);
+ const status=os10Status(sections);
+ for(const i of d.ifs){
+  const p=status.get(i.n);
+  if(p)i.note=[i.note,p.state,p.speed].filter(Boolean).join(' · ');
+  if(members.has(i.n))i.vlan=[i.vlan,'VLTi'].filter(Boolean).join(' · ');
+  if(i.n.startsWith('mgmt'))i.vlan='Management';
+ }
+ const note=['Dell SmartFabric OS10',/^iscsi enable\s*$/im.test(config)?'iSCSI 已啟用':'',
+  vlt?'VLT Domain '+vlt.domain+' · '+vlt.role:''].filter(Boolean).join(' · ');
+ const nb=neighbors||os10Neighbors(t,sections,status);
+ if(nb.rows.length)d.neighbors=nb;
+ return [{...d,vendor:'os10',ntype:'sw',name:d.host||file||'Dell OS10',model:model?CUSTOM_MODEL+'Dell '+model:'',
+  ver:ver?'OS10 '+ver:'',note,vlt}];
+}
+
+// Prefer the full name in detail over a truncated table cell. Do not collapse
+// the NIC and host announcements on one local port until the preview filter.
+function os10Neighbors(t,sections=os10Sections(t),status=os10Status(sections)){
+ const config=sections.size?sections.get('show running-configuration')||'':t;
+ let host=config.match(/^hostname +(\S+)/im)?.[1]||t.match(/^([\w.-]+)#\s*show tech-support\b/im)?.[1]||'';
+ const rows=new Map(),hosts=new Set();
+ const remotePort=value=>/^(ethernet|mgmt)\d+\//i.test(value)?os10Port(value)||value:value;
+ let table=false,detail=null;
+ function add(r){
+  if(!r?.lport||!r.rport||!r.chassis)return;
+  r.name=r.name||r.chassis;
+  r.peer=true;
+  if(r.host)hosts.add(r.host);
+  const speed=status.get(r.lport)?.speed;
+  if(speed)r.speed=speed;
+  const key=[r.host,r.lport,normPort(r.rport),r.chassis].join('|').toLowerCase();
+  if(r===detail||!rows.has(key))rows.set(key,r);
+ }
+ const lines=sections.size?[sections.get('show lldp neighbors'),sections.get('show lldp neighbors detail')].join('\n\n'):t;
+ for(const raw of lines.split('\n')){
+  const line=raw.trim();
+  const prompt=line.match(/^([\w.-]+)#\s*show lldp neighbors\b/i);
+  if(prompt){add(detail);detail=null;table=false;host=prompt[1];continue}
+  if(/^Loc PortID\s+Rem Host Name/i.test(line)){table=true;continue}
+  if(!line)table=false;
+  if(table){
+   const m=line.match(/^((?:ethernet|eth|mgmt)\s*[\d/:.]+)\s+(.+?)\s+(\S+)\s+(\S+)$/i);
+   if(m)add({host,lport:os10Port(m[1]),name:m[2],rport:remotePort(m[3]),chassis:m[4]});
+  }
+  const m=line.match(/^(Remote Chassis ID|Remote Port ID|Local Port ID|Remote System Name|Remote System Desc|Enabled System Capabilities|Remote Port Description):\s*(.+)$/i);
+  if(!m)continue;
+  const field=m[1].toLowerCase(),value=m[2];
+  if(field==='remote chassis id'){add(detail);detail={host,chassis:value};continue}
+  if(!detail)continue;
+  if(field==='local port id')detail.lport=os10Port(value);
+  if(field==='remote port id')detail.rport=remotePort(value);
+  if(field==='remote system name')detail.name=value;
+  if(field==='remote system desc')detail.platform=value;
+  if(field==='enabled system capabilities')detail.cap=value;
+  if(field==='remote port description')detail.desc=value;
+ }
+ add(detail);
+ return {rows:[...rows.values()],hosts:[...hosts],incomplete:0};
+}
+// </inline src/os10.js>
+
 /* ---------- LLDP / CDP 鄰居表 ---------- */
 const NB_COLS={local:['LOCAL-PORT','Local Intrfce','Local Interface','Local Intf','LocalPort','Local Port'],rport:['PORT-ID','Port ID','PortId','Port info','Port Id','Port-ID'],name:['SYS-NAME','System Name','Device ID','SysName','Device-ID','Neighbor Name','System-Name'],desc:['PORT-DESC','PortDescr','Port Description','Port Descr'],chassis:['CHASSIS-ID','Chassis ID','ChassisId','Chassis Id','Chassis-ID'],cap:['Capability','Capabilities','Cap'],platform:['Platform'],hold:['TTL','Holdtme','Hold-time','Hold Time','Holdtime','Parent Interface']};
 function normPort(p){return String(p||'').toLowerCase().replace(/\s+/g,'').replace(/^(gigabitethernet|gige|gig|gi|ge)(?=\d)/,'gi').replace(/^(tengigabitethernet|tengige|ten|te|xe|xge)(?=\d)/,'te').replace(/^(fastethernet|fas|fa)(?=\d)/,'fa').replace(/^(twentyfivegige|twe|tf)(?=\d)/,'twe').replace(/^(fortygigabitethernet|fortygige|fo)(?=\d)/,'fo').replace(/^(hundredgige|hundredgigabitethernet|hu)(?=\d)/,'hu').replace(/^ethernet(?=\d)/,'eth').replace(/^port-channel(?=\d)/,'po')}
 const isMac=v=>/^([0-9a-f]{2}[:\-]){5}[0-9a-f]{2}$|^([0-9a-f]{4}\.){2}[0-9a-f]{4}$/i.test(String(v||'').trim());
 function parseNeighbors(text){
+ if(isOS10Neighbors(text))return os10Neighbors(cfgClean(text));
  const L=text.replace(/\r/g,'').replace(/\t/g,'    ').split('\n');const out=[];let host=null;let hostsSeen=new Set();
  const promptRe=/^\s*(?:<([^>\s]+)>|\[([^\]\s]+)\]|([A-Za-z0-9][\w.\-()\/]*?)(?:\([^)]*\))?\s*[#>])\s*(sh(?:ow)?|dis(?:play)?|get)\b/i;
  let cols=null,pend=null,det=null,cpPeers=false,incomplete=0;
@@ -10176,7 +10332,7 @@ function lldpPlan(){const st=lldpState;const nicSkip=$('#nbNic')?$('#nbNic').che
   const key=[A+'|'+normPort(r.lport),B+'|'+normPort(r.rport)].sort().join('~');
   // Keep the detailed port information if the reverse direction was already listed.
   if(!byLink.has(key)||(r.peer&&!byLink.get(key).peer))
-   byLink.set(key,{A,B,ap:r.lport,bp:r.rport,desc:r.desc,peer:r.peer?r:null});
+   byLink.set(key,{A,B,ap:r.lport,bp:r.rport,desc:r.desc,peer:r.peer?r:null,speed:r.speed});
  }
  const ambiguous=[...names.values()].filter(x=>x.matches.length>1);
  return {names,links:[...byLink.values()],nic,rows:keep.length,ambiguous,blocked:ambiguous.some(x=>!x.node)||rows.length<st.rows.length}}
@@ -10185,7 +10341,7 @@ function peerPreview(pl){
  if(!peers.length)return '';
  const name=k=>pl.names.get(k).node?.name||pl.names.get(k).name;
  const lines=peers.map(({A,B,ap,bp,peer:r})=>{
-  const info=[r.platform,r.mgmt&&'管理 IP '+r.mgmt,r.pvid&&'PVID '+r.pvid].filter(Boolean).join(' · ');
+  const info=[r.speed,r.platform,r.mgmt&&'管理 IP '+r.mgmt,r.pvid&&'PVID '+r.pvid].filter(Boolean).join(' · ');
   return `<div style="margin-top:5px"><b>${esc(name(A))}</b> <code>${esc(ap)}</code> → <b>${esc(name(B))}</b> <code>${esc(bp)}</code>${info?`<div class="hint">${esc(info)}</div>`:''}</div>`;
  });
  return `<details style="margin:8px 0;overflow-wrap:anywhere" ${peers.length<=3?'open':''}><summary style="cursor:pointer">LLDP 對端資訊（${peers.length} 條）</summary>${lines.join('')}</details>`;
@@ -10214,7 +10370,7 @@ function renderLldp(){
  box.innerHTML=`<h2 id="mTitle">匯入 LLDP／CDP 鄰居表</h2>
  <div class="hint" role="status" id="importProgress" style="overflow-wrap:anywhere">${esc(st.progress||'')}</div>
  <div class="hint">把各台設備的鄰居表輸出貼上或選檔（可多台串在同一個檔案），依提示字元判斷是哪一台的輸出，自動建立設備並畫出實體連線、兩端標上埠號。支援：
- <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Check Point Gaia <code>show lldp peers</code>（保留提示字元與指令可自動辨識本機）</li><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備 Config」匯入設定檔，連線會接到既有設備與介面上。</div>
+ <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6"><li>Check Point Gaia <code>show lldp peers</code>（保留提示字元與指令可自動辨識本機）</li><li>Dell OS10 <code>show lldp neighbors</code>（含 detail）或 <code>show tech-support</code></li><li>Aruba CX <code>show lldp neighbor-info</code>、Aruba OS-S <code>show lldp info remote-device</code></li><li>Cisco <code>show cdp neighbors</code>、<code>show lldp neighbors</code>（含 <code>detail</code>）</li><li>H3C／HPE Comware <code>display lldp neighbor-information list</code>、Juniper <code>show lldp neighbors</code></li></ul>建議先用「匯入設備 Config」匯入設定檔，連線會接到既有設備與介面上。</div>
  <div class="acts" style="margin-top:10px"><button class="btn" data-n="file">選擇檔案（可多選）</button><button class="btn" data-n="clear">清除</button></div>
  <textarea class="in mono" id="nbText" placeholder="或直接把鄰居表貼在這裡（含提示字元，例如 Core-A# show lldp neighbor-info）" style="min-height:110px;margin-top:8px"></textarea>
  <div class="acts"><button class="btn sm" data-n="parse">解析貼上的文字</button></div>
@@ -10238,7 +10394,7 @@ function renderLldp(){
 }
 function lldpAdd(text,file){const r=parseNeighbors(text);
  const st=lldpState;
- if(r.rows.length&&cfgVendor(cfgClean(text))==='cisco'){
+ if(r.rows.length&&['cisco','os10'].includes(cfgVendor(cfgClean(text)))){
   const mixed=st.mixed??={devs:[],msgs:[]};
   if(cfgAdd(text,file,true,mixed,r))return true;
  }
@@ -10282,15 +10438,25 @@ function lldpImport(){if(lldpState.loading)return;const pl=lldpPlan();
  const finishImport=trackImportedDevices();
  pushUndo();const mkNew=$('#nbNew')?$('#nbNew').checked:true;const d=D();const map=new Map();let made=0,lk=0,skip=0;
  let base=freeSpot(null);let k=0;
+ // Leave room for the parallel host links above a standalone VLT pair.
+ const fresh=[...pl.names.values()].filter(x=>!x.node);
+ if(d.nodes.length===2&&groupOf(d.nodes[0])?.vendor==='vlt'&&fresh.length&&fresh.every(x=>x.guess==='server')){
+  const [left,right]=d.nodes,cols=Math.min(6,fresh.length);
+  base={x:(left.x+right.x)/2-(cols-1)*110,y:Math.min(left.y,right.y)-500-200*Math.floor((fresh.length-1)/6)};
+ }
  for(const [key,x] of pl.names){let n=x.node;if(!n&&mkNew){n=addNode(x.guess,base.x+(k%6)*220,base.y+Math.floor(k/6)*200,{name:x.name,model:''});k++;made++}if(n)map.set(key,n)}
  for(const L of pl.links){const a=map.get(L.A),b=map.get(L.B);if(!a||!b){skip++;continue}
   const ap=(a.ifs.find(i=>normPort(i.n)===normPort(L.ap))||{}).n||L.ap,bp=L.bp?((b.ifs.find(i=>normPort(i.n)===normPort(L.bp))||{}).n||L.bp):'';
   if(d.links.some(l=>(l.a===a.id&&l.b===b.id&&normPort(l.ai)===normPort(ap)&&(!bp||normPort(l.bi)===normPort(bp)))||(l.a===b.id&&l.b===a.id&&normPort(l.bi)===normPort(ap)&&(!bp||normPort(l.ai)===normPort(bp))))){skip++;continue}
-  const ga=groupOf(a);const kind=ga&&ga.members.includes(b.id)?(ga.vendor==='stack'?'stack':'ha'):'eth';
+  const ga=groupOf(a);
+  const vltPeer=ga?.vendor==='vlt'&&ga.members.includes(b.id);
+  const vltLink=vltPeer&&(/^mgmt/i.test(ap)||[a,b].some(n=>n.ifs.some(i=>i.n===(n===a?ap:bp)&&/\bVLTi\b/.test(i.vlan))));
+  const kind=ga&&ga.members.includes(b.id)&&(!vltPeer||vltLink)?(ga.vendor==='stack'?'stack':'ha'):'eth';
   const lagOf=(n,p)=>{const f=n.ifs.find(i=>i.n===p);const m=f&&(f.vlan||'').match(/(lag\s?\d+|Port-channel\d+|Po\d+|bond\d+|ae\d+)/i);return m?m[1].replace(/\s/,''):''};
   if(kind==='ha'&&ga.vendor==='vsx'){const isl=(a.ifs.find(i=>/ISL/.test(i.vlan||''))||{}).n;if(isl&&lagOf(a,ap)===isl){skip++;continue}}
   const lag=lagOf(a,ap)||lagOf(b,bp);
   const l=addLink(a.id,b.id,kind,{ai:ap,bi:bp||undefined,noMirror:true,label:kind==='ha'?(/^mgmt/i.test(ap)?'Keepalive':(HAV[ga.vendor]?HAV[ga.vendor].link:'')):''});if(!l){skip++;continue}
+  if(L.speed)l.speed=L.speed;
   if(lag&&kind==='eth'&&!d.links.some(o=>o!==l&&o.label===lag&&[o.a,o.b].sort().join()===[a.id,b.id].sort().join()))l.label=lag;
   lk++}
  showAddedDevices('network');
@@ -10340,7 +10506,7 @@ function vsfChoice(d,i){
  </div>`;
 }
 function cfgPort(ifs,name,vendor){
- if(vendor==='cisco')return matchCiscoPort(ifs,name);
+ if(vendor==='cisco'||vendor==='os10')return matchCiscoPort(ifs,name);
  return ifs.find(i=>i.n.toLowerCase()===name.toLowerCase())?.n||'';
 }
 function cfgDiff(n,d,links){
@@ -10922,12 +11088,12 @@ function updateCfgOptions(){
  const neighborOnly=$('#modal [data-m="neighborsOnly"]');
  if(neighborOnly)neighborOnly.disabled=cfgState.loading||!checked.some(d=>d.neighbors);
  $('#cfgSelected').textContent=`已選 ${checked.length} / ${cfgState.devs.length} 份設定`;
- const candidates=devs.filter(d=>d.vendor!=='cisco'&&!d.vsf);
+ const candidates=devs.filter(d=>d.vendor!=='cisco'&&!d.vsf&&(d.vendor!=='os10'||d.vlt));
  const pairs=candidates.filter(d=>d.pair!=null&&candidates.includes(cfgState.devs[d.pair])).length/2;
  $('#cfgHA').hidden=!candidates.length;
  $('#cfgPairCount').textContent=pairs?`找到 ${pairs} 組配對`:'未找到可配對的設備';
  $('#cfgPairCount').toggleAttribute('data-empty',!pairs);
- const rules={cp:'Check Point 的 VIP',pa:'Palo Alto 的 HA 群組與對端 IP',fg:'FortiGate 的 HA 群組名稱與 ID',aoscx:'Aruba CX 的 VSX system-mac'};
+ const rules={cp:'Check Point 的 VIP',pa:'Palo Alto 的 HA 群組與對端 IP',fg:'FortiGate 的 HA 群組名稱與 ID',aoscx:'Aruba CX 的 VSX system-mac',os10:'Dell OS10 的 VLT Domain、角色與雙方的系統 MAC'};
  $('#cfgPairHint').textContent='比對 '+[...new Set(candidates.map(d=>rules[d.vendor]))].join('、')+'。';
  const hops=cfgHopPlan(devs);
  $('#cfgHops').hidden=!devs.some(d=>['cp','pa','fg'].includes(d.vendor));
@@ -10949,11 +11115,11 @@ function updateCfgOptions(){
  summary.textContent=blocked||(pending?'請為每份已勾選的 VSF 設定檔選擇匯入方式。':`將匯入 ${count} 台設備，含 ${stacks.length} 組 VSF 堆疊。`);
 }
 function cfgDeviceRow(d,i){
- const vendor={pa:'Palo Alto',fg:'FortiGate',cp:'Check Point',aoscx:'Aruba CX',cisco:'Cisco IOS'}[d.vendor];
+ const vendor={pa:'Palo Alto',fg:'FortiGate',cp:'Check Point',aoscx:'Aruba CX',cisco:'Cisco IOS',os10:'Dell OS10'}[d.vendor];
  const pair=d.pair!=null?cfgState.devs[d.pair]:null;
- const role=d.vsx?'VSX '+(d.vsx.role||''):d.ha?'HA '+(d.ha.name||d.ha.gid||''):d.vendor==='cp'?'ClusterXL':'';
- const flags=[d.maestro?'Maestro':'',pair?role+' · 配對 '+pair.name:
-  d.vsx||d.ha?role+' · 本批未找到對端':'',d.dup?'名稱重複，預設略過':''].filter(Boolean);
+ const role=d.vlt?'VLT '+d.vlt.domain+' · '+d.vlt.role:d.vsx?'VSX '+(d.vsx.role||''):d.ha?'HA '+(d.ha.name||d.ha.gid||''):d.vendor==='cp'?'ClusterXL':'';
+ const flags=[d.vendor==='os10'?[customModelName(d.model),d.ver].filter(Boolean).join(' · '):'',d.maestro?'Maestro':'',pair?role+' · 配對 '+pair.name:
+  d.vsx||d.ha||d.vlt?role+' · 本批未找到對端':'',d.dup?'名稱重複，預設略過':''].filter(Boolean);
  const vips=Object.keys(d.vips).length;
  return `<label class="cfgrow${d.dup?' dup':''}">
   <input type="checkbox" data-ci="${i}"${d.on?' checked':''}>
@@ -10961,7 +11127,7 @@ function cfgDeviceRow(d,i){
   <span><span class="cfg-title"><b>${esc(d.name)}</b><span class="pill">${vendor}</span></span>
    <span class="cfg-file">${esc(d.file||'貼上的文字')}</span>
    ${flags.length?`<span class="cfg-flags">${esc(flags.join(' · '))}</span>`:''}
-   ${d.vendor==='cisco'?d.ifs.filter(hasBond).map(b=>`<span class="channel"><b>${esc(b.n)} · ${bondType(b)}</b>　${esc(b.members.join(' + '))}</span>`).join(''):''}
+   ${['cisco','os10'].includes(d.vendor)?d.ifs.filter(hasBond).map(b=>`<span class="channel"><b>${esc(b.n)} · ${bondType(b)}</b>　${esc(b.members.join(' + '))}</span>`).join(''):''}
   </span>
   <span class="cfg-metrics">
    <span><b>${d.vsf?d.vsf.members.length:d.ifs.length}</b>${d.vsf?'VSF 成員':'介面'}</span>
@@ -10985,6 +11151,7 @@ function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
  <li><b>Check Point</b>：Gaia clish 的 <code>show configuration</code>（PuTTY／MobaXterm log 也可以；含 <code>cphaprob -a if</code> 會讀 VIP 與 Sync；Maestro gclish 會合併成一個 Security Group）</li>
  <li><b>Palo Alto</b>：<code>running-config.xml</code>（介面、Zone、子介面、Tunnel、HA、虛擬路由器靜態路由）</li>
  <li><b>Aruba CX</b>：<code>show running-config</code>（介面、LAG、SVI 與 active-gateway、靜態路由；VSX 兩台自動成對，多成員 VSF 可選擇建立堆疊或匯入為單台）</li>
+ <li><b>Dell SmartFabric OS10</b>：<code>show tech-support</code>（PuTTY .log）或 <code>show running-configuration</code>。同批選取兩台診斷檔可配對 VLT，匯入後接著核對 LLDP 接線。</li>
  <li><b>Cisco IOS／IOS XE</b>：<code>show running-config</code> 或文字備份（可無副檔名），支援 VLAN、trunk、Port-channel／LACP、SVI 與 IPv4 靜態路由。</li>
  <li><b>FortiGate</b>：設定備份 <code>.conf</code> 或 <code>show full-configuration</code>（介面、VLAN、Aggregate、Zone、IPsec 介面、HA heartbeat、靜態路由）</li>
  </ul>位址物件會換成實際 IP。只讀取繪圖所需的設備、介面、堆疊及路由資訊，不儲存密碼或金鑰。</details>
@@ -11007,7 +11174,7 @@ function renderCfg(){const box=$('#modal .mbox');const st=cfgState;
   <div id="cfgReview"></div>
   <div class="cfg-options">
    <div class="cfg-option" id="cfgHA">
-    ${cfgSwitch('cfgPair','自動組成 HA',st.pairOn!==false,'<rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M9 10h6M9 14h6M5 8h1M18 8h1"/>')}
+    ${cfgSwitch('cfgPair',st.devs.every(d=>d.vendor==='os10')?'自動組成 VLT':'自動組成 HA',st.pairOn!==false,'<rect x="2" y="5" width="7" height="14" rx="2"/><rect x="15" y="5" width="7" height="14" rx="2"/><path d="M9 10h6M9 14h6M5 8h1M18 8h1"/>')}
     <strong id="cfgPairCount"></strong>
     <div class="hint" id="cfgPairHint"></div>
    </div>
@@ -11033,12 +11200,12 @@ function cfgAdd(text,file,batch=false,state=cfgState,neighbors=null){
  const before=state.devs.length;
  const clean=cfgClean(text),v=cfgVendor(clean);
  const label=(file||'貼上的文字')+'：';
- const parsers={cp:parseCP,pa:parsePA,aoscx:parseAOSCX,fg:parseFG,cisco:parseCisco};
+ const parsers={cp:parseCP,pa:parsePA,aoscx:parseAOSCX,fg:parseFG,cisco:parseCisco,os10:parseOS10};
  if(!v)state.msgs.push(label+'認不出是哪一家的設定');
  else if(v==='pa'&&!/<config[\s>]/.test(text)){
   state.msgs.push(label+'Palo Alto 目前支援 XML 格式（Device → Setup → Operations → Export named configuration，或 show config running 的 XML）');
  }else{
-  const devices=parsers[v](v==='cisco'||v==='aoscx'?clean:text,file);
+  const devices=parsers[v](['cisco','aoscx','os10'].includes(v)?clean:text,file,neighbors);
   if(devices.err)state.msgs.push(label+devices.err);
   else if(!devices.length)state.msgs.push(label+(v==='pa'?'沒有找到設備':'沒有找到介面或路由'));
   else for(const d of devices){
@@ -11060,6 +11227,13 @@ function matchCfgPairs(){
  cfgState.devs.forEach(d=>d.pair=null);
  const active=cfgState.devs.filter(d=>!d.dup&&d.vendor==='cp'&&sig(d));
  const pas=cfgState.devs.filter(d=>!d.dup&&d.vendor==='pa'&&d.ha&&d.ha.gid);
+ const vlts=cfgState.devs.filter(d=>!d.dup&&d.vlt);
+ for(const a of vlts){
+  const peers=vlts.filter(b=>a.vlt.domain===b.vlt.domain&&a.vlt.role!==b.vlt.role&&
+   a.vlt.local===b.vlt.peer&&a.vlt.peer===b.vlt.local);
+  if(peers.length===1)a.pair=cfgState.devs.indexOf(peers[0]);
+ }
+ for(const d of vlts)if(cfgState.devs[d.pair]?.pair!==cfgState.devs.indexOf(d))d.pair=null;
  const vxs=cfgState.devs.filter(d=>!d.dup&&d.vendor==='aoscx'&&d.vsx&&!d.vsf);
  for(let i=0;i<vxs.length;i++)for(let j=i+1;j<vxs.length;j++){const a=vxs[i],b=vxs[j];if(a.pair==null&&b.pair==null&&a.vsx.mac===b.vsx.mac&&a.vsx.role!==b.vsx.role){a.pair=cfgState.devs.indexOf(b);b.pair=cfgState.devs.indexOf(a)}}
  const fgs=cfgState.devs.filter(d=>!d.dup&&d.vendor==='fg'&&d.ha);
@@ -11205,6 +11379,22 @@ function addCfgHops(hops,imported){
  }
  return {added,skipped};
 }
+// VLT cables come from LLDP, including the actual ports at both ends.
+function groupVltDevices(devs,imported){
+ for(const d of devs){
+  if(d.vlt?.role!=='primary'||d.pair==null)continue;
+  const a=imported.get(d),b=imported.get(cfgState.devs[d.pair]);
+  if(!a||!b||!stackable(a.type)||!stackable(b.type))continue;
+  if(a.group||b.group){
+   const g=groupOf(a);
+   if(g?.vendor==='vlt'&&g.members.includes(b.id))g.swap=g.members[0]!==a.id;
+   continue;
+  }
+  const g={id:uid('g'),name:'Domain '+d.vlt.domain,vendor:'vlt',mode:'vlt',members:[a.id,b.id],mirror:false,sync:false,swap:false,vips:{}};
+  a.group=b.group=g.id;
+  D().groups.push(g);
+ }
+}
 function cfgImport(){
  if(cfgState.loading)return;
  const {devs,updates,wires,blocked}=cfgPlan();
@@ -11253,10 +11443,20 @@ function cfgImport(){
    continue;
   }
   let mate=pairOn&&d.pair!=null?cfgState.devs[d.pair]:null;const useMate=mate&&devs.includes(mate)&&!done.has(mate);
-  if(useMate&&d.vendor==='aoscx'&&d.vsx&&d.vsx.role==='secondary'){const t=d;d=mate;mate=t}
+  if(useMate&&(d.vsx?.role==='secondary'||d.vlt?.role==='secondary')){const t=d;d=mate;mate=t}
   if(useMate&&mate.ha&&d.ha&&(d.vendor==='pa'?mate.ha.prio<d.ha.prio:d.vendor==='fg'?mate.ha.prio>d.ha.prio:false)){const t=d;d=mate;mate=t}
   const a=addNode(d.ntype||d.vendor,x,y,{name:d.name,model:''});fill(a,d);made.push(a);done.add(d);
-  if(useMate){const b=addNode(mate.ntype||mate.vendor,x+340,y,{name:mate.name,model:''});fill(b,mate);made.push(b);done.add(mate);const g=d.vendor==='aoscx'?makeVSX(a,b,d.vsx.isl):makeHA(a,d.vendor==='cp'?'ha':(d.ha&&d.ha.mode||'ap'),b);if(g&&d.vendor==='cp'){g.vips={...d.vips}}x+=340+wOf(b)+140}else x+=Math.max(380,wOf(a)+160)}
+  if(useMate){
+   const b=addNode(mate.ntype||mate.vendor,x+340,y,{name:mate.name,model:''});fill(b,mate);made.push(b);done.add(mate);
+   if(d.vendor==='aoscx')makeVSX(a,b,d.vsx.isl);
+   else if(!d.vlt){
+    const g=makeHA(a,d.vendor==='cp'?'ha':(d.ha&&d.ha.mode||'ap'),b);
+    if(g&&d.vendor==='cp')g.vips={...d.vips};
+   }
+   x+=340+wOf(b)+140;
+  }else x+=Math.max(380,wOf(a)+160);
+ }
+ if(pairOn)groupVltDevices(devs,imported);
  showAddedDevices('network');
  const {added,skipped}=hops.length?addCfgHops(hops,imported):{added:[],skipped:0};
  for(const wire of wires)cfgApplyWire(wire,imported.get(wire.d));

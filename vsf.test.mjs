@@ -46,6 +46,150 @@ function importer(){
   ].join('\n'))();
 }
 
+// Synthetic excerpts only. The two VLT peers deliberately appear in reverse order.
+function os10Log(id){
+ const other=3-id,mac=i=>'02:00:00:00:00:0'+i;
+ return `Lab-${id}# show tech-support
+ ----- show version -----
+Dell SmartFabric OS10 Enterprise
+OS Version: 10.5.6.4
+System Type: S4128T-ON
+ ----- show interface -----
+Management 1/1/1 is up, line protocol is up
+LineSpeed 1000M
+ ----- show interface status -----
+Eth 1/1/1    host    up 10G full T 1 20,30
+Eth 1/1/2            down 0 full A 1 -
+Eth 1/1/25           up 100G full -
+Eth 1/1/26           up 100G full -
+\x1b[J
+ ----- show running-configuration -----
+! Version 10.5.6.4
+hostname Lab-${id}
+username test password ignore-this
+iscsi enable
+interface breakout 1/1/25 map 100g-1x
+interface vlan1
+ ip address 192.0.2.${id}/24
+!
+interface mgmt1/1/1
+ ip address 198.51.100.${id}/30
+!
+interface ethernet1/1/1
+ description host port
+ switchport mode trunk
+ switchport access vlan 1
+ switchport trunk allowed vlan 20,30
+!
+interface ethernet1/1/2
+ switchport access vlan 20
+!
+interface ethernet1/1/25
+ no switchport
+!
+interface ethernet1/1/26
+ no switchport
+!
+interface ethernet1/1/30
+ channel-group 30 mode active
+!
+interface port-channel30
+ vlt-port-channel 30
+!
+ip route 0.0.0.0/0 192.0.2.254
+vlt-domain 1
+ discovery-interface ethernet1/1/25-1/1/26
+!
+ ----- show startup-configuration -----
+hostname Old
+interface vlan1
+ ip address 203.0.113.9/24
+interface ethernet1/1/7
+ip route 0.0.0.0/0 203.0.113.254
+ ----- show lldp neighbors -----
+Loc PortID          Rem Host Name        Rem Port Id                    Rem Chassis Id
+ethernet1/1/1       Ethernet Card        02:00:00:00:11:01              02:00:00:00:11:01
+ethernet1/1/1       Server...            eth${id}                           02:00:00:00:11:01
+ethernet1/1/25      Lab-${other}                ethernet1/1/25                 ${mac(other)}
+ethernet1/1/26      Lab-${other}                ethernet1/1/26                 ${mac(other)}
+mgmt1/1/1           Lab-${other}                mgmt1/1/1                      ${mac(other)}
+ ----- show lldp neighbors detail -----
+Remote Chassis ID: 02:00:00:00:11:01
+Remote Port ID: eth${id}
+Local Port ID: ethernet1/1/1
+Remote System Name: Server-01
+Remote System Desc: NutanixAHV
+System Type: Wrong-Model
+ ----- show vlt all -----
+Domain ID : 1
+Role : ${id===1?'primary':'secondary'}
+Local System MAC address : ${mac(id)}
+VLT Peer Unit ID    System MAC Address    Status    IP Address    Version
+ ${other}   ${mac(other)}    up   ::1   3.1
+`;
+}
+test('OS10 設定與 LLDP 入口均以 running 為準，VLT、主機和接線可重複匯入',()=>{
+ for(const viaLldp of [false,true]){
+  const a=importer(),doc=a.D();
+  a.S.reviewNB=true;
+  if(viaLldp)a.startNeighbors();
+  for(const id of [2,1]){
+   const input=os10Log(id).replaceAll('\n','\r\n');
+   assert.ok((viaLldp?a.lldpAdd:a.cfgAdd)(input,id+'.log'));
+  }
+  if(viaLldp)a.reviewNeighborFiles();
+  const d=a.currentConfig.devs[0];
+  assert.equal(d.vendor,'os10');assert.equal(d.name,'Lab-2');assert.equal(d.pair,1);
+  assert.equal(d.model,'custom:Dell S4128T-ON');assert.equal(d.ver,'OS10 10.5.6.4');
+  assert.doesNotMatch(JSON.stringify(d),/ignore-this|Wrong-Model|203\.0\.113/);
+  assert.deepEqual(d.routes,[{dst:'0.0.0.0/0',gw:'192.0.2.254',ifn:'Vlan1',note:''}]);
+  const port=n=>d.ifs.find(i=>i.n===n);
+  assert.equal(d.ifs.length,8);
+  assert.equal(port('mgmt1/1/1').ip,'198.51.100.2/30');
+  assert.equal(port('Eth1/1/1').vlan,'trunk 20,30 · native 1');
+  assert.equal(port('Eth1/1/1').note,'host port · up · 10G');
+  assert.equal(port('Eth1/1/2').note,'down');
+  assert.equal(port('Eth1/1/2').vlan,'access 20');
+  assert.equal(port('Port-channel30').bondMode,'lacp');
+  assert.deepEqual(port('Port-channel30').members,['Eth1/1/30']);
+  a.cfgImport();
+  assert.equal(doc.groups[0].vendor,'vlt');
+  assert.equal(doc.nodes[0].name,'Lab-1');assert.equal(a.roleOf(doc.nodes[0]).label,'Primary');
+  assert.equal(doc.links.length,0);assert.equal(a.lldpPlan().nic,2);
+  a.lldpImport();
+  assert.equal(doc.nodes.length,3);assert.equal(doc.links.length,5);
+  const server=doc.nodes.find(n=>n.type==='server');
+  assert.equal(server.name,'Server-01');assert.deepEqual(server.ifs.map(i=>i.n).sort(),['eth1','eth2']);
+  assert.equal(doc.links.filter(l=>l.label==='VLTi'&&l.speed==='100G').length,2);
+  assert.equal(doc.links.filter(l=>l.label==='Keepalive'&&l.speed==='1G').length,1);
+  assert.equal(doc.links.filter(l=>l.kind==='eth'&&l.speed==='10G').length,2);
+  const before=structuredClone(doc);
+  a.reset();
+  for(const id of [1,2])a.cfgAdd(os10Log(id),id+'.log');
+  for(const dev of a.currentConfig.devs)dev.action='update:'+doc.nodes.find(n=>n.name===dev.name).id;
+  assert.equal(a.cfgPlan().blocked,'');
+  a.cfgImport();a.lldpImport();assert.deepEqual(doc,before);
+ }
+});
+test('OS10 無對端證據不組 VLT，只有開機設定的診斷檔不套用',()=>{
+ const a=importer();
+ assert.equal(a.cfgAdd(os10Log(1).replace('show running-configuration','show other')),false);
+ assert.match(a.cfgState.msgs[0],/running-configuration/);
+ a.cfgAdd(os10Log(1));
+ a.cfgAdd(os10Log(2).replace('Local System MAC address : 02:00:00:00:00:02','Local System MAC address : 02:00:00:00:00:03'));
+ assert.ok(a.devs.every(d=>d.pair==null));
+ a.cfgImport();assert.equal(a.D().groups.length,0);
+});
+test('OS10 可單獨匯入設定或 LLDP 摘要與明細，保留對端原始介面名稱',()=>{
+ const a=importer();
+ a.cfgAdd('! Version 10.5.6.4\nhostname Leaf\ninterface ethernet1/1/1\n switchport access vlan 5');
+ assert.equal(a.devs[0].vendor,'os10');assert.equal(a.devs[0].neighbors,undefined);
+ const st=a.startNeighbors();
+ a.lldpAdd('Leaf# show lldp neighbors\nLoc PortID   Rem Host Name   Rem Port Id   Rem Chassis Id\nethernet1/1/1   Host-A   eth0   02:00:00:00:00:01');
+ a.lldpAdd('Leaf# show lldp neighbors detail\nRemote Chassis ID: 02:00:00:00:00:02\nRemote Port ID: eth1\nLocal Port ID: ethernet1/1/2\nRemote System Name: Host-B');
+ assert.deepEqual(st.rows.map(r=>[r.host,r.name,r.lport,r.rport]),[['Leaf','Host-A','Eth1/1/1','eth0'],['Leaf','Host-B','Eth1/1/2','eth1']]);
+});
+
 const paPorts=[
   {n:'MGT',ip:'192.168.0.30/24'},
   {n:'HA1',ip:'192.168.0.245/28'},

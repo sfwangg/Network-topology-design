@@ -94,6 +94,17 @@ test('only a consistent batch highlights a choice and the user can override it',
   assert.deepEqual(opened,[['cfg',[cdp,lldp]]]);
 });
 
+test('Dell OS10 診斷檔開頭尚未出現設定時仍建議設備 Config，純鄰居表建議 LLDP',async()=>{
+ const header='Leaf# show tech-support\n ----- show version -----\nDell SmartFabric OS10 Enterprise\n';
+ const table='Loc PortID  Rem Host Name  Rem Port Id  Rem Chassis Id';
+ for(const [text,kind] of [[header+' '.repeat(17000)+table,'cfg'],[table,'lldp']]){
+  const c=canvas();
+  c.send('drop',[new File([text],'putty.log')]);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(c.recommended(),[kind]);
+ }
+});
+
 test('Cisco 設定及鄰居表在同一份 LOG 時，先建議確認設備設定',async()=>{
  const c=canvas();
  const file=new File(['Core-B#show run\n',readFileSync(new URL('guide/cisco-core.txt',import.meta.url)),
