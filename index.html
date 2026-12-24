@@ -152,6 +152,10 @@
 #auxDialog::backdrop{background:#09111e75}
 #auxDialog:has(#portMarks){width:min(670px,calc(100vw - 20px));max-height:93dvh}
 #auxDialog:has(#portMarks) h2{margin:0}
+.group-name-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-top:8px}
+.group-name-row .f{flex:1 1 134px;min-width:0;margin:0}
+.group-name-row .port-mark-action{margin:0}
+.group-name-row .btn{min-height:40px}
 .port-mark-action button{display:inline-flex;align-items:center;gap:7px}
 .port-mark-action i{display:inline-block;width:16px;height:16px;border-radius:50%;background:linear-gradient(120deg,#2688eb 47%,transparent 47% 53%,#13aa88 53%)}
 #portMarks{overflow-wrap:anywhere}
@@ -469,7 +473,7 @@
 </style>
 </head>
 <body>
-<title>網路架構速繪 v1.4.26</title>
+<title>網路架構速繪 v1.4.27</title>
 <meta name="claude:search" content="A network topology sketching tool tuned for iPad and Apple Pencil, used while talking with a customer about their network. Place Check Point, Palo Alto and FortiGate firewalls, switches, routers and clouds, link them, and fill in each interface's IP and mask from model-based port lists. It draws HA clusters with sync or heartbeat links, keeps per-device routing tables, checks subnet mismatches, has a discussion mode for numbered meeting notes and highlighter marks on a locked diagram, and exports editable PowerPoint slides, PNG, SVG or JSON; a JSON file moves a diagram to another device. Similar to a Visio or draw.io network diagram with a quick text command bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1596,7 +1600,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
 
 <div id="app" class="nocmd">
   <header id="top">
-    <div class="brand">網路速繪 <span class="ver">v1.4.26</span></div>
+    <div class="brand">網路速繪 <span class="ver">v1.4.27</span></div>
     <input id="docName" aria-label="圖面名稱" spellcheck="false">
     <div class="seg" id="modeSeg" role="tablist" aria-label="模式"><button class="tb" data-mode="draw" title="繪圖模式：從無到有畫出架構">繪圖</button><button class="tb" data-mode="disc" title="討論模式：在畫好的架構上做討論筆記">討論</button><button class="tb" data-mode="rack" title="依圖面中的設備位置查看機櫃正面與背面">機櫃</button></div>
     <div id="toolRow">
@@ -1694,7 +1698,7 @@ button.hus-pool:hover,button.hus-pool[aria-pressed=true]{border-color:var(--acce
     <input id="cmdIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="快速輸入：Internet - HQ-FW:cp6200 ha - Core:l3 ；Branch:fg60f ~ HQ-FW #IPsec">
     <button class="btn pri" id="cmdGo">加入</button>
     <button class="btn help" id="cmdHelp" aria-label="語法說明">語法</button>
-    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.26" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.26" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
+    <a class="btn" id="guideLink" href="guide/index.html?v=1.4.27" target="_blank" rel="noopener" title="另開分頁閱讀使用說明 v1.4.27" aria-label="使用說明（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用說明</a>
   </footer>
 </div>
 <div id="pop" hidden></div>
@@ -5950,17 +5954,23 @@ function renderInsp(){
  if(!objs.length){const returning=!$('.file-info',insp);insp.innerHTML=docPanel();if(returning)insp.scrollTop=0;return}
  if(objs.length>1){
   insp.innerHTML=multiPanel(objs);
-  if(objs.length===2&&objs[0].group&&objs[0].group===objs[1].group)
-   $('h2',insp).insertAdjacentHTML('afterend',markButton(objs[0]));
+  if(objs.length===2&&objs[0].group&&objs[0].group===objs[1].group){
+   const card=$('.card.ha',insp);
+   (card||$('h2',insp)).insertAdjacentHTML(card?'beforeend':'afterend',markButton(objs[0]));
+  }
   return;
  }
  const o=objs[0],k=kindOf(o);
  insp.innerHTML=k==='node'?nodePanel(o):k==='link'?linkPanel(o):k==='zone'?zonePanel(o):k==='note'?notePanel(o):docPanel();
- if(k==='node'||k==='link')$(k==='node'?'.device-tags':'h2',insp)?.insertAdjacentHTML('afterend',markButton(o));
+ if(k==='node'){
+  const row=$('.group-name-row',insp);
+  if(row)row.insertAdjacentHTML('beforeend',markButton(o));
+  else ($('.card.ha [data-g="name"]',insp)?.closest('.row2')||$('.device-tags',insp))?.insertAdjacentHTML('afterend',markButton(o));
+ }else if(k==='link')$('h2',insp)?.insertAdjacentHTML('afterend',markButton(o));
 }
 function pinTarget(p){const t=p.target&&byId(p.target);const k=kindOf(t);if(k==='node')return t.name;if(k==='link'){const a=nodeBy(t.a),b=nodeBy(t.b);return `${a?a.name:'?'} ↔ ${b?b.name:'?'}`}return p.noPos?'一般紀錄':'圖面'}
 function pinRows(list){return list.map(p=>{const [st,col]=PIN_ST[p.status]||PIN_ST.open;return `<button class="pinrow" data-a="selpin" data-id="${p.id}"><span class="pinno" style="background:${col}">${p.num}</span><span><b>${esc(pinTarget(p))}</b> <small style="display:inline;color:${col}">${st}${p.owner?' · '+esc(p.owner):''} · ${fmtT(p.ts)}</small><span style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.text||'（尚未填寫）')}</span></span></button>`}).join('')}
-const APP_VER='1.4.26';
+const APP_VER='1.4.27';
 const CREDIT=`<div class="credit">網路速繪 v${APP_VER} · Developed by S.F.Wang</div>`;
 function pencilControls(){
  return `<div class="pencil-controls">
@@ -6415,7 +6425,7 @@ function nodePanel(n){
    <label class="f" style="margin-top:8px"><span>堆疊名稱</span><input class="in" data-g="name" value="${esc(g.name)}"></label>
    <div class="acts"><button class="btn sm" data-a="stackadd">＋增加一台</button><button class="btn sm" data-a="stackall">選取整組</button><button class="btn sm warn" data-a="unha">解除堆疊</button></div></div>`}
   else{const r=roleOf(n);h+=`<div class="card ha"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(HAV[g.vendor].term)}：${esc(g.name)}</b><span class="pill">${esc(r.label)}</span></div>
-   <label class="f" style="margin-top:8px"><span>群組名稱</span><input class="in" data-g="name" value="${esc(g.name)}"></label>
+   <div class="group-name-row"><label class="f"><span>群組名稱</span><input class="in" data-g="name" value="${esc(g.name)}"></label></div>
    <div class="acts"><button class="btn sm" data-a="stackall">選取整組</button><button class="btn sm warn" data-a="unha">解除群組</button></div></div>`}
  }
  // HA
@@ -8525,7 +8535,7 @@ function viewPop(anchor){
   '<div class="hint">鎖定後仍可選取設備與接線，暫停設備拖曳及自動排版。</div>')+
  `<div class="view-footer">
    <button class="mi" data-view-tool="reset">恢復預設值</button>
-   <a class="mi" href="guide/index.html?v=1.4.26" target="_blank" rel="noopener">使用說明 ↗</a>
+   <a class="mi" href="guide/index.html?v=1.4.27" target="_blank" rel="noopener">使用說明 ↗</a>
   </div></div>`);
  pop.scrollTop=0;
 }
