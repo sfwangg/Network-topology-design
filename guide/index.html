@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.29｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.29 圖文教學。從第一張拓撲圖到機櫃、共享會議、加密連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.30｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.30 圖文教學。從第一張拓撲圖到機櫃、共享會議、加密連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.29</span></h1>
+      <h1>使用說明 <span>v1.4.30</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或建立加密分享連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -641,8 +641,8 @@
         </figure>
       </div>
       <h3 id="stack-lacp">跨堆疊成員建立 LACP</h3>
-      <p>同一台設備的兩條線可以分接同一組堆疊中的任兩台成員。一般交換器堆疊與 Aruba VSF 都支援。若兩端各是一組堆疊，兩側都可選擇成員。</p>
-      <div class="actions"><a href="stack-lacp-demo.json?v=1.4.29" download="跨堆疊成員 LACP 練習.json">↓ 跨堆疊成員 LACP 練習 JSON</a></div>
+      <p>同一台設備的兩條線可以分接同一組堆疊中的任兩台成員。支援一般交換器堆疊、Aruba VSF 與<a href="#vlt-stack">Dell VLT 邏輯堆疊</a>。若兩端各是一組堆疊，兩側都可選擇成員。</p>
+      <div class="actions"><a href="stack-lacp-demo.json?v=1.4.30" download="跨堆疊成員 LACP 練習.json">↓ 跨堆疊成員 LACP 練習 JSON</a></div>
       <ol>
         <li>在「圖面」→「匯入 JSON」開啟練習檔。於「繪圖」模式，在 SRV1 的 <code>eth0</code> 與 SW1-1 的 <code>Gi1/0/1</code> 之間的線路按右鍵，選「建立 LACP」。</li>
         <li><b>已接好兩條線</b>　「第二條線」會預選可沿用的線路。確認下排顯示 SRV1 的 <code>eth1</code> 與 SW1-2 的 <code>Gi2/0/1</code>，再按「建立 LACP」。兩條實體線都留在原位。</li>
@@ -650,14 +650,14 @@
       </ol>
       <div class="pair">
         <figure class="phone">
-          <a class="shot" href="images/stack-lacp.png?v=1.4.29" target="_blank" rel="noopener" style="--x:0;--y:0;--w:700;--h:574">
-            <img src="images/stack-lacp.png?v=1.4.29" alt="建立 LACP 視窗，第一條線接 SW1-1，第二條線沿用 SW1-2 的 Gi2/0/1。" width="700" height="574" loading="lazy">
+          <a class="shot" href="images/stack-lacp.png?v=1.4.30" target="_blank" rel="noopener" style="--x:0;--y:0;--w:700;--h:574">
+            <img src="images/stack-lacp.png?v=1.4.30" alt="建立 LACP 視窗，第一條線接 SW1-1，第二條線沿用 SW1-2 的 Gi2/0/1。" width="700" height="574" loading="lazy">
           </a>
           <figcaption>從任一條線開啟，都能核對兩台堆疊成員及各自的埠。</figcaption>
         </figure>
         <figure class="phone">
-          <a class="shot" href="images/stack-lacp-result.png?v=1.4.29" target="_blank" rel="noopener" style="--x:0;--y:0;--w:914;--h:787">
-            <img src="images/stack-lacp-result.png?v=1.4.29" alt="SRV1 的 bond1 包含 eth0 和 eth1。SW1-1 與 SW1-2 都標示 Port-channel1，SW1-3 未參與。" width="914" height="787" loading="lazy">
+          <a class="shot" href="images/stack-lacp-result.png?v=1.4.30" target="_blank" rel="noopener" style="--x:0;--y:0;--w:914;--h:787">
+            <img src="images/stack-lacp-result.png?v=1.4.30" alt="SRV1 的 bond1 包含 eth0 和 eth1。SW1-1 與 SW1-2 都標示 Port-channel1，SW1-3 未參與。" width="914" height="787" loading="lazy">
           </a>
           <figcaption>沿用兩條線後，SRV1 顯示 bond1，兩台交換器共用 Port-channel1。</figcaption>
         </figure>
@@ -666,7 +666,7 @@
       <p class="note">「建立 LACP」只修改圖面。請另外核對實體設備上的聚合設定。</p>
       <h3>更換接入堆疊</h3>
       <ol>
-        <li>在繪圖模式點選接到一般堆疊或 Aruba VSF 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。可改接的端點會顯示紅底白字的「移」，搭配機櫃「移動中」的閃爍效果和繞行的紅色虛線圈。將「移」拖到同組的綠框設備。只有一端可改接時，也能直接點選綠框。拖曳空白處可平移，按 Esc 可取消。</li>
+        <li>在繪圖模式點選接到一般堆疊、Aruba VSF 或 Dell VLT 的網路線，在右鍵選單或連線側欄選「更換接入堆疊」。可改接的端點會顯示紅底白字的「移」，搭配機櫃「移動中」的閃爍效果和繞行的紅色虛線圈。將「移」拖到同組的綠框設備。只有一端可改接時，也能直接點選綠框。拖曳空白處可平移，按 Esc 可取消。</li>
         <li>系統會預選對應的空閒埠，例如從 <code>1/1/11</code> 改接成員 2 時預選 <code>2/1/11</code>。從 <code>lag1</code> 改接時，會依目標設備上的聚合成員埠判斷。若已有接線，提示會列出已連接的設備與介面。若對應埠已占用或無法判斷唯一對應埠，請自行選擇可用介面後再按「套用移動」。</li>
         <li>確認設備與目標介面。按「重新拖拉」可重選設備，也可以在拖曳畫面按「改用表單」從清單選擇。例如從成員 1 的 <code>1/1/11</code> 改接到成員 3 的 <code>3/1/11</code>。已占用的埠無法選取，VSF 互連埠不列入選單。若設定檔缺少目標埠，可選「＋新增介面…」。</li>
         <li>預設只移動線路。勾選「一起移動原介面的 IP／Mask」，套用時會把 IP 與遮罩移到目標介面並清空原介面的 IP。若目標已有不同 IP，會先詢問是否覆蓋。原介面沒有 IP 或仍有其他連線使用時，只能移動線路。</li>
@@ -773,7 +773,7 @@
           <figcaption><b>圖 27</b> 先確認解析結果，再按「匯入到圖面」。 <span aria-hidden="true">↗</span></figcaption>
         </figure>
       <h3>使用自己的設定檔</h3>
-      <p>同一批設備可多選檔案。若要讓工具自動配對，請一次選取兩台成員的檔案，保留「自動組成 HA」勾選，並核對預覽中的配對名稱。</p>
+      <p>同一批設備可多選檔案。若要讓工具自動配對，請一次選取兩台成員的檔案，勾選自動配對選項，並核對預覽中的配對名稱。</p>
       <p>匯入 Check Point、Palo Alto 或 FortiGate 時，可展開清單核對下一跳 IP、出口介面與路由筆數。勾選「產生下一跳節點」後，相同 IP 會共用一個節點。點選虛線可查看目的網段與出口介面。虛線只表示路由關係，不占用實體埠。</p>
       <p>Palo Alto 靜態路由若未指定出口，會用下一跳 IP（含 <code>/32</code> 位址物件）比對資料介面的網段，排除 MGT 與 HA 專用埠。選取虛線可在右側查看出口。舊圖面若有多個介面符合，請重新匯入 XML，核對虛擬路由器的介面設定。</p>
       <p>確認實際接線後，選取下一跳虛線，按「改成一般連結」。下一跳 IP、目的網段、出口介面與路由註記會存入可編輯的「線路備註」，防火牆的路由表會保留。若介面已占用或無法唯一判定，請在連線兩端手動指定。</p>
@@ -808,22 +808,37 @@
       <h3>匯入 Dell OS10 雙機與接線</h3>
       <ol>
         <li>選「匯入設備 Config」，同時讀取兩台交換器的 <code>show tech-support</code> 檔案，每台一份。</li>
-        <li>核對 Primary、Secondary 與配對名稱。工具會比對兩端的 VLT Domain、角色與系統 MAC。若只匯入執行中設定，缺少對端狀態時不會自動配對。</li>
+        <li>勾選「自動組成 VLT 邏輯堆疊」，核對 Primary、Secondary 與配對名稱。工具會比對兩端的 VLT Domain、角色與系統 MAC。若只匯入執行中設定，缺少對端狀態時不會自動配對。</li>
         <li>按「匯入到圖面」。若讀到 LLDP，展開「LLDP 對端資訊」核對埠號及速率，再按「畫上連線」。工具依鄰居紀錄建立實體線，並標示 VLTi 和管理埠互連。</li>
       </ol>
+      <h3 id="vlt-stack">Dell VLT 雙機當作一組邏輯堆疊</h3>
+      <p>先前已配對的 VLT 圖面可直接開啟。圖面統計會把兩台交換器算成一組堆疊，框內保留 Dell VLT、Domain 名稱與 Primary／Secondary 角色。VLTi 和 Keepalive 仍保留實際埠號與標籤。兩台各自管理介面，無法再加入第三台。</p>
+      <div class="actions"><a href="port-marks-demo.json?v=1.4.30" download="Dell VLT 雙機練習.json">↓ Dell VLT 雙機練習 JSON</a></div>
+      <ol>
+        <li>在「圖面」→「匯入 JSON」開啟練習圖。於 Server-01 的 <code>eth0</code> 與 Leaf-1 的 <code>Eth1/1/2</code> 之間的線按右鍵，選「建立 LACP」。</li>
+        <li>第二條線優先列出接到另一台相同埠號的線。核對 Server-01 的 <code>eth2</code> 連到 Leaf-2 的 <code>Eth1/1/2</code>。按「建立 LACP」後，主機顯示 bond1，兩台交換器共用同一個 Port-channel 編號。</li>
+        <li>若要新增第二條線，選「新增平行線路」並指定另一台設備與空閒埠。若只想把原線移到另一台，選「更換接入堆疊」。同名埠已占用時需另選介面。</li>
+      </ol>
+      <figure class="phone" style="max-width:700px;margin-inline:auto">
+        <a class="shot" href="images/vlt-stack.png?v=1.4.30" target="_blank" rel="noopener" style="--x:0;--y:0;--w:700;--h:574">
+          <img src="images/vlt-stack.png?v=1.4.30" alt="Server-01 的 eth0 與 eth2 分別接到 Leaf-1 與 Leaf-2 的 Eth1/1/2，兩台 Dell VLT 交換器共用 Port-channel1。" width="700" height="574" loading="lazy">
+        </a>
+        <figcaption>兩台可以使用相同埠號，請同時核對設備名稱和埠號。</figcaption>
+      </figure>
+      <p class="note">同埠號只用來排列候選線路，無法據此判定主機使用 LACP。若只需標示備援關係，請用<a href="#port-marks">介面群組配色</a>。圖面操作不會改動實際設備。</p>
       <h3 id="port-marks">雙機接線的介面群組配色</h3>
       <p>一台主機有四條線分別接到兩台交換器時，可以用同一個顏色標出彼此相關的兩個介面。新群組 A 預設為藍色，群組 B 預設為青綠色，方便與光纖的預設橘色區分。</p>
-      <div class="actions"><a href="port-marks-demo.json?v=1.4.29" download="雙機介面配色練習.json">↓ 雙機介面配色練習 JSON</a></div>
+      <div class="actions"><a href="port-marks-demo.json?v=1.4.30" download="雙機介面配色練習.json">↓ 雙機介面配色練習 JSON</a></div>
       <p>在「圖面」選「匯入 JSON」開啟練習檔，選取 <b>Server-01</b>。圖中兩台主機和兩台交換器都是虛構的練習設備。</p>
       <figure class="phone" style="max-width:421px;margin-inline:auto">
-        <a class="shot" href="images/peer-group.png?v=1.4.29" target="_blank" rel="noopener" style="--x:0;--y:0;--w:421;--h:202">
-          <img src="images/peer-group.png?v=1.4.29" alt="主機屬性面板中，介面群組配色在路由表下方、備註上方，緊鄰對端群組名稱 Dell VLT · Lab。" width="421" height="202" loading="lazy">
+        <a class="shot" href="images/peer-group.png?v=1.4.30" target="_blank" rel="noopener" style="--x:0;--y:0;--w:421;--h:202">
+          <img src="images/peer-group.png?v=1.4.30" alt="主機屬性面板中，介面群組配色在路由表下方、備註上方，緊鄰對端群組名稱 Dell VLT · Lab。" width="421" height="202" loading="lazy">
         </a>
         <figcaption>往下捲到「路由表」與「備註」之間，在「對端群組名稱」旁按「介面群組配色」。</figcaption>
       </figure>
       <figure class="phone" style="max-width:670px;margin-inline:auto">
-        <a class="shot" href="images/port-marks.png?v=1.4.29" target="_blank" rel="noopener" style="--x:0;--y:0;--w:670;--h:630">
-          <img src="images/port-marks.png?v=1.4.29" alt="Server-01 的 eth0 和 eth2 為藍色群組 A，eth1 和 eth3 為青綠色群組 B。勾選同步後，也會套用到 Server-02。" width="670" height="630" loading="lazy">
+        <a class="shot" href="images/port-marks.png?v=1.4.30" target="_blank" rel="noopener" style="--x:0;--y:0;--w:670;--h:630">
+          <img src="images/port-marks.png?v=1.4.30" alt="Server-01 的 eth0 和 eth2 為藍色群組 A，eth1 和 eth3 為青綠色群組 B。勾選同步後，也會套用到 Server-02。" width="670" height="630" loading="lazy">
         </a>
         <figcaption>勾選「同步套用」後，兩台主機共更新 8 條線路。雙機互連線保持原樣。</figcaption>
       </figure>
@@ -976,7 +991,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.29 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.30 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

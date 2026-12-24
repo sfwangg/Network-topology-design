@@ -35,7 +35,7 @@ function importer(){
     const confirm=()=>!!S.accept;
     function renderCfg(){S.preview='cfg'}
     function renderLldp(){S.preview='lldp'}
-    return {insertCableDevice,insertPorts,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
+    return {isStackGroup,groupMode,insertCableDevice,insertPorts,applyLinkLacp,lacpPeers,lacpForm,stackMoveEnds,stackDragTargets,stackPortSuggestion,stackPortChoices,stackPortDefault,applyStackMove,makeStack,readOnly(v){live={readonly:v}},
       cfgAdd,cfgImport,cfgPlan,cfgState,cfgChangeWire,cfgHopPlan,convertNextHop,editableCable,devs:cfgState.devs,D,S,vsfChoice,roleOf,addLink,addStackMember,
       paPortLookup,routeIssues,repairPaHopLabels,endpointMergePlan,applyEndpointMerge,reviewNeighborFiles,
       get currentConfig(){return cfgState},
@@ -169,6 +169,59 @@ test('OS10 設定與 LLDP 入口均以 running 為準，VLT、主機和接線可
   for(const dev of a.currentConfig.devs)dev.action='update:'+doc.nodes.find(n=>n.name===dev.name).id;
   assert.equal(a.cfgPlan().blocked,'');
   a.cfgImport();a.lldpImport();assert.deepEqual(doc,before);
+ }
+});
+function vltDiagram(){
+ const a=importer();a.S.mode='draw';a.S.reviewNB=true;
+ for(const id of [2,1])a.cfgAdd(os10Log(id),id+'.log');
+ a.cfgImport();a.lldpImport();
+ const doc=a.D(),[one,two,host]=doc.nodes,group=doc.groups[0];
+ const [first,second]=[one,two].map(n=>doc.links.find(l=>l.kind==='eth'&&[l.a,l.b].includes(n.id)));
+ return {...a,doc,one,two,host,group,first,second};
+}
+test('Dell VLT 按堆疊操作，保留角色、互連線與本機埠，禁止擴為第三台',()=>{
+ const a=vltDiagram(),{group,one,two,doc,first,second,host}=a;
+ assert.equal(a.groupMode(group,2),'2 台堆疊');
+ assert.equal(a.addStackMember(group),null);
+ assert.deepEqual([one,two].map(n=>a.roleOf(n).label),['Primary','Secondary']);
+ const internal=doc.links.filter(l=>l.kind==='ha');
+ assert.equal(internal.length,3);
+ internal.forEach(l=>assert.deepEqual(a.stackMoveEnds(l),[]));
+ assert.equal(host.ifs.some(i=>i.members),false);
+ const other=a.addLink(one.id,host.id,'eth',{ai:'Eth1/1/2',bi:'eth3'});
+ const side=first.a===one.id?'a':'b';
+ doc.links.reverse();
+ assert.deepEqual(a.lacpPeers(first),[second,other]);
+ assert.match(a.lacpForm(first,side==='a'?[one,host]:[host,one],a.lacpPeers(first)),/Dell VLT · Domain 1/);
+ const before=structuredClone(doc.links);
+ assert.equal(a.applyLinkLacp(first,[first.ai,first.bi],[],second),'');
+ assert.deepEqual(doc.links,before);
+ assert.deepEqual(host.ifs.find(i=>i.n==='bond1').members.sort(),['eth1','eth2']);
+ for(const n of [one,two]){
+  assert.deepEqual(n.ifs.find(i=>i.n==='Port-channel1').members,['Eth1/1/1']);
+  assert.deepEqual(n.ifs.find(i=>i.n==='Port-channel30').members,['Eth1/1/30']);
+ }
+});
+test('VLT 改接使用另一台相同埠號，不改機箱編號，保留管理與 VLTi 埠',()=>{
+ const a=vltDiagram(),{one,two,doc,group,first,second}=a;
+ const end=a.stackMoveEnds(first)[0];
+ assert.equal(end.from.id,one.id);assert.deepEqual(end.members,[two]);
+ two.ifs.push({n:'Eth2/1/1'});
+ assert.equal(a.stackPortSuggestion(end,two),'Eth1/1/1');
+ const choice={side:end.side,from:one.id,group:group.id,port:end.port,id:two.id,name:'Eth1/1/1',ip:end.ip};
+ assert.match(a.applyStackMove(first,choice),/占用/);
+ doc.links=doc.links.filter(l=>l!==second&&l.kind!=='ha');
+ const ports=a.stackPortChoices(group,two);
+ for(const name of ['mgmt1/1/1','Eth1/1/25','Eth1/1/26'])assert.ok(!ports.some(p=>p.i.n===name));
+ assert.equal(a.applyStackMove(first,choice),'');
+ assert.equal(first[end.side],two.id);assert.equal(first[end.side+'i'],'Eth1/1/1');
+});
+test('VLT 堆疊行為只適用於同組雙機，不擴及一般 HA 或 VSX',()=>{
+ for(const vendor of ['fg','cp','pa','vsx']){
+  const a=vltDiagram();a.group.vendor=vendor;
+  assert.equal(a.isStackGroup(a.group),false);
+  assert.deepEqual(a.lacpPeers(a.first),[]);
+  assert.deepEqual(a.stackMoveEnds(a.first),[]);
  }
 });
 test('OS10 無對端證據不組 VLT，只有開機設定的診斷檔不套用',()=>{
