@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.24｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.24 圖文教學。從第一張拓撲圖到機櫃、共享會議、加密連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.25｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.25 圖文教學。從第一張拓撲圖到機櫃、共享會議、加密連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.24</span></h1>
+      <h1>使用說明 <span>v1.4.25</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或建立加密分享連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -785,6 +785,14 @@
         <li>核對 Primary、Secondary 與配對名稱。工具會比對兩端的 VLT Domain、角色與系統 MAC。若只匯入執行中設定，缺少對端狀態時不會自動配對。</li>
         <li>按「匯入到圖面」。若讀到 LLDP，展開「LLDP 對端資訊」核對埠號及速率，再按「畫上連線」。工具依鄰居紀錄建立實體線，並標示 VLTi 和管理埠互連。</li>
       </ol>
+      <h3 id="port-marks">雙機接線的介面群組配色</h3>
+      <ol>
+        <li>在「繪圖」選取同時接到雙機的主機，按右側「介面群組配色」。也能右鍵點選主機、雙機成員或實體線路。支援 Dell VLT、Aruba VSX、防火牆 HA，以及接到兩台獨立交換器的伺服器。</li>
+        <li>對照兩側的埠號。例如 <code>eth0</code>、<code>eth2</code> 各接兩台交換器的第 2 埠，工具會建議歸為一組。請核對主機設定，必要時用下拉選單改組或選「未標示」。</li>
+        <li>點群組色塊可自訂顏色，也能修改群組名稱或新增群組。按「套用」後，線路、埠號旁的色標與圖例會一起更新。配色只用來標示關聯，不會建立 LACP。</li>
+        <li>若要同步到接法相同的設備，先核對名單，再勾選「同步套用」。這會取代列出設備的既有配色，整批可以一次復原。</li>
+        <li>滑鼠移到標示過的線路或埠號，可聚焦同一台主機的同組接線。若要取消標示，重新開啟配色視窗，按「清除配色」再按「套用」。</li>
+      </ol>
       <h3>匯入 Aruba VSF 堆疊</h3>
       <ol>
         <li>在「匯入設備 Config」選取一份或多份 Aruba CX 設定檔，也可以逐份貼上解析。含多個 <code>vsf member</code> 的設定會顯示成員編號、備援成員及堆疊埠數量。</li>
@@ -924,7 +932,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.24 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.25 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>

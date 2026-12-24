@@ -1,6 +1,6 @@
-# 網路架構速繪 v1.4.24
+# 網路架構速繪 v1.4.25
 
-[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.24](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24) · [會議與加密分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#import)
+[開啟繪圖工具](https://sfwangg.github.io/Network-topology-design/) · [圖文使用說明 v1.4.25](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25) · [會議與加密分享](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#share) · [HA 配對連線](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#ha-delete) · [機櫃與 TAG](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#rack) · [設備與鄰居表匯入教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#import)
 
 選擇「圖面」→「新增空白架構圖」時，名稱會接續目前清單中最大的編號，例如「未命名架構圖 1」、「未命名架構圖 2」。清空名稱或匯入未命名的 JSON 時也會自動編號。
 
@@ -62,13 +62,13 @@
 
 - [總部＋分點](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/hq-branch.json)　舊版教學範例，含 9 台設備、12 條連線、HA、DMZ 和分點 VPN。
 - [設備與 LLDP 完成圖](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/import-demo.json)　匯入練習的預期結果，含 3 台設備和 2 條連線。
-- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#cisco) 中的兩份文字檔從頭練習。
+- [Cisco 雙線聚合](https://github.com/sfwangg/Network-topology-design/raw/refs/heads/main/guide/cisco-demo.json)　含 2 台設備、2 條實體連線及 Port-channel1。可用 [Cisco IOS 與 CDP 教學](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#cisco) 中的兩份文字檔從頭練習。
 
 也可以直接在繪圖工具的「圖面」選單下載。下載後選「圖面」→「匯入 JSON」，核對檔案資訊，再按「確認匯入」。
 
 ### 匯出範例
 
-[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
+[下載辦公室網路簡報與機櫃清單](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#examples)。可對照 PowerPoint 第 2 頁與 Excel「辦公室」工作表的機櫃配置。自 v1.1.0 起，第一張投影片在註解與講者備忘稿中加入「Developed by S.F.Wang」，正文維持原樣。
 
 ### 檔案資訊
 
@@ -195,6 +195,16 @@
 
 - **設備設定**　若圖上已有同名設備，可選「更新既有設備」、「新增同名設備」或「略過」。更新前會列出介面、IP、VLAN 和路由差異。若有接線中的舊埠不在新設定內，請確認是否保留舊埠與接線再更新。設備類型相容時才提供直接更新。VSF 堆疊則須核對成員編號。
 - **LLDP／CDP**　缺少本機名稱時，請逐檔填寫。若已選取設備，第一份缺少名稱的檔案會先帶入該名稱。遇到同名設備時，先依 IP、WWN 或座標指定目標再畫線。
+
+### 雙機接線的介面群組配色
+
+選取同時連到雙機的設備或其中一條實體線，在屬性面板按「介面群組配色」，也可以從右鍵選單開啟。支援 Dell VLT、Aruba VSX、防火牆 HA，以及連到兩台獨立交換器的伺服器。從雙機成員開啟時，可切換要設定的設備。
+
+兩側交換器埠號相同且各只出現一次時，工具會先建議將對應的主機介面歸為同組。點色塊選色、編輯群組名稱，再從各介面的下拉選單核對或調整。指定「未標示」可單獨移除一條線的配色。按「套用」才會寫入圖面，不會更改原有接線、VLAN、Bond 或 LACP。
+
+「同步套用」預設關閉。只會列出目前圖層可見、類型相同、各主機埠都連到同一組雙機且對應成員一致的設備。勾選會覆蓋列出設備的配色。按「清除配色」再按「套用」可還原原本的線材顏色。整批變更可以一次復原。
+
+滑鼠移到已標示的線路或埠號，會突顯同一台設備的同組線路。JSON 保留設定，PNG、SVG 和 PowerPoint 拓撲圖也會顯示配色。
 
 ### 匯入 Dell SmartFabric OS10
 
@@ -439,7 +449,7 @@ PowerPoint 固定顯示整櫃。Excel 預設採用精簡層位，若要逐層列
 
 **Cisco 混合 LOG**　同一份記錄含設備設定和 CDP／LLDP 鄰居表時，從任一入口匯入都會先進入設備設定預覽。完成 IP 比對後，再核對鄰居和連線，按「畫上連線」套用。若只想補接線，可選「只讀取鄰居表，略過設備設定」。
 
-**多端點合併**　若推定閘道與實際設備已分別出現在圖上，按住 Shift 點選或框選兩台以上設備，按右鍵選「多端點合併」。選擇要保留的主設備後，先核對接線與介面異動，再按「確認合併」。[查看操作說明](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.24#merge-endpoints)
+**多端點合併**　若推定閘道與實際設備已分別出現在圖上，按住 Shift 點選或框選兩台以上設備，按右鍵選「多端點合併」。選擇要保留的主設備後，先核對接線與介面異動，再按「確認合併」。[查看操作說明](https://sfwangg.github.io/Network-topology-design/guide/?v=1.4.25#merge-endpoints)
 
 匯入設備設定時，即使名稱不同，只要介面 IPv4 位址相同，預覽就會列出雙方的名稱與介面。請確認是否為同一台設備，再選擇更新、另建或略過。只在同一網段的設備不會因此被視為同一台。
 

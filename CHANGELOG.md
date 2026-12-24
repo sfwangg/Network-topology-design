@@ -1,5 +1,10 @@
 # 變更記錄
 
+## v1.4.25（2026-12-24）
+
+- 新增「介面群組配色」，可為雙機接線自訂群組名稱和顏色。依兩側相同的對端埠號建議分組，可手動調整或批次套用至接法相同的設備。
+- 滑鼠移到線路或介面標籤可聚焦同組接線。圖例、JSON、PNG、SVG 和 PowerPoint 拓撲圖保留配色。
+
 ## v1.4.24（2026-12-24）
 
 - 「匯入設備 Config」支援 Dell SmartFabric OS10 的 `show tech-support` 與 `show running-configuration`。同批診斷檔可配對 VLT，接著從 LLDP 核對主機、互連埠與速率。
