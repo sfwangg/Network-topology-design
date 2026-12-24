@@ -1,6 +1,6 @@
 // Diagrams keep the annotation on the physical link. Never change a bond,
 // interface, HA twin, VLAN or an existing cable label when applying colors.
-const markPalette=['#2688eb','#ed8a28','#13aa88','#a070e8','#e85f91','#199cb3'];
+const markPalette=['#2688eb','#13aa88','#a070e8','#e85f91','#199cb3'];
 function dualLinkCases(view){
  const nodes=new Map(view.nodes.map(n=>[n.id,n])),pairs=new Map(),hosts=new Map();
  for(const g of view.groups){

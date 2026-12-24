@@ -31,6 +31,18 @@ function fixture(vendor='vlt'){
  return {view,...api};
 }
 
+test('新群組使用藍色與青綠色，既有橘色標示保留原值',()=>{
+ const a=fixture(),c=a.dualLinkCases(a.view)[0];
+ const draft=a.markDraft(c.rows);
+ assert.deepEqual(draft.groups.map(g=>g.color),['#2688eb','#13aa88']);
+ draft.suggest();
+ draft.groups[1].color='#ed8a28';
+ a.applyPortMarks(a.planPortMarks([c],draft));
+ const reopened=a.markDraft(c.rows);
+ assert.equal(reopened.groups[1].color,'#ed8a28');
+ assert.deepEqual(a.planPortMarks([c],reopened),[]);
+});
+
 test('雙機配色依對端埠號建議，不受接線方向與主備切換影響',()=>{
  for(const vendor of ['vlt','vsx','cp','fg','pa']){
   const a=fixture(vendor),{view}=a;

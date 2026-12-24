@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>使用說明 v1.4.25｜網路架構速繪</title>
-<meta name="description" content="網路架構速繪 v1.4.25 圖文教學。從第一張拓撲圖到機櫃、共享會議、加密連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
+<title>使用說明 v1.4.26｜網路架構速繪</title>
+<meta name="description" content="網路架構速繪 v1.4.26 圖文教學。從第一張拓撲圖到機櫃、共享會議、加密連結、HA、Cisco 與 Aruba 匯入，附 JSON、簡報與 Excel 範例。">
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="guide.css?v=1.2.12">
 <script src="guide.js?v=1.2.12" defer></script>
@@ -20,7 +20,7 @@
 <div class="hero">
   <div class="wrap banner">
     <div>
-      <h1>使用說明 <span>v1.4.25</span></h1>
+      <h1>使用說明 <span>v1.4.26</span></h1>
       <p>從第一張辦公室網路圖開始，標出機櫃與孔位，<br>再邀請同事一起編輯，或建立加密分享連結。</p>
       <div class="actions">
         <a href="hq-branch.json?v=1.2.12" download="總部＋分點.json">↓ 總部＋分點範例 JSON</a>
@@ -69,6 +69,7 @@
     <a href="#advanced">09　進階繪圖與 HA</a>
     <a href="#stack">10　交換器堆疊與 MHO</a>
     <a href="#import">11　匯入設備設定檔</a>
+    <a href="#port-marks">　　雙機介面配色</a>
     <a href="#neighbors">12　匯入 LLDP／CDP</a>
     <a href="#faq">13　常見問題與快捷鍵</a>
     <a class="up" href="#top">↑　回頁首</a>
@@ -786,6 +787,15 @@
         <li>按「匯入到圖面」。若讀到 LLDP，展開「LLDP 對端資訊」核對埠號及速率，再按「畫上連線」。工具依鄰居紀錄建立實體線，並標示 VLTi 和管理埠互連。</li>
       </ol>
       <h3 id="port-marks">雙機接線的介面群組配色</h3>
+      <p>一台主機有四條線分別接到兩台交換器時，可以用同一個顏色標出彼此相關的兩個介面。新群組 A 預設為藍色，群組 B 預設為青綠色，方便與光纖的預設橘色區分。</p>
+      <div class="actions"><a href="port-marks-demo.json?v=1.4.26" download="雙機介面配色練習.json">↓ 雙機介面配色練習 JSON</a></div>
+      <p>在「圖面」選「匯入 JSON」開啟練習檔，選取 <b>Server-01</b>。圖中兩台主機和兩台交換器都是虛構的練習設備。</p>
+      <figure class="phone" style="max-width:670px;margin-inline:auto">
+        <a class="shot" href="images/port-marks.png?v=1.4.26" target="_blank" rel="noopener" style="--x:0;--y:0;--w:670;--h:630">
+          <img src="images/port-marks.png?v=1.4.26" alt="Server-01 的 eth0 和 eth2 為藍色群組 A，eth1 和 eth3 為青綠色群組 B。勾選同步後，也會套用到 Server-02。" width="670" height="630" loading="lazy">
+        </a>
+        <figcaption>勾選「同步套用」後，兩台主機共更新 8 條線路。雙機互連線保持原樣。</figcaption>
+      </figure>
       <ol>
         <li>在「繪圖」選取同時接到雙機的主機，按右側「介面群組配色」。也能右鍵點選主機、雙機成員或實體線路。支援 Dell VLT、Aruba VSX、防火牆 HA，以及接到兩台獨立交換器的伺服器。</li>
         <li>對照兩側的埠號。例如 <code>eth0</code>、<code>eth2</code> 各接兩台交換器的第 2 埠，工具會建議歸為一組。請核對主機設定，必要時用下拉選單改組或選「未標示」。</li>
@@ -793,6 +803,7 @@
         <li>若要同步到接法相同的設備，先核對名單，再勾選「同步套用」。這會取代列出設備的既有配色，整批可以一次復原。</li>
         <li>滑鼠移到標示過的線路或埠號，可聚焦同一台主機的同組接線。若要取消標示，重新開啟配色視窗，按「清除配色」再按「套用」。</li>
       </ol>
+      <p class="note"><b>如何確認線材？</b> 套用配色後，線條顏色代表介面群組。點選線路查看右側「線材」欄，確認目前設定。舊圖會保留原有顏色，若要更換舊群組的橘色，點色塊選擇青綠色 <code>#13AA88</code> 後按「套用」。</p>
       <h3>匯入 Aruba VSF 堆疊</h3>
       <ol>
         <li>在「匯入設備 Config」選取一份或多份 Aruba CX 設定檔，也可以逐份貼上解析。含多個 <code>vsf member</code> 的設定會顯示成員編號、備援成員及堆疊埠數量。</li>
@@ -917,6 +928,7 @@
         <li>在預覽中選擇兩個不同的可用介面，或新增介面。勾選「將設備移到線路中間」可一併調整位置，已鎖定或屬於群組的設備會保留原位。按「確認插入」後，原線會分成兩段，接回兩端原有的介面。</li>
         <li><b>FC線路異動</b>直接開啟圖形拖拉。拖曳 A 或 B 端即可改接，按「改用表單」可同時調整兩端。報表產生的 FC 授權線不提供改接。</li>
         <li><b>更換接入堆疊</b>將端點拖到同組的綠框設備，再選擇目標介面及是否一起移動 IP／Mask。</li>
+        <li><b><a href="#port-marks">介面群組配色</a></b>可標示同一台設備跨雙機的接線。可為各組命名及選色，並同步套用到接法相同的設備。</li>
         <li><b>建立 LACP</b>適用於乙太網路實體線路。兩端設備並排顯示。上方藍色實線是原線路，下方綠色虛線是即將新增的線路，點兩側選單可換埠。若已有可用的平行線，第二條線預設沿用並以藍色實線顯示。可從「第二條線」選單切換成「新增平行線路」。若原線接到 <code>lag1</code> 等邏輯介面，請先選擇實體埠。確認後，兩端各建立一個 LACP 群組，IP、VLAN 與註記留在原介面。</li>
       </ul>
       <h3>擦除手寫註解</h3>
@@ -932,7 +944,7 @@
         <dt>修正</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> 復原　<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> 重做</dd>
       </dl>
     </section>
-    <footer>使用說明 v1.4.25 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
+    <footer>使用說明 v1.4.26 · S.F.Wang <a href="https://github.com/sfwangg/Network-topology-design/blob/main/CHANGELOG.md">版本紀錄</a> <a href="#top">回頁首 ↑</a></footer>
   </main>
 </div>
 </body>
